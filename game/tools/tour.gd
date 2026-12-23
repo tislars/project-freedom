@@ -104,7 +104,7 @@ func _tour() -> void:
 	await drag(b, [Vector2i(7, 6), Vector2i(9, 6), Vector2i(12, 6)])
 	check(b.orders.has(0) and b.orders[0].moves(), "drag gives a move order")
 	await drag(b, [Vector2i(6, 7), Vector2i(9, 7)])
-	await drag(b, [Vector2i(9, 7), Vector2i(11, 7)])
+	await drag(b, [Vector2i(9, 6), Vector2i(11, 6)])
 	await drag(b, [Vector2i(8, 11), Vector2i(10, 11), Vector2i(12, 9)])
 	await drag(b, [Vector2i(9, 4), Vector2i(9, 5), Vector2i(11, 6)])
 	await shot("0b")
@@ -200,6 +200,18 @@ func _tour() -> void:
 	b.board.clock = 99
 	await ready_to_plan(b)
 	await shot("6-smoke")
+	main.open("halden", 0)
+	await ready_to_plan(main._screen)
+	var h: BattleScreen = main._screen
+	h.battle.owner = 0
+	h.battle.held = 1
+	h._plan()
+	await ready_to_plan(h)
+	check(h._turn.text.ends_with("Hold it one more turn"), "it says to hold on")
+	await shot("6-hold-on")
+	main.open("kestrel", 0)
+	b = main._screen
+	await ready_to_plan(b)
 	# Play it to the end without orders, to see the last screen.
 	b = main._screen
 	while b._state != "over":

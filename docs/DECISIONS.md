@@ -155,3 +155,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** machine guns do less damage but pin as fast. Broken units lose their cover and are shot last. Players can choose a target, fall back facing the enemy and use smoke. The anti-tank gun and smoke move forward from phases 3 and 4. Signals is dropped, because scouts already read orders; a radio can still be equipment. Engineers wait for maps with a bridge or minefield that matters.
 
 **Consequences:** this goes against the plan's rule to add nothing before the gate closes, so the gate has to be judged again with these rules. Smoke is no longer a reward in a run. The computer uses smoke, but doesn't choose targets or fall back facing the enemy yet. A battle saved by an earlier version can't be continued, and the start screen says so.
+
+## ADR-017: Holding for two turns
+
+**Status:** Accepted by Lars, to be judged on the tablet
+
+**Context:** a second playtest showed that Halden was often won by turn 5 with nearly all defenders alive, because one unit in the village at the end of one turn was enough. The details are in issues 14 to 20.
+
+**Decision:** in a Take battle you win by holding the location at the end of two turns in a row, also when time runs out. In a Hold battle, like Kestrel, only the last turn counts. The number of turns is map data (`hold_turns`), so the practice battle keeps one. Halden gets several setups for the player, one with an anti-tank gun. Tank armour stays at 2: at 1, the attacker lost far more tanks than the defender.
+
+**Consequences:** the attacker must be in by the second to last turn and needs strength left to stay. The Halden start positions were tuned for this rule with automatic games, so they have to be checked again when it changes. A battle saved by an earlier version can't be continued.

@@ -6,7 +6,7 @@ signal closed
 signal again(map_id: String, seed_value: int)
 
 const SAVE := "user://battle.json"
-const VERSION := 2  ## Goes up when a rule changes: replaying an old save would give another battle.
+const VERSION := 3  ## Goes up when a rule changes: replaying an old save would give another battle.
 
 var battle: Battle
 var map_id: String
@@ -119,6 +119,12 @@ func _plan() -> void:
 	_watch.hide()
 	_bar.show()
 	_turn.text = "Turn %d of %d" % [battle.turn, battle.last_turn()]
+	if battle.held > 0 and battle.can_win_early():
+		_turn.text += "\nHold it %s" % ("one more turn" if battle.hold_turns() - battle.held == 1 else "%d more turns" % (battle.hold_turns() - battle.held))
+	elif battle.can_win_early() and not battle.in_time():
+		_turn.text += "\nToo late to take it"
+	elif battle.can_win_early() and battle.turn + battle.hold_turns() - 1 == battle.last_turn():
+		_turn.text += "\nLast chance to take it"
 	_refresh()
 
 
@@ -211,6 +217,8 @@ func _over() -> void:
 	var why: String
 	if battle.units.all(func(u: Unit) -> bool: return not u.alive or u.side == battle.winner):
 		why = "Nothing is left of the other side." if won else "None of your units are left."
+	elif battle.attacker() == 0 and not won and battle.owner == 0:
+		why = "Time ran out before you had held %s long enough." % battle.data.place
 	elif battle.attacker() == 0:
 		why = "%s is yours." % battle.data.place if won else "Time ran out, and the enemy still holds %s." % battle.data.place
 	else:
@@ -218,7 +226,7 @@ func _over() -> void:
 	var box := _open_menu("Victory" if won else "Defeat", why + "\nTurns: %d. Units lost: %d of yours, %d of the enemy." % [battle.turn - 1, lost[0], lost[1]])
 	_menu_button(box, "Look at the field", func() -> void: pass)
 	_menu_button(box, "Watch the last turn", _play)
-	_menu_button(box, "Play again, enemy placed differently", func() -> void: again.emit(map_id, seed_value + 1))
+	_menu_button(box, "Play again, other starting positions", func() -> void: again.emit(map_id, seed_value + 1))
 	_menu_button(box, "Play again, same enemy", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Choose another battle", func() -> void: closed.emit())
 
