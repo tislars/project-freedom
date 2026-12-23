@@ -76,7 +76,7 @@ func follow(board: Board, battle: Battle, frames: Array[Dictionary], events: Arr
 		for key in heard(e, battle, frames[e.beat - 1], frames[e.beat]):
 			var t := when(board, e) - (BEFORE if key == "launch" else 0.0)
 			# One engine per unit and beat, and one drum per moment.
-			var once := [e.beat, key, e.unit if e.t == "move" else -1]
+			var once := [t, key, e.unit if e.t == "move" else -1]
 			if (key == "drum" or e.t == "move") and before.has(once):
 				continue
 			before[once] = true
@@ -102,10 +102,10 @@ func stop() -> void:
 		_players[key].stop()
 
 
-## The second on the clock of the board at which this event shows.
+## The second on the clock of the board at which this event shows. The board gave it a start in its beat.
 static func when(board: Board, e: Dictionary) -> float:
-	var share: float = {"fire": 0.5, "barrage": 0.3, "smoke": 0.3, "stormed": 0.3, "repelled": 0.3, "state": 0.75, "destroyed": 0.7}.get(e.t, 0.0)
-	return board.lead + (e.beat - 1 + share) * Board.BEAT_TIME
+	var beat := board._beats[e.beat - 1]
+	return board.lead + beat.from + e.get("start", 0.0) * beat.pace
 
 
 ## What the player hears of this event, and nothing the rules keep from them (ADR-006). was and now: what they
