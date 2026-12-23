@@ -145,3 +145,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** no rule is removed. The screen shows only the two or three orders that fit the situation, and assault is a drag onto an enemy instead of a button. Match-ups and forecast reasons come from the simulation (`Battle.match_up`, `Forecast.reasons`), so the help can never disagree with the rules. A practice battle, planned for phase 5, comes early because the phase 1 gate can't be judged by someone who is still learning the buttons.
 
 **Consequences:** every new unit or rule needs a line in the unit data and must fit these words. Hiding buttons means a player finds some orders later, so each order explains the next step in one line.
+
+## ADR-016: The simulation stays in GDScript
+
+**Status:** Proposed. Settles the speed question that ADR-007 left open
+
+**Context:** on Lars's tablet the enemy's longest thinking time was under 150 ms. The AI then plays at most 78 turns per plan: 13 plans, 3 guesses, 2 turns ahead. The target is 2 seconds.
+
+**Decision:** no faster language. Phase 2 can search about ten times as much, some 750 played turns per plan, and still leave a margin.
+
+**Consequences:** one language and one set of rules. More plans, more guesses and looking further ahead share that budget. The battle menu keeps showing the thinking time, and we measure again after the plan search is built. If it no longer fits, ADR-007's fallback still stands.

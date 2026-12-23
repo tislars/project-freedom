@@ -23,7 +23,7 @@ Each phase answers one question, and ends with a gate: a test Lars does on the t
 
 ## Phase 1: One battle
 
-The most important phase. No art, menus, campaign or sound. **Built, except for item 9. The gate is open.**
+The most important phase. No art, menus, campaign or sound. **Built.**
 
 1. Project and toolchain: Docker, tests, web build, APK
 2. Simulation: hexes, movement, beats, collisions
@@ -33,7 +33,7 @@ The most important phase. No art, menus, campaign or sound. **Built, except for 
 6. The forecast, including arrows for enemy units
 7. A simple AI with two plans: pin and flank, and hold
 8. Two hand-made maps with the objectives Take and Hold
-9. Speed measurement of the simulation on the tablet, for ADR-007: the battle menu shows the enemy's longest thinking time
+9. Speed measurement of the simulation on the tablet, for ADR-007: under 150 ms per enemy plan (ADR-016)
 
 Included: rifles, machine guns, scouts, tanks and mortars.
 
@@ -44,13 +44,32 @@ Included: rifles, machine guns, scouts, tanks and mortars.
 - The battles did not all call for the same plan.
 - A turn takes about a minute and a half and does not feel like work.
 
+**Closed by Lars.**
+
 **If the gate fails:** adjust the rules and test again, twice at most. If it is still not fun, we return to phase 0 and choose another core idea. We do not add features to rescue it.
+
+## Phase 2: The opponent
+
+The enemy must feel like someone with a plan (design, section 8). Still plain shapes. In this order, because the replay is how we judge everything after it:
+
+1. Replay after a battle, turn by turn, with the enemy's plan and what it knew visible
+2. Plan search: more kinds of plans, such as breakthrough and delay, tested against more guesses and further ahead, within 2 seconds on the tablet
+3. The enemy sticks to its plan until the situation changes, and the replay says when and why it switched
+4. Commander characters: aggressive, cautious and deceptive
+5. Feints, using only what the enemy knows about what you can see
+6. Objectives: Break through, Raid, Rescue and Delay, each with a map that fits it
+7. `make balance` compares plans, characters and objectives, so no single one always wins
+
+**Gate:** Lars plays battles on several objectives. All of these must be true:
+
+- The enemy surprises him with something he could have seen coming, and the replay shows it.
+- It beats him sometimes.
+- He can tell commanders apart by how they play.
 
 ## Later phases
 
 | Phase | Scope | Gate |
 | --- | --- | --- |
-| 2 The opponent | Plan search, commander characters, feints, all six objectives, replay with the enemy plan visible | The enemy surprises Lars with something he could have seen coming, and beats him sometimes |
 | 3 The battlefield | Map style, unit art, effects, sound, map generation, remaining three unit types | A screenshot looks like a finished game, and it runs at 60 frames per second on the Pad 7 |
 | 4 The run | Route map, abilities, equipment, doctrines, unlocks, saves | Lars finishes a run and starts another without being asked |
 | 5 Content and polish | More doctrines, maps and commanders, difficulty levels, tutorial, balance through automatic games | Ten runs with clearly different playstyles, and none that always wins |
