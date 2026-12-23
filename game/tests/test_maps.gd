@@ -18,6 +18,18 @@ func test_maps_are_sound() -> void:
 				yes(cost[b.zone[0]] < BattleMap.FAR, "%s: %s can reach the objective" % [id, u.name])
 
 
+func test_roads_only_end_at_an_edge_village_or_bridge() -> void:
+	for id: String in ["millbrook", "halden", "kestrel", "orrin"]:
+		var m := BattleMap.new(Battle.load_data(id).rows)
+		for h in m.count:
+			if m.kinds[h] != "=" or h % m.width in [0, m.width - 1] or h / m.width in [0, m.height - 1]:
+				continue
+			var next := Array(m.near.slice(h * 6, h * 6 + 6)).filter(func(n: int) -> bool: return m.road[n] == 1 or m.kinds[n] == "v")
+			# Two ways on that touch each other are one way on.
+			var goes_on := next.any(func(a: int) -> bool: return m.kinds[a] != "=" or next.any(func(b: int) -> bool: return m.gap(a, b) > 1))
+			yes(goes_on, "%s: the road stops at column %d, row %d" % [id, h % m.width, h / m.width])
+
+
 func test_same_orders_same_battle() -> void:
 	var ends: Array[String] = []
 	for i in 2:
