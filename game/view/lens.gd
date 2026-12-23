@@ -4,6 +4,8 @@ extends Node
 
 signal took_over  ## A second finger came down, so the first one wasn't giving an order.
 
+signal settled(part: Rect2)  ## What is in view now that the fingers are up. Empty for the whole map.
+
 const MOST := 2.5
 
 var field: Control
@@ -30,7 +32,9 @@ func _input(e: InputEvent) -> void:
 				took_over.emit()
 		else:
 			_fingers.erase(e.index)
-			busy = busy and not _fingers.is_empty()
+			if busy and _fingers.is_empty():
+				busy = false
+				settled.emit(Rect2(-field.position / zoom, field.get_viewport_rect().size / zoom) if zoom > 1 else Rect2())
 	elif e is InputEventScreenDrag and _fingers.has(e.index):
 		var before := _span()
 		_fingers[e.index] = e.position
@@ -59,3 +63,4 @@ func reset() -> void:
 	zoom = 1.0
 	field.scale = Vector2.ONE
 	field.position = _home
+	settled.emit(Rect2())

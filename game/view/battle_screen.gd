@@ -923,6 +923,7 @@ func _build() -> void:
 	_traces = Traces.new()
 	_traces.ground = _ground
 	_traces.mouse_filter = MOUSE_FILTER_IGNORE
+	_traces.size = get_viewport_rect().size
 	field.add_child(_traces)
 	board = Board.new()
 	board.map = battle.map
@@ -935,6 +936,7 @@ func _build() -> void:
 	field.add_child(board)
 	lens = Lens.new(field)
 	lens.took_over.connect(_on_two_fingers)
+	lens.settled.connect(_ground.look_closer)
 	add_child(lens)
 	_sky = Weather.new()
 	_sky.look = battle.conditions.look

@@ -55,6 +55,7 @@ var _smoke_now: Dictionary = {}  ## Hex to how much smoke is there, 0 to 1.
 func _ready() -> void:
 	_smoke = Control.new()
 	_smoke.show_behind_parent = true
+	_smoke.size = size
 	_smoke.mouse_filter = MOUSE_FILTER_IGNORE
 	var light := Color(look.ambient)
 	light = light.lerp(Color.WHITE * light.get_luminance(), 0.6).darkened(0.12 * look.get("dark", 0.0) + 0.16 * look.get("snow", 0.0))

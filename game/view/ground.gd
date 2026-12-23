@@ -30,6 +30,9 @@ var fog: float = 0.0
 var sight: PackedByteArray  ## Per hex, 1 where the player sees the ground. Empty: everywhere.
 var _area: Rect2
 var _surface: ShaderMaterial
+var _picture: SubViewport
+var _close: SubViewport  ## A second look at the same picture, made when the player first zooms in.
+var _close_job: int = 0
 var _lamps: Control
 var _sight_hexes: PackedInt32Array  ## The hex under each pixel of the sight picture.
 var _sight_picture: ImageTexture
@@ -125,7 +128,8 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 	river.draw.connect(_draw_river.bind(river, stream))
 	var decor := _layer(picture)
 	decor.draw.connect(_draw_decor.bind(decor, colours))
-	(picture.get_parent() as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+	_picture = picture.get_parent()
+	_picture.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 	var lamps := _canvas(_area.size * LAMP_SCALE, LAMP_SCALE)
 	var black := ColorRect.new()
@@ -156,10 +160,38 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 		return
 	_make_sight()
 	var marks := Control.new()
+	marks.size = _area.size
 	marks.mouse_filter = MOUSE_FILTER_IGNORE
 	marks.draw.connect(_draw_marks.bind(marks))
 	add_child(marks)
 	_process(0)
+
+
+## Paints this part of the land again, sharp enough to fill the screen. An empty part: only the whole picture.
+func look_closer(part: Rect2) -> void:
+	_close_job += 1
+	var job := _close_job
+	_surface.set_shader_parameter("close_at", Vector2(2, 2))
+	if not part.has_area():
+		return
+	if _close == null:
+		_close = SubViewport.new()
+		_close.transparent_bg = true
+		_close.disable_3d = true
+		_close.gui_disable_input = true
+		_close.size = get_window().size
+		_close.world_2d = _picture.find_world_2d()
+		add_child(_close)
+		_surface.set_shader_parameter("close", _close.get_texture())
+	# The picture holds the land from the corner of the area, at its own scale.
+	var sharp := _picture.size.x / _area.size.x
+	var more := _close.size.x / part.size.x / sharp
+	_close.canvas_transform = Transform2D(0, Vector2.ONE * more, 0, -(part.position - _area.position) * sharp * more)
+	_close.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	if job == _close_job:
+		_surface.set_shader_parameter("close_at", (part.position - _area.position) / _area.size)
+		_surface.set_shader_parameter("close_size", part.size / _area.size)
 
 
 ## The size of the hexes together, in field pixels.
@@ -238,8 +270,10 @@ func _canvas(pixels: Vector2, zoom: float) -> Control:
 	return c
 
 
+## A layer needs a size: without one, Godot drops what it draws as soon as the map is scaled.
 func _layer(parent: Control) -> Control:
 	var c := Control.new()
+	c.size = _area.size
 	parent.add_child(c)
 	return c
 
