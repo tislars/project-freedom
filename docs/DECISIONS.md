@@ -205,3 +205,23 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** the game never draws more than 30 frames per second. The battle menu shows how steady the last turn played: the slowest frame, and how many frames took more than one and a half times their share.
 
 **Consequences:** each frame has 33 ms, twice the old budget, but the tablet is meant to rest for most of it. A visual effect that causes late frames gets simpler. Movement on the screen must stay calm enough to look smooth at this speed.
+
+## ADR-024: The map shows what your side can see
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** information is a weapon here, but the map didn't show which ground your units watch. In fog the mist was the same everywhere, even around your own units.
+
+**Decision:** `Battle.in_sight` says per hex whether your side would see a quiet enemy there, with the same function that finds enemies. The view turns that into a small picture when it changes, and the ground shader greys the rest. In fog the mist itself lies only where you can't see. How strong it is, is data per condition (`veil`). While studying a battle and after its end, everything is lit.
+
+**Consequences:** the picture can't disagree with the rules, and a test compares them in every condition. Enemies who fire can still show up on grey ground. Planning a hidden route is now a matter of looking, which changes how planning feels.
+
+## ADR-027: Recorded sounds, and only what the player may hear
+
+**Status:** Proposed, to be judged by Lars by ear on the tablet
+
+**Context:** the game was silent. An enemy sound can give away what the map hides, and guns that sound all the time become annoying.
+
+**Decision:** short recordings under CC0, with two or three variations of each, listed in `game/view/sounds/SOURCES.md` and cut by a script. One function, `Sound.heard`, decides what an event sounds like from what the player saw and the hearing rule for engines, and has tests. An unseen gun makes no sound, also when it hits you. Falling shells do, because the map shows them. Distant guns come at random moments and mean nothing. A deep drum marks a unit that breaks, is stormed or destroyed, and pushes the other sounds back.
+
+**Consequences:** less than 1 MB in the app. Every new weapon or engine needs a sound, or a test fails. Loudness was measured, but nobody has listened yet. The web build may not push sounds back.

@@ -171,6 +171,7 @@ You always know the terrain and the objective. Enemy units have four levels:
 | Read | Also its order and direction, but not its destination | Scouts watching it |
 
 - **Sight** reaches 8 hexes, or 12 for scouts. Into a forest or village it reaches 3, or 5 for scouts, unless the unit there fired this turn. From a hill you see over everything, and everyone sees you.
+- **The map shows your sight.** Ground where you would not see a quiet enemy is greyer and darker, and covered in fog when there is fog. A forest far away is therefore grey, even in the open. It changes during the turn as your units move, and says nothing about the enemy. A tap on such ground says "Out of sight".
 - **Engines** of tanks and scouts are heard only while they move.
 - **A contact disappears** after 3 turns, or as soon as you can see that its hex is empty.
 - **Clues are never false.** They can be incomplete or out of date, and a contact shows how old it is.
@@ -266,9 +267,9 @@ This decides whether the game works. The computer must feel like someone with a 
 
 ## 9. Look, sound and controls
 
-**Look.** A muted relief map from above, with fields, forests, roads and houses that look real but restrained. Units are 3D models of one or two figures or a vehicle, on a round base in the colour of their side, like miniatures on a map. The model faces its front. Orders are light arrows. During execution the map comes alive with smoke, tracers, tank tracks, craters and burning buildings, and the damage stays for the whole battle. The land has four seasons, clouds and light of its own, and water reflects the sky and fire. At night windows and gunfire light the ground, but never at the cost of reading the units. Weather, glow and flashes can be turned off. No cartoon faces, bright toy colours or comic lettering.
+**Look.** A muted relief map from above, with fields, forests, roads and houses that look real but restrained. Units are 3D models of one or two figures or a vehicle, on a round base in the colour of their side, like miniatures on a map. The model faces its front. A light rim, a dark one and a soft shadow keep every unit apart from the ground, with a contrast of at least 3 in all conditions. Orders are light arrows. A sign on the unit shows that it is pinned or broken, and no unit covers it. The name of the village moves to where no unit stands. During execution the map comes alive with smoke, tracers, tank tracks, craters and burning buildings, and the damage stays for the whole battle. The land has four seasons, clouds and light of its own, and water reflects the sky and fire. At night windows and gunfire light the ground, but never at the cost of reading the units. Weather, glow and flashes can be turned off. No cartoon faces, bright toy colours or comic lettering.
 
-**Sound.** Quiet: paper, pencil, radio, distant guns. Little or no music while planning.
+**Sound.** Quiet: paper, pencil, radio, distant guns, and wind or rain. Little or no music while planning. During execution each weapon and engine has its own sound, and a deep drum marks a unit that breaks or is lost. You hear an enemy only when you see it, or its engine by the rules of section 5. The menu has a volume and a mute button.
 
 **Controls.**
 

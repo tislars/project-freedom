@@ -46,6 +46,8 @@ var _last_tap: int = -1000
 var _whole: Button
 var _ground: Ground
 var _sky: Weather
+var _sound: Sound
+var _volumes: Array[Button] = []  ## Mute, then louder and louder.
 var _traces: Traces
 var _weather: Label
 var _close: Button
@@ -101,9 +103,11 @@ func _run(all: Dictionary) -> void:
 	_bridges_before = battle.bridges.duplicate()
 	_frames = [_snapshot()]
 	board.smokes = [battle.smoke.duplicate()]
+	board.sights = [battle.in_sight(0)]
 	battle.after_beat = func() -> void:
 		_frames.append(_snapshot())
 		board.smokes.append(battle.smoke.duplicate())
+		board.sights.append(battle.in_sight(0))
 	battle.resolve(all)
 	battle.after_beat = Callable()
 	_story = battle.events.duplicate(true)
@@ -186,6 +190,8 @@ func _process(delta: float) -> void:
 		_thought()
 		_state = "plan"
 		board.planning = true
+		_sound.make("paper")
+		_sound.make("radio")
 		_save()
 		_refresh()
 	if _state == "plan":
@@ -198,6 +204,7 @@ func _process(delta: float) -> void:
 		# The first frame still holds the working out of the turn.
 		if board.clock > 0.2:
 			pace.add(delta)
+		_sound.reach(board.clock)
 		_watch_label.text = "Beat %d of %d" % [board.beat(), Battle.BEATS]
 		if _state == "study":
 			_watch_label.text = "Turn %d. Enemy plan: %s. Beat %d" % [_chapter + 1, _chapters[_chapter].plan, board.beat()]
@@ -244,6 +251,7 @@ func _light() -> void:
 	if board.clock >= 0:
 		_traces.turn = _chapter + 1 if _state == "study" else battle.turn - 1
 		_traces.beat = board.beat() - 1 + (1.0 if board.part() > 0.6 else 0.0)
+	_ground.sight = board.sight if board.clock < 0 else (board.sights[board.beat() - (0 if board.part() > 0.6 else 1)] if not board.sights.is_empty() else PackedByteArray())
 	_ground.look.fog_now = _ground.look.get("fog", 0.0) if battle.conditions.limits(_traces.turn) else 0.15
 
 
@@ -284,15 +292,18 @@ func _open_chapter(i: int) -> void:
 	_state = "study"
 	_close.show()
 	board.smokes = c.smokes
+	board.sights = []
 	board.bridges = c.bridges
 	board.owner_side = _chapters[i - 1].owner if i > 0 else 1 - battle.attacker()
 	_turn.text = "Turn %d of %d" % [i + 1, battle.last_turn()]
 	board.plan = c.arrows
 	board.lead = 1.6
 	board.play(c.frames, c.story)
+	_sound.follow(board, battle, c.frames, c.story)
 
 
 func _end_study() -> void:
+	_sound.stop()
 	board.plan = []
 	board.lead = 0.0
 	board.owner_side = battle.owner
@@ -320,6 +331,7 @@ func _play() -> void:
 	pace = FramePace.new()
 	board.bridges = _bridges_before
 	board.play(_frames, _story)
+	_sound.follow(board, battle, _frames, _story)
 
 
 func _after() -> void:
@@ -465,6 +477,7 @@ func give(u: Unit, o: Order) -> void:
 		_said.text = no
 		return
 	orders[u.id] = o.aimed_at(_aim_of(u))
+	_sound.make("pencil")
 	_save()
 	_refresh()
 
@@ -567,6 +580,7 @@ func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
 	else:
 		assumed[id] = o
 	if done:
+		_sound.make("pencil")
 		_save()
 	_refresh(done)
 
@@ -657,6 +671,7 @@ func _refresh(full: bool = true) -> void:
 	board.bridges = battle.bridges
 	board.reach = {}
 	board.smoke = battle.smoke
+	board.sight = battle.in_sight(0) if _state != "over" else PackedByteArray()
 	board.aims = []
 	board.turning = false
 	if _state == "over":
@@ -884,7 +899,7 @@ func _ground_text(h: int) -> String:
 	if battle.map.kinds[h] == "~":
 		return "Frozen river. Soldiers can cross it, slowly. Vehicles can't" if battle.conditions.ice else "River. Can only be crossed at a bridge"
 	t.wheels = battle.map.wheel_cost[h]
-	return "%s%s. Cover %d%s%s" % ["Smoke. " if battle.smoke.has(h) else "", t.name, int(t.cover), ". Blocks the view" if t.blocks else "", ". Vehicles are %s here" % ("twice as fast" if t.road else "slow") if t.road or t.wheels > 6 else ""]
+	return "%s%s. Cover %d%s%s" % [("Smoke. " if battle.smoke.has(h) else "") + ("" if board.sight.is_empty() or board.sight[h] == 1 else "Out of sight. "), t.name, int(t.cover), ". Blocks the view" if t.blocks else "", ". Vehicles are %s here" % ("twice as fast" if t.road else "slow") if t.road or t.wheels > 6 else ""]
 
 
 # --- Building the screen ---
@@ -899,7 +914,7 @@ func _build() -> void:
 	add_child(field)
 	_ground = Ground.new()
 	_ground.map = battle.map
-	_ground.place = battle.data.place
+	_ground.landmark = battle.data.landmark
 	_ground.zone = battle.zone
 	_ground.look = battle.conditions.look.duplicate()
 	_ground.mouse_filter = MOUSE_FILTER_IGNORE
@@ -913,6 +928,7 @@ func _build() -> void:
 	board.map = battle.map
 	board.look = battle.conditions.look
 	board.zone = battle.zone
+	board.place = battle.data.place
 	board.size = Vector2((battle.map.width + 0.5) * Ground.W, battle.map.height * Ground.W * 0.87 + 20)
 	board.tapped.connect(_on_tapped)
 	board.drawn.connect(_on_drawn)
@@ -923,6 +939,9 @@ func _build() -> void:
 	_sky = Weather.new()
 	_sky.look = battle.conditions.look
 	add_child(_sky)
+	_sound = Sound.new()
+	_sound.look = battle.conditions.look
+	add_child(_sound)
 
 	var top := PanelContainer.new()
 	top.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 12))
@@ -989,11 +1008,14 @@ func _build() -> void:
 	_pause.custom_minimum_size = Vector2(120, 62)
 	_pause.pressed.connect(func() -> void:
 		board.running = not board.running
-		_pause.text = "Pause" if board.running else "Continue")
+		_pause.text = "Pause" if board.running else "Continue"
+		_sound.pause(not board.running))
 	row.add_child(_pause)
 	var skip := Look.button("Skip")
 	skip.custom_minimum_size = Vector2(100, 62)
-	skip.pressed.connect(func() -> void: board.clock = board.length() + 1)
+	skip.pressed.connect(func() -> void:
+		board.clock = board.length() + 1
+		_sound.stop())
 	row.add_child(skip)
 	_close = Look.button("Close")
 	_close.custom_minimum_size = Vector2(100, 62)
@@ -1133,6 +1155,32 @@ func _menu_button(box: VBoxContainer, text: String, does: Callable) -> void:
 	box.add_child(b)
 
 
+func _volume_row(box: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	box.add_child(row)
+	var steps := [0.0, 0.25, 0.5, 0.75, 1.0]
+	_volumes = []
+	for step: float in steps:
+		var b := Look.button("Mute sound" if step == 0 else "%d%%" % (step * 100), 22)
+		b.custom_minimum_size.y = 62
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		row.add_child(b)
+		_volumes.append(b)
+	var show := func() -> void:
+		for i in steps.size():
+			Look.paint(_volumes[i], Sound.muted if i == 0 else (steps[i] == Sound.volume and not Sound.muted))
+	for i in steps.size():
+		_volumes[i].pressed.connect(func() -> void:
+			if i == 0:
+				Sound.set_muted(not Sound.muted)
+			else:
+				Sound.set_volume(steps[i])
+				_sound.make("paper")
+			show.call())
+	show.call()
+
+
 func _on_menu() -> void:
 	if _state == "over":
 		_menu.show()
@@ -1148,6 +1196,7 @@ func _on_menu() -> void:
 		if _state in ["plan", "wait"]:
 			_refresh())
 	_menu_button(box, "Effects: %s" % ("calm. Tap for full" if Weather.calm else "full. Tap for calm"), func() -> void: Weather.set_calm(not Weather.calm))
+	_volume_row(box)
 	_menu_button(box, "Start this battle again", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Leave (you can continue later)", func() -> void: closed.emit())
 
