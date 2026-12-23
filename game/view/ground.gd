@@ -5,6 +5,7 @@ extends Control
 
 const W := 65.3  ## Width of a hex.
 const TOP := 5.0
+const SIGHT_PIXELS := 4  ## Per hex, in the picture of what the player sees.
 const FLOW_CELL := 8.0  ## Field pixels per pixel of the picture of the current.
 const LAMP_SCALE := 0.25  ## Light is soft, so its picture can be small.
 const SEASONS := {
@@ -19,17 +20,21 @@ static var swell: ImageTexture = _noise(1, false)  ## Without small bumps.
 static var glow: GradientTexture2D = _glow()
 
 var map: BattleMap
-var place: String  ## Empty for a small picture, without the name and the objective.
+var zone: PackedInt32Array  ## Empty for a small picture, without the objective.
 var landmark: String = ""  ## What the village is known by, one of Village.LANDMARKS.
-var zone: PackedInt32Array
 var look: Dictionary
 var houses: Array[Dictionary] = []  ## {at, angle, size, hex, roof, shape}
 var lights: Array = []  ## [place, radius, colour]: what shines now, besides the windows.
 var flash: float = 0.0  ## Lightning.
 var fog: float = 0.0
+var sight: PackedByteArray  ## Per hex, 1 where the player sees the ground. Empty: everywhere.
 var _area: Rect2
 var _surface: ShaderMaterial
 var _lamps: Control
+var _sight_hexes: PackedInt32Array  ## The hex under each pixel of the sight picture.
+var _sight_picture: ImageTexture
+var _sight_shown: PackedByteArray
+var _sight_new: float = 1.0  ## How far the picture has changed from the last one to this one.
 var _sun: Vector3
 var _village: Village
 var _roads: Array[PackedVector2Array] = []
@@ -146,9 +151,10 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 		"wet": look.get("wet", 0.0), "ice": look.get("snow", 0.0)})
 	shown.material = _surface
 	add_child(shown)
-	if place == "":
+	if zone.is_empty():
 		_process(0)
 		return
+	_make_sight()
 	var marks := Control.new()
 	marks.mouse_filter = MOUSE_FILTER_IGNORE
 	marks.draw.connect(_draw_marks.bind(marks))
@@ -156,7 +162,59 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 	_process(0)
 
 
+## The size of the hexes together, in field pixels.
+func _field() -> Vector2:
+	return Vector2((map.width + 0.5) * W, (map.height - 1) * W * 0.866 + W * 1.1547 + TOP)
+
+
+func _make_sight() -> void:
+	var size := Vector2i(_field() / W * SIGHT_PIXELS)
+	for y in size.y:
+		for x in size.x:
+			var p := (Vector2(x, y) + Vector2(0.5, 0.5)) * W / SIGHT_PIXELS
+			var h := hex_at(p, map)
+			while h < 0:
+				p = p.move_toward(_field() / 2, 8)
+				h = hex_at(p, map)
+			_sight_hexes.append(h)
+	_sight_shown.resize(map.count)
+	_sight_shown.fill(1)
+	_show_sight(_sight_shown)
+	_sight_new = 1.0
+	_surface.set_shader_parameter("sight", _sight_picture)
+	_surface.set_shader_parameter("field", _field())
+	_surface.set_shader_parameter("veil", look.get("veil", 0.5))
+
+
+## Red is what was in sight before, green what is now. The shader goes softly from one to the other.
+func _show_sight(now: PackedByteArray) -> void:
+	var bytes := PackedByteArray()
+	for h in _sight_hexes:
+		bytes.append(_sight_shown[h] * 255)
+		bytes.append(now[h] * 255)
+	var size := Vector2i(_field() / W * SIGHT_PIXELS)
+	var image := Image.create_from_data(size.x, size.y, false, Image.FORMAT_RG8, bytes)
+	# Smaller and larger again makes the edges soft.
+	image.resize(size.x / 2, size.y / 2, Image.INTERPOLATE_BILINEAR)
+	image.resize(size.x * 2, size.y * 2, Image.INTERPOLATE_CUBIC)
+	if _sight_picture == null:
+		_sight_picture = ImageTexture.create_from_image(image)
+	else:
+		_sight_picture.update(image)
+	_sight_shown = now
+	_sight_new = 0.0
+
+
 func _process(delta: float) -> void:
+	var now := sight
+	if now.is_empty():
+		now = PackedByteArray()
+		now.resize(map.count)
+		now.fill(1)
+	if _sight_picture != null and now != _sight_shown:
+		_show_sight(now)
+	_sight_new = move_toward(_sight_new, 1.0, delta * 2.5)
+	_surface.set_shader_parameter("sight_new", _sight_new)
 	fog = move_toward(fog, look.get("fog_now", fog) if look.has("fog") else 0.0, delta * 0.4)
 	_surface.set_shader_parameter("fog", fog)
 	_surface.set_shader_parameter("flash", flash)
@@ -380,16 +438,6 @@ func _draw_marks(on: Control) -> void:
 				var c := centre(z, map.width)
 				on.draw_dashed_line(c + Vector2.from_angle(a - PI / 6) * W / sqrt(3), c + Vector2.from_angle(a + PI / 6) * W / sqrt(3), Color("1d1a10", 0.55), 6.0, 8.0, true, true)
 				on.draw_dashed_line(c + Vector2.from_angle(a - PI / 6) * W / sqrt(3), c + Vector2.from_angle(a + PI / 6) * W / sqrt(3), Color("f6e7b4"), 3.0, 8.0, true, true)
-	var top := centre(zone[0], map.width)
-	for z in zone:
-		if centre(z, map.width).y < top.y:
-			top = centre(z, map.width)
-	var above := map.near[zone[0] * 6 + 1]
-	var above_left := map.near[zone[0] * 6 + 2]
-	var high := map.kinds[above] == "v" or map.kinds[above_left] == "v"
-	var at := top + Vector2(-90, -76 if high else -48)
-	on.draw_string_outline(Look.title, at, place.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 180, 22, 6, Color("1d1a10", 0.7))
-	on.draw_string(Look.title, at, place.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 180, 22, Color("f4ecd4"))
 
 
 ## Whether a third hex already joins these two, so three neighbours do not become a triangle.

@@ -99,9 +99,11 @@ func _run(all: Dictionary) -> void:
 	_bridges_before = battle.bridges.duplicate()
 	_frames = [_snapshot()]
 	board.smokes = [battle.smoke.duplicate()]
+	board.sights = [battle.in_sight(0)]
 	battle.after_beat = func() -> void:
 		_frames.append(_snapshot())
 		board.smokes.append(battle.smoke.duplicate())
+		board.sights.append(battle.in_sight(0))
 	battle.resolve(all)
 	battle.after_beat = Callable()
 	_story = battle.events.duplicate(true)
@@ -229,6 +231,7 @@ func _light() -> void:
 	if board.clock >= 0:
 		_traces.turn = _chapter + 1 if _state == "study" else battle.turn - 1
 		_traces.beat = board.beat() - 1 + (1.0 if board.part() > 0.6 else 0.0)
+	_ground.sight = board.sight if board.clock < 0 else (board.sights[board.beat() - (0 if board.part() > 0.6 else 1)] if not board.sights.is_empty() else PackedByteArray())
 	_ground.look.fog_now = _ground.look.get("fog", 0.0) if battle.conditions.limits(_traces.turn) else 0.15
 
 
@@ -269,6 +272,7 @@ func _open_chapter(i: int) -> void:
 	_state = "study"
 	_close.show()
 	board.smokes = c.smokes
+	board.sights = []
 	board.bridges = c.bridges
 	board.owner_side = _chapters[i - 1].owner if i > 0 else 1 - battle.attacker()
 	_turn.text = "Turn %d of %d" % [i + 1, battle.last_turn()]
@@ -641,6 +645,7 @@ func _refresh(full: bool = true) -> void:
 	board.bridges = battle.bridges
 	board.reach = {}
 	board.smoke = battle.smoke
+	board.sight = battle.in_sight(0) if _state != "over" else PackedByteArray()
 	board.aims = []
 	board.turning = false
 	if _state == "over":
@@ -868,7 +873,7 @@ func _ground_text(h: int) -> String:
 	if battle.map.kinds[h] == "~":
 		return "Frozen river. Soldiers can cross it, slowly. Vehicles can't" if battle.conditions.ice else "River. Can only be crossed at a bridge"
 	t.wheels = battle.map.wheel_cost[h]
-	return "%s%s. Cover %d%s%s" % ["Smoke. " if battle.smoke.has(h) else "", t.name, int(t.cover), ". Blocks the view" if t.blocks else "", ". Vehicles are %s here" % ("twice as fast" if t.road else "slow") if t.road or t.wheels > 6 else ""]
+	return "%s%s. Cover %d%s%s" % [("Smoke. " if battle.smoke.has(h) else "") + ("" if board.sight.is_empty() or board.sight[h] == 1 else "Out of sight. "), t.name, int(t.cover), ". Blocks the view" if t.blocks else "", ". Vehicles are %s here" % ("twice as fast" if t.road else "slow") if t.road or t.wheels > 6 else ""]
 
 
 # --- Building the screen ---
@@ -883,7 +888,6 @@ func _build() -> void:
 	add_child(field)
 	_ground = Ground.new()
 	_ground.map = battle.map
-	_ground.place = battle.data.place
 	_ground.landmark = battle.data.landmark
 	_ground.zone = battle.zone
 	_ground.look = battle.conditions.look.duplicate()
@@ -898,6 +902,7 @@ func _build() -> void:
 	board.map = battle.map
 	board.look = battle.conditions.look
 	board.zone = battle.zone
+	board.place = battle.data.place
 	board.size = Vector2((battle.map.width + 0.5) * Ground.W, battle.map.height * Ground.W * 0.87 + 20)
 	board.tapped.connect(_on_tapped)
 	board.drawn.connect(_on_drawn)
