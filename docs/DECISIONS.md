@@ -215,3 +215,23 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** the shader that paints the land once per battle (ADR-019) calculates grass, wheat, ploughed earth, mud, snow and rock itself, with a small relief that catches the light. Every hill hex also says how far inside a hill it is, so slopes, contour lines and shade follow the hexes of the rules. Mud and small puddles are part of that painting, and no longer mirror the sky every frame.
 
 **Consequences:** no pattern repeats, the app doesn't grow, and the ground costs less per frame than before. Starting a battle takes a little longer, which has to be checked on the tablet. Another material is shader code instead of an image.
+
+## ADR-024: The map shows what your side can see
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** information is a weapon here, but the map didn't show which ground your units watch. In fog the mist was the same everywhere, even around your own units.
+
+**Decision:** `Battle.in_sight` says per hex whether your side would see a quiet enemy there, with the same function that finds enemies. The view turns that into a small picture when it changes, and the ground shader greys the rest. In fog the mist itself lies only where you can't see. How strong it is, is data per condition (`veil`). While studying a battle and after its end, everything is lit.
+
+**Consequences:** the picture can't disagree with the rules, and a test compares them in every condition. Enemies who fire can still show up on grey ground. Planning a hidden route is now a matter of looking, which changes how planning feels.
+
+## ADR-027: Recorded sounds, and only what the player may hear
+
+**Status:** Proposed, to be judged by Lars by ear on the tablet
+
+**Context:** the game was silent. An enemy sound can give away what the map hides, and guns that sound all the time become annoying.
+
+**Decision:** short recordings under CC0, with two or three variations of each, listed in `game/view/sounds/SOURCES.md` and cut by a script. One function, `Sound.heard`, decides what an event sounds like from what the player saw and the hearing rule for engines, and has tests. An unseen gun makes no sound, also when it hits you. Falling shells do, because the map shows them. Distant guns come at random moments and mean nothing. A deep drum marks a unit that breaks, is stormed or destroyed, and pushes the other sounds back.
+
+**Consequences:** less than 1 MB in the app. Every new weapon or engine needs a sound, or a test fails. Loudness was measured, but nobody has listened yet. The web build may not push sounds back.

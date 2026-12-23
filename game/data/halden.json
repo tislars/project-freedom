@@ -1,5 +1,5 @@
 {
-  "id": "halden", "name": "Take Halden", "place": "Halden",
+  "id": "halden", "name": "Take Halden", "place": "Halden", "landmark": "church",
   "brief": "Clear the village of Halden and hold it for two turns in a row. You have 8 turns.",
   "turns": 8, "attacker": 0, "hold_turns": 2,
   "rows": [

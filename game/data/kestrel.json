@@ -1,5 +1,5 @@
 {
-  "id": "kestrel", "name": "Hold Kestrel", "place": "Kestrel",
+  "id": "kestrel", "name": "Hold Kestrel", "place": "Kestrel", "landmark": "tower",
   "brief": "The enemy is coming from the east. Kestrel must still be yours after 8 turns.",
   "turns": 8, "attacker": 1, "immediate": false,
   "rows": [

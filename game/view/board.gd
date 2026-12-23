@@ -6,7 +6,14 @@ extends Control
 signal tapped(hex: int, offset: Vector2)
 signal drawn(from: int, path: PackedInt32Array, done: bool)
 
-const BEAT_TIME := 1.35
+const LONGEST := 12.0  ## Seconds a turn may take at most.
+const QUIET := 0.35  ## A beat in which nothing happens.
+const WALK := 0.8
+const SHOT := 0.9  ## One volley, from the muzzle to the target. It hits at LANDS of that.
+const LANDS := 0.25
+const APART := 0.26  ## Between volleys at the same target.
+const SHELLING := 1.2
+const PAUSE := 0.55  ## After an important moment.
 
 var map: BattleMap
 var look: Dictionary  ## The light and weather of the battle.
@@ -22,22 +29,32 @@ var sites: PackedInt32Array  ## Where a bridge will be built.
 var plan: Array[Dictionary] = []  ## Arrows to show during the playback: what the enemy wanted.
 var lead: float = 0.0  ## Seconds to look at that plan before the first beat.
 var lights: Array = []  ## Flashes of this moment: [place, radius, colour].
-var smokes: Array[Dictionary] = []  ## The same for every frame of the playback.
+var sight: PackedByteArray  ## Per hex, 1 where the player sees the ground now. Empty: everywhere.
+var sights: Array[PackedByteArray] = []  ## The same for every frame of the playback.
+var smokes: Array[Dictionary] = []  ## Smoke for every frame of the playback.
 var selected: int = -1
 var turning: bool = false  ## Show the handles to turn the selected unit.
 var reach: Dictionary = {}  ## Hexes to light up.
 var planning: bool = true
 var owner_side: int = 1
 var zone: PackedInt32Array
+var place: String
 
 var frames: Array[Dictionary] = []
 var story: Array[Dictionary] = []
 var clock: float = -1.0
 var running: bool = false
+var _beats: Array[Dictionary] = []  ## When things happen in each beat, in seconds. See _schedule.
 var _press: int = -1
 var _press_at: Vector2
 var _path: PackedInt32Array
 var _dragging: bool = false
+var _taken: Array[Rect2] = []  ## Where there is a label already.
+var _discs: PackedVector2Array  ## The units a label should not cover.
+var _name_at: Vector2
+var _name_free: bool = true
+var _visited: Array = []  ## Every hex with a unit on it during the playback.
+var _name_for: Array = []  ## The hexes the place name was put clear of.
 var _smoke: Control  ## Under the units and orders.
 var _smoke_now: Dictionary = {}  ## Hex to how much smoke is there, 0 to 1.
 
@@ -111,20 +128,117 @@ func play(new_frames: Array[Dictionary], events: Array[Dictionary]) -> void:
 	clock = 0.0
 	running = true
 	planning = false
+	var hexes := {}
+	for f in frames:
+		for id: int in f:
+			hexes[f[id].hex] = true
+	_visited = hexes.keys()
+	_beats = []
+	for n in range(1, frames.size()):
+		_beats.append(_schedule(n))
+	var last := _beats.back() as Dictionary
+	last.length += 0.5
+	var all := 0.0
+	for b in _beats:
+		all += b.length
+	var pace := minf(1.0, LONGEST / all)
+	var from := 0.0
+	for b in _beats:
+		b.pace = pace
+		b.from = from
+		from += b.length * pace
+
+
+## Puts what happens in a beat one after the other: moving, shells, then volleys, target by target. Each
+## event gets its own start and length. By the rules it all happens at once, so this is only for the eye.
+## It may only depend on what the player sees: a longer beat would give away a hidden enemy.
+func _schedule(n: int) -> Dictionary:
+	var was: Dictionary = frames[n - 1]
+	var now: Dictionary = frames[n]
+	var b := {"events": [] as Array[Dictionary], "hits": {}, "done": {}, "walk": 0.0}
+	for e in story:
+		if e.beat == n:
+			b.events.append(e)
+	var t := 0.0
+	if now.keys().any(func(id: int) -> bool: return not was.has(id) or was[id].hex != now[id].hex):
+		b.walk = WALK
+		t = WALK
+	for e: Dictionary in b.events:
+		if e.t in ["stormed", "repelled"]:
+			e.start = WALK * 0.5
+			t = WALK + PAUSE
+			b.done[e.target if e.t == "stormed" else e.unit] = e.start
+	for e: Dictionary in b.events:
+		if e.t in ["barrage", "smoke"]:
+			e.start = t
+			e.length = SHELLING
+			for id: int in now.keys() + was.keys():
+				var u: Dictionary = now.get(id, was.get(id))
+				if e.t == "barrage" and u.seen and map.gap(u.hex, e.to) <= 1:
+					b.hits[id] = [{"at": t + SHELLING * 0.45, "damage": 0, "shells": true}]
+	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["barrage", "smoke"]):
+		t += SHELLING
+	var targets := {}
+	for e: Dictionary in b.events:
+		if e.t == "fire":
+			targets[e.target] = targets.get(e.target, []) + [e]
+	for id: int in targets:
+		for e: Dictionary in targets[id]:
+			e.start = t
+			e.length = SHOT
+			b.hits[id] = b.hits.get(id, []) + [{"at": t + SHOT * LANDS, "damage": e.damage, "flank": e.flank}]
+			t += APART
+		t += APART / 2 + (PAUSE if _matters(id, n) else 0.0)
+	for id: int in b.hits:
+		b.done[id] = b.hits[id].back().at
+		if not targets.has(id) and _matters(id, n):
+			t = maxf(t, b.done[id] + PAUSE)
+	for e: Dictionary in b.events:
+		if e.t in ["state", "destroyed", "left"]:
+			e.start = b.done.get(e.unit, WALK * 0.5)
+	b.settled = maxf(b.walk, b.done.values().max() if not b.done.is_empty() else 0.0)
+	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["barrage", "smoke"]):
+		b.settled = maxf(b.settled, SHELLING * 0.45 + b.walk)
+	for e: Dictionary in b.events:
+		if e.has("length"):
+			t = maxf(t, e.start + e.length)
+	b.length = maxf(t, b.settled) + 0.15 if t > 0 else QUIET
+	b.settled = maxf(b.settled, b.length * 0.5)
+	return b
+
+
+## Does this unit become pinned or broken on this beat, or is it lost, and does the player see that?
+func _matters(id: int, n: int) -> bool:
+	var was: Dictionary = frames[n - 1].get(id, {})
+	var now: Dictionary = frames[n].get(id, {})
+	if not (was.get("seen", false) or now.get("seen", false)):
+		return false
+	return now.is_empty() or (now.state != "Steady" and now.state != was.get("state", "Steady"))
 
 
 func length() -> float:
-	return lead + (frames.size() - 1) * BEAT_TIME + 0.5
+	return lead + (_beats[-1].from + _beats[-1].length * _beats[-1].pace if not _beats.is_empty() else 0.0)
 
 
 ## The beat that is playing.
 func beat() -> int:
-	return clampi(int((clock - lead) / BEAT_TIME) + 1, 1, maxi(1, frames.size() - 1))
+	var n := 1
+	while n < _beats.size() and clock - lead >= _beats[n].from:
+		n += 1
+	return n
 
 
-## How far that beat is, 0 to 1.
+## The seconds since that beat began, at the speed _schedule counts in.
+func moment() -> float:
+	var b := _beats[beat() - 1]
+	return clampf((clock - lead - b.from) / b.pace, 0.0, b.length)
+
+
+## How far that beat is, 0 to 1. After 0.6 everything has landed, so its traces are there.
 func part() -> float:
-	return clampf((clock - lead) / BEAT_TIME - (beat() - 1), 0, 1)
+	var b := _beats[beat() - 1]
+	var t := moment()
+	return 0.6 * t / b.settled if t <= b.settled else 0.6 + 0.4 * (t - b.settled) / maxf(0.01, b.length - b.settled)
 
 
 func _process(delta: float) -> void:
@@ -140,6 +254,8 @@ func _draw() -> void:
 	if map == null:
 		return
 	lights = []
+	_taken = []
+	_discs = []
 	for h in bridges:
 		Ground.draw_bridge(self, at(h))
 	if clock >= 0:
@@ -158,10 +274,14 @@ func _draw() -> void:
 		Ground.draw_bridge(self, at(h), 0.5)
 		draw_polyline(_closed(Ground.hex_shape(at(h), 3)), Look.ORDER, 3.0, true)
 	_flag()
+	_find_name_spot(tokens.values().map(func(t: Dictionary) -> int: return t.hex))
+	_place_name(false)
 	_arrows(arrows)
 	for s in shells:
 		_arc(at(s.from), at(s.to))
 	_clouds(smoke, smoke, 1.0)
+	for id: int in tokens:
+		_shadow(at(tokens[id].hex), 1.0)
 	for g in ghosts:
 		_token(at(g.hex), g, 0.45)
 	if selected >= 0 and tokens.has(selected):
@@ -178,25 +298,21 @@ func _draw() -> void:
 			var v := Vector2.from_angle(-d * PI / 3)
 			var on: bool = d == tokens[selected].facing
 			draw_colored_polygon(PackedVector2Array([c + v * 53, c + v.rotated(0.3) * 38, c + v.rotated(-0.3) * 38]), Look.AMBER if on else Color(Look.ORDER, 0.85))
-	var placed: Array[Rect2] = []
-	for id: int in tokens:
+	_place_name(true)
+	for id in ids:
+		_sign(at(tokens[id].hex), tokens[id])
+	for id in ids:
 		var word: String = tokens[id].get("word", "")
 		if word != "":
 			var good: bool = word in ["Hurts", "Pins", "Softens"]
-			placed.append(Rect2(at(tokens[id].hex) - Vector2(28, 47), Vector2(56, 22)))
-			Look.tag(self, at(tokens[id].hex) + Vector2(0, -36), word, Color("f3ecd6") if good else Color("8d8468"), Look.INK, 16)
+			_label(at(tokens[id].hex), [Vector2(0, -36)], word, Color("f3ecd6") if good else Color("8d8468"), Look.INK, 16)
+	for id in ids:
+		_state(at(tokens[id].hex), tokens[id])
 	for n in notes:
-		var w := Look.body.get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14
-		var home := at(n.hex) + Vector2(0, 37 if n.get("below", true) else -37)
+		var home := Vector2(0, 38 if n.get("below", true) else -38)
 		# A label may shift a little, but never so far that it seems to belong to another unit.
 		# Without room it is left out: tapping the unit tells the same.
-		for shift: Vector2 in [Vector2.ZERO, Vector2(28, 0), Vector2(-28, 0)]:
-			var p := home + shift
-			var r := Rect2(p.x - w / 2, p.y - 10, w, 20)
-			if not placed.any(func(o: Rect2) -> bool: return o.intersects(r)):
-				placed.append(r)
-				Look.tag(self, p, n.text, Look.FOE if n.get("foe", false) else Color("1b1813"), Color("f3ecd6"), 15)
-				break
+		_label(at(n.hex), [home, home + Vector2(28, 0), home - Vector2(28, 0)], n.text, Look.FOE if n.get("foe", false) else Color("1b1813"), Color("f3ecd6"), 15, false)
 
 
 func _arrows(list: Array[Dictionary]) -> void:
@@ -219,6 +335,63 @@ func _flag() -> void:
 	var p := c + Vector2(25, -31)
 	draw_line(p, p + Vector2(0, 30), Color("1b1813"), 3.0, true)
 	draw_colored_polygon(PackedVector2Array([p, p + Vector2(21, 6), p + Vector2(0, 13)]), Look.MINE if owner_side == 0 else Look.FOE)
+
+
+## Looks for a place next to the village where no unit stands. During the playback that is a place where
+## no unit comes, so the name stays put.
+func _find_name_spot(hexes: Array) -> void:
+	if hexes == _name_for:
+		return
+	_name_for = hexes
+	var village := Rect2(at(zone[0]), Vector2.ZERO)
+	for h in map.count:
+		if h in zone or (map.kinds[h] == "v" and map.gap(h, zone[0]) <= 2):
+			village = village.expand(at(h))
+	var c := village.get_center()
+	var half := Look.title.get_string_size(place.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x / 2 + 6
+	var up := village.size.y / 2 + 52
+	var side := village.size.x / 2 + 40 + half
+	_name_free = false
+	_name_at = c - Vector2(0, up)
+	for v: Vector2 in [Vector2(0, -up), Vector2(0, up), Vector2(-side, -up / 2), Vector2(side, -up / 2), Vector2(-side, up / 2), Vector2(side, up / 2), Vector2(-side, 0), Vector2(side, 0), Vector2(-side, -up), Vector2(side, -up), Vector2(-side, up), Vector2(side, up)]:
+		var r := Rect2(c + v - Vector2(half, 14), Vector2(half * 2, 28))
+		# Above a unit is room for its own label.
+		if hexes.all(func(h: int) -> bool: return _clear_of(r, at(h), 34) and not r.intersects(Rect2(at(h) - Vector2(32, 64), Vector2(64, 64)))):
+			_name_at = c + v
+			_name_free = true
+			return
+
+
+## free: draw it on top, when it has a free spot. Without one it is faint, and under the units.
+func _place_name(free: bool) -> void:
+	if free != _name_free:
+		return
+	var alpha := 1.0 if free else 0.4
+	var from := _name_at + Vector2(-110, 7)
+	draw_string_outline(Look.title, from, place.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 220, 22, 6, Color("1d1a10", 0.7 * alpha))
+	draw_string(Look.title, from, place.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 220, 22, Color("f4ecd4", alpha))
+	if free:
+		var w := Look.title.get_string_size(place.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		_taken.append(Rect2(_name_at - Vector2(w / 2, 11), Vector2(w, 22)))
+
+
+static func _clear_of(r: Rect2, p: Vector2, radius: float) -> bool:
+	return p.distance_to(p.clamp(r.position, r.end)) >= radius
+
+
+## Writes a label at the first of these spots around p that covers no other label. rooms: how far it has to
+## stay from the middle of each unit, tried in this order. When none fits it is left out, unless always is on.
+func _label(p: Vector2, spots: Array[Vector2], text: String, fill: Color, ink: Color, size: int, always: bool = true, rooms: Array = [24, 13, 0]) -> void:
+	var half := Vector2(Look.body.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2 + 7, size * 0.68)
+	for room: float in rooms:
+		for v in spots:
+			var r := Rect2(p + v - half, half * 2)
+			if not _taken.any(func(o: Rect2) -> bool: return o.intersects(r)) and Array(_discs).all(func(d: Vector2) -> bool: return _clear_of(r, d, room)):
+				_taken.append(r)
+				Look.tag(self, p + v, text, fill, ink, size)
+				return
+	if always:
+		Look.tag(self, p + spots[0], text, fill, ink, size)
 
 
 func _arc(a: Vector2, b: Vector2) -> void:
@@ -244,10 +417,14 @@ func _aim(a: Vector2, b: Vector2, alpha: float) -> void:
 	draw_arc(b, 40, 0, TAU, 32, Color(Look.AMBER, alpha), 3.0, true)
 
 
+## Under every unit first: a soft shadow, which also calms the ground around the unit.
+func _shadow(p: Vector2, alpha: float) -> void:
+	draw_texture_rect(Ground.glow, Rect2(p - Vector2(56, 53), Vector2(116, 116)), false, Color(0.03, 0.03, 0.02, 0.85 * alpha))
+
+
 func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
-	var foe: bool = t.side == 1
-	var main := Look.FOE if foe else Look.MINE
-	var light := Look.FOE_LIGHT if foe else Look.MINE_LIGHT
+	if alpha > 0.5:
+		_discs.append(p)
 	if not t.seen:
 		# A contact: something was here.
 		draw_circle(p, 23, Color("d9d0b6", 0.75 * alpha), true, -1, true)
@@ -258,93 +435,175 @@ func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 		else:
 			draw_texture_rect(Look.icons[t.kind], Rect2(p - Vector2(19, 19), Vector2(38, 38)), false, Color(0.45, 0.13, 0.1, 0.9 * alpha))
 		return
-	draw_circle(p + Vector2(3, 4), 27, Color(0, 0, 0, 0.35 * alpha), true, -1, true)
-	draw_circle(p, 27, Color(0.08, 0.08, 0.07, alpha), true, -1, true)
-	draw_circle(p, 25, Color(main, alpha), true, -1, true)
-	draw_texture_rect(Look.icons[t.kind], Rect2(p - Vector2(21, 23), Vector2(42, 42)), false, Color(1, 1, 1, alpha))
+	_base(p, t, alpha)
+	_figure(p, t, alpha)
+	_status(p, t, alpha)
+
+
+## A light rim around a dark one: one of the two stands out on any ground.
+func _base(p: Vector2, t: Dictionary, alpha: float) -> void:
+	var foe: bool = t.side == 1
+	draw_circle(p, 29.0, Color(Look.FOE_LIGHT if foe else Look.MINE_LIGHT, alpha), true, -1, true)
+	draw_circle(p, 27, Color(0.05, 0.05, 0.045, alpha), true, -1, true)
+	draw_circle(p, 25, Color(Look.FOE if foe else Look.MINE, alpha), true, -1, true)
+
+
+func _figure(p: Vector2, t: Dictionary, alpha: float) -> void:
+	# Under fire it ducks.
+	var duck: float = 9 * t.get("duck", 0.0)
+	draw_texture_rect(Look.icons[t.kind], Rect2(p - Vector2(21, 23 - duck), Vector2(42, 42 - duck)), false, Color(1, 1, 1, alpha))
+
+
+func _status(p: Vector2, t: Dictionary, alpha: float) -> void:
+	var light := Look.FOE_LIGHT if t.side == 1 else Look.MINE_LIGHT
 	# Strength below: ten steps.
 	for i in 10:
 		var a := PI * 0.86 - i * PI * 0.72 / 10
 		draw_arc(p, 22, a, a - PI * 0.055, 4, Color(light, alpha * (1.0 if i < t.strength else 0.2)), 4.0, true)
 	# The front.
 	var f: float = -t.facing * PI / 3
-	draw_arc(p, 31.5, f - 0.98, f + 0.98, 18, Color(0.08, 0.08, 0.07, 0.6 * alpha), 6.0, true)
-	draw_arc(p, 31, f - 0.95, f + 0.95, 18, Color(light, alpha), 3.0, true)
+	draw_arc(p, 33, f - 0.98, f + 0.98, 18, Color(0.05, 0.05, 0.045, 0.75 * alpha), 8.0, true)
+	draw_arc(p, 33, f - 0.94, f + 0.94, 18, Color(light, alpha), 4.0, true)
 	if t.dug:
-		draw_arc(p, 35.5, f - 0.95, f + 0.95, 18, Color("e2cf9a", alpha), 3.0, true)
+		draw_arc(p, 38, f - 0.94, f + 0.94, 18, Color("e2cf9a", alpha), 3.0, true)
 	# Suppression above.
 	if t.suppression > 0:
 		var share := minf(1.0, t.suppression / 12.0)
-		draw_arc(p, 22, -PI / 2 - share * 0.95, -PI / 2 + share * 0.95, 16, Color(Look.AMBER, alpha), 4.0, true)
-	if t.state != "Steady" and alpha == 1.0 and not t.has("word"):
-		Look.tag(self, p + Vector2(0, -38), t.state, Look.AMBER if t.state == "Pinned" else Color("f3ecd6"), Look.INK, 15)
+		draw_arc(p, 22, -PI / 2 - share * 0.95, -PI / 2 + share * 0.95, 16, Color(Look.AMBER, alpha), 4.0 + 3.0 * maxf(0.0, t.get("duck", 0.0)), true)
+
+
+## On the unit itself: pressed down for pinned, a crack for broken. Drawn after all units, so nothing covers it.
+func _sign(p: Vector2, t: Dictionary) -> void:
+	if not t.seen or t.state == "Steady":
+		return
+	# A new one starts large.
+	draw_set_transform(p + Vector2(0, -29), 0.0, Vector2.ONE * (1.0 + 1.2 * t.get("fresh", 0.0)))
+	var c := Vector2.ZERO
+	draw_circle(c, 12, Color("1b1813"), true, -1, true)
+	if t.state == "Pinned":
+		draw_circle(c, 10.5, Look.AMBER, true, -1, true)
+		draw_line(c + Vector2(0, -7), c + Vector2(0, 0), Look.INK, 3.0, true)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -1), c + Vector2(5, -1), c + Vector2(0, 4)]), Look.INK)
+		draw_line(c + Vector2(-6, 6), c + Vector2(6, 6), Look.INK, 2.5, true)
+	else:
+		draw_circle(c, 10.5, Color("f3ecd6"), true, -1, true)
+		draw_polyline(PackedVector2Array([c + Vector2(3, -9), c + Vector2(-3, -2), c + Vector2(3, 1), c + Vector2(-3, 9)]), Look.FOE, 3.0, true)
+	draw_set_transform(Vector2.ZERO)
+	_taken.append(Rect2(p - Vector2(9, 38), Vector2(18, 18)))
+
+
+## The same in words, where there is room.
+func _state(p: Vector2, t: Dictionary) -> void:
+	if t.seen and t.state != "Steady" and not t.has("word"):
+		_label(p, [Vector2(0, -53), Vector2(0, 40)], t.state, Look.AMBER if t.state == "Pinned" else Color("f3ecd6"), Look.INK, 15, false, [24])
 
 
 func _draw_playback() -> void:
 	var number := beat()
-	var share := part()
+	var plays := _beats[number - 1]
+	var t := moment()
 	var was: Dictionary = frames[number - 1]
 	var now: Dictionary = frames[number]
-	var go := smoothstep(0.0, 0.5, share)
+	var go := smoothstep(0.0, maxf(0.01, plays.walk), t)
 	_flag()
+	_find_name_spot(_visited)
+	_place_name(false)
 	_arrows(plan)
-	_clouds(smokes[number - 1], smokes[number], smoothstep(0.4, 0.9, share))
+	_clouds(smokes[number - 1], smokes[number], smoothstep(0.4, 0.9, part()))
 	var spots := {}
+	var shown := {}
 	for id: int in now:
-		var t: Dictionary = now[id]
-		var way := PackedVector2Array([at(was[id].hex if was.has(id) else t.hex)])
-		for e in story:
-			if e.t == "move" and e.beat == number and e.unit == id and was.has(id):
+		var way := PackedVector2Array([at(was[id].hex if was.has(id) else now[id].hex)])
+		for e: Dictionary in plays.events:
+			if e.t == "move" and e.unit == id and was.has(id):
 				way.append(at(e.to))
 		if way.size() == 1 and was.has(id):
-			way.append(at(t.hex))
+			way.append(at(now[id].hex))
 		var x := go * (way.size() - 1)
 		var i := mini(int(x), maxi(0, way.size() - 2))
-		if t.seen and was.has(id) and was[id].seen and UnitType.all[t.kind].engine:
+		if now[id].seen and was.has(id) and was[id].seen and UnitType.all[now[id].kind].engine:
 			Effects.trail(self, way, go, Color(look.dust))
 		spots[id] = way[i].lerp(way[i + 1], x - i) if way.size() > 1 else way[0]
+	for id: int in now:
+		_shadow(spots[id], 1.0)
 	for id: int in was:
 		if not now.has(id):
-			_token(at(was[id].hex), was[id], maxf(0.0, 1.0 - share * 1.4))
+			spots[id] = at(was[id].hex)
+			_token(spots[id], _struck(id, was[id], was[id], plays, t), 1.0 - smoothstep(0.0, 0.5, t - plays.done.get(id, 0.0)))
 	for id: int in now:
-		# Losses show when the shots land.
-		var t: Dictionary = now[id]
-		if share < 0.75 and was.has(id) and was[id].seen == t.seen:
-			t = t.duplicate()
-			for key: String in ["strength", "suppression", "state"]:
-				t[key] = was[id][key]
-			if go < 0.5:
-				t.facing = was[id].facing
-		_token(spots[id], t, 1.0 if was.has(id) else clampf(share * 2, 0.0, 1.0))
-	for e in story:
-		if e.beat == number:
-			_draw_event(e, share, spots, was, now)
+		var token := _struck(id, was.get(id, now[id]), now[id], plays, t)
+		if go < 0.5 and was.has(id):
+			token.facing = was[id].facing
+		_token(spots[id], token, 1.0 if was.has(id) else clampf(t * 3, 0.0, 1.0))
+		shown[id] = token
+	for e: Dictionary in plays.events:
+		if e.has("length") and t >= e.start and t <= e.start + e.length:
+			_draw_event(e, (t - e.start) / e.length, spots, now)
+	_place_name(true)
+	for id: int in shown:
+		_sign(spots[id], shown[id])
+	for e: Dictionary in plays.events:
+		_draw_words(e, t, plays, spots, shown)
+	for id: int in shown:
+		_state(spots[id], shown[id])
 
 
-func _draw_event(e: Dictionary, part: float, spots: Dictionary, was: Dictionary, now: Dictionary) -> void:
-	var shot := (part - 0.5) / 0.35
+## A unit as it looks at this moment of the beat: each hit counts when it lands.
+func _struck(id: int, was: Dictionary, now: Dictionary, plays: Dictionary, t: float) -> Dictionary:
+	var token := now.duplicate()
+	if was.seen != now.seen:
+		return token
+	var done: float = plays.done.get(id, plays.walk)
+	if t < done:
+		for key: String in ["strength", "suppression", "state"]:
+			token[key] = was[key]
+	var hits: Array = plays.hits.get(id, [])
+	var landed := 0.0
+	for hit: Dictionary in hits:
+		landed += smoothstep(0.0, 0.25, t - hit.at) / hits.size()
+		if t >= hit.at:
+			token.duck = maxf(token.get("duck", 0.0), 1.0 - (t - hit.at) / 0.4)
+			if t < done:
+				token.strength = maxi(now.strength, token.strength - hit.damage)
+	if not hits.is_empty():
+		token.suppression = lerpf(was.suppression, now.suppression, landed)
+	if t >= done and token.state != was.state:
+		token.fresh = maxf(0.0, 1.0 - (t - done) / 0.3)
+	return token
+
+
+## part: how far this event is, 0 to 1. A volley hits at LANDS.
+func _draw_event(e: Dictionary, part: float, spots: Dictionary, now: Dictionary) -> void:
 	match e.t:
 		"fire":
-			if shot < 0 or shot > 1:
-				return
 			var b: Vector2 = spots.get(e.target, at(e.to))
 			var a := at(e.from)
 			var known: bool = now.has(e.unit) and now[e.unit].seen
-			lights += Effects.volley(self, now[e.unit].kind if known else -1, a, b, shot, e.unit * 7 + e.beat)
-			if e.damage > 0:
-				Look.tag(self, b + Vector2(26 if e.flank else -26, -26 - shot * 14), "-%d%s" % [e.damage, " flank" if e.flank else ""], Look.FOE)
+			lights += Effects.volley(self, now[e.unit].kind if known else -1, a, b, part, e.unit * 7 + e.beat)
 		"barrage":
-			var s := (part - 0.3) / 0.5
-			if s < 0 or s > 1:
-				return
-			lights += Effects.barrage(self, map, e.to, s)
+			lights += Effects.barrage(self, map, e.to, part)
+
+
+## What an event says, over all units. t: the seconds since the beat began.
+func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, shown: Dictionary) -> void:
+	var paper := Color("f3ecd6")
+	if not e.has("start") or t < e.start:
+		return
+	match e.t:
+		"fire":
+			var age: float = (t - e.start - SHOT * LANDS) / 0.8
+			if e.damage > 0 and age >= 0 and age <= 1:
+				var side := 26 if e.flank else -26
+				_label(spots.get(e.target, at(e.to)) - Vector2(0, age * 14), [Vector2(side, -26), Vector2(side * 1.8, 0), Vector2(-side * 1.8, 0), Vector2(0, 42), Vector2(0, -62)], "-%d%s" % [e.damage, " flank" if e.flank else ""], Look.FOE, paper, 17)
+		"state":
+			if e.state == "Broken" and shown.has(e.unit) and shown[e.unit].seen:
+				var why := "shells" if plays.hits.get(e.unit, []).any(func(h: Dictionary) -> bool: return h.has("shells")) else "fire from the side"
+				_label(spots[e.unit], [Vector2(0, -53), Vector2(0, 42), Vector2(0, -78)], "Broken by " + why, paper, Look.INK, 16)
+				shown[e.unit].word = ""
 		"stormed", "repelled":
-			if part > 0.3:
-				var foe: bool = (was.get(e.unit, now.get(e.unit, {"side": 0})) as Dictionary).side == 1
-				Look.tag(self, at(e.hex) + Vector2(0, -44), "Stormed" if e.t == "stormed" else "Assault fails", Look.FOE if foe else Look.MINE)
-		"destroyed":
-			if part > 0.7 and (was.has(e.unit) or now.has(e.unit)):
-				Look.tag(self, at(e.hex), "Destroyed")
-		"left":
-			if was.has(e.unit):
-				Look.tag(self, at(e.hex), "Left the field")
+			var foe: bool = frames[e.beat - 1].get(e.unit, frames[e.beat].get(e.unit, {"side": 0})).side == 1
+			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Stormed" if e.t == "stormed" else "Assault fails", Look.FOE if foe else Look.MINE, paper, 17)
+		"destroyed", "left":
+			var seen := [frames[e.beat - 1], frames[e.beat]].any(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen)
+			if seen and t < e.start + 1.2:
+				_label(at(e.hex), [Vector2.ZERO], "Destroyed" if e.t == "destroyed" else "Left the field", Color("1b1813"), paper, 17)
