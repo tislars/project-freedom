@@ -18,7 +18,7 @@ static var swell: ImageTexture = _noise(1, false)  ## Without small bumps.
 static var glow: GradientTexture2D = _glow()
 
 var map: BattleMap
-var place: String
+var place: String  ## Empty for a small picture, without the name and the objective.
 var zone: PackedInt32Array
 var look: Dictionary
 var houses: Array[Dictionary] = []  ## {at, angle, size, hex, roof}
@@ -79,7 +79,8 @@ static func hex_at(p: Vector2, map: BattleMap) -> int:
 
 
 ## Paints the land. screen: the size of the whole screen in field pixels, so wide screens have no empty edges.
-func build(screen: Vector2) -> void:
+## sharp: picture pixels per field pixel, 0 to follow the screen.
+func build(screen: Vector2, sharp: float = 0.0) -> void:
 	var width := maxf(screen.x, map.width * W) + 80
 	_area = Rect2(((map.width + 0.5) * W - width) / 2, -10, width, maxf(screen.y, 1068) + 20)
 	var angle := deg_to_rad(look.sun_angle)
@@ -88,7 +89,8 @@ func build(screen: Vector2) -> void:
 	_place_houses()
 	fog = look.get("fog", 0.0)
 
-	var sharp := clampf(get_window().size.y / 1068.0, 1.0, 2.0)
+	if sharp == 0:
+		sharp = clampf(get_window().size.y / 1068.0, 1.0, 2.0)
 	var picture := _canvas(_area.size * sharp, sharp)
 	var base := ColorRect.new()
 	base.position = _area.position
@@ -137,6 +139,9 @@ func build(screen: Vector2) -> void:
 		"wet": look.get("wet", 0.0), "ice": look.get("snow", 0.0)})
 	shown.material = _surface
 	add_child(shown)
+	if place == "":
+		_process(0)
+		return
 	var marks := Control.new()
 	marks.mouse_filter = MOUSE_FILTER_IGNORE
 	marks.draw.connect(_draw_marks.bind(marks))

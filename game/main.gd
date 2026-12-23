@@ -8,9 +8,14 @@ const HELP := [
 	["Tap to ask", "Tap a unit to see who it is good against, and what the forecast says will happen to it."],
 ]
 
+const ORDER: Array[String] = ["millbrook", "halden", "kestrel", "orrin"]
+
 var _screen: Control
 var _weather: String = ""  ## The conditions to play in, "" for a surprise.
 var _choices: Dictionary = {}
+var _pictures: Dictionary = {}  ## Map id to the frame around its picture.
+var _maps: Dictionary = {}  ## Map id to BattleMap, kept because working one out takes a moment.
+var _painting: int = 0
 
 
 func _ready() -> void:
@@ -36,19 +41,27 @@ func open(id: String, seed_value: int, saved: Dictionary = {}) -> void:
 
 
 func home() -> void:
+	_pictures = {}
+	var all := Control.new()
+	var table := ColorRect.new()
+	table.material = Ground._shader("table", {"noise": Ground.noise})
+	table.set_anchors_preset(PRESET_FULL_RECT)
+	table.resized.connect(func() -> void: (table.material as ShaderMaterial).set_shader_parameter("area", table.size))
+	all.add_child(table)
 	var page := MarginContainer.new()
+	all.add_child(page)
 	page.set_anchors_preset(PRESET_FULL_RECT)
 	for side: String in ["left", "right", "top", "bottom"]:
-		page.add_theme_constant_override("margin_" + side, 64)
+		page.add_theme_constant_override("margin_" + side, 48)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 26)
+	v.add_theme_constant_override("separation", 20)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	page.add_child(v)
 	v.add_child(Look.label("Project Freedom", 58, Look.title, Color("f1ead6")))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	v.add_child(row)
-	for id: String in ["millbrook", "halden", "kestrel", "orrin"]:
+	for id: String in ORDER:
 		row.add_child(_card(id))
 	var sky := HBoxContainer.new()
 	sky.add_theme_constant_override("separation", 8)
@@ -61,7 +74,6 @@ func home() -> void:
 		b.pressed.connect(_choose.bind(id))
 		sky.add_child(b)
 	v.add_child(sky)
-	_choose(_weather)
 	var saved := BattleScreen.saved_game()
 	if not saved.is_empty():
 		var c := Look.button("Continue %s, turn %d" % [Battle.load_data(saved.map).name, saved.turns.size() + 1], 26)
@@ -82,8 +94,10 @@ func home() -> void:
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(t)
 		help.add_child(col)
-	_swap(page)
+	_swap(all)
+	all.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	page.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_choose(_weather)
 
 
 func _choose(id: String) -> void:
@@ -92,6 +106,35 @@ func _choose(id: String) -> void:
 		Look.paint(_choices[key], key == id)
 		if key != id:
 			_choices[key].add_theme_color_override("font_color", Color("f1ead6"))
+	_paint_maps()
+
+
+## Paints the maps in the chosen conditions, one per frame so the screen keeps responding.
+func _paint_maps() -> void:
+	_painting += 1
+	var job := _painting
+	for id: String in ORDER:
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
+		if job != _painting or not _pictures.has(id) or not is_instance_valid(_pictures[id]):
+			return
+		var frame: Control = _pictures[id]
+		var d := Battle.load_data(id)
+		if not _maps.has(id):
+			_maps[id] = BattleMap.new(d.rows)
+		var can := Battle.choices(d)
+		var ground := Ground.new()
+		ground.map = _maps[id]
+		ground.look = Conditions.named(_weather if _weather in can else can[0]).look
+		ground.mouse_filter = MOUSE_FILTER_IGNORE
+		var wide: float = ground.map.width * Ground.W
+		var zoom := frame.size.x / wide
+		ground.scale = Vector2.ONE * zoom
+		for old in frame.get_children():
+			old.queue_free()
+		frame.add_child(ground)
+		ground.build(Vector2(wide, 0), zoom * get_window().size.y / 1068.0)
 
 
 ## A seed for this map with the chosen conditions. A map without them uses its own.
@@ -105,10 +148,20 @@ func _card(id: String) -> Control:
 	var d := Battle.load_data(id)
 	var p := PanelContainer.new()
 	p.size_flags_horizontal = SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 28))
+	p.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 16))
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
+	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)
+	# The picture is a way in too.
+	var picture := Button.new()
+	picture.focus_mode = Control.FOCUS_NONE
+	picture.clip_contents = true
+	picture.custom_minimum_size.y = 221
+	for state: String in ["normal", "hover", "pressed"]:
+		picture.add_theme_stylebox_override(state, Look.box(Color("6d6a4c")))
+	picture.pressed.connect(func() -> void: open(id, _seed(id)))
+	v.add_child(picture)
+	_pictures[id] = picture
 	v.add_child(Look.label(d.name, 34, Look.title))
 	var t := Look.label("%s Your force: %d units." % [d.brief, (d.player[0] as Array).size()], 22)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
