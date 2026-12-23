@@ -112,7 +112,8 @@ void fragment() {
 	}
 	// One mood over all of it, and the grain of the paper it is printed on.
 	float bright = dot(col, vec3(0.3, 0.59, 0.11));
-	col = mix(vec3(bright), col, colour) * 2.0 * mix(shadows, lights, smoothstep(0.05, 0.6, bright));
+	vec3 mood = mix(vec3(bright), col, colour) * 2.0 * mix(shadows, lights, smoothstep(0.05, 0.6, bright));
+	col = mix(mood, col, clamp(dot(glow, vec3(1.5)), 0.0, 1.0)); // Lamps and fire keep their own colour.
 	col *= 1.0 + 0.16 * (n(p / vec2(150.0, 110.0)) - 0.5);
 	COLOR = vec4(col, 1.0);
 }
