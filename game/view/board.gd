@@ -355,7 +355,8 @@ func _find_name_spot(hexes: Array) -> void:
 	_name_at = c - Vector2(0, up)
 	for v: Vector2 in [Vector2(0, -up), Vector2(0, up), Vector2(-side, -up / 2), Vector2(side, -up / 2), Vector2(-side, up / 2), Vector2(side, up / 2), Vector2(-side, 0), Vector2(side, 0), Vector2(-side, -up), Vector2(side, -up), Vector2(-side, up), Vector2(side, up)]:
 		var r := Rect2(c + v - Vector2(half, 14), Vector2(half * 2, 28))
-		if hexes.all(func(h: int) -> bool: return _clear_of(r, at(h), 34)):
+		# Above a unit is room for its own label.
+		if hexes.all(func(h: int) -> bool: return _clear_of(r, at(h), 34) and not r.intersects(Rect2(at(h) - Vector2(32, 64), Vector2(64, 64)))):
 			_name_at = c + v
 			_name_free = true
 			return
@@ -442,7 +443,7 @@ func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 ## A light rim around a dark one: one of the two stands out on any ground.
 func _base(p: Vector2, t: Dictionary, alpha: float) -> void:
 	var foe: bool = t.side == 1
-	draw_circle(p, 28.5, Color(Look.FOE_LIGHT if foe else Look.MINE_LIGHT, alpha), true, -1, true)
+	draw_circle(p, 29.0, Color(Look.FOE_LIGHT if foe else Look.MINE_LIGHT, alpha), true, -1, true)
 	draw_circle(p, 27, Color(0.05, 0.05, 0.045, alpha), true, -1, true)
 	draw_circle(p, 25, Color(Look.FOE if foe else Look.MINE, alpha), true, -1, true)
 
