@@ -269,7 +269,7 @@ This decides whether the game works. The computer must feel like someone with a 
 
 **Look.** A muted relief map from above, with fields, forests, roads and houses that look real but restrained. Units are 3D models of one or two figures or a vehicle, on a round base in the colour of their side, like miniatures on a map. The model faces its front. A light rim, a dark one and a soft shadow keep every unit apart from the ground, with a contrast of at least 3 in all conditions. Orders are light arrows. A sign on the unit shows that it is pinned or broken, and no unit covers it. The name of the village moves to where no unit stands. During execution the map comes alive with smoke, tracers, tank tracks, craters and burning buildings, and the damage stays for the whole battle. The land has four seasons, clouds and light of its own, and water reflects the sky and fire. At night windows and gunfire light the ground, but never at the cost of reading the units. Weather, glow and flashes can be turned off. No cartoon faces, bright toy colours or comic lettering.
 
-**Sound.** Quiet: paper, pencil, radio, distant guns. Little or no music while planning.
+**Sound.** Quiet: paper, pencil, radio, distant guns, and wind or rain. Little or no music while planning. During execution each weapon and engine has its own sound, and a deep drum marks a unit that breaks or is lost. You hear an enemy only when you see it, or its engine by the rules of section 5. The menu has a volume and a mute button.
 
 **Controls.**
 
