@@ -367,7 +367,7 @@ func _facing_from(h: int) -> int:
 func _go(u: Unit, spot: int, facing: int, wait: bool, rush: bool = false) -> Order:
 	if spot == u.hex:
 		if wait and u.kind in [UnitType.MG, UnitType.ANTI_TANK] and not u.fired:
-			return Order.ambush(2, facing)
+			return Order.ambush(2 if u.kind == UnitType.MG else u.type.range_max, facing)
 		return Order.hold(facing)
 	var way := BattleMap.route(_floods[u.id][1], spot)
 	if way.is_empty():

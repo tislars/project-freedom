@@ -73,7 +73,7 @@ Orders can cover several turns, and units keep following them. You only adjust w
 
 | Order | Effect |
 | --- | --- |
-| Move | Follow the drawn path. Doesn't fire while on its way. On arrival, turns to the nearest enemy it sees |
+| Move | Follow the drawn path. Doesn't fire while on its way. On arrival, turns to its chosen target if that is in range, otherwise to the nearest enemy it sees |
 | Rush | Move with +1 speed, without firing this turn |
 | Fall back | Move with −1 speed (at least 1), keeping the front where it was. Only offered when the path leads away from the nearest enemy in sight |
 | Hold | Stay, face a direction and fire. A foot unit or gun that holds for a full turn is dug in: +1 cover until it moves |

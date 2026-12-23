@@ -142,10 +142,11 @@ func give(u: Unit, o: Order) -> void:
 	var same_way := u.walking() and o.moves() and not o.path.is_empty() and o.path[0] == u.order.path[u.step]
 	if not same_way:
 		u.points = 0
+	# The same ambush again, perhaps with another target, doesn't get its first volley back.
+	u.sprung = u.sprung and o.type == Order.AMBUSH and u.order.type == Order.AMBUSH and o.reach == u.order.reach and o.facing == u.order.facing
 	u.order = o
 	u.aim = o.aim
 	u.step = 0
-	u.sprung = false
 	if o.facing >= 0 and not o.moves():
 		u.facing = o.facing
 
@@ -253,10 +254,11 @@ func _step() -> bool:
 	# Of friends who want the same hex, the first goes and the others wait.
 	var claimed := {}
 	for i: int in goal.keys():
-		if claimed.has(goal[i]):
+		var claim: int = goal[i] * 2 + units[i].side
+		if claimed.has(claim):
 			goal.erase(i)
 		else:
-			claimed[goal[i]] = i
+			claimed[claim] = i
 	# Nobody enters a hex whose unit stays. Repeat, because each unit that waits can hold up another.
 	var assaults: Array[int] = []
 	var changed := true
@@ -304,7 +306,7 @@ func _enter(i: int, to: int) -> void:
 		_stop(u)
 
 
-## Ends a unit's move. It turns to the nearest enemy it can see.
+## Ends a unit's move. It turns to its chosen target if that is in range, else to the nearest enemy it can see.
 func _stop(u: Unit) -> void:
 	u.order = Order.hold()
 	u.step = 0
@@ -312,8 +314,13 @@ func _stop(u: Unit) -> void:
 	var best := BattleMap.FAR
 	var face := u.facing
 	for e in units:
-		if e.alive and e.side != u.side and map.gap(u.hex, e.hex) < best and can_see(u, e):
-			best = map.gap(u.hex, e.hex)
+		if not e.alive or e.side == u.side:
+			continue
+		var d := map.gap(u.hex, e.hex)
+		if e.id == u.aim and d <= u.type.range_max:
+			d = -1
+		if d < best and can_see(u, e):
+			best = d
 			face = map.toward(u.hex, e.hex)
 	u.facing = face
 

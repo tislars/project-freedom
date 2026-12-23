@@ -88,6 +88,11 @@ func _tour() -> void:
 	await shot("0-aim")
 	await tap(at(p, 12, 7))
 	check(p.board.selected == 3 and p._aim_of(p.battle.unit(0)) == -1, "a second tap lets go and selects it")
+	await tap(at(p, 9, 7))
+	await tap(at(p, 12, 7))
+	p.give(p.battle.unit(0), Order.hold(3))
+	await tap(at(p, 12, 7))
+	check(p._aim_of(p.battle.unit(0)) == -1, "it lets go of a target it can no longer hit")
 	await drag(p, [Vector2i(9, 9), Vector2i(8, 9), Vector2i(7, 9)])
 	await press(p._order_buttons[Order.FALL_BACK])
 	check(p.orders[1].type == Order.FALL_BACK, "the fall back button works")
@@ -101,7 +106,7 @@ func _tour() -> void:
 	await drag(b, [Vector2i(6, 7), Vector2i(9, 7)])
 	await drag(b, [Vector2i(9, 7), Vector2i(11, 7)])
 	await drag(b, [Vector2i(8, 11), Vector2i(10, 11), Vector2i(12, 9)])
-	await drag(b, [Vector2i(8, 4), Vector2i(9, 5), Vector2i(11, 6)])
+	await drag(b, [Vector2i(9, 4), Vector2i(9, 5), Vector2i(11, 6)])
 	await shot("0b")
 	await press(b._order_buttons[Order.RUSH])
 	check(b.orders[5].type == Order.RUSH, "the rush button works")
@@ -156,6 +161,9 @@ func _tour() -> void:
 				var v := copy.battle.unit(u.id)
 				same = same and v.hex == u.hex and v.strength == u.strength and v.suppression == u.suppression
 			check(same, "a loaded save is the same battle")
+			while copy._state == "wait":
+				await wait(0.05)
+			check(str(copy.enemy_orders.keys()) == str(b.enemy_orders.keys()) and copy.enemy_orders.keys().all(func(id: int) -> bool: return copy.enemy_orders[id].to_dict() == b.enemy_orders[id].to_dict()), "the enemy keeps its plan after loading")
 			copy.queue_free()
 		await execute(b)
 		if t < 3:

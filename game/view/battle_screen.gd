@@ -22,6 +22,7 @@ var forecast: Forecast
 var history: Array = []  ## The orders of both sides, turn by turn. Together with the seed, this is the save.
 var aiming: String = ""  ## "barrage" or "smoke" while waiting for a target.
 var enemy_plan: String = ""
+var _plan_before: String = ""  ## What the enemy was doing when it made this plan. A reload must start from the same.
 var thinking: Array[int] = []  ## Milliseconds per enemy plan.
 
 var _task: int = -1
@@ -80,6 +81,7 @@ func start(id: String, new_seed: int, saved: Dictionary = {}) -> void:
 ## The enemy makes its plan from its own view, before the player gives any order.
 func _think() -> void:
 	_ai = AI.new()
+	_plan_before = enemy_plan
 	var view := battle.view(1)
 	# Its own copy of the ground, so both threads can look up lines of sight.
 	view.map = BattleMap.new(battle.data.rows)
@@ -225,7 +227,7 @@ func _save() -> void:
 	var draft := {}
 	for id: int in orders:
 		draft[str(id)] = (orders[id] as Order).to_dict()
-	var text := JSON.stringify({"version": VERSION, "map": map_id, "seed": seed_value, "plan": enemy_plan, "turns": history, "draft": draft})
+	var text := JSON.stringify({"version": VERSION, "map": map_id, "seed": seed_value, "plan": enemy_plan if _state == "watch" else _plan_before, "turns": history, "draft": draft})
 	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE)
 	if f == null:
 		return
@@ -322,6 +324,9 @@ func _aim_of(u: Unit) -> int:
 func _can_aim(u: Unit, id: int) -> bool:
 	if u.broken or u.type.barrage > 0 or not board.tokens.has(id) or board.tokens[id].side == 0 or not board.tokens[id].seen:
 		return false
+	var foe := UnitType.all[board.tokens[id].kind]
+	if (u.type.hard if foe.vehicle else u.type.soft) == 0:
+		return false
 	var o := order_of(u)
 	var on_the_way := o.moves() and not o.path.is_empty()
 	var from: int = o.path[-1] if on_the_way else u.hex
@@ -349,8 +354,8 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 			return
 	var id := board.token_at(h)
 	# The first tap on an enemy makes it the target. A second one lets go of it, and selects it.
-	if u != null and _can_aim(u, id):
-		var again_tapped := _aim_of(u) == id
+	var again_tapped := u != null and id >= 0 and _aim_of(u) == id
+	if again_tapped or (u != null and _can_aim(u, id)):
 		orders[u.id] = order_of(u).aimed_at(-1 if again_tapped else id)
 		_save()
 		if not again_tapped:

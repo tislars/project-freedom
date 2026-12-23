@@ -22,7 +22,7 @@
   ],
   "zone": [[14, 7], [15, 7], [15, 6]],
   "player": [
-    [["rifles", 7, 6], ["rifles", 7, 8], ["rifles", 8, 11], ["mg", 9, 7], ["mg", 9, 9], ["scouts", 8, 4], ["tank", 6, 7], ["mortar", 6, 8]]
+    [["rifles", 7, 6], ["rifles", 7, 8], ["rifles", 8, 11], ["mg", 9, 7], ["mg", 9, 9], ["scouts", 9, 4], ["tank", 6, 7], ["mortar", 6, 8]]
   ],
   "enemy": [
     [["rifles", 14, 7], ["rifles", 15, 8], ["mg", 14, 6], ["mg", 13, 10], ["mortar", 17, 7], ["tank", 16, 11]],

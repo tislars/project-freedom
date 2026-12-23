@@ -237,14 +237,18 @@ func test_take_and_hold() -> void:
 
 
 func test_a_follower_does_not_stop_an_assault() -> void:
-	var b := field()
-	var a := put(b, 0, "rifles", 5, 5)
-	var foe := put(b, 1, "rifles", 6, 5)
-	foe.suppression = 11
-	var next := put(b, 1, "rifles", 7, 5)
-	b.resolve({a.id: Order.along(way(b, [Vector2i(6, 5)]), Order.ASSAULT), next.id: Order.along(way(b, [Vector2i(6, 5)]))})
-	yes(b.events.any(func(e: Dictionary) -> bool: return e.t == "stormed" and e.target == foe.id), "stormed")
-	same(a.hex, b.map.at(6, 5), "takes the hex")
+	# Whichever side comes first in the list of units.
+	for side in 2:
+		var b := field()
+		var foe := put(b, 1 - side, "rifles", 6, 5)
+		var first := put(b, side if side == 0 else 0, "rifles", 5 if side == 0 else 7, 5)
+		var second := put(b, 1, "rifles", 7 if side == 0 else 5, 5)
+		var a := first if side == 0 else second
+		foe.suppression = 11
+		b.resolve({first.id: Order.along(way(b, [Vector2i(6, 5)]), Order.ASSAULT if a == first else Order.MOVE),
+			second.id: Order.along(way(b, [Vector2i(6, 5)]), Order.ASSAULT if a == second else Order.MOVE)})
+		yes(b.events.any(func(e: Dictionary) -> bool: return e.t == "stormed" and e.target == foe.id), "side %d storms" % side)
+		same(a.hex, b.map.at(6, 5), "side %d takes the hex" % side)
 
 
 func test_machine_guns_pin_more_than_they_kill() -> void:
@@ -355,3 +359,26 @@ func test_anti_tank_gun() -> void:
 	b.resolve({})
 	same(foe.strength, 1, "three volleys of 5 against armour 2")
 	same(gun.strength, 10, "out of the tanks' range")
+
+
+func test_a_moving_unit_turns_to_its_target() -> void:
+	var b := field()
+	var a := put(b, 0, "mg", 4, 5)
+	var far := put(b, 1, "rifles", 8, 4)
+	put(b, 1, "rifles", 4, 7)
+	b.resolve({a.id: Order.along(way(b, [Vector2i(5, 5)])).aimed_at(far.id)})
+	var shot := b.events.filter(func(e: Dictionary) -> bool: return e.t == "fire" and e.unit == a.id)
+	yes(not shot.is_empty() and shot.all(func(e: Dictionary) -> bool: return e.target == far.id), "fires at the target: %s" % str(shot))
+
+
+func test_choosing_a_target_does_not_reset_an_ambush() -> void:
+	var b := field()
+	var gun := put(b, 0, "mg", 5, 5)
+	var foe := put(b, 1, "rifles", 7, 5)
+	var o := Order.ambush(2, 0)
+	b.give(gun, o)
+	gun.sprung = true
+	b.give(gun, o.aimed_at(foe.id))
+	yes(gun.sprung, "still sprung")
+	b.give(gun, Order.ambush(3, 0))
+	yes(not gun.sprung, "another ambush starts fresh")
