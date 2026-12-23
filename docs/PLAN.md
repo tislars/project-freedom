@@ -1,0 +1,65 @@
+# Plan
+
+Each phase answers one question, and ends with a gate: a test Lars does on the tablet. The next phase starts only when the gate is passed. Issues are written one phase ahead, not further.
+
+| Phase | Question | Result |
+| --- | --- | --- |
+| 0 Design | What are we making? | Design, decisions, chosen map style |
+| 1 One battle | Is planning against a hidden plan fun? | A playable battle with plain shapes |
+| 2 The opponent | Does the enemy feel like someone with a plan? | A believable AI and all objectives |
+| 3 The battlefield | Does it look and feel right? | The living staff map, effects, sound |
+| 4 The run | Do you want to start another run? | Campaign map, veterans, rewards, saves |
+| 5 Content and polish | Does it stay interesting and fair? | Full content, balance, tutorial |
+
+## Phase 0: Design
+
+- [x] Core idea, session length, setting, luck, information, map, look
+- [x] First version of the design, ADRs and plan
+- [ ] Lars reads the design and corrects it
+- [ ] Three mock-ups of the same battle in different staff map styles
+
+**Gate:** Lars can explain the game in two sentences, wants to play it, and has chosen a style.
+
+## Phase 1: One battle
+
+The most important phase. No art, menus, campaign or sound.
+
+1. Project and toolchain: Docker, tests, web build, APK
+2. Simulation: hexes, movement, beats, collisions
+3. Simulation: sight, fire, suppression, assault
+4. Drawing orders and playing back a turn
+5. What each side knows, and contacts on the map
+6. The forecast, including arrows for enemy units
+7. A simple AI with two plans: pin and flank, and hold
+8. Two hand-made maps with the objectives Take and Hold
+9. Speed measurement of the simulation on the tablet, for ADR-007
+
+Included: rifles, machine guns, scouts, tanks and mortars.
+
+**Gate:** Lars plays five battles over several days. All of these must be true:
+
+- He wants to play a sixth.
+- He can explain why he lost a battle, and what he would do differently.
+- The battles did not all call for the same plan.
+- A turn takes about a minute and a half and does not feel like work.
+
+**If the gate fails:** adjust the rules and test again, twice at most. If it is still not fun, we return to phase 0 and choose another core idea. We do not add features to rescue it.
+
+## Later phases
+
+| Phase | Scope | Gate |
+| --- | --- | --- |
+| 2 The opponent | Plan search, commander characters, feints, all six objectives, replay with the enemy plan visible | The enemy surprises Lars with something he could have seen coming, and beats him sometimes |
+| 3 The battlefield | Map style, unit art, effects, sound, map generation, remaining three unit types | A screenshot looks like a finished game, and it runs at 60 frames per second on the Pad 7 |
+| 4 The run | Route map, abilities, equipment, doctrines, unlocks, saves | Lars finishes a run and starts another without being asked |
+| 5 Content and polish | More doctrines, maps and commanders, difficulty levels, tutorial, balance through automatic games | Ten runs with clearly different playstyles, and none that always wins |
+
+## Risks
+
+| Risk | What we do |
+| --- | --- |
+| The AI feels random or stupid | Recognisable plans, tested in phase 1 with a simple version |
+| Results feel like guessing | Better clues before more units; the forecast shows what is certain |
+| One plan always wins | Automatic games compare plans; objectives and terrain vary |
+| Planning takes too long | At most 10 units, orders that run over several turns |
+| The project grows too big again | Section 10 of the design, the gates, and content only after the core works |

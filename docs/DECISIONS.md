@@ -1,0 +1,117 @@
+# Decisions
+
+Architecture decision records, newest last. A record is not rewritten when we change our mind: a new one replaces it and says so.
+
+**Status:** *Accepted* means Lars chose it, or it carries over from project-zero. *Proposed* means the agent chose it and Lars can still object.
+
+## ADR-001: Start over, and prove the fun first
+
+**Status:** Accepted
+
+**Context:** project-zero works, but it is too big and not fun on a tablet. After its fifth milestone the verdict was that it was "the same move over and over", while working out where to attack was the fun part. That came after the map, units, economy and AI had been built.
+
+**Decision:** a new game around planning the attack. No game code or art is taken over. The first thing we build is one playable battle with plain shapes, and nothing else is built until that is fun.
+
+**Consequences:** the first builds look poor on purpose. If the battle isn't fun, we change or drop the idea after weeks of work at most, not after a whole game.
+
+## ADR-002: Both sides plan in secret, then act at once
+
+**Status:** Accepted
+
+**Context:** the alternatives were alternating turns with visible enemy intentions, an XCOM-like squad, and a deck of order cards.
+
+**Decision:** simultaneous turns, resolved in six beats.
+
+**Consequences:** prediction and feints become the core skill, and there is no waiting for the enemy's turn. The opponent must plan believably, which is the largest risk (ADR-007). The rules need clear answers for collisions and for things that happen on the same beat.
+
+## ADR-003: No chance in the rules
+
+**Status:** Accepted
+
+**Context:** XCOM's hit percentages create stories, but also losses that feel undeserved.
+
+**Decision:** the outcome of orders is fixed. Chance is used only to create situations: maps, enemy forces, rewards, and the enemy's choice between plans that are about equally good.
+
+**Consequences:** the forecast can be exact. Tension has to come from the enemy's plan and incomplete information. Balance errors are more visible, because no luck hides them.
+
+## ADR-004: Small hidden hexes
+
+**Status:** Accepted
+
+**Context:** Lars wants to feel free on a medium to large map. Free movement makes exact results hard to compute and to understand.
+
+**Decision:** the rules use a grid of about 24 × 16 hexes. The map looks natural, hexes appear only while planning, and arrows are smoothed.
+
+**Consequences:** the Pad 7's screen is about 24 cm wide, so a hex is about 1 cm and can be tapped without zooming. Terrain art must follow the hexes without showing them. The size is data, so other sizes remain possible.
+
+## ADR-005: Runs with unlocks that never add power
+
+**Status:** Accepted
+
+**Context:** the choice was between long campaigns of 8+ hours and shorter, replayable sessions.
+
+**Decision:** runs of seven battles in one to two hours, with a choice of route, veterans who can die, and rewards that shape a playstyle. Unlocks add options, never strength.
+
+**Consequences:** less content is needed than for a long campaign, and a run is short enough to balance by playing. Winning reflects skill. The variety must come from combinations of units, doctrines and objectives.
+
+## ADR-006: Partial information, the same for both sides
+
+**Status:** Accepted for partial information, proposed for the details
+
+**Decision:** enemy units are unknown, a contact, identified or read. Clues may be incomplete but are never false. The computer follows the same rules.
+
+**Consequences:** the simulation keeps what each side knows separate from the truth. The AI, the forecast and the screen receive only one side's knowledge, and a test guards that nothing leaks.
+
+## ADR-007: The AI searches with the real rules
+
+**Status:** Proposed
+
+**Context:** scripted behaviour is quickly recognised and exploited. A trained neural network would be hard to explain, adjust and debug.
+
+**Decision:** the AI generates plans from recognisable templates, plays each one against several plans the player might make, using the same simulation as the game, and picks one that holds up well. Its commander's character changes the weights. It fixes its plan before the player starts planning.
+
+**Consequences:** new units and rules work for the AI without separate code. Its strength depends on how fast the simulation runs. Thinking happens in the background, with a target of 2 seconds on the tablet. That has not been measured yet, so phase 1 does. If GDScript is too slow, only the simulation moves to a faster language.
+
+## ADR-008: A separate, deterministic simulation
+
+**Status:** Proposed, continues what worked in project-zero
+
+**Decision:** all rules live in `game/sim/`, in classes without nodes or scenes. Player and AI submit the same order objects. The simulation returns a list of events, and the view plays them. It uses whole numbers only, processes things in a fixed order, and takes all chance from one saved seed.
+
+**Consequences:** the same orders always give the same battle. That makes the forecast, the AI, replays, tests and thousands of automatic balance games possible with one set of rules.
+
+## ADR-009: Godot 4, GDScript, 2D
+
+**Status:** Proposed, carries over from project-zero
+
+**Context:** Godot already runs on the tablet through the project-zero toolchain, with Android and web builds. The alternatives, Unity or a web app, would cost time without a clear benefit here.
+
+**Decision:** Godot 4.8 with typed GDScript and the Compatibility renderer, in 2D. Relief and light come from shaders. The Docker toolchain and Makefile are the only things copied from project-zero.
+
+**Consequences:** fast start, small app, modest load on the device. No real 3D camera, which the chosen look doesn't need. Target: 60 frames per second on the Pad 7.
+
+## ADR-010: Living staff map
+
+**Status:** Accepted for the direction, open for the exact style
+
+**Context:** the look must be minimal with realistic elements, and not childish. In project-zero, bright flat colours were rejected in favour of an old paper map.
+
+**Decision:** a muted relief map from above, ink arrows, clean unit counters and small realistic effects. Lars picks the exact style from mock-ups before any art is made.
+
+**Consequences:** few animations are needed. Readability wins over atmosphere when they conflict.
+
+## ADR-011: Content and numbers are data
+
+**Status:** Proposed
+
+**Decision:** units, terrain, abilities, doctrines, objectives and map pieces are data files, checked when the game is built. Maps are assembled from hand-made pieces and then checked for fairness, such as reachable objectives and more than one approach.
+
+**Consequences:** tuning needs no code changes. Unusual abilities still need code, through a small set of hooks in the simulation.
+
+## ADR-012: One automatic save per run
+
+**Status:** Proposed
+
+**Decision:** the save is a versioned JSON file with the seed, the state and all orders so far. It is written after every order and every executed turn, first to a temporary file and then swapped in.
+
+**Consequences:** you can stop at any moment, and decisions are final. The same file is a replay and a bug report. An update that changes the rules may end a run in progress; the game must say so clearly.

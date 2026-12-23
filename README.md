@@ -1,0 +1,16 @@
+# Project Freedom
+
+*Working title.* A turn-based tactical strategy game for one player, made for Android tablets.
+
+You command a small force in a fictional war between the 1920s and 1950s. Each turn you and the enemy plan in secret, then both plans play out at the same time. You win by reading your opponent. There are no dice rolls.
+
+A run is a campaign of seven battles and takes one to two hours. You can stop at any moment and continue later.
+
+**Status:** Phase 0, design. There is no game code yet.
+
+| Document | Contents |
+| --- | --- |
+| [docs/GAME-DESIGN.md](docs/GAME-DESIGN.md) | What the game is and how it plays |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture decision records (ADRs): what we chose and why |
+| [docs/PLAN.md](docs/PLAN.md) | Phases, and the test each one must pass |
+| [CLAUDE.md](CLAUDE.md) | Working rules for the coding agent |

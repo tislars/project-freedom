@@ -1,0 +1,256 @@
+# Game design
+
+Sections 1 to 3 are settled. The rules in sections 4 to 7 are a first version, and every number in them is a starting value to be tuned by playing. Section 11 lists what is still open.
+
+## 1. The game in short
+
+**You and the enemy plan in secret. Then both plans happen at once.**
+
+You study the map, work out what the enemy wants, and draw orders for your whole force. You tap Execute, and about ten seconds later you know whether you read the situation correctly.
+
+| | |
+| --- | --- |
+| Platform | Android tablet, landscape, offline. Reference device: Xiaomi Pad 7 |
+| Players | One, against the computer |
+| Battle | About 8 turns, 10 to 15 minutes |
+| Run | 7 battles, 1 to 2 hours, can be stopped at any moment |
+| Setting | A fictional war with the technology of the 1920s to 1950s |
+| Look | A living staff map: muted, serious, readable |
+
+What each inspiration contributes:
+
+| Game | What we take | What we leave out |
+| --- | --- | --- |
+| Chess | Reading the opponent, sacrifice, no luck | Full information |
+| Hearts of Iron 4, Call of War | Drawing a plan and watching it unfold | Economy, hundreds of units, waiting |
+| XCOM | Veterans you can lose, flanking, tense turns | Hit percentages |
+| Hearthstone | Choices that combine into a playstyle, short sessions | Drawing cards |
+| Age of Empires | Unit types that counter each other | Base building, speed of hand |
+
+## 2. Design pillars
+
+When an idea conflicts with a pillar, the idea goes.
+
+1. **The plan is the game.** Working out where and when to strike is the fun part. Anything that takes time without adding a decision is cut.
+2. **You lose to a decision, never to a dice roll.** The rules always do what the game says. The only uncertainty is what the enemy will do.
+3. **Information is a weapon.** Knowing more than the enemy is worth as much as a tank.
+4. **Few units, each one matters.** You command 6 to 10 units and know them by name.
+5. **Made for a tablet.** The whole battlefield fits on one screen. Everything works with one finger, and nothing needs speed.
+
+## 3. How the game flows
+
+```
+Turn    read the map → draw orders → test the forecast → execute → watch     ~1.5 min
+Battle  ~8 turns towards one objective                                    10-15 min
+Run     choose a route → battle → reward → repeat, 7 battles              1-2 hours
+Long    unlock new options, try another army, raise the difficulty        many runs
+```
+
+## 4. Battle
+
+### Battlefield
+
+The map is about 24 × 16 hexes, each roughly 100 metres. You see a natural landscape. The hexes only appear while you plan, and the arrows you draw are smoothed. One unit fits in a hex.
+
+| Terrain | Cover | Infantry | Vehicles | Blocks sight |
+| --- | --- | --- | --- | --- |
+| Open | 0 | normal | normal | no |
+| Road | 0 | normal | double speed | no |
+| Forest | 1 | normal | half speed | yes |
+| Village | 2 | normal | half speed | yes |
+| Hill | 1 | half speed | half speed | yes, and sees over lower ground |
+| River | – | only at bridges and fords | only at bridges and fords | no |
+
+### A turn
+
+1. **Situation.** The game shows what your troops see and hear.
+2. **Planning.** You give orders, without a time limit. The computer has already fixed its own plan, based only on what its troops know.
+3. **Execute.** Both plans run at once, in six **beats**. You can pause and replay, but not change anything.
+
+Orders can cover several turns, and units keep following them. You only adjust what needs to change.
+
+### Orders
+
+| Order | Effect |
+| --- | --- |
+| Move | Follow the drawn path. Fires only when standing still |
+| Rush | Move with +1 speed, without firing this turn |
+| Hold | Stay, face a direction and fire. A foot unit or gun that holds for a full turn is dug in: +1 cover until it moves |
+| Ambush | Hold, but wait until an enemy comes within a range you choose. The first volley gets +2 attack |
+| Assault | Enter a hex held by the enemy |
+| Barrage | Mortars only: hit a hex and its six neighbours on a chosen beat |
+
+Any order can start on a later beat. Timing connects the plan: the mortars land on beat 2, the infantry moves in on beat 4.
+
+### Fire
+
+- Every unit has 10 **strength**. At 0 it is destroyed, for good.
+- Volleys are fired on beats 2, 4 and 6 by units that did not change hex on that beat.
+- A unit fires only at what it can see, in range, within its front: the three hex sides it faces.
+- **Damage = attack − protection**, never below 0. Protection is the cover of the terrain plus digging in. Vehicles use their armour instead.
+- **Protection only works from the front.** Fire from the other three sides ignores it.
+- All fire on a beat is resolved at the same moment, so there is no advantage in being processed first.
+- You may choose a target. Otherwise a unit fires at the nearest enemy, then at the one it damages most.
+
+### Suppression
+
+Every hit adds **suppression** equal to the attack value, even when the damage is 0. Hits from the side or rear add double.
+
+| Suppression | State | Effect |
+| --- | --- | --- |
+| 0-5 | Steady | None |
+| 6-11 | Pinned | Cannot move, attack −1 |
+| 12+ | Broken | Ignores orders and falls back towards its own edge until suppression is below 6 |
+
+- Fire from the front can raise suppression to 11 at most. **It can pin a unit, but never break it.** Breaking takes a flank or a barrage.
+- At the end of each turn, every unit loses 4 suppression.
+
+### Assault
+
+- If the defender is pinned or broken, it loses 4 strength and is pushed back one hex. The attacker takes the hex.
+- If the defender is steady, the attacker loses 4 strength and stops.
+- **A defender with no free hex to fall back to is destroyed.** Encirclement is the checkmate of this game.
+
+If two enemies enter the same hex on the same beat, or try to swap places, both stop where they were.
+
+### Units
+
+| Unit | Speed | Range | Attack: infantry | Attack: vehicles | Armour | Role |
+| --- | --- | --- | --- | --- | --- | --- |
+| Rifles | 3 | 2 | 2 | 1 | – | Takes and holds ground |
+| Machine gun | 2 | 3 | 3 | 1 | – | Pins the enemy |
+| Scouts | 6 | 2 | 1 | 0 | – | Sees far and reads intentions |
+| Tanks | 5 | 3 | 3 | 3 | 2 | Breaks through and flanks |
+| Mortars | 2 | 2-7 | 2, over an area | 1 | – | Breaks dug-in defenders |
+| Anti-tank gun | 1 | 4 | 1 | 5 | – | Closes a road to tanks |
+| Engineers | 3 | 1 | 2 | 3 | – | Bridges, mines, demolition |
+| Signals | 3 | 1 | 1 | 0 | – | Listens in on the enemy |
+
+Speed is the number of open hexes per turn. The first five types are in the prototype. A barrage counts cover, but adds 4 suppression and can break a unit.
+
+### Example: taking a village
+
+Enemy rifles are dug in in a village and face west. Their protection is 2 + 1 = 3.
+
+1. Your machine gun fires from the west with attack 3. The damage is 0, but each volley adds 3 suppression: 3 after beat 2, 6 after beat 4. The defenders are now pinned.
+2. Your rifles walk around the south side and stop there on beat 4.
+3. On beat 6 the machine gun adds 3. The rifles fire into the flank: 2 damage, and 4 suppression. The total is 13, so the defenders break and give up the village.
+
+Neither unit could have done this alone. If the enemy had hidden a second machine gun in the south, your rifles would have walked into it. That is the question every turn asks.
+
+## 5. Information
+
+You always know the terrain and the objective. Enemy units have four levels:
+
+| Level | What you see | How you get it |
+| --- | --- | --- |
+| Unknown | Nothing | – |
+| Contact | "Something is here" | Vehicles heard within 8 hexes, or a unit seen earlier |
+| Identified | Type, strength, facing | A unit of yours can see it |
+| Read | Also its order and direction, but not its destination | Scouts watching it, or Signals listening in |
+
+- **Clues are never false.** They can be incomplete or out of date, and a contact shows how old it is.
+- **The enemy lives by the same rules.** It sees only what its troops see, so you can hide, bluff and feint.
+
+### The forecast
+
+While planning, you can play your plan forward against what you know. By default, enemy units continue what they appear to be doing. You can also **draw an arrow for an enemy unit** to test an idea: "what if those tanks come through the forest?"
+
+The forecast is exact if the enemy does what you assumed. It uses only what you know, and it warns when unknown contacts could change the result. This is meant to be the signature feature: thinking ahead as in chess, but with the rules worked out for you.
+
+## 6. Objectives
+
+| Objective | You win when |
+| --- | --- |
+| Take | You hold the location at the end of a turn |
+| Hold | The location is still yours after the last turn |
+| Break through | Three units leave over the far edge |
+| Raid | A target is destroyed |
+| Rescue | A cut-off unit reaches your lines, and joins you |
+| Delay | The enemy has not reached a line by the last turn |
+
+Units can leave the map over your own edge to survive. Losing a battle with your veterans alive can be better than winning it without them.
+
+## 7. The run
+
+### Route
+
+A campaign map with branches leads to a final battle. Seven battles, in three stages with rising difficulty. At each step you choose between two or three battles. You see the objective, terrain, expected enemy and reward of each.
+
+Each lost battle costs ground. After the third loss, or a lost final battle, the run ends.
+
+### Your force
+
+- You start with 6 units and can have at most 10.
+- Units have a name and a history: battles, victories, losses.
+- After every two battles it fought in, a unit chooses one of two **abilities**, up to three. Abilities give new possibilities instead of higher numbers.
+- Between battles each unit recovers 3 strength. Destroyed units do not return.
+
+### Rewards
+
+| Reward | Effect |
+| --- | --- |
+| New unit | Joins your force |
+| Equipment | Changes one unit, for example smoke shells or a radio |
+| Doctrine | A rule change for your whole force, up to four per run |
+| Rest | Full recovery for three units |
+| Intelligence | See part of the enemy force before the next battle |
+
+Doctrines create the playstyle of a run. Examples:
+
+- **Night fighters:** your units are only identified within 2 hexes.
+- **Elastic defence:** units that fall back do so in good order and can fire again next turn.
+- **Rolling fire:** infantry entering a hex hit by your barrage this turn assaults as if the defender were pinned.
+
+### From run to run
+
+Playing unlocks new unit types, doctrines, starting forces and difficulty levels. **They add variety, never strength.** Higher difficulty means a better opponent, stronger enemy forces and less intelligence, all shown openly.
+
+### Saving
+
+The game saves after every order and every turn. Each run has one save, so an executed turn cannot be undone.
+
+## 8. The opponent
+
+This decides whether the game works. The computer must feel like someone with a plan.
+
+- **It has intentions.** It chooses a recognisable plan, such as pin and flank, breakthrough, delay or feint, and sticks with it until the situation changes.
+- **It thinks ahead.** It plays its candidate plans against several plans you might make, and prefers one that holds up against most of them.
+- **It does not cheat.** No hidden information, and no view of your orders.
+- **It has a character.** Enemy commanders are aggressive, cautious or deceptive, and you learn to recognise them.
+- **It can be understood.** After a battle you can replay it with the enemy's plan visible. You should be able to say "I could have seen that".
+
+## 9. Look, sound and controls
+
+**Look.** A muted relief map from above, with fields, forests, roads and houses that look real but restrained. Units are clean counters with a silhouette. Orders are ink arrows. During execution the map comes alive with smoke, tracers, tank tracks, craters and burning buildings, and the damage stays for the whole battle. No cartoon faces, bright toy colours or comic lettering.
+
+**Sound.** Quiet: paper, pencil, radio, distant guns. Little or no music while planning.
+
+**Controls.**
+
+| Action | Gesture |
+| --- | --- |
+| Give a move order | Drag from the unit |
+| Choose another order | Tap the unit, then an order |
+| Set the timing | Slide along the six beats at the bottom |
+| Test the enemy's move | Drag from an enemy unit |
+| Look closer | Pinch |
+| Execute | Hold the button briefly, so it never happens by accident |
+
+Touch targets are at least 9 mm. Colour is never the only way to tell two sides apart.
+
+## 10. Not in this game
+
+No multiplayer, base building, resource economy, real-time play, 3D world, purchases, ads or online account. There are no real countries, leaders or symbols.
+
+## 11. Open questions
+
+| Question | Working assumption | Decide in |
+| --- | --- | --- |
+| Name of the game | Project Freedom | Before phase 5 |
+| The two sides and the reason for the war | Two neighbouring states, no clear villain | Phase 4 |
+| Exact map style | Living staff map; choose from mock-ups | Phase 0 |
+| Do six beats per turn feel right? | Yes | Phase 1 |
+| Is the forecast helpful, or does it take the thinking away? | Helpful; test with and without | Phase 1 |
+| Is losing a veteran exciting or discouraging? | Exciting, because runs are short | Phase 4 |
+| A longer campaign of 8+ hours | Not planned; possible on top of the same battles | After phase 5 |
