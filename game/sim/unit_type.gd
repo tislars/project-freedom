@@ -1,0 +1,58 @@
+class_name UnitType
+extends RefCounted
+## The fixed values of a kind of unit, read from data/units.json.
+
+const RIFLES := 0
+const MG := 1
+const SCOUTS := 2
+const TANK := 3
+const MORTAR := 4
+
+static var all: Array[UnitType] = _load()
+
+var id: String
+var name: String
+var speed: int
+var min_range: int
+var range_max: int
+var soft: int
+var hard: int
+var armour: int
+var sight: int
+var sight_cover: int
+var foot: bool
+var vehicle: bool
+var engine: bool
+var barrage: int
+var worth: int
+
+
+static func _load() -> Array[UnitType]:
+	var list: Array[UnitType] = []
+	for d: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/units.json")):
+		var t := UnitType.new()
+		t.id = d.id
+		t.name = d.name
+		t.speed = int(d.speed)
+		t.min_range = int(d.min_range)
+		t.range_max = int(d.range)
+		t.soft = int(d.soft)
+		t.hard = int(d.hard)
+		t.armour = int(d.armour)
+		t.sight = int(d.sight)
+		t.sight_cover = int(d.sight_cover)
+		t.foot = d.foot
+		t.vehicle = d.vehicle
+		t.engine = d.engine
+		t.barrage = int(d.get("barrage", 0))
+		t.worth = int(d.worth)
+		list.append(t)
+	return list
+
+
+static func index(type_id: String) -> int:
+	for i in all.size():
+		if all[i].id == type_id:
+			return i
+	push_error("Unknown unit type " + type_id)
+	return -1

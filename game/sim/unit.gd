@@ -1,0 +1,67 @@
+class_name Unit
+extends RefCounted
+## One unit in a battle.
+
+const MAX_STRENGTH := 10
+const PINNED := 6
+const BROKEN := 12
+
+var id: int
+var side: int
+var kind: int
+var type: UnitType
+var name: String
+var hex: int
+var facing: int
+var strength: int = MAX_STRENGTH
+var suppression: int = 0
+var broken: bool = false
+var dug_in: bool = false
+var alive: bool = true  ## False when destroyed or gone from the map.
+var order: Order = Order.new()
+var step: int = 0  ## How far along the order's path.
+var points: int = 0  ## Movement points saved for the next hex.
+var sprung: bool = false  ## The ambush has been triggered.
+var fired: bool = false  ## Fired this turn, so it can be seen in cover.
+var moved: bool = false  ## Entered a hex on this beat.
+var heading: int = -1  ## The way it last moved this turn, -1 if it stood still.
+
+
+func pinned() -> bool:
+	return suppression >= PINNED
+
+
+func walking() -> bool:
+	return order.moves() and step < order.path.size()
+
+
+func rest_of_path() -> PackedInt32Array:
+	return order.path.slice(step) if order.moves() else PackedInt32Array()
+
+
+func state_name() -> String:
+	return "Broken" if broken else ("Pinned" if pinned() else "Steady")
+
+
+func copy() -> Unit:
+	var u := Unit.new()
+	u.id = id
+	u.side = side
+	u.kind = kind
+	u.type = type
+	u.name = name
+	u.hex = hex
+	u.facing = facing
+	u.strength = strength
+	u.suppression = suppression
+	u.broken = broken
+	u.dug_in = dug_in
+	u.alive = alive
+	u.order = order
+	u.step = step
+	u.points = points
+	u.sprung = sprung
+	u.fired = fired
+	u.moved = moved
+	u.heading = heading
+	return u

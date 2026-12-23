@@ -125,3 +125,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** units are real 3D models, rendered beforehand to images from six directions and a few animation frames. The game itself stays 2D (ADR-009). Each unit stands on a round base in its side's colour, with its strength below it. Infantry units show one or two large figures, not a whole platoon. Fields are calmer than in the first mock-up and arrows are light.
 
 **Consequences:** the look of 3D without its load on the tablet, and no limit on model detail. The camera cannot rotate, which this map doesn't need. Every animation adds images to the app, so animations stay few and short. Three small figures were unreadable at full-map size, so readability at that size is the test for every new model. Flat symbols remain the fallback. Phase 1 still uses plain shapes (ADR-001).
+
+## ADR-014: Our own small test runner
+
+**Status:** Accepted
+
+**Context:** project-zero used the GUT add-on, which skips test files that don't parse and still reports success.
+
+**Decision:** `game/tests/run.gd` runs every `test_*` method and fails on any mismatch. `make test` also fails on script errors. `make tour` plays the real screen with simulated touches, because rules tests don't see the interface.
+
+**Consequences:** no add-on to maintain, and only the few checks we need. The tour checks that orders arrive; a person still has to look at the pictures.

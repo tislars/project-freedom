@@ -1,0 +1,638 @@
+class_name Battle
+extends RefCounted
+## A battle and its rules. Give both sides' orders to resolve(), and it plays the turn.
+##
+## Everything is in whole numbers and in a fixed order, so the same orders always give the same turn.
+
+const BEATS := 6
+const FRONT_CAP := 11  ## Fire from the front can pin, but not break.
+const RECOVERY := 4
+const ASSAULT_LOSS := 4
+const AMBUSH_BONUS := 2
+const HEARING := 8
+const MEMORY := 3  ## Turns before an old contact is forgotten.
+
+var map: BattleMap
+var data: Dictionary
+var zone := PackedInt32Array()
+var units: Array[Unit] = []
+var turn: int = 1
+var owner: int  ## Who holds the objective.
+var winner: int = -1
+var known: Array[Dictionary] = [{}, {}]  ## Per side: unit id to Sighting.
+var watching: bool = true  ## Whether to keep track of what the sides know.
+var events: Array[Dictionary] = []
+var beat: int = 0
+var after_beat: Callable  ## Called after every beat, for the playback.
+var _on: PackedInt32Array  ## Index of the unit on each hex, -1 if empty.
+
+
+static func load_data(id: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % id))
+
+
+static func create(scenario: Dictionary, seed_value: int) -> Battle:
+	var b := Battle.new()
+	b.data = scenario
+	b.map = BattleMap.new(scenario.rows)
+	for z: Array in scenario.zone:
+		b.zone.append(b.map.at(int(z[0]), int(z[1])))
+	b.owner = 1 - int(scenario.attacker)
+	var setups: Array = scenario.enemy
+	for side in 2:
+		var number := {}
+		for e: Array in (scenario.player if side == 0 else setups[posmod(seed_value, setups.size())]):
+			var n: int = number.get(e[0], 0) + 1
+			number[e[0]] = n
+			var u := b.add(side, UnitType.index(e[0]), b.map.at(int(e[1]), int(e[2])), 0 if side == 0 else 3)
+			u.name = "%s %s" % [["1st", "2nd", "3rd", "4th", "5th"][n - 1], u.type.name]
+	b.look()
+	return b
+
+
+func add(side: int, kind: int, hex: int, facing: int) -> Unit:
+	var u := Unit.new()
+	u.id = units.size()
+	u.side = side
+	u.kind = kind
+	u.type = UnitType.all[kind]
+	u.name = u.type.name
+	u.hex = hex
+	u.facing = facing
+	units.append(u)
+	return u
+
+
+func copy() -> Battle:
+	var b := Battle.new()
+	b.map = map
+	b.data = data
+	b.zone = zone
+	b.turn = turn
+	b.owner = owner
+	b.winner = winner
+	b.watching = watching
+	for u in units:
+		b.units.append(u.copy())
+	if watching:
+		for side in 2:
+			for id: int in known[side]:
+				b.known[side][id] = (known[side][id] as Sighting).copy()
+	return b
+
+
+func unit(id: int) -> Unit:
+	for u in units:
+		if u.id == id:
+			return u
+	return null
+
+
+func unit_at(hex: int, side: int = -1) -> Unit:
+	for u in units:
+		if u.alive and u.hex == hex and (side < 0 or u.side == side):
+			return u
+	return null
+
+
+func attacker() -> int:
+	return int(data.get("attacker", 0))
+
+
+func last_turn() -> int:
+	return int(data.get("turns", 8))
+
+
+# --- Orders ---
+
+
+## Why this unit can't carry out this order, or "" when it can.
+func problem(u: Unit, o: Order) -> String:
+	if not u.alive:
+		return "This unit is gone"
+	if u.broken:
+		return "Broken units do not listen to orders"
+	if o.start < 1 or o.start > BEATS:
+		return "There is no such beat"
+	if o.type == Order.BARRAGE:
+		if u.type.barrage == 0:
+			return "Only mortars can fire a barrage"
+		if o.target < 0 or o.target >= map.count:
+			return "There is no such place"
+		var d := map.gap(u.hex, o.target)
+		if d < u.type.min_range or d > u.type.range_max:
+			return "Out of range"
+	if o.type == Order.AMBUSH and u.type.barrage > 0:
+		return "Mortars can't set an ambush"
+	if o.moves():
+		var from := u.hex
+		for h in o.path:
+			if h < 0 or h >= map.count or map.gap(from, h) != 1 or map.step_cost(from, h, u.type.foot) == 0:
+				return "There is no way through"
+			from = h
+	return ""
+
+
+func give(u: Unit, o: Order) -> void:
+	if problem(u, o) != "":
+		return
+	var same_way := u.walking() and o.moves() and not o.path.is_empty() and o.path[0] == u.order.path[u.step]
+	if not same_way:
+		u.points = 0
+	u.order = o
+	u.step = 0
+	u.sprung = false
+	if o.facing >= 0 and not o.moves():
+		u.facing = o.facing
+
+
+# --- A turn ---
+
+
+## Plays one turn. orders is unit id to Order; units without one carry on with what they were doing.
+func resolve(orders: Dictionary) -> void:
+	events.clear()
+	var stood := {}
+	for u in units:
+		if not u.alive:
+			continue
+		if orders.has(u.id):
+			give(u, orders[u.id])
+		u.fired = false
+		u.heading = -1
+		stood[u.id] = u.hex
+	for b in range(1, BEATS + 1):
+		beat = b
+		_move()
+		if b % 2 == 0:
+			_volley()
+		else:
+			_land_shells([])
+		if watching:
+			look()
+		if after_beat.is_valid():
+			after_beat.call()
+	_finish(stood)
+
+
+func _say(what: String, more: Dictionary) -> void:
+	if watching:
+		more.t = what
+		more.beat = beat
+		events.append(more)
+
+
+func _move() -> void:
+	_on = PackedInt32Array()
+	_on.resize(map.count)
+	_on.fill(-1)
+	for i in units.size():
+		var u := units[i]
+		u.moved = false
+		if u.alive:
+			_on[u.hex] = i
+			if u.broken:
+				u.points += u.type.speed
+			elif not u.pinned() and u.walking() and beat >= u.order.start:
+				u.points += u.type.speed + (1 if u.order.type == Order.RUSH else 0)
+	for again in 2:
+		if not _step():
+			break
+
+
+## Moves every unit that has the points for its next hex, all at the same moment.
+func _step() -> bool:
+	var goal := {}  # Unit index to hex.
+	for i in units.size():
+		var u := units[i]
+		if not u.alive:
+			continue
+		var to := -1
+		if u.broken:
+			to = _fall_back(u)
+			if to == -2:
+				if u.points >= 6:
+					u.alive = false
+					_on[u.hex] = -1
+					_say("left", {"unit": u.id, "hex": u.hex})
+				continue
+		elif u.walking() and not u.pinned() and beat >= u.order.start:
+			to = u.order.path[u.step]
+		if to < 0:
+			u.points = 0 if u.broken else u.points
+			continue
+		var cost := map.step_cost(u.hex, to, u.type.foot)
+		if u.points >= cost:
+			u.points = mini(u.points, cost + u.type.speed)
+			goal[i] = to
+	if goal.is_empty():
+		return false
+	# Enemies who want the same hex, or each other's, both stop.
+	var stopped := {}
+	for i: int in goal:
+		for j: int in goal:
+			if i < j and units[i].side != units[j].side:
+				var swap: bool = goal[i] == units[j].hex and goal[j] == units[i].hex
+				if goal[i] == goal[j] or swap:
+					stopped[i] = true
+					stopped[j] = true
+	for i: int in stopped:
+		goal.erase(i)
+		_stop(units[i])
+	# Of friends who want the same hex, the first goes and the others wait.
+	var claimed := {}
+	for i: int in goal.keys():
+		if claimed.has(goal[i]):
+			goal.erase(i)
+		else:
+			claimed[goal[i]] = i
+	# Nobody enters a hex whose unit stays. Repeat, because each unit that waits can hold up another.
+	var assaults: Array[int] = []
+	var changed := true
+	while changed:
+		changed = false
+		for i: int in goal.keys():
+			var j := _on[goal[i]]
+			if j < 0 or goal.has(j):
+				continue
+			goal.erase(i)
+			changed = true
+			if units[j].side != units[i].side:
+				if units[i].order.type == Order.ASSAULT and not units[i].broken:
+					assaults.append(i)
+				else:
+					_stop(units[i])
+	for i: int in goal:
+		_on[units[i].hex] = -1
+	for i: int in goal:
+		_enter(i, goal[i])
+	assaults.sort()
+	for i in assaults:
+		_assault(i)
+	return true
+
+
+func _enter(i: int, to: int) -> void:
+	var u := units[i]
+	var from := u.hex
+	u.points -= map.step_cost(from, to, u.type.foot)
+	u.facing = map.toward(from, to)
+	u.heading = u.facing
+	u.hex = to
+	u.moved = true
+	u.dug_in = false
+	_on[to] = i
+	_say("move", {"unit": u.id, "from": from, "to": to})
+	if u.broken:
+		return
+	u.step += 1
+	if not u.walking():
+		_stop(u)
+
+
+## Ends a unit's move. It turns to the nearest enemy it can see.
+func _stop(u: Unit) -> void:
+	u.order = Order.hold()
+	u.step = 0
+	u.points = 0
+	var best := BattleMap.FAR
+	var face := u.facing
+	for e in units:
+		if e.alive and e.side != u.side and map.gap(u.hex, e.hex) < best and can_see(u, e):
+			best = map.gap(u.hex, e.hex)
+			face = map.toward(u.hex, e.hex)
+	u.facing = face
+
+
+## The next hex on the way back for a broken unit. -1: nowhere to go, -2: off the map.
+func _fall_back(u: Unit) -> int:
+	if map.edge(u.side, u.hex):
+		return -2
+	var home := map.home[u.side * 2 + (1 if u.type.foot else 0)]
+	var best := home[u.hex]
+	var to := -1
+	for d in 6:
+		var h := map.near[u.hex * 6 + d]
+		if h >= 0 and _on[h] < 0 and home[h] < best and map.step_cost(u.hex, h, u.type.foot) > 0:
+			best = home[h]
+			to = h
+	return to
+
+
+func _assault(i: int) -> void:
+	var u := units[i]
+	if not u.alive or not u.walking():
+		return
+	var to := u.order.path[u.step]
+	var j := _on[to]
+	if j < 0:
+		_on[u.hex] = -1
+		_enter(i, to)
+		return
+	var e := units[j]
+	if e.side == u.side:
+		return
+	var dir := map.toward(u.hex, to)
+	u.facing = dir
+	u.fired = true
+	if not e.pinned() and not e.broken:
+		_say("repelled", {"unit": u.id, "target": e.id, "hex": to})
+		_hurt(u, ASSAULT_LOSS, i)
+		if u.alive:
+			_stop(u)
+			u.facing = dir
+		return
+	var back := -1
+	for d: int in [dir, (dir + 1) % 6, (dir + 5) % 6]:
+		var h := map.near[to * 6 + d]
+		if h >= 0 and _on[h] < 0 and map.step_cost(to, h, e.type.foot) > 0:
+			back = h
+			break
+	_say("stormed", {"unit": u.id, "target": e.id, "hex": to, "back": back})
+	_hurt(e, ASSAULT_LOSS if back >= 0 else Unit.MAX_STRENGTH, j)
+	_on[to] = -1
+	if e.alive:
+		e.hex = back
+		e.dug_in = false
+		e.moved = true
+		e.points = 0
+		e.order = Order.hold()
+		e.step = 0
+		_on[back] = j
+		_say("move", {"unit": e.id, "from": to, "to": back})
+	_on[u.hex] = -1
+	_enter(i, to)
+
+
+func _hurt(u: Unit, damage: int, index: int) -> void:
+	u.strength = maxi(0, u.strength - damage)
+	if u.strength == 0:
+		u.alive = false
+		if _on[u.hex] == index:
+			_on[u.hex] = -1
+		_say("destroyed", {"unit": u.id, "hex": u.hex})
+
+
+# --- Fire ---
+
+
+func can_see_hex(u: Unit, h: int, hidden: bool) -> bool:
+	return map.gap(u.hex, h) <= (u.type.sight_cover if hidden else u.type.sight) and map.clear(u.hex, h)
+
+
+func can_see(u: Unit, e: Unit) -> bool:
+	return can_see_hex(u, e.hex, map.blocks[e.hex] == 1 and map.hill[e.hex] == 0 and not e.fired)
+
+
+## What e has between it and fire from this hex: 0 from the side or rear.
+func protection(e: Unit, from: int) -> int:
+	return _shelter(e) if map.in_front(e.hex, e.facing, from) else 0
+
+
+func _shelter(e: Unit) -> int:
+	return e.type.armour if e.type.vehicle else map.cover[e.hex] + (1 if e.dug_in else 0)
+
+
+func attack(u: Unit, e: Unit) -> int:
+	return maxi(0, (u.type.hard if e.type.vehicle else u.type.soft) - (1 if u.pinned() else 0))
+
+
+func _volley() -> void:
+	var hits: Array = []  # [target, damage, suppression, from the front]
+	var shooters: Array[Unit] = []
+	for u in units:
+		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.order.type == Order.RUSH:
+			continue
+		if u.walking() and beat >= u.order.start and not u.pinned():
+			continue
+		var e := _target(u)
+		if e == null:
+			continue
+		var power := attack(u, e)
+		if u.order.type == Order.AMBUSH and not u.sprung:
+			power += AMBUSH_BONUS
+		var guard := protection(e, u.hex)
+		var front := map.in_front(e.hex, e.facing, u.hex)
+		shooters.append(u)
+		hits.append([e, maxi(0, power - guard), power if front else power * 2, front])
+		_say("fire", {"unit": u.id, "target": e.id, "from": u.hex, "to": e.hex, "damage": maxi(0, power - guard), "flank": not front})
+	for u in shooters:
+		u.fired = true
+		u.sprung = true
+	_land_shells(hits)
+
+
+## The enemy this unit fires at: the nearest, then the one it hurts most.
+func _target(u: Unit) -> Unit:
+	var reach := u.type.range_max
+	if u.order.type == Order.AMBUSH and not u.sprung:
+		reach = mini(reach, u.order.reach)
+	var best: Unit = null
+	var best_gap := BattleMap.FAR
+	var best_damage := -1
+	for e in units:
+		if not e.alive or e.side == u.side:
+			continue
+		var d := map.gap(u.hex, e.hex)
+		if d > reach or d > best_gap or not map.in_front(u.hex, u.facing, e.hex) or not can_see(u, e):
+			continue
+		var power := attack(u, e)
+		if power == 0:
+			continue
+		var damage := maxi(0, power - protection(e, u.hex))
+		if d < best_gap or damage > best_damage:
+			best = e
+			best_gap = d
+			best_damage = damage
+	return best
+
+
+## Adds the shells of this beat to the volley, and applies everything at the same moment.
+func _land_shells(hits: Array) -> void:
+	for u in units:
+		if not u.alive or u.broken or u.moved or u.order.type != Order.BARRAGE or u.order.start != beat:
+			continue
+		if u.pinned():
+			continue
+		u.fired = true
+		_say("barrage", {"unit": u.id, "from": u.hex, "to": u.order.target})
+		for e in units:
+			if e.alive and map.gap(e.hex, u.order.target) <= 1:
+				var power := u.type.hard if e.type.vehicle else u.type.soft
+				hits.append([e, maxi(0, power - _shelter(e)), u.type.barrage, false])
+	if hits.is_empty():
+		return
+	var damage := {}
+	var front := {}
+	var other := {}
+	for h: Array in hits:
+		var id: int = h[0].id
+		damage[id] = damage.get(id, 0) + h[1]
+		if h[3]:
+			front[id] = front.get(id, 0) + h[2]
+		else:
+			other[id] = other.get(id, 0) + h[2]
+	for i in units.size():
+		var u := units[i]
+		if not damage.has(u.id):
+			continue
+		var was := u.state_name()
+		if other.has(u.id):
+			u.suppression += front.get(u.id, 0) + other[u.id]
+		else:
+			u.suppression = maxi(u.suppression, mini(FRONT_CAP, u.suppression + front.get(u.id, 0)))
+		if u.suppression >= Unit.BROKEN and not u.broken:
+			u.broken = true
+			u.order = Order.hold()
+			u.step = 0
+			u.points = 0
+		_hurt(u, damage[u.id], i)
+		if u.alive and u.state_name() != was:
+			_say("state", {"unit": u.id, "hex": u.hex, "state": u.state_name()})
+
+
+# --- The end of a turn ---
+
+
+func _finish(stood: Dictionary) -> void:
+	for u in units:
+		if not u.alive:
+			continue
+		var waits := u.order.type == Order.HOLD or u.order.type == Order.AMBUSH
+		if u.type.foot and waits and u.hex == stood[u.id] and u.heading < 0 and not u.broken:
+			u.dug_in = true
+		u.suppression = maxi(0, u.suppression - RECOVERY)
+		if u.broken and u.suppression < Unit.PINNED:
+			u.broken = false
+		if u.order.type == Order.BARRAGE:
+			u.order = Order.hold()
+		elif u.walking() and (u.order.type == Order.RUSH or u.order.start > 1 or u.step > 0):
+			u.order = Order.along(u.rest_of_path(), Order.MOVE if u.order.type == Order.RUSH else u.order.type)
+			u.step = 0
+	var holds := [false, false]
+	var left := [0, 0]
+	for u in units:
+		if u.alive:
+			left[u.side] += 1
+			if not u.broken and u.hex in zone:
+				holds[u.side] = true
+	if holds[0] != holds[1]:
+		var now := 0 if holds[0] else 1
+		if now != owner:
+			owner = now
+			_say("objective", {"side": owner})
+	if left[0] == 0 or left[1] == 0:
+		winner = 0 if left[0] > 0 else 1
+	elif data.get("immediate", true) and owner == attacker():
+		winner = owner
+	elif turn >= last_turn():
+		winner = owner
+	turn += 1
+	if watching:
+		look()
+
+
+# --- What each side knows ---
+
+
+## Updates what both sides see and hear.
+func look() -> void:
+	for side in 2:
+		var book := known[side]
+		for e in units:
+			if e.side == side:
+				continue
+			var seen := false
+			var heard := false
+			if e.alive:
+				for u in units:
+					if u.side == side and u.alive:
+						if can_see(u, e):
+							seen = true
+							break
+						if e.type.engine and e.moved and map.gap(u.hex, e.hex) <= HEARING:
+							heard = true
+			if seen or heard:
+				var s: Sighting = book.get(e.id)
+				if s == null:
+					s = Sighting.new()
+					s.id = e.id
+					book[e.id] = s
+				s.seen = seen
+				s.hex = e.hex
+				s.turn = turn
+				if seen:
+					s.kind = e.kind
+					s.name = e.name
+					s.strength = e.strength
+					s.suppression = e.suppression
+					s.broken = e.broken
+					s.dug_in = e.dug_in
+					s.facing = e.facing
+					s.heading = e.heading
+			elif book.has(e.id):
+				var s: Sighting = book[e.id]
+				s.seen = false
+				if turn - s.turn > MEMORY or _looks_at(side, s.hex) or (not e.alive and _looks_at(side, e.hex)):
+					book.erase(e.id)
+
+
+func _looks_at(side: int, h: int) -> bool:
+	for u in units:
+		if u.side == side and u.alive and can_see_hex(u, h, map.blocks[h] == 1 and map.hill[h] == 0):
+			return true
+	return false
+
+
+## The battle as one side believes it is: its own units and the enemies it knows of. The AI and the
+## forecast only ever get this, never the battle itself (ADR-006).
+func view(side: int) -> Battle:
+	var b := Battle.new()
+	b.map = map
+	b.data = data
+	b.zone = zone
+	b.turn = turn
+	b.owner = owner
+	b.watching = false
+	for u in units:
+		if u.side == side and u.alive:
+			b.units.append(u.copy())
+	var ids: Array = known[side].keys()
+	ids.sort()
+	for id: int in ids:
+		var s: Sighting = known[side][id]
+		var u := Unit.new()
+		u.id = id
+		u.side = 1 - side
+		u.kind = s.kind if s.kind >= 0 else UnitType.TANK
+		u.type = UnitType.all[u.kind]
+		u.name = s.name if s.kind >= 0 else "Engine noise"
+		u.hex = s.hex
+		u.facing = s.facing
+		u.strength = s.strength
+		u.suppression = s.suppression
+		u.broken = s.broken
+		u.dug_in = s.dug_in
+		u.fired = s.seen
+		u.heading = s.heading
+		if b.unit_at(s.hex) == null:
+			b.units.append(u)
+	return b
+
+
+## The enemy orders whose first step this side can read, because its scouts watch the unit: id to
+## {type, direction}. The destination stays unknown.
+func read(side: int, enemy_orders: Dictionary) -> Dictionary:
+	var found := {}
+	for e in units:
+		if e.side == side or not e.alive or e.broken:
+			continue
+		for u in units:
+			if u.side == side and u.alive and not u.broken and u.kind == UnitType.SCOUTS and can_see(u, e):
+				var o: Order = enemy_orders.get(e.id, e.order)
+				var dir := -1
+				if o.moves() and not o.path.is_empty():
+					dir = map.toward(e.hex, o.path[mini(2, o.path.size() - 1)])
+				found[e.id] = {"type": o.type, "dir": dir}
+				break
+	return found

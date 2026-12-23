@@ -15,15 +15,15 @@ Each phase answers one question, and ends with a gate: a test Lars does on the t
 
 - [x] Core idea, session length, setting, luck, information, map, look
 - [x] First version of the design, ADRs and plan
-- [ ] Lars reads the design and corrects it
+- [x] Lars reads the design and corrects it
 - [x] Three mock-ups of the same battle in different staff map styles ([mockups](mockups/README.md))
 - [x] Lars chooses a style: painted relief with 3D units (ADR-013)
 
-**Gate:** Lars can explain the game in two sentences, wants to play it, and has chosen a style.
+**Gate:** Lars can explain the game in two sentences, wants to play it, and has chosen a style. **Closed by Lars.**
 
 ## Phase 1: One battle
 
-The most important phase. No art, menus, campaign or sound.
+The most important phase. No art, menus, campaign or sound. **Built, except for item 9. The gate is open.**
 
 1. Project and toolchain: Docker, tests, web build, APK
 2. Simulation: hexes, movement, beats, collisions
@@ -33,7 +33,7 @@ The most important phase. No art, menus, campaign or sound.
 6. The forecast, including arrows for enemy units
 7. A simple AI with two plans: pin and flank, and hold
 8. Two hand-made maps with the objectives Take and Hold
-9. Speed measurement of the simulation on the tablet, for ADR-007
+9. Speed measurement of the simulation on the tablet, for ADR-007: the battle menu shows the enemy's longest thinking time
 
 Included: rifles, machine guns, scouts, tanks and mortars.
 

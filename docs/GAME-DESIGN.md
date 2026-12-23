@@ -73,7 +73,7 @@ Orders can cover several turns, and units keep following them. You only adjust w
 
 | Order | Effect |
 | --- | --- |
-| Move | Follow the drawn path. Fires only when standing still |
+| Move | Follow the drawn path. Doesn't fire while on its way. On arrival, turns to the nearest enemy it sees |
 | Rush | Move with +1 speed, without firing this turn |
 | Hold | Stay, face a direction and fire. A foot unit or gun that holds for a full turn is dug in: +1 cover until it moves |
 | Ambush | Hold, but wait until an enemy comes within a range you choose. The first volley gets +2 attack |
@@ -90,7 +90,7 @@ Any order can start on a later beat. Timing connects the plan: the mortars land 
 - **Damage = attack − protection**, never below 0. Protection is the cover of the terrain plus digging in. Vehicles use their armour instead.
 - **Protection only works from the front.** Fire from the other three sides ignores it.
 - All fire on a beat is resolved at the same moment, so there is no advantage in being processed first.
-- You may choose a target. Otherwise a unit fires at the nearest enemy, then at the one it damages most.
+- A unit fires at the nearest enemy, then at the one it damages most. Choosing a target yourself comes later, if battles show it is missed.
 
 ### Suppression
 
@@ -107,11 +107,11 @@ Every hit adds **suppression** equal to the attack value, even when the damage i
 
 ### Assault
 
-- If the defender is pinned or broken, it loses 4 strength and is pushed back one hex. The attacker takes the hex.
+- If the defender is pinned or broken, it loses 4 strength and is pushed back to one of the three hexes away from the attacker. The attacker takes the hex.
 - If the defender is steady, the attacker loses 4 strength and stops.
 - **A defender with no free hex to fall back to is destroyed.** Encirclement is the checkmate of this game.
 
-If two enemies enter the same hex on the same beat, or try to swap places, both stop where they were.
+If two enemies enter the same hex on the same beat, or try to swap places, both stop where they were. If two friends want the same hex, one waits.
 
 ### Units
 
@@ -126,7 +126,7 @@ If two enemies enter the same hex on the same beat, or try to swap places, both 
 | Engineers | 3 | 1 | 2 | 3 | – | Bridges, mines, demolition |
 | Signals | 3 | 1 | 1 | 0 | – | Listens in on the enemy |
 
-Speed is the number of open hexes per turn. The first five types are in the prototype. A barrage counts cover, but adds 4 suppression and can break a unit.
+Speed is the number of open hexes per turn. The first five types are in the prototype. A barrage counts cover, but adds 4 suppression and can break a unit. It hits friends too. Mortars don't fire in any other way. Scouts move like vehicles but have no armour.
 
 ### Example: taking a village
 
@@ -149,6 +149,9 @@ You always know the terrain and the objective. Enemy units have four levels:
 | Identified | Type, strength, facing | A unit of yours can see it |
 | Read | Also its order and direction, but not its destination | Scouts watching it, or Signals listening in |
 
+- **Sight** reaches 8 hexes, or 12 for scouts. Into a forest or village it reaches 3, or 5 for scouts, unless the unit there fired this turn. From a hill you see over everything, and everyone sees you.
+- **Engines** of tanks and scouts are heard only while they move.
+- **A contact disappears** after 3 turns, or as soon as you can see that its hex is empty.
 - **Clues are never false.** They can be incomplete or out of date, and a contact shows how old it is.
 - **The enemy lives by the same rules.** It sees only what its troops see, so you can hide, bluff and feint.
 
@@ -168,6 +171,8 @@ The forecast is exact if the enemy does what you assumed. It uses only what you 
 | Raid | A target is destroyed |
 | Rescue | A cut-off unit reaches your lines, and joins you |
 | Delay | The enemy has not reached a line by the last turn |
+
+You hold a location when only your side has unbroken units in it at the end of a turn. A battle also ends when one side has no units left.
 
 Units can leave the map over your own edge to survive. Losing a battle with your veterans alive can be better than winning it without them.
 

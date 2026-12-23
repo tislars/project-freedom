@@ -24,4 +24,6 @@ Read `docs/GAME-DESIGN.md` before changing how the game plays, and `docs/DECISIO
 - Keep messages short. Lars often reads on a tablet.
 - Fictional countries only: no real nations, leaders or symbols.
 
-There is no code yet. Commands are added here in phase 1.
+## Commands
+
+Everything runs in Docker: `make test`, `make balance` (AI against AI), `make tour` (plays the real screen, pictures in `out/`), `make web`, `make apk`. Run `test` and `tour` before every commit that touches `game/`.

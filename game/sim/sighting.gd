@@ -1,0 +1,33 @@
+class_name Sighting
+extends RefCounted
+## What one side knows about one enemy unit.
+
+var id: int
+var hex: int
+var kind: int = -1  ## -1 when only its engine was heard.
+var name: String = ""
+var strength: int = Unit.MAX_STRENGTH
+var suppression: int = 0
+var broken: bool = false
+var dug_in: bool = false
+var facing: int = 0
+var heading: int = -1
+var turn: int = 0  ## When this was last true.
+var seen: bool = false  ## In sight right now.
+
+
+func copy() -> Sighting:
+	var s := Sighting.new()
+	s.id = id
+	s.hex = hex
+	s.kind = kind
+	s.name = name
+	s.strength = strength
+	s.suppression = suppression
+	s.broken = broken
+	s.dug_in = dug_in
+	s.facing = facing
+	s.heading = heading
+	s.turn = turn
+	s.seen = seen
+	return s

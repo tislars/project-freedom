@@ -1,0 +1,70 @@
+extends TestSuite
+
+
+func _story(b: Battle, side: int, seed_value: int) -> String:
+	var ai := AI.new()
+	var orders := ai.plan(b.view(side), side, seed_value)
+	var text := ai.name
+	for id: int in orders:
+		text += str([id, (orders[id] as Order).to_dict()])
+	return text
+
+
+func test_ai_knows_only_its_view() -> void:
+	# Units the AI has not seen may stand anywhere: its plan stays the same.
+	var stories: Array[String] = []
+	for column in [0, 2]:
+		var b := Battle.create(Battle.load_data("halden"), 0)
+		b.units[6].hex = b.map.at(column, 9)
+		b.look()
+		yes(not b.known[1].has(6), "the unit is out of sight")
+		stories.append(_story(b, 1, 5))
+	same(stories[0], stories[1], "plans")
+
+
+func test_ai_orders_are_allowed() -> void:
+	for id: String in ["halden", "kestrel"]:
+		var b := Battle.create(Battle.load_data(id), 1)
+		for t in 3:
+			var all := {}
+			for side in 2:
+				var orders := AI.new().plan(b.view(side), side, t)
+				for u: int in orders:
+					same(b.problem(b.unit(u), orders[u]), "", "%s, turn %d, %s" % [id, t + 1, b.unit(u).name])
+					same(b.unit(u).side, side, "its own units")
+				all.merge(orders)
+			b.resolve(all)
+
+
+func test_ai_keeps_a_garrison() -> void:
+	var b := Battle.create(Battle.load_data("halden"), 0)
+	for t in 3:
+		b.resolve(AI.new().plan(b.view(1), 1, t))
+		yes(b.units.any(func(u: Unit) -> bool: return u.side == 1 and u.alive and u.hex in b.zone), "turn %d" % t)
+
+
+func test_forecast_comes_true() -> void:
+	# If the enemy does what was assumed, the turn ends exactly as forecast.
+	var b := field({Vector2i(8, 5): "v"})
+	var foe := put(b, 1, "rifles", 8, 5, 3)
+	put(b, 0, "mg", 5, 5)
+	var r := put(b, 0, "rifles", 7, 7)
+	b.look()
+	yes(b.known[0].has(foe.id), "seen")
+	var orders := {r.id: Order.along(way(b, [Vector2i(8, 7), Vector2i(9, 6)]))}
+	var f := Forecast.make(b, 0, orders, {foe.id: Order.hold()}, {})
+	b.resolve(orders)
+	for u in b.units:
+		var g := f.after.unit(u.id)
+		same([g.hex, g.strength, g.suppression, g.facing, g.broken], [u.hex, u.strength, u.suppression, u.facing, u.broken], u.name)
+	yes(not f.unsure, "sure")
+
+
+func test_forecast_does_not_leak() -> void:
+	var b := field({Vector2i(9, 5): "f"})
+	put(b, 0, "rifles", 4, 5)
+	put(b, 1, "tank", 9, 5)
+	b.look()
+	var f := Forecast.make(b, 0, {}, {}, {})
+	same(f.after.units.size(), 1, "the hidden tank is not in it")
+	same(f.after.known[0].size(), 0, "nor reported")

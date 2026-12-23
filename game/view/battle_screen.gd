@@ -1,0 +1,801 @@
+class_name BattleScreen
+extends Control
+## One battle from the player's chair: plan, execute, watch, repeat.
+
+signal closed
+signal again(map_id: String, seed_value: int)
+
+const SAVE := "user://battle.json"
+
+var battle: Battle
+var map_id: String
+var seed_value: int
+var show_forecast: bool = true
+
+var board: Board
+var orders: Dictionary = {}  ## New orders this turn, unit id to Order.
+var assumed: Dictionary = {}  ## What the player thinks enemies will do.
+var enemy_orders: Dictionary = {}
+var read: Dictionary = {}
+var forecast: Forecast
+var history: Array = []  ## The orders of both sides, turn by turn. Together with the seed, this is the save.
+var aiming: String = ""  ## "barrage" or "assault" while waiting for a target.
+var enemy_plan: String = ""
+var thinking: Array[int] = []  ## Milliseconds per enemy plan.
+
+var _task: int = -1
+var _ai: AI
+var _ai_ms: int = 0
+var _frames: Array[Dictionary] = []
+var _story: Array[Dictionary] = []
+var _state: String = "plan"  ## plan, wait, watch, over
+var _held: float = 0.0
+var _report: String = ""
+
+var _objective: Label
+var _turn: Label
+var _bar: PanelContainer
+var _name: Label
+var _info: Label
+var _order_buttons: Dictionary = {}
+var _what: Label
+var _beats: HBoxContainer
+var _beat_buttons: Array[Button] = []
+var _said: Label
+var _go: Button
+var _go_fill: ColorRect
+var _watch: PanelContainer
+var _watch_label: Label
+var _pause: Button
+var _menu: PanelContainer
+var _replay: Button
+
+
+func start(id: String, new_seed: int, saved: Dictionary = {}) -> void:
+	map_id = id
+	seed_value = new_seed
+	battle = Battle.create(Battle.load_data(id), new_seed)
+	for turn: Dictionary in saved.get("turns", []):
+		var all := {}
+		for key: String in turn:
+			all[int(key)] = Order.from_dict(turn[key])
+		battle.resolve(all)
+		history.append(turn)
+	enemy_plan = saved.get("plan", "")
+	_build()
+	for key: String in saved.get("draft", {}):
+		orders[int(key)] = Order.from_dict(saved.draft[key])
+	_think()
+	_plan()
+
+
+# --- Phases ---
+
+
+## The enemy makes its plan from its own view, before the player gives any order.
+func _think() -> void:
+	_ai = AI.new()
+	var view := battle.view(1)
+	# Its own copy of the ground, so both threads can look up lines of sight.
+	view.map = BattleMap.new(battle.data.rows)
+	var s := seed_value
+	var last := enemy_plan
+	var result := {}
+	_ai.set_meta("result", result)
+	var job := func() -> void:
+		var t := Time.get_ticks_msec()
+		result.merge(_ai.plan(view, 1, s, last))
+		_ai_ms = Time.get_ticks_msec() - t
+	_task = WorkerThreadPool.add_task(job)
+
+
+func _thought() -> void:
+	if _task < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	enemy_orders = _ai.get_meta("result")
+	enemy_plan = _ai.name
+	thinking.append(_ai_ms)
+	read = battle.read(0, enemy_orders)
+
+
+func _plan() -> void:
+	_state = "wait"
+	board.clock = -1
+	board.planning = false
+	_watch.hide()
+	_bar.show()
+	_turn.text = "Turn %d of %d" % [battle.turn, battle.last_turn()]
+	_refresh()
+
+
+func _process(delta: float) -> void:
+	if _state == "wait" and (_task < 0 or WorkerThreadPool.is_task_completed(_task)):
+		_thought()
+		_state = "plan"
+		board.planning = true
+		_save()
+		_refresh()
+	if _state == "plan":
+		_held = _held + delta if _go.button_pressed else 0.0
+		_go_fill.size = Vector2(_go.size.x * minf(1.0, _held / 0.45), 6)
+		if _held > 0.45:
+			_held = 0
+			_execute()
+	if _state == "watch":
+		var beat := clampi(int(board.clock / Board.BEAT_TIME) + 1, 1, Battle.BEATS)
+		_watch_label.text = "Beat %d of %d" % [beat, Battle.BEATS]
+		if board.clock > board.length():
+			_after()
+
+
+func _execute() -> void:
+	_state = "watch"
+	_go.set_pressed_no_signal(false)
+	var all := enemy_orders.duplicate()
+	all.merge(orders)
+	var turn := {}
+	for id: int in all:
+		turn[str(id)] = (all[id] as Order).to_dict()
+	history.append(turn)
+	_frames = [_snapshot()]
+	battle.after_beat = func() -> void: _frames.append(_snapshot())
+	battle.resolve(all)
+	battle.after_beat = Callable()
+	_story = battle.events.duplicate(true)
+	_report = _tell()
+	orders = {}
+	assumed = {}
+	aiming = ""
+	board.selected = -1
+	if battle.winner < 0:
+		_save()
+		_think()
+	else:
+		DirAccess.remove_absolute(SAVE)
+	_play()
+
+
+func _play() -> void:
+	_state = "watch"
+	_bar.hide()
+	_watch.show()
+	_pause.text = "Pause"
+	board.play(_frames, _story)
+
+
+func _after() -> void:
+	board.running = false
+	board.clock = -1
+	board.owner_side = battle.owner
+	if battle.winner >= 0:
+		_over()
+	else:
+		_plan()
+
+
+func _over() -> void:
+	_state = "over"
+	board.planning = false
+	_refresh()
+	_bar.hide()
+	_watch.hide()
+	# Show where everything really was.
+	for u in battle.units:
+		if u.alive:
+			board.tokens[u.id] = _token_of(u)
+	board.queue_redraw()
+	var won := battle.winner == 0
+	var lost := [0, 0]
+	for u in battle.units:
+		if not u.alive:
+			lost[u.side] += 1
+	var why: String
+	if battle.units.all(func(u: Unit) -> bool: return not u.alive or u.side == battle.winner):
+		why = "Nothing is left of the other side." if won else "None of your units are left."
+	elif battle.attacker() == 0:
+		why = "%s is yours." % battle.data.place if won else "Time ran out, and the enemy still holds %s." % battle.data.place
+	else:
+		why = "%s held to the last turn." % battle.data.place if won else "The enemy holds %s." % battle.data.place
+	var box := _open_menu("Victory" if won else "Defeat", why + "\nTurns: %d. Units lost: %d of yours, %d of the enemy." % [battle.turn - 1, lost[0], lost[1]])
+	_menu_button(box, "Look at the field", func() -> void: pass)
+	_menu_button(box, "Watch the last turn", _play)
+	_menu_button(box, "Play again, enemy placed differently", func() -> void: again.emit(map_id, seed_value + 1))
+	_menu_button(box, "Play again, same enemy", func() -> void: again.emit(map_id, seed_value))
+	_menu_button(box, "Choose another battle", func() -> void: closed.emit())
+
+
+func _save() -> void:
+	var draft := {}
+	for id: int in orders:
+		draft[str(id)] = (orders[id] as Order).to_dict()
+	var text := JSON.stringify({"version": 1, "map": map_id, "seed": seed_value, "plan": enemy_plan, "turns": history, "draft": draft})
+	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(text)
+	f.close()
+	DirAccess.rename_absolute(SAVE + ".new", SAVE)
+
+
+static func saved_game() -> Dictionary:
+	if not FileAccess.file_exists(SAVE):
+		return {}
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	return d if d is Dictionary and d.get("version") == 1.0 else {}
+
+
+# --- What the player may see ---
+
+
+func _token_of(u: Unit) -> Dictionary:
+	return {"side": u.side, "kind": u.kind, "hex": u.hex, "facing": u.facing, "strength": u.strength, "suppression": u.suppression, "state": u.state_name(), "dug": u.dug_in, "seen": true}
+
+
+func _snapshot() -> Dictionary:
+	var all := {}
+	for u in battle.units:
+		if u.side == 0 and u.alive:
+			all[u.id] = _token_of(u)
+	for id: int in battle.known[0]:
+		var s: Sighting = battle.known[0][id]
+		var state := "Broken" if s.broken else ("Pinned" if s.suppression >= Unit.PINNED else "Steady")
+		all[id] = {"side": 1, "kind": s.kind, "hex": s.hex, "facing": s.facing, "strength": s.strength, "suppression": s.suppression, "state": state, "dug": s.dug_in, "seen": s.seen, "turn": s.turn}
+	return all
+
+
+## The most important things that happened, for the start of the next turn.
+func _tell() -> String:
+	var said: PackedStringArray = []
+	for e in _story:
+		if e.t == "objective":
+			said.append("%s is %s" % [battle.data.place, "yours" if e.side == 0 else "lost"])
+	for e in _story:
+		if e.t == "destroyed" or e.t == "left":
+			var u := battle.unit(e.unit)
+			if u.side == 0:
+				said.append("%s %s" % [u.name, "lost" if e.t == "destroyed" else "fled the field"])
+			elif _frames.any(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen):
+				said.append("Enemy %s %s" % [u.type.name.to_lower(), "destroyed" if e.t == "destroyed" else "fled the field"])
+	return "Last turn: " + ", ".join(said) if not said.is_empty() else ""
+
+
+# --- Giving orders ---
+
+
+func _chosen() -> Unit:
+	var u := battle.unit(board.selected) if board.selected >= 0 else null
+	return u if u != null and u.side == 0 and u.alive else null
+
+
+## The order a unit will carry out this turn: the new one, or what is left of the old one.
+func order_of(u: Unit) -> Order:
+	if orders.has(u.id):
+		return orders[u.id]
+	return Order.along(u.rest_of_path(), u.order.type) if u.walking() else u.order
+
+
+func give(u: Unit, o: Order) -> void:
+	var no := battle.problem(u, o)
+	if no != "":
+		_refresh()
+		_said.text = no
+		return
+	orders[u.id] = o
+	_save()
+	_refresh()
+
+
+func _on_tapped(h: int, offset: Vector2) -> void:
+	var u := _chosen()
+	if u != null and aiming == "barrage":
+		aiming = ""
+		give(u, Order.shell(h, 2))
+		return
+	if u != null and aiming == "assault":
+		aiming = ""
+		_storm(u, h)
+		return
+	# The handles around a unit that holds.
+	if u != null and board.turning:
+		var from := board.at(u.hex)
+		var v := board.at(h) + offset - from
+		if v.length() > 24 and v.length() < (46 if board.token_at(h) >= 0 and h != u.hex else 72):
+			var o := order_of(u)
+			var d := posmod(roundi(-v.angle() / (PI / 3)), 6)
+			give(u, Order.ambush(o.reach, d) if o.type == Order.AMBUSH else Order.hold(d))
+			return
+	var id := board.token_at(h)
+	board.selected = id if id != board.selected or id < 0 else -1
+	aiming = ""
+	_refresh()
+	if id < 0:
+		_what.text = _ground_text(h)
+
+
+func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
+	var id := board.token_at(from)
+	if id < 0 or path.is_empty():
+		if done and id >= 0 and assumed.erase(id):
+			_refresh()
+		return
+	aiming = ""
+	board.selected = id
+	var mine := battle.unit(id) if board.tokens[id].side == 0 else null
+	var foot := true
+	if mine != null:
+		foot = mine.type.foot
+		if mine.broken:
+			_refresh()
+			return
+	elif board.tokens[id].kind != UnitType.RIFLES and board.tokens[id].kind != UnitType.MG and board.tokens[id].kind != UnitType.MORTAR:
+		foot = false
+	var way := _join(from, path, foot)
+	if way.is_empty():
+		return
+	var end := board.token_at(way[way.size() - 1])
+	var storms: bool = end >= 0 and board.tokens[end].side != board.tokens[id].side
+	var kind := Order.ASSAULT if storms else Order.MOVE
+	var beat := 1
+	if mine != null and order_of(mine).moves():
+		beat = order_of(mine).start
+		if order_of(mine).type == Order.RUSH and not storms:
+			kind = Order.RUSH
+	var o := Order.along(way, kind, beat)
+	if mine != null:
+		orders[id] = o
+	else:
+		assumed[id] = o
+	if done:
+		_save()
+	_refresh(done)
+
+
+## Follows the finger where it can, and finds a way around where it can't.
+func _join(from: int, path: PackedInt32Array, foot: bool) -> PackedInt32Array:
+	var way := PackedInt32Array()
+	var at := from
+	for h in path:
+		if battle.map.gap(at, h) == 1 and battle.map.step_cost(at, h, foot) > 0:
+			way.append(h)
+		elif battle.map.foot_cost[h] == 0:
+			continue
+		else:
+			var flood := battle.map.flood(at, foot)
+			if flood[0][h] >= BattleMap.FAR:
+				continue
+			way.append_array(BattleMap.route(flood[1], h))
+		at = h
+	return way
+
+
+func _storm(u: Unit, h: int) -> void:
+	var id := board.token_at(h)
+	if id < 0 or board.tokens[id].side == 0:
+		_refresh()
+		_said.text = "Tap an enemy unit to assault"
+		return
+	give(u, Order.along(BattleMap.route(battle.map.flood(u.hex, u.type.foot)[1], h), Order.ASSAULT))
+
+
+func _on_order(kind: int) -> void:
+	var u := _chosen()
+	if u == null:
+		return
+	var now := order_of(u)
+	aiming = ""
+	match kind:
+		Order.HOLD:
+			give(u, Order.hold(u.facing if now.facing < 0 else now.facing))
+		Order.AMBUSH:
+			give(u, Order.ambush(u.type.range_max, u.facing if now.facing < 0 else now.facing))
+		Order.MOVE, Order.RUSH:
+			if now.moves():
+				give(u, Order.along(now.path, kind, now.start))
+			else:
+				_refresh()
+				_said.text = "Drag from the unit to draw its way"
+		Order.ASSAULT:
+			aiming = "assault"
+			_refresh()
+			_said.text = "Tap the enemy unit to assault"
+		Order.BARRAGE:
+			aiming = "barrage"
+			_refresh()
+			_said.text = "Tap where the shells should land"
+
+
+func _on_beat(n: int) -> void:
+	var u := _chosen()
+	if u == null:
+		return
+	var now := order_of(u)
+	if now.type == Order.AMBUSH:
+		if n <= u.type.range_max:
+			give(u, Order.ambush(n, now.facing if now.facing >= 0 else u.facing))
+	elif now.type == Order.BARRAGE:
+		give(u, Order.shell(now.target, n))
+	elif now.moves():
+		give(u, Order.along(now.path, now.type, n))
+
+
+# --- Showing it all ---
+
+
+func _refresh(full: bool = true) -> void:
+	board.tokens = _snapshot()
+	board.owner_side = battle.owner
+	board.arrows = []
+	board.ghosts = []
+	board.notes = []
+	board.shells = []
+	board.reach = {}
+	board.turning = false
+	if _state == "over":
+		return
+	for u in battle.units:
+		if u.side != 0 or not u.alive or u.broken:
+			continue
+		var o := order_of(u)
+		if o.moves() and not o.path.is_empty():
+			var way := PackedInt32Array([u.hex])
+			way.append_array(o.path)
+			board.arrows.append({"path": way, "colour": Look.AMBER if o.type == Order.ASSAULT else Look.ORDER, "width": 11.0 if u.id == board.selected else 7.0, "dashed": false})
+		elif o.type == Order.BARRAGE:
+			board.shells.append({"from": u.hex, "to": o.target, "beat": o.start})
+			board.notes.append({"hex": o.target, "text": "Shells, beat %d" % o.start, "below": false})
+		elif o.facing >= 0:
+			board.tokens[u.id].facing = o.facing
+	for id: int in assumed.keys():
+		if not board.tokens.has(id):
+			assumed.erase(id)
+			continue
+		var way := PackedInt32Array([board.tokens[id].hex])
+		way.append_array(assumed[id].path)
+		board.arrows.append({"path": way, "colour": Color("d9513f"), "width": 10.0, "dashed": true})
+	for id: int in board.tokens:
+		var t: Dictionary = board.tokens[id]
+		if t.side == 1 and not t.seen:
+			var ago: int = battle.turn - t.turn
+			board.notes.append({"hex": t.hex, "text": "Engine noise" if t.kind < 0 else ("Seen last turn" if ago <= 1 else "Seen %d turns ago" % ago)})
+	if full and _state == "plan" and show_forecast:
+		forecast = Forecast.make(battle, 0, orders, assumed, read)
+		_show_forecast()
+	elif not show_forecast:
+		forecast = null
+	_show_bar()
+	board.queue_redraw()
+
+
+func _show_forecast() -> void:
+	for u in forecast.after.units:
+		var start: Dictionary = board.tokens.get(u.id, {})
+		if start.is_empty():
+			continue
+		if u.alive and u.hex != start.hex and (u.side == 0 or assumed.has(u.id) or start.seen):
+			board.ghosts.append(_token_of(u))
+		if forecast.outcomes.has(u.id) and start.seen:
+			board.notes.append({"hex": u.hex if u.alive else start.hex, "text": forecast.outcomes[u.id], "foe": u.side == 0})
+
+
+func _show_bar() -> void:
+	var u := _chosen()
+	var id := board.selected
+	for b: Button in _order_buttons.values():
+		b.disabled = u == null or u.broken or _state != "plan"
+		Look.paint(b, false)
+	_beats.visible = false
+	_said.text = ""
+	if _state == "wait":
+		_name.text = "Planning"
+		_info.text = ""
+		_what.text = "The enemy is making its plan"
+		_go.disabled = true
+		return
+	_go.disabled = false
+	if u != null:
+		var o := order_of(u)
+		_name.text = u.name
+		_info.text = "%s%s. Strength %d of 10\nRange %d, protection %d in front" % [u.state_name(), ", dug in" if u.dug_in else "", u.strength, u.type.range_max, battle._shelter(u)]
+		_order_buttons[Order.BARRAGE].disabled = u.type.barrage == 0 or u.broken
+		_order_buttons[Order.AMBUSH].disabled = u.type.barrage > 0 or u.broken
+		for kind: int in _order_buttons:
+			Look.paint(_order_buttons[kind], kind == o.type and aiming == "" or (aiming == "barrage" and kind == Order.BARRAGE) or (aiming == "assault" and kind == Order.ASSAULT))
+		board.turning = not o.moves() and o.type != Order.BARRAGE and not u.broken
+		_what.text = _order_text(u, o)
+		_show_beats(u, o)
+		if not o.moves() and not u.broken and aiming == "" and o.type != Order.BARRAGE:
+			_light_reach(u)
+		if aiming == "barrage":
+			for h in battle.map.count:
+				var d := battle.map.gap(u.hex, h)
+				if d >= u.type.min_range and d <= u.type.range_max:
+					board.reach[h] = true
+	elif id >= 0 and board.tokens.has(id):
+		var t: Dictionary = board.tokens[id]
+		_name.text = "Unknown vehicle" if t.kind < 0 else "Enemy " + UnitType.all[t.kind].name.to_lower()
+		if t.seen:
+			_info.text = "%s%s. Strength %d of 10\nRange %d" % [t.state, ", dug in" if t.dug else "", t.strength, UnitType.all[t.kind].range_max]
+		else:
+			_info.text = "Not in sight now"
+		_what.text = "Drag from this unit to try out: what if it goes there?"
+		if assumed.has(id):
+			_what.text = "Your guess. Drag back to the unit to remove it"
+		elif read.has(id):
+			var r: Dictionary = read[id]
+			_what.text = "Your scouts can tell: %s%s" % [Order.NAMES[r.type].to_lower(), " to the " + ["east", "north-east", "north-west", "west", "south-west", "south-east"][r.dir] if r.dir >= 0 else ""]
+	else:
+		_name.text = "Your orders"
+		var idle := battle.units.filter(func(x: Unit) -> bool: return x.side == 0 and x.alive and not orders.has(x.id) and not x.walking() and not x.broken).size()
+		_info.text = "%d units without a new order\nThey stay and hold" % idle if idle > 0 else "Every unit has an order"
+		_what.text = "Drag from a unit to move it, or tap it for other orders"
+		if _report != "" and orders.is_empty():
+			_what.text = _report
+	if _said.text == "" and forecast != null:
+		var text := "; ".join(forecast.lines.slice(0, 3)) if not forecast.lines.is_empty() else "no big changes this turn"
+		_said.text = "Forecast: " + text + (". Unclear contacts could change this" if forecast.unsure else "")
+
+
+func _order_text(u: Unit, o: Order) -> String:
+	if u.broken:
+		return "Broken: falls back on its own until it recovers"
+	if u.pinned() and o.moves():
+		return "Pinned: can't move this turn"
+	match o.type:
+		Order.HOLD:
+			return "Holds and fires at enemies in front. Tap an arrow to turn"
+		Order.AMBUSH:
+			return "Waits until an enemy is within the chosen number of hexes. Tap an arrow to turn"
+		Order.MOVE:
+			return "Moves along the arrow. The beats show when it is on its way"
+		Order.RUSH:
+			return "Moves faster, but doesn't fire this turn. The beats show when it is on its way"
+		Order.ASSAULT:
+			return "Storms the enemy. This only works if that unit is pinned or broken by then"
+	return "Shells land on the chosen beat and hit seven hexes, friends too"
+
+
+func _show_beats(u: Unit, o: Order) -> void:
+	var timed := (o.moves() and not o.path.is_empty()) or o.type == Order.BARRAGE
+	_beats.visible = (timed or o.type == Order.AMBUSH) and aiming == "" and not u.broken
+	for i in 6:
+		var b := _beat_buttons[i]
+		b.visible = timed or i < u.type.range_max
+		var on := i + 1 == o.start if timed else i + 1 == o.reach
+		Look.paint(b, on or (o.moves() and i + 1 >= o.start))
+		if timed and o.moves() and i + 1 > o.start:
+			Look.paint(b, true, Look.MINE.lightened(0.25))
+
+
+## The hexes this unit can fire at from where it stands.
+func _light_reach(u: Unit) -> void:
+	var facing: int = board.tokens[u.id].facing
+	if u.type.barrage > 0:
+		return
+	for h in battle.map.count:
+		var d := battle.map.gap(u.hex, h)
+		if d >= 1 and d <= u.type.range_max and battle.map.in_front(u.hex, facing, h) and battle.map.clear(u.hex, h):
+			board.reach[h] = true
+
+
+func _ground_text(h: int) -> String:
+	var t: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://data/terrain.json")) as Dictionary)[battle.map.kinds[h]]
+	if t.foot == 0:
+		return "River. Can only be crossed at a bridge"
+	return "%s. Cover %d%s%s" % [t.name, int(t.cover), ". Blocks the view" if t.blocks else "", ". Vehicles are %s here" % ("twice as fast" if t.road else "slow") if t.road or t.wheels > 6 else ""]
+
+
+# --- Building the screen ---
+
+
+func _build() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var field := Control.new()
+	field.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
+	field.offset_left = 0
+	field.position += Vector2(-battle.map.width * Ground.W / 2 - Ground.W / 4, 0)
+	add_child(field)
+	var ground := Ground.new()
+	ground.map = battle.map
+	ground.place = battle.data.place
+	ground.zone = battle.zone
+	ground.mouse_filter = MOUSE_FILTER_IGNORE
+	field.add_child(ground)
+	board = Board.new()
+	board.map = battle.map
+	board.zone = battle.zone
+	board.size = Vector2((battle.map.width + 0.5) * Ground.W, battle.map.height * Ground.W * 0.87 + 20)
+	board.tapped.connect(_on_tapped)
+	board.drawn.connect(_on_drawn)
+	field.add_child(board)
+
+	var top := PanelContainer.new()
+	top.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 12))
+	top.position = Vector2(18, 16)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	_objective = Look.label(battle.data.name, 25, Look.title)
+	_turn = Look.label("", 19)
+	col.add_child(_objective)
+	col.add_child(_turn)
+	top.add_child(col)
+	top.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(top)
+
+	var corner := HBoxContainer.new()
+	corner.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+	corner.grow_horizontal = GROW_DIRECTION_BEGIN
+	corner.position += Vector2(-18, 16)
+	corner.add_theme_constant_override("separation", 8)
+	for item: Array in [["Watch again", func() -> void:
+			if _state == "plan" and not _frames.is_empty():
+				_play()], ["Menu", _on_menu]]:
+		var b := Look.button(item[0], 20)
+		b.custom_minimum_size = Vector2(0, 62)
+		for s: String in ["normal", "hover", "pressed", "disabled"]:
+			b.add_theme_stylebox_override(s, Look.box(Look.PAPER, Look.LINE, 14))
+		b.pressed.connect(item[1])
+		corner.add_child(b)
+		if item[0] == "Watch again":
+			_replay = b
+	add_child(corner)
+	_build_bar()
+
+	_watch = PanelContainer.new()
+	_watch.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 10))
+	_watch.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
+	_watch.grow_horizontal = GROW_DIRECTION_BOTH
+	_watch.grow_vertical = GROW_DIRECTION_BEGIN
+	_watch.position.y -= 18
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	_watch_label = Look.label("Beat 1 of 6", 22, Look.body)
+	_watch_label.custom_minimum_size.x = 110
+	row.add_child(_watch_label)
+	_pause = Look.button("Pause")
+	_pause.custom_minimum_size = Vector2(120, 62)
+	_pause.pressed.connect(func() -> void:
+		board.running = not board.running
+		_pause.text = "Pause" if board.running else "Continue")
+	row.add_child(_pause)
+	var skip := Look.button("Skip")
+	skip.custom_minimum_size = Vector2(100, 62)
+	skip.pressed.connect(func() -> void: board.clock = board.length() + 1)
+	row.add_child(skip)
+	_watch.add_child(row)
+	add_child(_watch)
+	_watch.hide()
+
+
+func _build_bar() -> void:
+	_bar = PanelContainer.new()
+	_bar.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE))
+	_bar.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+	_bar.offset_left = 18
+	_bar.offset_right = -18
+	_bar.offset_top = -138
+	_bar.offset_bottom = -5
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+	_bar.add_child(row)
+
+	var left := _cell(row, 262)
+	_name = Look.label("", 25, Look.title)
+	_info = Look.label("", 18)
+	left.add_child(_name)
+	left.add_child(_info)
+
+	# Buttons are at least 62 pixels high: 9 mm on the tablet.
+	var main := _cell(row, 0)
+	main.get_parent().size_flags_horizontal = SIZE_EXPAND_FILL
+	_what = _line(Look.plain)
+	main.add_child(_what)
+	_said = _line(Look.body)
+	main.add_child(_said)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 6)
+	main.add_child(line)
+	for kind: int in [Order.MOVE, Order.RUSH, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE]:
+		var b := Look.button(Order.NAMES[kind], 21)
+		b.custom_minimum_size = Vector2(108, 62)
+		b.pressed.connect(_on_order.bind(kind))
+		line.add_child(b)
+		_order_buttons[kind] = b
+	_beats = HBoxContainer.new()
+	_beats.add_theme_constant_override("separation", 3)
+	_beats.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_END
+	for i in 6:
+		var b := Look.button(str(i + 1), 21)
+		b.custom_minimum_size = Vector2(62, 62)
+		b.pressed.connect(_on_beat.bind(i + 1))
+		_beats.add_child(b)
+		_beat_buttons.append(b)
+	line.add_child(_beats)
+
+	_go = Look.button("Execute", 27, Look.title)
+	_go.custom_minimum_size = Vector2(160, 0)
+	for s: String in ["normal", "hover", "pressed", "disabled"]:
+		_go.add_theme_stylebox_override(s, Look.box(Color("3b3a2c") if s != "pressed" else Color("55543f")))
+	for s: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		_go.add_theme_color_override(s, Color("ece4cb"))
+	_go.add_theme_color_override("font_disabled_color", Color("ece4cb", 0.4))
+	_go_fill = ColorRect.new()
+	_go_fill.color = Look.AMBER
+	_go_fill.mouse_filter = MOUSE_FILTER_IGNORE
+	_go.add_child(_go_fill)
+	row.add_child(_go)
+	add_child(_bar)
+
+
+func _line(font: Font) -> Label:
+	var l := Look.label("", 19, font)
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.custom_minimum_size.y = 23
+	return l
+
+
+func _cell(row: HBoxContainer, width: int) -> VBoxContainer:
+	var m := MarginContainer.new()
+	m.custom_minimum_size.x = width
+	for side: String in ["left", "right"]:
+		m.add_theme_constant_override("margin_" + side, 14)
+	for side: String in ["top", "bottom"]:
+		m.add_theme_constant_override("margin_" + side, 6)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	m.add_child(v)
+	row.add_child(m)
+	return v
+
+
+func _open_menu(head: String, text: String) -> VBoxContainer:
+	if _menu != null:
+		_menu.queue_free()
+	_menu = PanelContainer.new()
+	_menu.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 28))
+	_menu.set_anchors_and_offsets_preset(PRESET_CENTER)
+	_menu.grow_horizontal = GROW_DIRECTION_BOTH
+	_menu.grow_vertical = GROW_DIRECTION_BOTH
+	var v := VBoxContainer.new()
+	v.custom_minimum_size.x = 520
+	v.add_theme_constant_override("separation", 10)
+	v.add_child(Look.label(head, 36, Look.title))
+	var l := Look.label(text, 20)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l)
+	_menu.add_child(v)
+	add_child(_menu)
+	return v
+
+
+func _menu_button(box: VBoxContainer, text: String, does: Callable) -> void:
+	var b := Look.button(text, 22)
+	b.custom_minimum_size.y = 62
+	b.pressed.connect(func() -> void:
+		_menu.hide()
+		does.call())
+	box.add_child(b)
+
+
+func _on_menu() -> void:
+	if _state == "over":
+		_menu.show()
+		return
+	if _menu != null and _menu.visible:
+		_menu.hide()
+		return
+	var slowest: int = thinking.max() if not thinking.is_empty() else 0
+	var box := _open_menu(battle.data.name, "%s\n\nThe battle is saved after every order.\nThe enemy's longest thinking time: %d ms." % [battle.data.brief, slowest])
+	_menu_button(box, "Back to the battle", func() -> void: pass)
+	_menu_button(box, "Turn the forecast %s" % ("off" if show_forecast else "on"), func() -> void:
+		show_forecast = not show_forecast
+		_refresh())
+	_menu_button(box, "Start this battle again", func() -> void: again.emit(map_id, seed_value))
+	_menu_button(box, "Leave (you can continue later)", func() -> void: closed.emit())
+
+
+func _exit_tree() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)

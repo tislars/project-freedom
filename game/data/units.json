@@ -1,0 +1,7 @@
+[
+  {"id": "rifles", "name": "Rifles", "speed": 3, "min_range": 1, "range": 2, "soft": 2, "hard": 1, "armour": 0, "sight": 8, "sight_cover": 3, "foot": true, "vehicle": false, "engine": false, "worth": 10},
+  {"id": "mg", "name": "Machine gun", "speed": 2, "min_range": 1, "range": 3, "soft": 3, "hard": 1, "armour": 0, "sight": 8, "sight_cover": 3, "foot": true, "vehicle": false, "engine": false, "worth": 12},
+  {"id": "scouts", "name": "Scouts", "speed": 6, "min_range": 1, "range": 2, "soft": 1, "hard": 0, "armour": 0, "sight": 12, "sight_cover": 5, "foot": false, "vehicle": false, "engine": true, "worth": 8},
+  {"id": "tank", "name": "Tanks", "speed": 5, "min_range": 1, "range": 3, "soft": 3, "hard": 3, "armour": 2, "sight": 8, "sight_cover": 3, "foot": false, "vehicle": true, "engine": true, "worth": 18},
+  {"id": "mortar", "name": "Mortars", "speed": 2, "min_range": 2, "range": 7, "soft": 2, "hard": 1, "armour": 0, "sight": 8, "sight_cover": 3, "foot": true, "vehicle": false, "engine": false, "barrage": 4, "worth": 12}
+]

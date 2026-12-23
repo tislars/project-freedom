@@ -1,0 +1,30 @@
+{
+  "id": "halden", "name": "Take Halden", "place": "Halden",
+  "brief": "Clear the village of Halden and hold it at the end of a turn. You have 8 turns.",
+  "turns": 8, "attacker": 0, "immediate": true,
+  "rows": [
+    "ffff.....fff...=.f.~.fff",
+    "fff.....ffff...=.f.~..ff",
+    ".f.hhh..fffff..=...~.hhf",
+    "..hhhh..fffff.=....~.hh.",
+    "...hhh...ffff.=....~..h.",
+    "..........fff.=...~.....",
+    "..............vv..~..===",
+    "=============vvv==b==...",
+    "......=......=vv..~..=..",
+    "......=....==.....~..=.f",
+    "......=..==..ff....~.=ff",
+    ".f....===...fffff.~..=ff",
+    "ff.....=...ffffff.~..=..",
+    ".......=...fffff..~..=h.",
+    ".hhff..=...ffff....~f=hh",
+    "..ffff.=..f.f......~.=.."
+  ],
+  "zone": [[14, 7], [15, 7], [15, 6]],
+  "player": [["rifles", 5, 6], ["rifles", 5, 8], ["rifles", 6, 11], ["mg", 6, 7], ["mg", 6, 9], ["scouts", 6, 4], ["tank", 4, 7], ["mortar", 4, 8]],
+  "enemy": [
+    [["rifles", 14, 7], ["rifles", 15, 8], ["mg", 14, 6], ["mg", 13, 10], ["mortar", 17, 7], ["tank", 16, 11]],
+    [["rifles", 14, 7], ["rifles", 14, 6], ["mg", 14, 8], ["mg", 11, 5], ["mortar", 17, 6], ["tank", 15, 3]],
+    [["rifles", 13, 7], ["rifles", 12, 11], ["mg", 15, 6], ["mg", 15, 8], ["mortar", 17, 8], ["tank", 16, 7]]
+  ]
+}

@@ -1,0 +1,169 @@
+extends SceneTree
+## Plays a scripted battle through the real screen with real touches, and saves pictures to out/.
+
+var main: Control
+var out := "res://../out/"
+
+
+func _initialize() -> void:
+	DirAccess.remove_absolute("user://battle.json")
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	_tour()
+
+
+func shot(name: String) -> void:
+	await wait(0.1)
+	root.get_texture().get_image().save_png(ProjectSettings.globalize_path(out + "tour-" + name + ".png"))
+
+
+func wait(t: float) -> void:
+	await create_timer(t).timeout
+	await process_frame
+
+
+func mouse(p: Vector2, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	e.position = p
+	e.global_position = p
+	root.push_input(e)
+
+
+func drag(b: BattleScreen, cells: Array) -> void:
+	var points: Array = cells.map(func(v: Vector2i) -> Vector2: return b.board.get_global_transform() * b.board.at(b.battle.map.at(v.x, v.y)))
+	mouse(points[0], true)
+	for i in range(1, points.size()):
+		for s in range(1, 9):
+			var m := InputEventMouseMotion.new()
+			m.position = (points[i - 1] as Vector2).lerp(points[i], s / 8.0)
+			m.global_position = m.position
+			m.button_mask = MOUSE_BUTTON_MASK_LEFT
+			root.push_input(m)
+	mouse(points[-1], false)
+	await process_frame
+
+
+func tap(p: Vector2) -> void:
+	mouse(p, true)
+	mouse(p, false)
+	await process_frame
+
+
+func at(b: BattleScreen, c: int, r: int) -> Vector2:
+	return b.board.get_global_transform() * b.board.at(b.battle.map.at(c, r))
+
+
+func press(c: Control) -> void:
+	await tap(c.get_global_rect().get_center())
+
+
+func ready_to_plan(b: BattleScreen) -> void:
+	while b._state != "plan":
+		await wait(0.1)
+
+
+func execute(b: BattleScreen) -> void:
+	mouse(b._go.get_global_rect().get_center(), true)
+	await wait(0.6)
+	mouse(b._go.get_global_rect().get_center(), false)
+
+
+func check(ok: bool, what: String) -> void:
+	print(("ok   " if ok else "FAIL ") + what)
+
+
+func _tour() -> void:
+	await wait(0.5)
+	await shot("0-start")
+	main.open("halden", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	await drag(b, [Vector2i(5, 6), Vector2i(9, 6), Vector2i(12, 6)])
+	check(b.orders.has(0) and b.orders[0].moves(), "drag gives a move order")
+	await drag(b, [Vector2i(4, 7), Vector2i(9, 7)])
+	await drag(b, [Vector2i(6, 7), Vector2i(10, 7)])
+	await drag(b, [Vector2i(6, 11), Vector2i(8, 11), Vector2i(12, 9)])
+	await drag(b, [Vector2i(6, 4), Vector2i(8, 5), Vector2i(11, 6)])
+	await shot("0b")
+	await press(b._order_buttons[Order.RUSH])
+	check(b.orders[5].type == Order.RUSH, "the rush button works")
+	await tap(at(b, 6, 9))
+	await press(b._order_buttons[Order.AMBUSH])
+	check(b.orders[4].type == Order.AMBUSH, "the ambush button works")
+	await tap(at(b, 6, 9) + Vector2(20, 34))
+	check(b.orders[4].facing == 5, "a handle turns the unit")
+	await shot("1-first-plan")
+	await execute(b)
+	check(b._state == "watch", "holding Execute starts the turn")
+	await wait(2.4)
+	await shot("2-watch")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.battle.turn == 2, "turn 2")
+	check(FileAccess.file_exists("user://battle.json"), "saved")
+	for t in 5:
+		if b.battle.winner >= 0:
+			break
+		# From here an AI plays the player's side, through the same orders.
+		b.orders = AI.new().plan(b.battle.view(0), 0, t)
+		var foes := b.battle.known[0].values().filter(func(s: Sighting) -> bool: return s.seen)
+		b._refresh()
+		if t == 1:
+			if not foes.is_empty():
+				b.board.selected = foes[0].id
+				b._refresh()
+			await shot("3-plan-contact")
+		if t == 2:
+			for u in b.battle.units:
+				if u.side == 0 and u.alive and b.order_of(u).moves():
+					b.board.selected = u.id
+			b._refresh()
+			await shot("4-plan-later")
+			var save := BattleScreen.saved_game()
+			var copy := BattleScreen.new()
+			main.add_child(copy)
+			copy.hide()
+			copy.start(save.map, int(save.seed), save)
+			var same := true
+			for u in b.battle.units:
+				var v := copy.battle.unit(u.id)
+				same = same and v.hex == u.hex and v.strength == u.strength and v.suppression == u.suppression
+			check(same, "a loaded save is the same battle")
+			copy.queue_free()
+		await execute(b)
+		if t < 3:
+			await wait(1.35 * 3 + 0.3)
+			await shot("5-watch-%d" % t)
+		b.board.clock = 99
+		await wait(0.2)
+		while b._state != "plan" and b._state != "over":
+			await wait(0.1)
+	main.open("kestrel", 0)
+	await ready_to_plan(main._screen)
+	b = main._screen
+	var foe := -1
+	for id: int in b.board.tokens:
+		if b.board.tokens[id].side == 1 and b.board.tokens[id].seen and b.board.tokens[id].kind == UnitType.TANK:
+			foe = id
+	var from: int = b.board.tokens[foe].hex
+	var spot := Vector2i(from % b.battle.map.width, from / b.battle.map.width)
+	await drag(b, [spot, spot + Vector2i(-5, 0)])
+	check(b.assumed.has(foe) and not b.orders.has(foe), "dragging an enemy only tests an idea")
+	for u in b.battle.units:
+		if u.side == 0 and u.type.barrage > 0:
+			await tap(b.board.get_global_transform() * b.board.at(u.hex))
+			await press(b._order_buttons[Order.BARRAGE])
+			await tap(b.board.get_global_transform() * b.board.at(b.battle.map.at(9, 8)))
+			check(b.orders.has(u.id) and b.orders[u.id].type == Order.BARRAGE, "barrage: button, then target")
+	await shot("6-kestrel")
+	# Play it to the end without orders, to see the last screen.
+	b = main._screen
+	while b._state != "over":
+		if b._state == "plan":
+			b._execute()
+			b.board.clock = 99
+		await process_frame
+	await shot("7-end")
+	quit()
