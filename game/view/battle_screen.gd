@@ -119,7 +119,7 @@ func _process(delta: float) -> void:
 		_refresh()
 	if _state == "plan":
 		_held = _held + delta if _go.button_pressed else 0.0
-		_go_fill.size = Vector2(_go.size.x * minf(1.0, _held / 0.45), 6)
+		_go_fill.size = Vector2(_go.size.x * minf(1.0, _held / 0.45), 10)
 		if _held > 0.45:
 			_held = 0
 			_execute()
@@ -720,6 +720,16 @@ func _build_bar() -> void:
 	for s: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		_go.add_theme_color_override(s, Color("ece4cb"))
 	_go.add_theme_color_override("font_disabled_color", Color("ece4cb", 0.4))
+	var hint := Look.label("Press and hold", 18, Look.plain, Color("ece4cb"))
+	hint.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+	hint.offset_top = -40
+	hint.offset_bottom = -14
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_go.add_child(hint)
+	# A short tap does nothing, so say what to do instead.
+	_go.button_up.connect(func() -> void:
+		if _state == "plan":
+			_said.text = "Keep Execute pressed until the bar on the button is full")
 	_go_fill = ColorRect.new()
 	_go_fill.color = Look.AMBER
 	_go_fill.mouse_filter = MOUSE_FILTER_IGNORE
