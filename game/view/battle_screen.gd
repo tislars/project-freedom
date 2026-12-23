@@ -339,10 +339,21 @@ func _over() -> void:
 	else:
 		why = "%s held to the last turn." % battle.data.place if won else "The enemy holds %s." % battle.data.place
 	var box := _open_menu("Victory" if won else "Defeat", why + "\nTurns: %d. Units lost: %d of yours, %d of the enemy." % [battle.turn - 1, lost[0], lost[1]])
+	# At the side away from the objective, so you see how it ended.
+	var middle := 0.0
+	for z in battle.zone:
+		middle += float(z % battle.map.width) / battle.zone.size()
+	var left := middle > battle.map.width / 2.0
+	_menu.anchor_left = 0.0 if left else 1.0
+	_menu.anchor_right = _menu.anchor_left
+	_menu.grow_horizontal = GROW_DIRECTION_END if left else GROW_DIRECTION_BEGIN
+	_menu.offset_left = 18.0 if left else -18.0
+	_menu.offset_right = _menu.offset_left
+	box.custom_minimum_size.x = 400
 	_menu_button(box, "Look at the field", func() -> void: pass)
-	_menu_button(box, "Study the battle, with the enemy's plan", _study)
-	_menu_button(box, "Play again, other starting positions", func() -> void: again.emit(map_id, seed_value / 100 * 100 + (seed_value % 100 + 1) % 99))
-	_menu_button(box, "Play again, same enemy", func() -> void: again.emit(map_id, seed_value))
+	_menu_button(box, "Study it with the enemy's plan", _study)
+	_menu_button(box, "Again, other starting positions", func() -> void: again.emit(map_id, seed_value / 100 * 100 + (seed_value % 100 + 1) % 99))
+	_menu_button(box, "Again, same enemy", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Choose another battle", func() -> void: closed.emit())
 
 

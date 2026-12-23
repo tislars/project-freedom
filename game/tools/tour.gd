@@ -79,7 +79,12 @@ func check(ok: bool, what: String) -> void:
 func _conditions() -> void:
 	await press(main._choices["night"])
 	check(Battle.create(Battle.load_data("halden"), main._seed("halden")).conditions.id == "night", "the start screen chooses the conditions")
+	await wait(0.5)
+	check(main._pictures.values().all(func(c: Control) -> bool: return c.get_child_count() == 1), "every battle has its picture")
 	await shot("8-start")
+	await press(main._choices["winter"])
+	await wait(0.5)
+	await shot("8-start-winter")
 	for i in Conditions.all.size():
 		main.open(["halden", "kestrel", "orrin"][i % 3], i * 100 + i)
 		await ready_to_plan(main._screen)
@@ -287,5 +292,9 @@ func _tour() -> void:
 			b._execute()
 			b.board.clock = 99
 		await process_frame
+	await wait(0.2)
+	var panel := b._menu.get_global_rect()
+	check(b.get_global_rect().encloses(panel), "the result fits on the screen")
+	check(Array(b.battle.zone).all(func(z: int) -> bool: return not panel.grow(33).has_point(b.board.get_global_transform() * b.board.at(z))), "the objective is in view behind the result")
 	await shot("7-end")
 	quit()
