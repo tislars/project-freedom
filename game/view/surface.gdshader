@@ -21,7 +21,17 @@ uniform sampler2D sight : filter_linear, repeat_disable, hint_default_black; // 
 uniform float sight_new; // From red to green.
 uniform vec2 field = vec2(1.0);
 uniform float veil; // How grey the ground out of sight is.
+uniform sampler2D close : filter_linear, repeat_disable; // A sharper picture of a part of the land.
+uniform vec2 close_at = vec2(2.0); // Where that part is, in shares of the whole.
+uniform vec2 close_size = vec2(1.0);
 uniform float calm; // 1: nothing moves.
+
+// The painted land, from the close-up where there is one.
+vec4 land(sampler2D whole, vec2 uv) {
+	vec2 c = (uv - close_at) / close_size;
+	vec4 near = texture(close, c);
+	return c.x > 0.0 && c.y > 0.0 && c.x < 1.0 && c.y < 1.0 ? near : texture(whole, uv);
+}
 
 float n(vec2 p) {
 	return texture(noise, p).r;
@@ -45,7 +55,7 @@ void fragment() {
 	vec2 p = origin + UV * area;
 	float t = TIME * (1.0 - calm);
 	vec2 px = 1.0 / area;
-	vec4 ground = texture(TEXTURE, UV);
+	vec4 ground = land(TEXTURE, UV);
 	float water = smoothstep(0.08, 0.34, 1.0 - ground.a);
 
 	vec2 drift = vec2(-t * 9.0 * wind, -t * 3.5 * wind);
