@@ -42,6 +42,8 @@ var _chapter: int = 0
 
 var _ground: Ground
 var _sky: Weather
+var _sound: Sound
+var _volumes: Array[Button] = []  ## Mute, then louder and louder.
 var _traces: Traces
 var _weather: Label
 var _close: Button
@@ -166,6 +168,8 @@ func _process(delta: float) -> void:
 		_thought()
 		_state = "plan"
 		board.planning = true
+		_sound.make("paper")
+		_sound.make("radio")
 		_save()
 		_refresh()
 	if _state == "plan":
@@ -178,6 +182,7 @@ func _process(delta: float) -> void:
 		# The first frame still holds the working out of the turn.
 		if board.clock > 0.2:
 			pace.add(delta)
+		_sound.reach(board.clock)
 		_watch_label.text = "Beat %d of %d" % [board.beat(), Battle.BEATS]
 		if _state == "study":
 			_watch_label.text = "Turn %d. Enemy plan: %s. Beat %d" % [_chapter + 1, _chapters[_chapter].plan, board.beat()]
@@ -270,9 +275,11 @@ func _open_chapter(i: int) -> void:
 	board.plan = c.arrows
 	board.lead = 1.6
 	board.play(c.frames, c.story)
+	_sound.follow(board, battle, c.frames, c.story)
 
 
 func _end_study() -> void:
+	_sound.stop()
 	board.plan = []
 	board.lead = 0.0
 	board.owner_side = battle.owner
@@ -300,6 +307,7 @@ func _play() -> void:
 	pace = FramePace.new()
 	board.bridges = _bridges_before
 	board.play(_frames, _story)
+	_sound.follow(board, battle, _frames, _story)
 
 
 func _after() -> void:
@@ -445,6 +453,7 @@ func give(u: Unit, o: Order) -> void:
 		_said.text = no
 		return
 	orders[u.id] = o.aimed_at(_aim_of(u))
+	_sound.make("pencil")
 	_save()
 	_refresh()
 
@@ -541,6 +550,7 @@ func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
 	else:
 		assumed[id] = o
 	if done:
+		_sound.make("pencil")
 		_save()
 	_refresh(done)
 
@@ -895,6 +905,9 @@ func _build() -> void:
 	_sky = Weather.new()
 	_sky.look = battle.conditions.look
 	add_child(_sky)
+	_sound = Sound.new()
+	_sound.look = battle.conditions.look
+	add_child(_sound)
 
 	var top := PanelContainer.new()
 	top.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 12))
@@ -959,11 +972,14 @@ func _build() -> void:
 	_pause.custom_minimum_size = Vector2(120, 62)
 	_pause.pressed.connect(func() -> void:
 		board.running = not board.running
-		_pause.text = "Pause" if board.running else "Continue")
+		_pause.text = "Pause" if board.running else "Continue"
+		_sound.pause(not board.running))
 	row.add_child(_pause)
 	var skip := Look.button("Skip")
 	skip.custom_minimum_size = Vector2(100, 62)
-	skip.pressed.connect(func() -> void: board.clock = board.length() + 1)
+	skip.pressed.connect(func() -> void:
+		board.clock = board.length() + 1
+		_sound.stop())
 	row.add_child(skip)
 	_close = Look.button("Close")
 	_close.custom_minimum_size = Vector2(100, 62)
@@ -1103,6 +1119,32 @@ func _menu_button(box: VBoxContainer, text: String, does: Callable) -> void:
 	box.add_child(b)
 
 
+func _volume_row(box: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	box.add_child(row)
+	var steps := [0.0, 0.25, 0.5, 0.75, 1.0]
+	_volumes = []
+	for step: float in steps:
+		var b := Look.button("Mute sound" if step == 0 else "%d%%" % (step * 100), 22)
+		b.custom_minimum_size.y = 62
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		row.add_child(b)
+		_volumes.append(b)
+	var show := func() -> void:
+		for i in steps.size():
+			Look.paint(_volumes[i], Sound.muted if i == 0 else (steps[i] == Sound.volume and not Sound.muted))
+	for i in steps.size():
+		_volumes[i].pressed.connect(func() -> void:
+			if i == 0:
+				Sound.set_muted(not Sound.muted)
+			else:
+				Sound.set_volume(steps[i])
+				_sound.make("paper")
+			show.call())
+	show.call()
+
+
 func _on_menu() -> void:
 	if _state == "over":
 		_menu.show()
@@ -1118,6 +1160,7 @@ func _on_menu() -> void:
 		if _state in ["plan", "wait"]:
 			_refresh())
 	_menu_button(box, "Effects: %s" % ("calm. Tap for full" if Weather.calm else "full. Tap for calm"), func() -> void: Weather.set_calm(not Weather.calm))
+	_volume_row(box)
 	_menu_button(box, "Start this battle again", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Leave (you can continue later)", func() -> void: closed.emit())
 
