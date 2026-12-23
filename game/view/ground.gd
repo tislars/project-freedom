@@ -5,6 +5,7 @@ extends Control
 
 const W := 65.3  ## Width of a hex.
 const TOP := 5.0
+const FLOW_CELL := 8.0  ## Field pixels per pixel of the picture of the current.
 const LAMP_SCALE := 0.25  ## Light is soft, so its picture can be small.
 const SEASONS := {
 	"spring": {"a": "879160", "b": "9a9868", "c": "7b8a58", "hedge": "56603a", "wood": "46532f", "hill": "a39c6c", "tree": ["4d5c32", "66743f"], "top": ["7b8a4c", "90995c"]},
@@ -105,12 +106,15 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 		"sun": _sun, "field_a": Color(colours.a), "field_b": Color(colours.b), "field_c": Color(colours.c), "hedge": Color(colours.hedge), "wood": Color(colours.wood), "hill_top": Color(colours.hill),
 		"snow": look.get("snow", 0.0), "wet": look.get("wet", 0.0)})
 	_layer(picture).add_child(base)
+	var stream := _river()
+	var banks := _layer(picture)
+	banks.draw.connect(_draw_banks.bind(banks, stream))
 	var river := _layer(picture)
 	var opaque := ShaderMaterial.new()
 	opaque.shader = Shader.new()
 	opaque.shader.code = "shader_type canvas_item; render_mode blend_disabled; void fragment() {}"
 	river.material = opaque
-	river.draw.connect(_draw_river.bind(river))
+	river.draw.connect(_draw_river.bind(river, stream))
 	var decor := _layer(picture)
 	decor.draw.connect(_draw_decor.bind(decor, colours))
 	(picture.get_parent() as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -134,7 +138,7 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 	shown.size = _area.size
 	shown.mouse_filter = MOUSE_FILTER_IGNORE
 	_surface = _shader("surface", {
-		"lamps": (lamps.get_parent() as SubViewport).get_texture(), "noise": noise, "swell": swell, "kinds": kind_map, "cells": Vector2(map.width, map.height), "origin": _area.position, "area": _area.size,
+		"lamps": (lamps.get_parent() as SubViewport).get_texture(), "flow": _flow(stream), "noise": noise, "swell": swell, "kinds": kind_map, "cells": Vector2(map.width, map.height), "origin": _area.position, "area": _area.size,
 		"ambient": Color(look.ambient), "sky": Color(look.sky), "sun_glint": look.sun, "clouds": look.clouds, "wind": look.wind,
 		"wet": look.get("wet", 0.0), "ice": look.get("snow", 0.0)})
 	shown.material = _surface
@@ -214,19 +218,83 @@ func _use(line: PackedVector2Array, wide: float) -> void:
 					_used[Vector2i(((p + Vector2(x, y)) / 16.0).floor())] = true
 
 
-func _draw_river(on: Control) -> void:
+## The pieces of the river as one line, from north to south: the way the water flows.
+func _river() -> PackedVector2Array:
+	var pieces := _curves("~b")
+	pieces.sort_custom(func(a: PackedVector2Array, b: PackedVector2Array) -> bool: return minf(a[0].y, a[-1].y) < minf(b[0].y, b[-1].y))
+	var line := PackedVector2Array()
+	for piece in pieces:
+		if piece[0].y > piece[-1].y:
+			piece.reverse()
+		line.append_array(piece if line.is_empty() else piece.slice(1))
+	return line
+
+
+## Soft land at the waterside.
+func _draw_banks(on: Control, line: PackedVector2Array) -> void:
+	var bank := Color("a9b0b3") if look.get("snow", 0.0) > 0 else Color("6d6d48").darkened(0.25 * look.get("wet", 0.0))
+	_ribbon(on, line, [[33.0, Color(bank, 0.0)], [18.0, Color(bank, 0.9)]])
+
+
+## Alpha tells the light how deep the water is: 1 is land, 0 the middle of the river.
+func _draw_river(on: Control, line: PackedVector2Array) -> void:
 	var white: bool = look.get("snow", 0.0) > 0
-	var bank := Color("b9bfc2") if white else Color("8f8a63")
-	var water := Color("6f8790") if white else Color("40565a")
-	var lines := _curves("~b")
-	# Alpha tells the shader how much water there is: none at the bank, all in the middle.
-	for step: Array in [[42, bank.darkened(0.12), 1.0], [38, bank, 1.0], [34, water.lerp(bank, 0.5), 0.75], [32, water, 0.5], [30, water, 0.25], [28, water, 0.0], [12, water.lightened(0.12), 0.0]]:
-		for line in lines:
-			on.draw_polyline(line, Color(step[1], step[2]), step[0])
-			on.draw_circle(line[0], step[0] / 2.0, Color(step[1], step[2]))
-			on.draw_circle(line[-1], step[0] / 2.0, Color(step[1], step[2]))
-	for line in lines:
-		_use(line, 24)
+	var bank := Color("a9b0b3") if white else Color("6d6d48").darkened(0.25 * look.get("wet", 0.0))
+	var sand := Color("b4babc") if white else Color("9a9166")
+	var shallow := Color("7f939a") if white else Color("66705a")
+	var deep := Color("6f8790") if white else Color("34494c")
+	_ribbon(on, line, [[20.0, bank], [18.5, sand], [16.8, sand.darkened(0.15)], [15.5, Color(shallow, 0.7)], [11.5, Color(shallow.lerp(deep, 0.6), 0.35)], [6.0, Color(deep, 0.05)], [0.0, Color(deep, 0.0)]])
+	_use(line, 24)
+
+
+## Bands of colour along both sides of a line. steps: [distance to the line, colour], from the outside in.
+func _ribbon(on: Control, line: PackedVector2Array, steps: Array) -> void:
+	var out := PackedVector2Array()
+	var width := PackedFloat32Array()
+	for i in line.size():
+		out.append((line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).normalized().orthogonal())
+		width.append(1.0 + 0.13 * sin(i * 0.31) * sin(i * 0.173 + 1.0))
+	for i in line.size() - 1:
+		for k in steps.size() - 1:
+			for side: float in [-1.0, 1.0]:
+				var a: float = steps[k][0] * side
+				var b: float = steps[k + 1][0] * side
+				on.draw_primitive([line[i] + out[i] * a * width[i], line[i + 1] + out[i + 1] * a * width[i + 1], line[i + 1] + out[i + 1] * b * width[i + 1], line[i] + out[i] * b * width[i]],
+					[steps[k][1], steps[k][1], steps[k + 1][1], steps[k + 1][1]], PackedVector2Array())
+
+
+## For every place near the river: how far along it lies, how far from the middle, and how much a bridge
+## upstream stirs the water. Ripples drawn in those numbers follow the bends.
+func _flow(line: PackedVector2Array) -> ImageTexture:
+	var image := Image.create_empty(ceili(_area.size.x / FLOW_CELL), ceili(_area.size.y / FLOW_CELL), false, Image.FORMAT_RGBAH)
+	var best := {}
+	var along := -600.0  # Around zero these numbers are the most precise.
+	var piers := PackedFloat32Array()
+	for i in line.size() - 1:
+		var step := line[i + 1] - line[i]
+		var far := step.length()
+		var box := Rect2(line[i], Vector2.ZERO).expand(line[i + 1]).grow(40)
+		var from := ((box.position - _area.position) / FLOW_CELL).floor()
+		var to := ((box.end - _area.position) / FLOW_CELL).ceil()
+		for y in range(maxi(0, int(from.y)), mini(image.get_height(), int(to.y))):
+			for x in range(maxi(0, int(from.x)), mini(image.get_width(), int(to.x))):
+				var p := _area.position + Vector2(x + 0.5, y + 0.5) * FLOW_CELL
+				var t := (p - line[i]).dot(step) / (far * far)
+				var off := p.distance_to(line[i] + step * clampf(t, 0, 1))
+				var key := Vector2i(x, y)
+				if off < best.get(key, 40.0):
+					best[key] = off
+					image.set_pixelv(key, Color(along + t * far, off * signf(step.cross(p - line[i])), 0.0))
+		for h in map.count:
+			if map.kinds[h] == "b" and centre(h, map.width).distance_to(line[i]) < 1.0:
+				piers.append(along)
+		along += far
+	for key: Vector2i in best:
+		var c := image.get_pixelv(key)
+		for pier in piers:
+			c.b = maxf(c.b, clampf((c.r - pier) / 16.0, 0, 1) * clampf(1.0 - (c.r - pier) / 95.0, 0, 1))
+		image.set_pixelv(key, c)
+	return ImageTexture.create_from_image(image)
 
 
 func _draw_decor(on: Control, colours: Dictionary) -> void:
@@ -257,6 +325,7 @@ func _draw_decor(on: Control, colours: Dictionary) -> void:
 		on.draw_rect(Rect2(-h.size.x / 2, 0, h.size.x, h.size.y / 2), roof.darkened(0.25))
 		on.draw_line(Vector2(-h.size.x / 2, 0), Vector2(h.size.x / 2, 0), roof.lightened(0.25), 1.2)
 	on.draw_set_transform(Vector2.ZERO)
+	_draw_reeds(on, rng, white)
 	var trees: Array[Array] = []
 	for h in map.count:
 		var forest := map.kinds[h] == "f"
@@ -270,6 +339,21 @@ func _draw_decor(on: Control, colours: Dictionary) -> void:
 	for t: Array in trees:
 		on.draw_circle(t[0], t[1], Color(colours.tree[0]).lerp(Color(colours.tree[1]), t[2]), true, -1, true)
 		on.draw_circle(t[0] - cast * t[1] * 0.3, t[1] * 0.58, Color(colours.top[0]).lerp(Color(colours.top[1]), t[2]), true, -1, true)
+
+
+func _draw_reeds(on: Control, rng: RandomNumberGenerator, white: bool) -> void:
+	var line := _river()
+	for i in range(1, line.size() - 1):
+		var out := (line[i + 1] - line[i - 1]).normalized().orthogonal()
+		for side: float in [-1.0, 1.0]:
+			# In clumps, with open water in between.
+			if sin(i * 0.37 + side * 1.7) + sin(i * 0.11) < 0.5 or map.kinds[maxi(0, hex_at(line[i], map))] == "b":
+				continue
+			for n in 4:
+				var p := line[i] + out * side * rng.randf_range(14, 20) + Vector2(rng.randf_range(-5, 5), rng.randf_range(-5, 5))
+				var green := Color("8d8a6e") if white else Color("56632f").lerp(Color("8a8a4c"), rng.randf())
+				on.draw_line(p + Vector2(1.5, 1), p + Vector2(3, -2), Color(0, 0, 0, 0.25), 1.6)
+				on.draw_line(p, p + Vector2(rng.randf_range(-2, 2), -rng.randf_range(4, 7)), green, 1.5, true)
 
 
 static func draw_bridge(on: CanvasItem, at: Vector2, alpha: float = 1.0) -> void:
