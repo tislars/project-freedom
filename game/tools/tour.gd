@@ -204,6 +204,7 @@ func _tour() -> void:
 	await execute(b)
 	check(b._state == "watch", "holding Execute starts the turn")
 	await wait(2.4)
+	b._sound.make("mg")
 	await press(b._pause)
 	check(not b.board.running and b._sound._players.mg.stream_paused, "pause also pauses the sound")
 	await press(b._pause)
