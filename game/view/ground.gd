@@ -149,7 +149,7 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 	_surface = _shader("surface", {
 		"lamps": (lamps.get_parent() as SubViewport).get_texture(), "flow": _flow(stream), "noise": noise, "swell": swell, "origin": _area.position, "area": _area.size,
 		"ambient": Color(look.ambient), "sky": Color(look.sky), "sun_glint": look.sun, "clouds": look.clouds, "wind": look.wind,
-		"ice": look.get("snow", 0.0)})
+		"shadows": Color(look.shadows), "lights": Color(look.lights), "colour": look.colour, "ice": look.get("snow", 0.0)})
 	shown.material = _surface
 	add_child(shown)
 	if zone.is_empty():

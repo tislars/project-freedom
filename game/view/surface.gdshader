@@ -21,6 +21,9 @@ uniform sampler2D sight : filter_linear, repeat_disable, hint_default_black; // 
 uniform float sight_new; // From red to green.
 uniform vec2 field = vec2(1.0);
 uniform float veil; // How grey the ground out of sight is.
+uniform vec3 shadows : source_color = vec3(0.5); // The mood of the condition: grey changes nothing.
+uniform vec3 lights : source_color = vec3(0.5);
+uniform float colour = 1.0; // 0: grey.
 uniform float calm; // 1: nothing moves.
 
 float n(vec2 p) {
@@ -97,5 +100,9 @@ void fragment() {
 		float f = n((p + d) / 900.0) * 0.6 + n((p + d * 1.9) / 380.0 + 0.4) * 0.4;
 		col = mix(col, vec3(0.80, 0.82, 0.80), fog * mix(0.04, 0.34, hidden) + fog * mix(0.26, 0.46, hidden) * smoothstep(0.36, 0.70, f));
 	}
+	// One mood over all of it, and the grain of the paper it is printed on.
+	float bright = dot(col, vec3(0.3, 0.59, 0.11));
+	col = mix(vec3(bright), col, colour) * 2.0 * mix(shadows, lights, smoothstep(0.05, 0.6, bright));
+	col *= 1.0 + 0.16 * (n(p / vec2(150.0, 110.0)) - 0.5);
 	COLOR = vec4(col, 1.0);
 }
