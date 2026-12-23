@@ -466,6 +466,9 @@ func _show_forecast() -> void:
 			continue
 		if u.alive and u.hex != start.hex and (u.side == 0 or assumed.has(u.id) or start.seen):
 			board.ghosts.append(_token_of(u))
+		# With a unit selected, the other units on your side stay quiet.
+		if u.side == 0 and board.selected >= 0 and u.id != board.selected:
+			continue
 		if forecast.outcomes.has(u.id) and start.seen:
 			board.notes.append({"hex": u.hex if u.alive else start.hex, "text": forecast.outcomes[u.id], "foe": u.side == 0})
 

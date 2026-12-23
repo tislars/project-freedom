@@ -150,16 +150,16 @@ func _draw() -> void:
 			Look.tag(self, at(tokens[id].hex) + Vector2(0, -36), word, Color("f3ecd6") if good else Color("8d8468"), Look.INK, 16)
 	for n in notes:
 		var w := Look.body.get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14
-		var p := at(n.hex) + Vector2(0, 37 if n.get("below", true) else -37)
-		var way := 21 if n.get("below", true) else -21
-		# Move on until the text covers no other text.
-		for i in 8:
+		var home := at(n.hex) + Vector2(0, 37 if n.get("below", true) else -37)
+		# A label may shift a little, but never so far that it seems to belong to another unit.
+		# Without room it is left out: tapping the unit tells the same.
+		for shift: Vector2 in [Vector2.ZERO, Vector2(28, 0), Vector2(-28, 0)]:
+			var p := home + shift
 			var r := Rect2(p.x - w / 2, p.y - 10, w, 20)
 			if not placed.any(func(o: Rect2) -> bool: return o.intersects(r)):
+				placed.append(r)
+				Look.tag(self, p, n.text, Look.FOE if n.get("foe", false) else Color("1b1813"), Color("f3ecd6"), 15)
 				break
-			p.y += way
-		placed.append(Rect2(p.x - w / 2, p.y - 10, w, 20))
-		Look.tag(self, p, n.text, Look.FOE if n.get("foe", false) else Color("1b1813"), Color("f3ecd6"), 15)
 
 
 func _closed(p: PackedVector2Array) -> PackedVector2Array:
