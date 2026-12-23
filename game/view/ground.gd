@@ -18,8 +18,7 @@ static var swell: ImageTexture = _noise(1, false)  ## Without small bumps.
 static var glow: GradientTexture2D = _glow()
 
 var map: BattleMap
-var place: String  ## Empty for a small picture, without the name and the objective.
-var zone: PackedInt32Array
+var zone: PackedInt32Array  ## Empty for a small picture, without the objective.
 var look: Dictionary
 var houses: Array[Dictionary] = []  ## {at, angle, size, hex, roof}
 var lights: Array = []  ## [place, radius, colour]: what shines now, besides the windows.
@@ -139,7 +138,7 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 		"wet": look.get("wet", 0.0), "ice": look.get("snow", 0.0)})
 	shown.material = _surface
 	add_child(shown)
-	if place == "":
+	if zone.is_empty():
 		_process(0)
 		return
 	var marks := Control.new()
@@ -288,16 +287,6 @@ func _draw_marks(on: Control) -> void:
 				var c := centre(z, map.width)
 				on.draw_dashed_line(c + Vector2.from_angle(a - PI / 6) * W / sqrt(3), c + Vector2.from_angle(a + PI / 6) * W / sqrt(3), Color("1d1a10", 0.55), 6.0, 8.0, true, true)
 				on.draw_dashed_line(c + Vector2.from_angle(a - PI / 6) * W / sqrt(3), c + Vector2.from_angle(a + PI / 6) * W / sqrt(3), Color("f6e7b4"), 3.0, 8.0, true, true)
-	var top := centre(zone[0], map.width)
-	for z in zone:
-		if centre(z, map.width).y < top.y:
-			top = centre(z, map.width)
-	var above := map.near[zone[0] * 6 + 1]
-	var above_left := map.near[zone[0] * 6 + 2]
-	var high := map.kinds[above] == "v" or map.kinds[above_left] == "v"
-	var at := top + Vector2(-90, -76 if high else -48)
-	on.draw_string_outline(Look.title, at, place.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 180, 22, 6, Color("1d1a10", 0.7))
-	on.draw_string(Look.title, at, place.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 180, 22, Color("f4ecd4"))
 
 
 ## Whether a third hex already joins these two, so three neighbours do not become a triangle.

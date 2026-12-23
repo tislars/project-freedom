@@ -873,7 +873,6 @@ func _build() -> void:
 	add_child(field)
 	_ground = Ground.new()
 	_ground.map = battle.map
-	_ground.place = battle.data.place
 	_ground.zone = battle.zone
 	_ground.look = battle.conditions.look.duplicate()
 	_ground.mouse_filter = MOUSE_FILTER_IGNORE
@@ -887,6 +886,7 @@ func _build() -> void:
 	board.map = battle.map
 	board.look = battle.conditions.look
 	board.zone = battle.zone
+	board.place = battle.data.place
 	board.size = Vector2((battle.map.width + 0.5) * Ground.W, battle.map.height * Ground.W * 0.87 + 20)
 	board.tapped.connect(_on_tapped)
 	board.drawn.connect(_on_drawn)
