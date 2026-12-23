@@ -22,7 +22,9 @@ var sites: PackedInt32Array  ## Where a bridge will be built.
 var plan: Array[Dictionary] = []  ## Arrows to show during the playback: what the enemy wanted.
 var lead: float = 0.0  ## Seconds to look at that plan before the first beat.
 var lights: Array = []  ## Flashes of this moment: [place, radius, colour].
-var smokes: Array[Dictionary] = []  ## The same for every frame of the playback.
+var sight: PackedByteArray  ## Per hex, 1 where the player sees the ground now. Empty: everywhere.
+var sights: Array[PackedByteArray] = []  ## The same for every frame of the playback.
+var smokes: Array[Dictionary] = []  ## Smoke for every frame of the playback.
 var selected: int = -1
 var turning: bool = false  ## Show the handles to turn the selected unit.
 var reach: Dictionary = {}  ## Hexes to light up.

@@ -696,6 +696,15 @@ func look() -> void:
 					book.erase(e.id)
 
 
+## Per hex, 1 where this side would see a quiet enemy. It follows only from its own units and the ground.
+func in_sight(side: int) -> PackedByteArray:
+	var all := PackedByteArray()
+	all.resize(map.count)
+	for h in map.count:
+		all[h] = 1 if _looks_at(side, h) else 0
+	return all
+
+
 func _looks_at(side: int, h: int) -> bool:
 	for u in units:
 		if u.side == side and u.alive and can_see_hex(u, h, _hides(h)):
