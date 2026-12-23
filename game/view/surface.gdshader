@@ -1,12 +1,9 @@
 shader_type canvas_item;
 // Lights the painted ground: daylight or night, cloud shadows, lamps and fire, and everything that moves on
-// water, ice and puddles.
+// water and ice.
 
 uniform sampler2D lamps : filter_linear, repeat_disable; // Light of windows, fire and shots.
 uniform sampler2D noise : filter_linear, repeat_enable;
-uniform sampler2D swell : filter_linear, repeat_enable; // The same without small bumps.
-uniform sampler2D kinds : filter_linear, repeat_disable; // One pixel per hex: hill, forest, village.
-uniform vec2 cells;
 uniform vec2 origin;
 uniform vec2 area;
 uniform vec3 ambient : source_color;
@@ -15,7 +12,6 @@ uniform float sun_glint;
 uniform float clouds;
 uniform float wind;
 uniform float rain;
-uniform float wet;
 uniform float ice;
 uniform float fog;
 uniform float flash; // Lightning, 0 to 1.
@@ -53,21 +49,11 @@ void fragment() {
 		shade -= clouds * 0.62 * smoothstep(0.47, 0.66, cloud);
 	}
 
-	vec3 kind = vec3(0.0);
-	if (wet > 0.0) {
-		kind = texture(kinds, vec2(p.x / 65.3 - 0.25, p.y / 56.55 - 0.17) / cells).rgb;
-	}
-	float puddle = 0.0;
-	if (wet > 0.0 && calm < 0.5) {
-		puddle = wet * (1.0 - water) * (1.0 - smoothstep(0.02, 0.3, kind.r + kind.g + kind.b)) * smoothstep(0.74, 0.77, texture(swell, p / 820.0).r + 0.12 * (n(p / 300.0) - 0.5));
-	}
-	float mirror = max(water, puddle * 0.75);
-
 	vec3 light = ambient * shade + vec3(0.55, 0.6, 0.7) * flash;
 	vec3 glow = texture(lamps, UV).rgb;
 	vec3 col = ground.rgb * (light + glow * 2.2);
 
-	if (mirror > 0.01) {
+	if (water > 0.01) {
 		// Waves shift what the water mirrors.
 		float w1 = n(vec2(p.x / 95.0, (p.y - t * 13.0) / 150.0));
 		float w2 = n(vec2(p.x / 47.0 + t * 0.03, (p.y - t * 24.0) / 70.0));
@@ -93,7 +79,7 @@ void fragment() {
 		vec3 frozen = mix(vec3(0.55, 0.68, 0.76), vec3(0.74, 0.83, 0.88), n(p / 60.0)) + 0.16 * crack;
 		frozen = mix(frozen, vec3(0.86, 0.89, 0.92), smoothstep(0.55, 0.68, n(p / 88.0 + 0.2)));
 		river = mix(river, frozen * light + glow * 0.8 + sheen * 0.05, ice);
-		col = mix(col, river, mirror);
+		col = mix(col, river, water);
 	}
 	if (fog > 0.0) {
 		vec2 d = vec2(t * 11.0, t * 2.0);
