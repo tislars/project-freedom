@@ -15,7 +15,7 @@ You study the map, work out what the enemy wants, and draw orders for your whole
 | Battle | About 8 turns, 10 to 15 minutes |
 | Run | 7 battles, 1 to 2 hours, can be stopped at any moment |
 | Setting | A fictional war with the technology of the 1920s to 1950s |
-| Look | A living staff map: muted, serious, readable |
+| Look | A painted relief map with 3D miniatures: muted, serious, readable |
 
 What each inspiration contributes:
 
@@ -222,7 +222,7 @@ This decides whether the game works. The computer must feel like someone with a 
 
 ## 9. Look, sound and controls
 
-**Look.** A muted relief map from above, with fields, forests, roads and houses that look real but restrained. Units are clean counters with a silhouette. Orders are ink arrows. During execution the map comes alive with smoke, tracers, tank tracks, craters and burning buildings, and the damage stays for the whole battle. No cartoon faces, bright toy colours or comic lettering.
+**Look.** A muted relief map from above, with fields, forests, roads and houses that look real but restrained. Units are 3D models of one or two figures or a vehicle, on a round base in the colour of their side, like miniatures on a map. The model faces its front. Orders are light arrows. During execution the map comes alive with smoke, tracers, tank tracks, craters and burning buildings, and the damage stays for the whole battle. No cartoon faces, bright toy colours or comic lettering.
 
 **Sound.** Quiet: paper, pencil, radio, distant guns. Little or no music while planning.
 
@@ -249,7 +249,7 @@ No multiplayer, base building, resource economy, real-time play, 3D world, purch
 | --- | --- | --- |
 | Name of the game | Project Freedom | Before phase 5 |
 | The two sides and the reason for the war | Two neighbouring states, no clear villain | Phase 4 |
-| Exact map style | Living staff map; choose from mock-ups | Phase 0 |
+| Do the 3D units stay readable on the tablet at full-map size? | Yes; flat symbols are the fallback | Phase 0 |
 | Do six beats per turn feel right? | Yes | Phase 1 |
 | Is the forecast helpful, or does it take the thinking away? | Helpful; test with and without | Phase 1 |
 | Is losing a veteran exciting or discouraging? | Exciting, because runs are short | Phase 4 |

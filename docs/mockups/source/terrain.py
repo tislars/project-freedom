@@ -107,6 +107,22 @@ for dv,r in ((ds,9),(dm,13)): im=mix(im,col('#6a5d43'),line(dv,r+4,4)*.6); im=mi
 lamp=1.14-.5*np.clip(np.hypot((X-W*.47)/W,(Y-H*.42)/H*.8),0,1)**1.5*1.7
 im=im*lamp[...,None]*np.array([1.03,1,.93]); g=im.mean(2,keepdims=True); im=g+(im-g)*.86
 save(im,'b.png')
+# ---------- B painted relief
+print('D')
+im=np.ones((H,W,3),np.float32)*col('#8b8a60')
+pal=np.array([col(c) for c in ['#8b885f','#80835b','#968d66','#887d5d','#7a7d57','#9a9069']])
+im=mix(im,[0,0,0],np.zeros((H,W),np.float32)); a=(1-nofield)*.85; im=im*(1-a[...,None])+pal[K]*a[...,None]
+im*=(1+stripe*.02*(1-nofield)+n2*.025+fine*.035+n1*.02)[...,None]
+im=mix(im,col('#565c3a'),(1-sm(edge,2,8))*(1-nofield)*.5)
+im=mix(im,col('#474e33'),forest*.95); im=mix(im,col('#988d6c'),np.clip(vil*3,0,.75))
+im=mix(im,col('#6d7350'),1-sm(dr,45,95)); s=shade(1.7); 
+im=mix(im,col('#978a66'),line(dr,rw+9,5)); im=mix(im,col('#4d5f60'),line(dr,rw,2.5)); im=mix(im,col('#6b7f7d'),(1-sm(dr,0,24))*.55*(.7+.3*n3.clip(-1,1)))
+im*=np.clip(1+(s-s0)*1.15,.42,1.35)[...,None]
+im=mix(im,col('#b3a27a'),line(dl,6,3)*.7)
+for dv,r in ((ds,9),(dm,13)): im=mix(im,col('#6a5d43'),line(dv,r+4,4)*.6); im=mix(im,col('#bfae86'),line(dv,r,2.5)*.92); im=mix(im,col('#9c8b66'),line(dv,2.5,2)*.45)
+lamp=1.14-.5*np.clip(np.hypot((X-W*.47)/W,(Y-H*.42)/H*.8),0,1)**1.5*1.7
+im=im*lamp[...,None]*np.array([1.03,1,.93]); g=im.mean(2,keepdims=True); im=g+(im-g)*.74
+save(im,'d.png')
 # ---------- C dusk
 print('C')
 im=np.ones((H,W,3),np.float32)*col('#454c46')

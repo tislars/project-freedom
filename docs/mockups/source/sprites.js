@@ -1,0 +1,2 @@
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage();await p.goto('http://localhost:8123/models.html');await p.waitForFunction(()=>window.render);
+for(const t of['rifles','mg','scouts','tank','mortar'])for(const s of[0,1])for(let a=0;a<360;a+=60){const d=await p.evaluate(([t,s,a])=>render(t,s,a),[t,s,a]);fs.writeFileSync(`sprites/${t}-${s}-${a}.png`,Buffer.from(d.split(',')[1],'base64'))}await b.close()})()

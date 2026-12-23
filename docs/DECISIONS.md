@@ -92,7 +92,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-010: Living staff map
 
-**Status:** Accepted for the direction, open for the exact style
+**Status:** Accepted, exact style settled by ADR-013
 
 **Context:** the look must be minimal with realistic elements, and not childish. In project-zero, bright flat colours were rejected in favour of an old paper map.
 
@@ -115,3 +115,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** the save is a versioned JSON file with the seed, the state and all orders so far. It is written after every order and every executed turn, first to a temporary file and then swapped in.
 
 **Consequences:** you can stop at any moment, and decisions are final. The same file is a replay and a bug report. An update that changes the rules may end a run in progress; the game must say so clearly.
+
+## ADR-013: Painted relief with 3D miniatures
+
+**Status:** Accepted. Settles the exact style that ADR-010 left open, and replaces its unit counters
+
+**Context:** Lars chose the painted relief from three mock-ups and asked for 3D units if they fit. The map is seen from straight above, and a unit is about 1 cm wide on the tablet.
+
+**Decision:** units are real 3D models, rendered beforehand to images from six directions and a few animation frames. The game itself stays 2D (ADR-009). Each unit stands on a round base in its side's colour, with its strength below it. Infantry units show one or two large figures, not a whole platoon. Fields are calmer than in the first mock-up and arrows are light.
+
+**Consequences:** the look of 3D without its load on the tablet, and no limit on model detail. The camera cannot rotate, which this map doesn't need. Every animation adds images to the app, so animations stay few and short. Three small figures were unreadable at full-map size, so readability at that size is the test for every new model. Flat symbols remain the fallback. Phase 1 still uses plain shapes (ADR-001).

@@ -17,7 +17,7 @@ Each phase answers one question, and ends with a gate: a test Lars does on the t
 - [x] First version of the design, ADRs and plan
 - [ ] Lars reads the design and corrects it
 - [x] Three mock-ups of the same battle in different staff map styles ([mockups](mockups/README.md))
-- [ ] Lars chooses a style
+- [x] Lars chooses a style: painted relief with 3D units (ADR-013)
 
 **Gate:** Lars can explain the game in two sentences, wants to play it, and has chosen a style.
 
