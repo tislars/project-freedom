@@ -62,7 +62,8 @@ func _draw() -> void:
 	lights = []
 	for m in marks:
 		if m.kind in ["house", "wreck"] and _happened(m) and turn - m.turn <= BURNS:
-			_burn(_place(m), m.get("house", m.get("hex", 0)))
+			var time := 0.0 if Weather.calm else Time.get_ticks_msec() / 1000.0
+			lights += Effects.burn(self, _place(m), time + m.get("house", m.get("hex", 0)) * 1.7, ground.look.wind, Color(ground.look.ambient))
 
 
 func _place(m: Dictionary) -> Vector2:
@@ -191,14 +192,3 @@ func _draw_wreck(on: Control, m: Dictionary) -> void:
 	on.draw_circle(Vector2(-0.5, -0.8), 6, Color("4a3a29"), true, -1, true)
 	on.draw_circle(Vector2(-1, 0), 2.4, Color("0c0a08"), true, -1, true)
 	on.draw_set_transform(Vector2.ZERO)
-
-
-func _burn(p: Vector2, number: int) -> void:
-	var t := 0.0 if Weather.calm else Time.get_ticks_msec() / 1000.0 + number * 1.7
-	for i in 9:
-		var age := fposmod(t * 0.16 + i / 9.0, 1.0)
-		draw_circle(p + Vector2(age * 62 + sin(i * 2.3) * 5, -age * 40), 6 + age * 19, Color(0.13, 0.12, 0.11, 0.34 * (1 - age) * minf(1.0, age * 6)), true, -1, true)
-	var flicker := 0.85 + 0.15 * sin(t * 9.0) * sin(t * 5.3)
-	draw_circle(p, 7.5 * flicker, Color("e2732a", 0.85), true, -1, true)
-	draw_circle(p + Vector2(sin(t * 7) * 1.5, -2), 4.2 * flicker, Color("ffe2a0"), true, -1, true)
-	lights.append([p, 85.0 * flicker, Color(1.0, 0.48, 0.16, 0.85)])

@@ -9,6 +9,7 @@ signal drawn(from: int, path: PackedInt32Array, done: bool)
 const BEAT_TIME := 1.35
 
 var map: BattleMap
+var look: Dictionary  ## The light and weather of the battle.
 var tokens: Dictionary = {}  ## Id to {side, kind, hex, facing, strength, suppression, state, dug, seen, age}.
 var arrows: Array[Dictionary] = []  ## {path, colour, width, dashed}
 var ghosts: Array[Dictionary] = []
@@ -37,6 +38,19 @@ var _press: int = -1
 var _press_at: Vector2
 var _path: PackedInt32Array
 var _dragging: bool = false
+var _smoke: Control  ## Under the units and orders.
+var _smoke_now: Dictionary = {}  ## Hex to how much smoke is there, 0 to 1.
+
+
+func _ready() -> void:
+	_smoke = Control.new()
+	_smoke.show_behind_parent = true
+	_smoke.mouse_filter = MOUSE_FILTER_IGNORE
+	var light := Color(look.ambient)
+	light = light.lerp(Color.WHITE * light.get_luminance(), 0.6).darkened(0.12 * look.get("dark", 0.0) + 0.16 * look.get("snow", 0.0))
+	_smoke.material = Ground._shader("smoke", {"billows": Effects.billows, "light": light, "wind": Vector2(1.0, 0.35) * look.wind})
+	_smoke.draw.connect(func() -> void: Effects.smoke(_smoke, map, _smoke_now))
+	add_child(_smoke)
 
 
 func at(h: int) -> Vector2:
@@ -147,7 +161,7 @@ func _draw() -> void:
 	_arrows(arrows)
 	for s in shells:
 		_arc(at(s.from), at(s.to))
-	_clouds(smoke)
+	_clouds(smoke, smoke, 1.0)
 	for g in ghosts:
 		_token(at(g.hex), g, 0.45)
 	if selected >= 0 and tokens.has(selected):
@@ -213,11 +227,15 @@ func _arc(a: Vector2, b: Vector2) -> void:
 		draw_circle(a.bezier_interpolate(top, top, b, i / 31.0), 2.6, Look.ORDER, true, -1, true)
 
 
-func _clouds(hexes: Dictionary, alpha: float = 1.0) -> void:
-	for h: int in hexes:
-		for i in 4:
-			var v := Vector2(((h * 7 + i * 19) % 31) - 15, ((h * 11 + i * 13) % 27) - 13)
-			draw_circle(at(h) + v, 21, Color(0.83, 0.84, 0.82, 0.3 * alpha), true, -1, true)
+## The smoke of two moments, and how far it is between them.
+func _clouds(was: Dictionary, now: Dictionary, part: float) -> void:
+	var how := {}
+	for h: int in was.merged(now):
+		how[h] = part if not was.has(h) else (1.0 if now.has(h) else 1 - part)
+	_smoke.material.set_shader_parameter("calm", 1.0 if Weather.calm else 0.0)
+	if how != _smoke_now:
+		_smoke_now = how
+		_smoke.queue_redraw()
 
 
 func _aim(a: Vector2, b: Vector2, alpha: float) -> void:
@@ -270,7 +288,7 @@ func _draw_playback() -> void:
 	var go := smoothstep(0.0, 0.5, share)
 	_flag()
 	_arrows(plan)
-	_clouds(smokes[number] if share > 0.6 else smokes[number - 1])
+	_clouds(smokes[number - 1], smokes[number], smoothstep(0.4, 0.9, share))
 	var spots := {}
 	for id: int in now:
 		var t: Dictionary = now[id]
@@ -282,6 +300,8 @@ func _draw_playback() -> void:
 			way.append(at(t.hex))
 		var x := go * (way.size() - 1)
 		var i := mini(int(x), maxi(0, way.size() - 2))
+		if t.seen and was.has(id) and was[id].seen and UnitType.all[t.kind].engine:
+			Effects.trail(self, way, go, Color(look.dust))
 		spots[id] = way[i].lerp(way[i + 1], x - i) if way.size() > 1 else way[0]
 	for id: int in was:
 		if not now.has(id):
@@ -309,30 +329,15 @@ func _draw_event(e: Dictionary, part: float, spots: Dictionary, was: Dictionary,
 				return
 			var b: Vector2 = spots.get(e.target, at(e.to))
 			var a := at(e.from)
-			if now.has(e.unit) and now[e.unit].seen:
-				var v := (b - a).normalized()
-				for i in 5:
-					var s := fposmod(shot * 2.2 + i * 0.21, 1.0)
-					var p := (a + v * 34).lerp(b - v * 24, s) + v.orthogonal() * ((i % 3) - 1) * 4.0
-					draw_line(p, p + v * 15, Color("ffd98c"), 3.0, true)
-				lights.append([a + v * 33, 75.0, Color(1.0, 0.72, 0.35, 0.55 + 0.35 * sin(shot * 40))])
-				draw_circle(a + v * 33, 6 + 3 * sin(shot * 40), Color("ffe3a0", 0.9), true, -1, true)
+			var known: bool = now.has(e.unit) and now[e.unit].seen
+			lights += Effects.volley(self, now[e.unit].kind if known else -1, a, b, shot, e.unit * 7 + e.beat)
 			if e.damage > 0:
 				Look.tag(self, b + Vector2(26 if e.flank else -26, -26 - shot * 14), "-%d%s" % [e.damage, " flank" if e.flank else ""], Look.FOE)
 		"barrage":
 			var s := (part - 0.3) / 0.5
 			if s < 0 or s > 1:
 				return
-			for i in 7:
-				var h: int = e.to if i == 6 else map.near[e.to * 6 + i]
-				if h < 0:
-					continue
-				var k := clampf(s * 2.4 - (i * 5 % 7) * 0.2, 0, 1)
-				if k > 0 and k < 1:
-					var p := at(h) + Vector2(((i * 13) % 17) - 8, ((i * 7) % 15) - 7)
-					draw_circle(p, 8 + k * 22, Color(0.2, 0.17, 0.12, 0.55 * (1 - k)), true, -1, true)
-					lights.append([p, 120.0, Color(1.0, 0.6, 0.25, (1 - k))])
-					draw_circle(p, 13 * (1 - k), Color("ffc35c"), true, -1, true)
+			lights += Effects.barrage(self, map, e.to, s)
 		"stormed", "repelled":
 			if part > 0.3:
 				var foe: bool = (was.get(e.unit, now.get(e.unit, {"side": 0})) as Dictionary).side == 1
