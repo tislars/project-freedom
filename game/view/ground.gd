@@ -20,9 +20,10 @@ static var glow: GradientTexture2D = _glow()
 
 var map: BattleMap
 var place: String  ## Empty for a small picture, without the name and the objective.
+var landmark: String = ""  ## What the village is known by, one of Village.LANDMARKS.
 var zone: PackedInt32Array
 var look: Dictionary
-var houses: Array[Dictionary] = []  ## {at, angle, size, hex, roof}
+var houses: Array[Dictionary] = []  ## {at, angle, size, hex, roof, shape}
 var lights: Array = []  ## [place, radius, colour]: what shines now, besides the windows.
 var flash: float = 0.0  ## Lightning.
 var fog: float = 0.0
@@ -30,6 +31,8 @@ var _area: Rect2
 var _surface: ShaderMaterial
 var _lamps: Control
 var _sun: Vector3
+var _village: Village
+var _roads: Array[PackedVector2Array] = []
 var _used: Dictionary = {}  ## Cells of 16 pixels with a road, river or house on them.
 
 
@@ -194,19 +197,17 @@ static func _shader(file: String, values: Dictionary) -> ShaderMaterial:
 func _draw_lamps() -> void:
 	if look.get("dark", 0.0) > 0:
 		for h in houses:
-			if h.roof > 0:  # Some people are asleep.
-				_lamps.draw_texture_rect(glow, Rect2(h.at - Vector2(27, 27), Vector2(54, 54)), false, Color(0.95, 0.66, 0.32, 0.55))
+			if h.roof < 2:  # Some people are asleep.
+				_lamps.draw_texture_rect(glow, Rect2(h.at - Vector2(27, 27), Vector2(54, 54)), false, Color(0.95, 0.66, 0.32, 0.5))
 	for l: Array in lights:
 		_lamps.draw_texture_rect(glow, Rect2(l[0] - Vector2.ONE * l[1], Vector2.ONE * l[1] * 2), false, l[2])
 
 
 func _place_houses() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4
-	for h in map.count:
-		if map.kinds[h] == "v":
-			for spot: Vector2 in [Vector2(-19, -18), Vector2(13, -21), Vector2(-21, 15), Vector2(17, 17)]:
-				houses.append({"at": centre(h, map.width) + spot, "angle": rng.randf_range(-0.3, 0.3), "size": Vector2(rng.randf_range(18, 24), rng.randf_range(12, 15)), "hex": h, "roof": rng.randi() % 3})
+	_village = Village.new(map)
+	_roads = _curves("=bv")
+	_village.settle(_roads, landmark)
+	houses = _village.houses
 
 
 func _use(line: PackedVector2Array, wide: float) -> void:
@@ -302,29 +303,20 @@ func _draw_decor(on: Control, colours: Dictionary) -> void:
 	rng.seed = 4
 	var white: bool = look.get("snow", 0.0) > 0
 	var wet: float = look.get("wet", 0.0)
-	var roads := _curves("=bv")
 	var dirt := Color("a9a79c") if white else Color("c3b48c").lerp(Color("8d7c5c"), wet * 0.8)
 	for step: Array in [[15, Color("5f573f", 0.35)], [12.5, Color("5f573f", 0.7)], [9, dirt], [2, dirt.darkened(0.16)]]:
-		for line in roads:
+		for line in _roads:
 			on.draw_polyline(line, step[1], step[0], true)
-	for line in roads:
+	for line in _roads:
 		_use(line, 9)
 	for h in map.count:
 		if map.kinds[h] == "b":
 			draw_bridge(on, centre(h, map.width))
 	var cast := -Vector2(_sun.x, _sun.y).normalized()
-	for h in houses:
-		_used[Vector2i((h.at / 16.0).floor())] = true
-		on.draw_set_transform(h.at + cast * 6, h.angle)
-		on.draw_rect(Rect2(-h.size / 2, h.size), Color(0, 0, 0, 0.38))
-		on.draw_set_transform(h.at, h.angle)
-		var roof: Color = [Color("8a5946"), Color("7a6656"), Color("94664e")][h.roof]
-		if white:
-			roof = roof.lerp(Color("d3dae0"), 0.8)
-		on.draw_rect(Rect2(-h.size / 2, h.size), roof.lightened(0.06))
-		on.draw_rect(Rect2(-h.size.x / 2, 0, h.size.x, h.size.y / 2), roof.darkened(0.25))
-		on.draw_line(Vector2(-h.size.x / 2, 0), Vector2(h.size.x / 2, 0), roof.lightened(0.25), 1.2)
-	on.draw_set_transform(Vector2.ZERO)
+	_village.draw(on, -cast, white)
+	for h in houses + _village.gardens:
+		for corner: Vector2 in [Vector2.ZERO, Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(-0.5, 0.5), Vector2(0.5, 0.5)]:
+			_used[Vector2i(((h.at + (h.size * corner).rotated(h.angle)) / 16.0).floor())] = true
 	_draw_reeds(on, rng, white)
 	var trees: Array[Array] = []
 	for h in map.count:
@@ -335,10 +327,26 @@ func _draw_decor(on: Control, colours: Dictionary) -> void:
 				trees.append([p, rng.randf_range(7, 11) if forest else rng.randf_range(4, 6.5), rng.randf()])
 	trees.sort_custom(func(a: Array, b: Array) -> bool: return a[0].y < b[0].y)
 	for t: Array in trees:
-		on.draw_circle(t[0] + cast * t[1] * 0.75, t[1], Color(0.07, 0.08, 0.05, 0.5))
+		on.draw_circle(t[0] + cast * t[1] * 0.75, t[1], Color(0.07, 0.08, 0.05, 0.5), true, -1, true)
 	for t: Array in trees:
-		on.draw_circle(t[0], t[1], Color(colours.tree[0]).lerp(Color(colours.tree[1]), t[2]), true, -1, true)
-		on.draw_circle(t[0] - cast * t[1] * 0.3, t[1] * 0.58, Color(colours.top[0]).lerp(Color(colours.top[1]), t[2]), true, -1, true)
+		_draw_tree(on, t[0], t[1], Color(colours.tree[0]).lerp(Color(colours.tree[1]), t[2]), Color(colours.top[0]).lerp(Color(colours.top[1]), t[2]), -cast, rng)
+
+
+## A crown with facets, bright on the side of the sun.
+func _draw_tree(on: Control, at: Vector2, size: float, dark: Color, bright: Color, sun: Vector2, rng: RandomNumberGenerator) -> void:
+	var outer := PackedVector2Array()
+	var inner := PackedVector2Array()
+	var turn := rng.randf() * TAU
+	for i in 7:
+		var v := Vector2.from_angle(turn + i * TAU / 7) * size
+		outer.append(at + v * rng.randf_range(0.88, 1.08))
+		inner.append(at + v * 0.5 + sun * size * 0.22)
+	on.draw_polyline(outer + PackedVector2Array([outer[0]]), dark.darkened(0.1), 1.2, true)
+	for i in 7:
+		var j := (i + 1) % 7
+		var lit := Vector2.from_angle(turn + (i + 0.5) * TAU / 7).dot(sun) * 0.5 + 0.5
+		on.draw_colored_polygon([outer[i], outer[j], inner[j], inner[i]], dark.darkened(0.3 * (1 - lit)).lerp(bright, lit * lit * 0.75))
+	on.draw_colored_polygon(inner, dark.lerp(bright, 0.75))
 
 
 func _draw_reeds(on: Control, rng: RandomNumberGenerator, white: bool) -> void:
@@ -403,7 +411,7 @@ func _curves(letters: String) -> Array[PackedVector2Array]:
 		var at := centre(h, map.width)
 		for d in 6:
 			var to := map.near[h * 6 + d]
-			if to > h and letters.contains(map.kinds[to]) and not (map.kinds[h] == "v" and map.kinds[to] == "v") and not _shortcut(h, to, letters):
+			if to > h and letters.contains(map.kinds[to]) and _village.joins(h, to) and (map.kinds[h] == "v" or map.kinds[to] == "v" or not _shortcut(h, to, letters)):
 				var middle := (at + centre(to, map.width)) / 2
 				links[h].append(middle)
 				links[to].append(middle)
@@ -421,13 +429,19 @@ func _curves(letters: String) -> Array[PackedVector2Array]:
 	for h: int in links:
 		var at := centre(h, map.width)
 		var ends: Array[Vector2] = links[h]
-		if ends.size() == 2:
+		# Each road runs on into the one most opposite to it, so junctions bend instead of break.
+		var done := {}
+		for i in ends.size():
+			var other := -1
+			for j in ends.size():
+				if j != i and (other < 0 or (ends[i] - at).normalized().dot((ends[j] - at).normalized()) < (ends[i] - at).normalized().dot((ends[other] - at).normalized())):
+					other = j
+			if done.has(Vector2i(other, i)):
+				continue
+			done[Vector2i(i, other)] = true
 			var line := PackedVector2Array()
-			for i in 9:
-				var t := i / 8.0
-				line.append(ends[0].lerp(at, t).lerp(at.lerp(ends[1], t), t))
+			for k in 9:
+				var t := k / 8.0
+				line.append(ends[i].lerp(at, t).lerp(at.lerp(ends[other], t), t) if other >= 0 else ends[i].lerp(at, t))
 			lines.append(line)
-		else:
-			for e in ends:
-				lines.append(PackedVector2Array([e, at]))
 	return lines
