@@ -874,6 +874,7 @@ func _build() -> void:
 	_ground = Ground.new()
 	_ground.map = battle.map
 	_ground.place = battle.data.place
+	_ground.landmark = battle.data.landmark
 	_ground.zone = battle.zone
 	_ground.look = battle.conditions.look.duplicate()
 	_ground.mouse_filter = MOUSE_FILTER_IGNORE

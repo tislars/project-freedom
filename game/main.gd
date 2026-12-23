@@ -126,6 +126,7 @@ func _paint_maps() -> void:
 		var can := Battle.choices(d)
 		var ground := Ground.new()
 		ground.map = _maps[id]
+		ground.landmark = d.landmark
 		ground.look = Conditions.named(_weather if _weather in can else can[0]).look
 		ground.mouse_filter = MOUSE_FILTER_IGNORE
 		var wide: float = ground.map.width * Ground.W
