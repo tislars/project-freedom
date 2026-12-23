@@ -19,6 +19,10 @@ uniform float wet;
 uniform float ice;
 uniform float fog;
 uniform float flash; // Lightning, 0 to 1.
+uniform sampler2D sight : filter_linear, repeat_disable; // Red: what the player saw, green: what they see now.
+uniform float sight_new; // From red to green.
+uniform vec2 field;
+uniform float veil; // How grey the ground out of sight is.
 uniform float calm; // 1: nothing moves.
 
 float n(vec2 p) {
@@ -95,10 +99,14 @@ void fragment() {
 		river = mix(river, frozen * light + glow * 0.8 + sheen * 0.05, ice);
 		col = mix(col, river, mirror);
 	}
+	vec2 rough = vec2(n(p / 260.0), n(p / 260.0 + 0.5)) - 0.5;
+	vec2 seen = texture(sight, (p + rough * 34.0) / field).rg;
+	float hidden = 1.0 - smoothstep(0.25, 0.75, mix(seen.r, seen.g, sight_new));
+	col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(0.50, 0.53, 0.58), hidden * veil);
 	if (fog > 0.0) {
 		vec2 d = vec2(t * 11.0, t * 2.0);
 		float f = n((p + d) / 900.0) * 0.6 + n((p + d * 1.9) / 380.0 + 0.4) * 0.4;
-		col = mix(col, vec3(0.80, 0.82, 0.80), fog * (0.12 + 0.60 * smoothstep(0.36, 0.70, f)));
+		col = mix(col, vec3(0.80, 0.82, 0.80), fog * mix(0.04, 0.34, hidden) + fog * mix(0.26, 0.46, hidden) * smoothstep(0.36, 0.70, f));
 	}
 	COLOR = vec4(col, 1.0);
 }

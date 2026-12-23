@@ -205,3 +205,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** the game never draws more than 30 frames per second. The battle menu shows how steady the last turn played: the slowest frame, and how many frames took more than one and a half times their share.
 
 **Consequences:** each frame has 33 ms, twice the old budget, but the tablet is meant to rest for most of it. A visual effect that causes late frames gets simpler. Movement on the screen must stay calm enough to look smooth at this speed.
+
+## ADR-024: The map shows what your side can see
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** information is a weapon here, but the map didn't show which ground your units watch. In fog the mist was the same everywhere, even around your own units.
+
+**Decision:** `Battle.in_sight` says per hex whether your side would see a quiet enemy there, with the same function that finds enemies. The view turns that into a small picture when it changes, and the ground shader greys the rest. In fog the mist itself lies only where you can't see. How strong it is, is data per condition (`veil`). While studying a battle and after its end, everything is lit.
+
+**Consequences:** the picture can't disagree with the rules, and a test compares them in every condition. Enemies who fire can still show up on grey ground. Planning a hidden route is now a matter of looking, which changes how planning feels.

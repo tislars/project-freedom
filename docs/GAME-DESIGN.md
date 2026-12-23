@@ -171,6 +171,7 @@ You always know the terrain and the objective. Enemy units have four levels:
 | Read | Also its order and direction, but not its destination | Scouts watching it |
 
 - **Sight** reaches 8 hexes, or 12 for scouts. Into a forest or village it reaches 3, or 5 for scouts, unless the unit there fired this turn. From a hill you see over everything, and everyone sees you.
+- **The map shows your sight.** Ground where you would not see a quiet enemy is greyer and darker, and covered in fog when there is fog. A forest far away is therefore grey, even in the open. It changes during the turn as your units move, and says nothing about the enemy. A tap on such ground says "Out of sight".
 - **Engines** of tanks and scouts are heard only while they move.
 - **A contact disappears** after 3 turns, or as soon as you can see that its hex is empty.
 - **Clues are never false.** They can be incomplete or out of date, and a contact shows how old it is.

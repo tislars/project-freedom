@@ -19,6 +19,27 @@ func test_sight_in_each_condition() -> void:
 	same([_sees("fog", "rifles", 5, true), _sees("winter", "rifles", 8)], [false, true], "no flash in fog, clear winter")
 
 
+func test_the_ground_in_sight_matches_the_rules() -> void:
+	var land := {Vector2i(5, 3): "f", Vector2i(6, 4): "f", Vector2i(9, 7): "v", Vector2i(4, 8): "h", Vector2i(12, 2): "h", Vector2i(7, 9): "f"}
+	for c in Conditions.all:
+		for turn: int in [1, 4]:
+			var b := field(land, {}, c.id)
+			b.turn = turn
+			b.smoke = {b.map.at(7, 5): 9, b.map.at(8, 5): 9}
+			var mine: Array[Unit] = [put(b, 0, "rifles", 1, 5), put(b, 0, "scouts", 3, 1), put(b, 0, "mg", 4, 8)]
+			var before := b.in_sight(0)
+			var foe := put(b, 1, "rifles", 15, 11)
+			var wrong := 0
+			for h in b.map.count:
+				foe.hex = h
+				if mine.any(func(u: Unit) -> bool: return b.can_see(u, foe)) != (before[h] == 1):
+					wrong += 1
+			same(wrong, 0, "%s, turn %d: hexes that differ from what a unit there shows" % [c.id, turn])
+			yes(before.count(1) > 10 and before.count(0) > 10, "%s, turn %d: some ground is out of sight" % [c.id, turn])
+			foe.fired = true
+			same(b.in_sight(0), before, "an enemy changes nothing")
+
+
 func test_rain_muffles_engines() -> void:
 	for weather: String in ["summer", "rain"]:
 		var wood := {}
