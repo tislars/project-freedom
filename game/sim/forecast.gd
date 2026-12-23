@@ -81,6 +81,27 @@ func _reason(u: Unit, side: int, loss: int) -> String:
 	return "recovers on beat %d." % until
 
 
+## Units of this side that end the turn waiting behind a friend.
+func _tell_blocked(side: int) -> void:
+	for u in after.units:
+		if u.side != side or not u.alive or not u.walking() or outcomes.has(u.id):
+			continue
+		var wait := {}
+		for e in after.events:
+			if e.get("unit", -1) != u.id:
+				continue
+			if e.t == "move":
+				wait = {}
+			elif e.t == "blocked" and wait.is_empty():
+				wait = e
+		if wait.is_empty():
+			continue
+		var friend := after.unit(wait.by).name
+		outcomes[u.id] = "Blocked, beat %d" % wait.beat
+		reasons[u.id] = "Forecast: blocked by %s on beat %d. It waits until the way is free." % [friend, wait.beat]
+		lines.append("%s: blocked by %s, beat %d" % [u.name, friend, wait.beat])
+
+
 func _tell(side: int) -> void:
 	var text := {}
 	for e in after.events:
@@ -102,6 +123,7 @@ func _tell(side: int) -> void:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
 			reasons[u.id] = "Forecast: " + _reason(u, side, loss)
+	_tell_blocked(side)
 	for mine in [false, true]:
 		for u in after.units:
 			if (u.side == side) == mine and text.has(u.id):

@@ -6,6 +6,7 @@ signal closed
 signal again(map_id: String, seed_value: int)
 
 const SAVE := "user://battle.json"
+const VERSION := 2  ## Goes up when a rule changes: replaying an old save would give another battle.
 
 var battle: Battle
 var map_id: String
@@ -19,7 +20,7 @@ var enemy_orders: Dictionary = {}
 var read: Dictionary = {}
 var forecast: Forecast
 var history: Array = []  ## The orders of both sides, turn by turn. Together with the seed, this is the save.
-var aiming: String = ""  ## "barrage" while waiting for a target.
+var aiming: String = ""  ## "barrage" or "smoke" while waiting for a target.
 var enemy_plan: String = ""
 var thinking: Array[int] = []  ## Milliseconds per enemy plan.
 
@@ -149,7 +150,10 @@ func _execute() -> void:
 		turn[str(id)] = (all[id] as Order).to_dict()
 	history.append(turn)
 	_frames = [_snapshot()]
-	battle.after_beat = func() -> void: _frames.append(_snapshot())
+	board.smokes = [battle.smoke.duplicate()]
+	battle.after_beat = func() -> void:
+		_frames.append(_snapshot())
+		board.smokes.append(battle.smoke.duplicate())
 	battle.resolve(all)
 	battle.after_beat = Callable()
 	_story = battle.events.duplicate(true)
@@ -221,7 +225,7 @@ func _save() -> void:
 	var draft := {}
 	for id: int in orders:
 		draft[str(id)] = (orders[id] as Order).to_dict()
-	var text := JSON.stringify({"version": 1, "map": map_id, "seed": seed_value, "plan": enemy_plan, "turns": history, "draft": draft})
+	var text := JSON.stringify({"version": VERSION, "map": map_id, "seed": seed_value, "plan": enemy_plan, "turns": history, "draft": draft})
 	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE)
 	if f == null:
 		return
@@ -231,10 +235,21 @@ func _save() -> void:
 
 
 static func saved_game() -> Dictionary:
+	var d := _saved()
+	return d if d.get("version") == float(VERSION) else {}
+
+
+## There is a battle from an earlier version, which can't go on under the new rules.
+static func outdated_save() -> bool:
+	var d := _saved()
+	return not d.is_empty() and d.get("version") != float(VERSION)
+
+
+static func _saved() -> Dictionary:
 	if not FileAccess.file_exists(SAVE):
 		return {}
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
-	return d if d is Dictionary and d.get("version") == 1.0 else {}
+	return d if d is Dictionary else {}
 
 
 # --- What the player may see ---
@@ -293,16 +308,35 @@ func give(u: Unit, o: Order) -> void:
 		_refresh()
 		_said.text = no
 		return
-	orders[u.id] = o
+	orders[u.id] = o.aimed_at(_aim_of(u))
 	_save()
 	_refresh()
 
 
+## The enemy a unit was told to fire at first, or -1.
+func _aim_of(u: Unit) -> int:
+	return (orders[u.id] as Order).aim if orders.has(u.id) else u.aim
+
+
+## Could this unit fire at that enemy from where its order leaves it?
+func _can_aim(u: Unit, id: int) -> bool:
+	if u.broken or u.type.barrage > 0 or not board.tokens.has(id) or board.tokens[id].side == 0 or not board.tokens[id].seen:
+		return false
+	var o := order_of(u)
+	var on_the_way := o.moves() and not o.path.is_empty()
+	var from: int = o.path[-1] if on_the_way else u.hex
+	var to: int = board.tokens[id].hex
+	if from == to or battle.map.gap(from, to) > u.type.range_max or not battle.map.clear(from, to, battle.smoke):
+		return false
+	return on_the_way or battle.map.in_front(from, o.facing if o.facing >= 0 else u.facing, to)
+
+
 func _on_tapped(h: int, offset: Vector2) -> void:
 	var u := _chosen()
-	if u != null and aiming == "barrage":
+	if u != null and aiming != "":
+		var smoke := aiming == "smoke"
 		aiming = ""
-		give(u, Order.shell(h, 2))
+		give(u, Order.shell(h, 1, Order.SMOKE) if smoke else Order.shell(h, 2))
 		return
 	# The handles around a unit that holds.
 	if u != null and board.turning:
@@ -314,6 +348,14 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 			give(u, Order.ambush(o.reach, d) if o.type == Order.AMBUSH else Order.hold(d))
 			return
 	var id := board.token_at(h)
+	# The first tap on an enemy makes it the target. A second one lets go of it, and selects it.
+	if u != null and _can_aim(u, id):
+		var again_tapped := _aim_of(u) == id
+		orders[u.id] = order_of(u).aimed_at(-1 if again_tapped else id)
+		_save()
+		if not again_tapped:
+			_refresh()
+			return
 	board.selected = id if id != board.selected or id < 0 else -1
 	aiming = ""
 	_refresh()
@@ -336,8 +378,8 @@ func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
 		if mine.broken:
 			_refresh()
 			return
-	elif board.tokens[id].kind != UnitType.RIFLES and board.tokens[id].kind != UnitType.MG and board.tokens[id].kind != UnitType.MORTAR:
-		foot = false
+	else:
+		foot = board.tokens[id].kind >= 0 and UnitType.all[board.tokens[id].kind].foot
 	var way := _join(from, path, foot)
 	if way.is_empty():
 		return
@@ -349,14 +391,28 @@ func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
 		beat = order_of(mine).start
 		if order_of(mine).type == Order.RUSH and not storms:
 			kind = Order.RUSH
+		elif order_of(mine).type == Order.FALL_BACK and not storms and _leads_away(mine, way):
+			kind = Order.FALL_BACK
 	var o := Order.along(way, kind, beat)
 	if mine != null:
-		orders[id] = o
+		orders[id] = o.aimed_at(_aim_of(mine))
 	else:
 		assumed[id] = o
 	if done:
 		_save()
 	_refresh(done)
+
+
+## Does this path end further from the nearest enemy in sight?
+func _leads_away(u: Unit, path: PackedInt32Array) -> bool:
+	var near := BattleMap.FAR
+	var foe := -1
+	for id: int in board.tokens:
+		var t: Dictionary = board.tokens[id]
+		if t.side == 1 and t.seen and battle.map.gap(u.hex, t.hex) < near:
+			near = battle.map.gap(u.hex, t.hex)
+			foe = t.hex
+	return foe >= 0 and not path.is_empty() and battle.map.gap(path[-1], foe) > near
 
 
 ## Follows the finger where it can, and finds a way around where it can't.
@@ -388,13 +444,17 @@ func _on_order(kind: int) -> void:
 			give(u, Order.hold(u.facing if now.facing < 0 else now.facing))
 		Order.AMBUSH:
 			give(u, Order.ambush(u.type.range_max, u.facing if now.facing < 0 else now.facing))
-		Order.MOVE, Order.RUSH:
+		Order.MOVE, Order.RUSH, Order.FALL_BACK:
 			if now.moves():
 				give(u, Order.along(now.path, kind, now.start))
 		Order.BARRAGE:
 			aiming = "barrage"
 			_refresh()
 			_said.text = "Tap where the shells should land"
+		Order.SMOKE:
+			aiming = "smoke"
+			_refresh()
+			_said.text = "Tap where the smoke should come"
 
 
 func _on_beat(n: int) -> void:
@@ -405,8 +465,8 @@ func _on_beat(n: int) -> void:
 	if now.type == Order.AMBUSH:
 		if n <= u.type.range_max:
 			give(u, Order.ambush(n, now.facing if now.facing >= 0 else u.facing))
-	elif now.type == Order.BARRAGE:
-		give(u, Order.shell(now.target, n))
+	elif now.shells():
+		give(u, Order.shell(now.target, n, now.type))
 	elif now.moves():
 		give(u, Order.along(now.path, now.type, n))
 
@@ -422,6 +482,8 @@ func _refresh(full: bool = true) -> void:
 	board.notes = []
 	board.shells = []
 	board.reach = {}
+	board.smoke = battle.smoke
+	board.aims = []
 	board.turning = false
 	if _state == "over":
 		return
@@ -433,11 +495,14 @@ func _refresh(full: bool = true) -> void:
 			var way := PackedInt32Array([u.hex])
 			way.append_array(o.path)
 			board.arrows.append({"path": way, "colour": Look.AMBER if o.type == Order.ASSAULT else Look.ORDER, "width": 11.0 if u.id == board.selected else 7.0, "dashed": false})
-		elif o.type == Order.BARRAGE:
-			board.shells.append({"from": u.hex, "to": o.target, "beat": o.start})
-			board.notes.append({"hex": o.target, "text": "Shells, beat %d" % o.start, "below": false})
+		elif o.shells():
+			board.shells.append({"from": u.hex, "to": o.target, "beat": o.start, "smoke": o.type == Order.SMOKE})
+			board.notes.append({"hex": o.target, "text": "%s, beat %d" % ["Smoke" if o.type == Order.SMOKE else "Shells", o.start], "below": false})
 		elif o.facing >= 0:
 			board.tokens[u.id].facing = o.facing
+		var aim := _aim_of(u)
+		if board.tokens.has(aim) and board.tokens[aim].seen:
+			board.aims.append({"from": o.path[-1] if o.moves() and not o.path.is_empty() else u.hex, "to": board.tokens[aim].hex, "strong": u.id == board.selected})
 	for id: int in assumed.keys():
 		if not board.tokens.has(id):
 			assumed.erase(id)
@@ -486,13 +551,17 @@ func _show_bar() -> void:
 				useful = [Order.ASSAULT, Order.HOLD]
 			else:
 				useful = [Order.MOVE, Order.RUSH, Order.HOLD]
+				if o.type == Order.FALL_BACK or _leads_away(u, o.path):
+					useful = [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD]
 		else:
-			useful = [Order.HOLD, Order.BARRAGE if u.type.barrage > 0 else Order.AMBUSH]
+			useful = [Order.HOLD, Order.AMBUSH]
+			if u.type.barrage > 0:
+				useful = [Order.HOLD, Order.BARRAGE, Order.SMOKE]
 	for kind: int in _order_buttons:
 		var b: Button = _order_buttons[kind]
 		b.visible = kind in useful
 		b.text = "Stop" if kind == Order.HOLD and on_the_way else Order.NAMES[kind]
-		Look.paint(b, kind == Order.BARRAGE if aiming != "" else (o != null and kind == o.type))
+		Look.paint(b, Order.NAMES[kind].to_lower() == aiming if aiming != "" else (o != null and kind == o.type))
 	_beats.visible = false
 	_buttons.visible = not useful.is_empty()
 	_said.autowrap_mode = TextServer.AUTOWRAP_OFF if _buttons.visible else TextServer.AUTOWRAP_WORD_SMART
@@ -511,13 +580,16 @@ func _show_bar() -> void:
 		_info.text = "%s%s. Strength %d of 10\nRange %d, protection %d in front" % [u.state_name(), ", dug in" if u.dug_in else "", u.strength, u.type.range_max, battle._shelter(u)]
 		_what.text = _order_text(u, o)
 		_said.text = u.type.role
+		var aim := _aim_of(u)
+		if board.tokens.has(aim) and board.tokens[aim].seen:
+			_said.text = "Fires at the enemy %s first when it can. Tap that enemy again to let go" % UnitType.all[board.tokens[aim].kind].name.to_lower()
 		_match_ups(u, true)
-		board.turning = not on_the_way and o.type != Order.BARRAGE and not u.broken
+		board.turning = not on_the_way and not o.shells() and not u.broken
 		_show_beats(u, o)
 		if board.turning and aiming == "":
 			_light_reach(u)
-		if aiming == "barrage":
-			_what.text = "Tap where the shells should land. They hit seven hexes, friends too"
+		if aiming != "":
+			_what.text = "Tap where the shells should land. They hit seven hexes, friends too" if aiming == "barrage" else "Tap where the smoke should come. It hides seven hexes until the end of next turn"
 			for h in battle.map.count:
 				var d := battle.map.gap(u.hex, h)
 				if d >= u.type.min_range and d <= u.type.range_max:
@@ -575,22 +647,26 @@ func _order_text(u: Unit, o: Order) -> String:
 		return "Pinned: can't move this turn"
 	match o.type:
 		Order.HOLD:
-			return "Holds and fires at enemies in front. Drag to move, or tap an arrow to turn"
+			return "Holds and fires at enemies in front. Drag to move, tap an arrow to turn, or an enemy to aim at it"
 		Order.AMBUSH:
 			return "Waits for an enemy to come close, then hits harder. Tap an arrow to turn"
 		Order.MOVE:
 			return "Moves along the arrow and doesn't fire on the way. Drag onto an enemy to storm it"
 		Order.RUSH:
 			return "Moves faster, but doesn't fire at all this turn"
+		Order.FALL_BACK:
+			return "Moves slower and doesn't fire on the way, but keeps its front to the enemy"
+		Order.SMOKE:
+			return "Smoke blocks the view of both sides, until the end of next turn. It does no harm"
 		Order.ASSAULT:
 			return "Storms the enemy. This only works if that unit is pinned or broken by then"
 	return "Shells land on the chosen beat and hit seven hexes, friends too"
 
 
 func _show_beats(u: Unit, o: Order) -> void:
-	var timed := (o.moves() and not o.path.is_empty()) or o.type == Order.BARRAGE
+	var timed := (o.moves() and not o.path.is_empty()) or o.shells()
 	_beats.visible = (timed or o.type == Order.AMBUSH) and aiming == "" and not u.broken
-	_beat_label.text = "Land on beat" if o.type == Order.BARRAGE else ("Start on beat" if timed else "Fire within (hexes)")
+	_beat_label.text = "Land on beat" if o.shells() else ("Start on beat" if timed else "Fire within (hexes)")
 	for i in 6:
 		var b := _beat_buttons[i]
 		b.visible = timed or i < u.type.range_max
@@ -607,7 +683,7 @@ func _light_reach(u: Unit) -> void:
 		return
 	for h in battle.map.count:
 		var d := battle.map.gap(u.hex, h)
-		if d >= 1 and d <= u.type.range_max and battle.map.in_front(u.hex, facing, h) and battle.map.clear(u.hex, h):
+		if d >= 1 and d <= u.type.range_max and battle.map.in_front(u.hex, facing, h) and battle.map.clear(u.hex, h, battle.smoke):
 			board.reach[h] = true
 
 
@@ -615,7 +691,7 @@ func _ground_text(h: int) -> String:
 	var t: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://data/terrain.json")) as Dictionary)[battle.map.kinds[h]]
 	if t.foot == 0:
 		return "River. Can only be crossed at a bridge"
-	return "%s. Cover %d%s%s" % [t.name, int(t.cover), ". Blocks the view" if t.blocks else "", ". Vehicles are %s here" % ("twice as fast" if t.road else "slow") if t.road or t.wheels > 6 else ""]
+	return "%s%s. Cover %d%s%s" % ["Smoke. " if battle.smoke.has(h) else "", t.name, int(t.cover), ". Blocks the view" if t.blocks else "", ". Vehicles are %s here" % ("twice as fast" if t.road else "slow") if t.road or t.wheels > 6 else ""]
 
 
 # --- Building the screen ---
@@ -741,7 +817,7 @@ func _build_bar() -> void:
 	line.add_theme_constant_override("separation", 6)
 	main.add_child(line)
 	_buttons = line
-	for kind: int in [Order.MOVE, Order.RUSH, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE]:
+	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE]:
 		var b := Look.button(Order.NAMES[kind], 21)
 		b.custom_minimum_size = Vector2(140, 62)
 		b.pressed.connect(_on_order.bind(kind))

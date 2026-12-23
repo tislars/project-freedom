@@ -5,6 +5,7 @@ extends RefCounted
 const MAX_STRENGTH := 10
 const PINNED := 6
 const BROKEN := 12
+const MOST_SUPPRESSION := 16  ## So a broken unit recovers in three quiet turns.
 
 var id: int
 var side: int
@@ -19,6 +20,7 @@ var broken: bool = false
 var dug_in: bool = false
 var alive: bool = true  ## False when destroyed or gone from the map.
 var order: Order = Order.new()
+var aim: int = -1  ## The enemy it fires at first, until it gets another order.
 var step: int = 0  ## How far along the order's path.
 var points: int = 0  ## Movement points saved for the next hex.
 var sprung: bool = false  ## The ambush has been triggered.
@@ -58,6 +60,7 @@ func copy() -> Unit:
 	u.dug_in = dug_in
 	u.alive = alive
 	u.order = order
+	u.aim = aim
 	u.step = step
 	u.points = points
 	u.sprung = sprung

@@ -197,7 +197,7 @@ func test_ambush() -> void:
 	var a := put(b, 0, "rifles", 4, 5)
 	b.resolve({gun.id: Order.ambush(2), a.id: Order.along(way(b, [Vector2i(5, 5), Vector2i(6, 5)]))})
 	var fire := b.events.filter(func(e: Dictionary) -> bool: return e.t == "fire" and e.unit == gun.id)
-	same(fire.map(func(e: Dictionary) -> Array: return [e.beat, e.damage]), [[4, 5], [6, 3]], "waits, then hits harder once")
+	same(fire.map(func(e: Dictionary) -> Array: return [e.beat, e.damage]), [[4, 4], [6, 2]], "waits, then hits harder once")
 
 
 func test_dig_in() -> void:
@@ -234,3 +234,124 @@ func test_take_and_hold() -> void:
 	put(h, 1, "rifles", 1, 11)
 	h.resolve({})
 	same(h.winner, 0, "held to the last turn")
+
+
+func test_a_follower_does_not_stop_an_assault() -> void:
+	var b := field()
+	var a := put(b, 0, "rifles", 5, 5)
+	var foe := put(b, 1, "rifles", 6, 5)
+	foe.suppression = 11
+	var next := put(b, 1, "rifles", 7, 5)
+	b.resolve({a.id: Order.along(way(b, [Vector2i(6, 5)]), Order.ASSAULT), next.id: Order.along(way(b, [Vector2i(6, 5)]))})
+	yes(b.events.any(func(e: Dictionary) -> bool: return e.t == "stormed" and e.target == foe.id), "stormed")
+	same(a.hex, b.map.at(6, 5), "takes the hex")
+
+
+func test_machine_guns_pin_more_than_they_kill() -> void:
+	var b := field()
+	var foe := put(b, 1, "mortar", 8, 5)
+	put(b, 0, "mg", 5, 5)
+	b.resolve({})
+	same([foe.strength, foe.suppression], [4, 9 - 4], "three volleys: 2 damage, 3 suppression")
+	b = field()
+	foe = put(b, 1, "tank", 8, 5, 0)
+	put(b, 0, "mg", 5, 5)
+	b.resolve({})
+	same(foe.suppression, 6 - 4, "no extra suppression on armour")
+
+
+func test_broken_units_lose_their_cover() -> void:
+	var b := field({Vector2i(8, 5): "v"})
+	var foe := put(b, 1, "rifles", 8, 5)
+	foe.dug_in = true
+	same(b.protection(foe, b.map.at(5, 5)), 3, "steady")
+	foe.broken = true
+	same(b.protection(foe, b.map.at(5, 5)), 0, "broken")
+
+
+func test_suppression_has_a_limit() -> void:
+	var b := field({Vector2i(9, 5): "~"})
+	var foe := put(b, 1, "tank", 8, 5, 0)
+	put(b, 0, "tank", 5, 5)
+	put(b, 0, "tank", 5, 6)
+	b.after_beat = func() -> void: yes(foe.suppression <= Unit.MOST_SUPPRESSION, "beat %d" % b.beat)
+	b.resolve({})
+
+
+func test_broken_units_step_aside_when_the_way_back_is_taken() -> void:
+	# Both hexes closer to the edge are taken, but one next to it is just as close.
+	var b := field()
+	var foe := put(b, 1, "rifles", 8, 5)
+	var home := b.map.home[1 * 2 + 1]
+	var start := foe.hex
+	for d in 6:
+		var h := b.map.near[start * 6 + d]
+		if home[h] < home[start]:
+			b.add(1, UnitType.RIFLES, h, 3)
+	foe.suppression = 16
+	foe.broken = true
+	b.resolve({})
+	yes(foe.hex != start, "gives up the hex")
+
+
+func test_steady_enemies_are_shot_first() -> void:
+	var b := field()
+	var a := put(b, 0, "mg", 5, 5)
+	var near := put(b, 1, "rifles", 6, 5)
+	var far := put(b, 1, "rifles", 8, 5)
+	near.broken = true
+	near.suppression = 16
+	same(b._target(a), far, "the broken one is left alone")
+	far.alive = false
+	same(b._target(a), near, "unless it is the only one")
+
+
+func test_a_chosen_target_comes_first() -> void:
+	var b := field()
+	var a := put(b, 0, "mg", 5, 5)
+	var near := put(b, 1, "rifles", 7, 4)
+	var far := put(b, 1, "rifles", 8, 5)
+	b.resolve({a.id: Order.hold().aimed_at(far.id)})
+	var shot := b.events.filter(func(e: Dictionary) -> bool: return e.t == "fire" and e.unit == a.id)
+	yes(shot.size() == 3 and shot.all(func(e: Dictionary) -> bool: return e.target == far.id), "every volley")
+	b.resolve({})
+	same(a.aim, far.id, "it remembers")
+	far.hex = b.map.at(15, 11)
+	same(b._target(a), near, "out of reach: the usual choice")
+
+
+func test_smoke() -> void:
+	var b := field()
+	var gun := put(b, 1, "mg", 8, 5)
+	var a := put(b, 0, "rifles", 5, 5)
+	var m := put(b, 0, "mortar", 1, 8)
+	b.resolve({m.id: Order.shell(b.map.at(6, 5), 1, Order.SMOKE)})
+	same(a.strength, 10, "hidden behind the smoke")
+	same([a.suppression, gun.suppression], [0, 0], "and smoke does no harm")
+	b.resolve({})
+	same(a.strength, 10, "it lasts through the next turn")
+	yes(b.smoke.is_empty(), "then it is gone")
+	b.resolve({})
+	yes(a.strength < 10, "in sight again")
+	b.smoke = {gun.hex: 99}
+	yes(not b.can_see_hex(put(b, 0, "rifles", 4, 5), gun.hex, b._hides(gun.hex)), "in smoke a unit is hidden, like in a forest")
+
+
+func test_fall_back() -> void:
+	var b := field()
+	var a := put(b, 0, "rifles", 6, 5)
+	var r := put(b, 0, "rifles", 6, 8)
+	put(b, 1, "rifles", 15, 11)
+	var path := [Vector2i(5, 5), Vector2i(4, 5), Vector2i(3, 5), Vector2i(2, 5)]
+	b.resolve({a.id: Order.along(way(b, path), Order.FALL_BACK), r.id: Order.along(way(b, [Vector2i(5, 8), Vector2i(4, 8), Vector2i(3, 8), Vector2i(2, 8)]))})
+	same([a.hex, a.facing], [b.map.at(4, 5), 0], "one slower, still facing east")
+	same([r.hex, r.facing], [b.map.at(3, 8), 3], "a normal move turns its back")
+
+
+func test_anti_tank_gun() -> void:
+	var b := field()
+	var gun := put(b, 0, "atgun", 5, 5)
+	var foe := put(b, 1, "tank", 9, 5)
+	b.resolve({})
+	same(foe.strength, 1, "three volleys of 5 against armour 2")
+	same(gun.strength, 10, "out of the tanks' range")

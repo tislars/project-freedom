@@ -35,7 +35,7 @@ The most important phase. No art, menus, campaign or sound. **Built, except for 
 8. Two hand-made maps with the objectives Take and Hold
 9. Speed measurement of the simulation on the tablet, for ADR-007: the battle menu shows the enemy's longest thinking time
 
-Included: rifles, machine guns, scouts, tanks and mortars.
+Included: rifles, machine guns, scouts, tanks, mortars and the anti-tank gun, and smoke for the mortars (ADR-016).
 
 **Gate:** Lars plays five battles over several days. All of these must be true:
 
@@ -51,7 +51,7 @@ Included: rifles, machine guns, scouts, tanks and mortars.
 | Phase | Scope | Gate |
 | --- | --- | --- |
 | 2 The opponent | Plan search, commander characters, feints, all six objectives, replay with the enemy plan visible | The enemy surprises Lars with something he could have seen coming, and beats him sometimes |
-| 3 The battlefield | Map style, unit art, effects, sound, map generation, remaining three unit types | A screenshot looks like a finished game, and it runs at 60 frames per second on the Pad 7 |
+| 3 The battlefield | Map style, unit art, effects, sound, map generation, engineers | A screenshot looks like a finished game, and it runs at 60 frames per second on the Pad 7 |
 | 4 The run | Route map, abilities, equipment, doctrines, unlocks, saves | Lars finishes a run and starts another without being asked |
 | 5 Content and polish | More doctrines, maps and commanders, difficulty levels, tutorial, balance through automatic games | Ten runs with clearly different playstyles, and none that always wins |
 

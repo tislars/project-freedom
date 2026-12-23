@@ -19,6 +19,7 @@ var units: Array[Unit] = []
 var turn: int = 1
 var owner: int  ## Who holds the objective.
 var winner: int = -1
+var smoke: Dictionary = {}  ## Hex to the last turn there is smoke on it. Both sides see it.
 var known: Array[Dictionary] = [{}, {}]  ## Per side: unit id to Sighting.
 var watching: bool = true  ## Whether to keep track of what the sides know.
 var events: Array[Dictionary] = []
@@ -38,10 +39,10 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 	for z: Array in scenario.zone:
 		b.zone.append(b.map.at(int(z[0]), int(z[1])))
 	b.owner = 1 - int(scenario.attacker)
-	var setups: Array = scenario.enemy
 	for side in 2:
 		var number := {}
-		for e: Array in (scenario.player if side == 0 else setups[posmod(seed_value, setups.size())]):
+		var setups: Array = scenario.player if side == 0 else scenario.enemy
+		for e: Array in setups[posmod(seed_value, setups.size())]:
 			var n: int = number.get(e[0], 0) + 1
 			number[e[0]] = n
 			var u := b.add(side, UnitType.index(e[0]), b.map.at(int(e[1]), int(e[2])), 0 if side == 0 else 3)
@@ -72,6 +73,7 @@ func copy() -> Battle:
 	b.turn = turn
 	b.owner = owner
 	b.winner = winner
+	b.smoke = smoke.duplicate()
 	b.watching = watching
 	for u in units:
 		b.units.append(u.copy())
@@ -115,9 +117,9 @@ func problem(u: Unit, o: Order) -> String:
 		return "Broken units do not listen to orders"
 	if o.start < 1 or o.start > BEATS:
 		return "There is no such beat"
-	if o.type == Order.BARRAGE:
+	if o.shells():
 		if u.type.barrage == 0:
-			return "Only mortars can fire a barrage"
+			return "Only mortars can do that"
 		if o.target < 0 or o.target >= map.count:
 			return "There is no such place"
 		var d := map.gap(u.hex, o.target)
@@ -141,6 +143,7 @@ func give(u: Unit, o: Order) -> void:
 	if not same_way:
 		u.points = 0
 	u.order = o
+	u.aim = o.aim
 	u.step = 0
 	u.sprung = false
 	if o.facing >= 0 and not o.moves():
@@ -195,10 +198,16 @@ func _move() -> void:
 			if u.broken:
 				u.points += u.type.speed
 			elif not u.pinned() and u.walking() and beat >= u.order.start:
-				u.points += u.type.speed + (1 if u.order.type == Order.RUSH else 0)
+				u.points += _pace(u)
 	for again in 2:
 		if not _step():
 			break
+
+
+func _pace(u: Unit) -> int:
+	if u.order.type == Order.FALL_BACK:
+		return maxi(1, u.type.speed - 1)
+	return u.type.speed + (1 if u.order.type == Order.RUSH else 0)
 
 
 ## Moves every unit that has the points for its next hex, all at the same moment.
@@ -228,13 +237,14 @@ func _step() -> bool:
 			goal[i] = to
 	if goal.is_empty():
 		return false
-	# Enemies who want the same hex, or each other's, both stop.
+	# Enemies who want the same free hex, or each other's, both stop.
 	var stopped := {}
 	for i: int in goal:
 		for j: int in goal:
 			if i < j and units[i].side != units[j].side:
 				var swap: bool = goal[i] == units[j].hex and goal[j] == units[i].hex
-				if goal[i] == goal[j] or swap:
+				var free: bool = _on[goal[i]] < 0 or goal.has(_on[goal[i]])
+				if (goal[i] == goal[j] and free) or swap:
 					stopped[i] = true
 					stopped[j] = true
 	for i: int in stopped:
@@ -263,6 +273,8 @@ func _step() -> bool:
 					assaults.append(i)
 				else:
 					_stop(units[i])
+			else:
+				_say("blocked", {"unit": units[i].id, "by": units[j].id})
 	for i: int in goal:
 		_on[units[i].hex] = -1
 	for i: int in goal:
@@ -277,8 +289,9 @@ func _enter(i: int, to: int) -> void:
 	var u := units[i]
 	var from := u.hex
 	u.points -= map.step_cost(from, to, u.type.foot)
-	u.facing = map.toward(from, to)
-	u.heading = u.facing
+	u.heading = map.toward(from, to)
+	if u.broken or u.order.type != Order.FALL_BACK:
+		u.facing = u.heading
 	u.hex = to
 	u.moved = true
 	u.dug_in = false
@@ -305,15 +318,17 @@ func _stop(u: Unit) -> void:
 	u.facing = face
 
 
-## The next hex on the way back for a broken unit. -1: nowhere to go, -2: off the map.
+## The next hex on the way back for a broken unit. Sideways if it must, but not back to where it came from. -1: nowhere to go, -2: off the map.
 func _fall_back(u: Unit) -> int:
 	if map.edge(u.side, u.hex):
 		return -2
 	var home := map.home[u.side * 2 + (1 if u.type.foot else 0)]
-	var best := home[u.hex]
+	var best := home[u.hex] + 1
 	var to := -1
 	for d in 6:
 		var h := map.near[u.hex * 6 + d]
+		if h >= 0 and home[h] == home[u.hex] and u.heading >= 0 and d == (u.heading + 3) % 6:
+			continue
 		if h >= 0 and _on[h] < 0 and home[h] < best and map.step_cost(u.hex, h, u.type.foot) > 0:
 			best = home[h]
 			to = h
@@ -378,11 +393,16 @@ func _hurt(u: Unit, damage: int, index: int) -> void:
 
 
 func can_see_hex(u: Unit, h: int, hidden: bool) -> bool:
-	return map.gap(u.hex, h) <= (u.type.sight_cover if hidden else u.type.sight) and map.clear(u.hex, h)
+	return map.gap(u.hex, h) <= (u.type.sight_cover if hidden else u.type.sight) and map.clear(u.hex, h, smoke)
 
 
 func can_see(u: Unit, e: Unit) -> bool:
-	return can_see_hex(u, e.hex, map.blocks[e.hex] == 1 and map.hill[e.hex] == 0 and not e.fired)
+	return can_see_hex(u, e.hex, _hides(e.hex) and not e.fired)
+
+
+## Is a quiet unit on this hex only seen from nearby?
+func _hides(h: int) -> bool:
+	return map.hill[h] == 0 and (map.blocks[h] == 1 or smoke.has(h))
 
 
 ## What e has between it and fire from this hex: 0 from the side or rear.
@@ -391,11 +411,18 @@ func protection(e: Unit, from: int) -> int:
 
 
 func _shelter(e: Unit) -> int:
-	return e.type.armour if e.type.vehicle else map.cover[e.hex] + (1 if e.dug_in else 0)
+	if e.type.vehicle:
+		return e.type.armour
+	return 0 if e.broken else map.cover[e.hex] + (1 if e.dug_in else 0)
 
 
 func attack(u: Unit, e: Unit) -> int:
 	return maxi(0, (u.type.hard if e.type.vehicle else u.type.soft) - (1 if u.pinned() else 0))
+
+
+## The suppression of a hit with this attack.
+func pressure(u: Unit, e: Unit, power: int) -> int:
+	return power + (0 if e.type.vehicle else u.type.press)
 
 
 ## What u does to e in one turn of fire from the front, in a word. The side is always better.
@@ -407,7 +434,7 @@ func match_up(u: Unit, e: Unit) -> String:
 		return "Softens"
 	if power == 0:
 		return "No use"
-	return "Pins" if power * BEATS / 2 >= Unit.PINNED else "Weak"
+	return "Pins" if pressure(u, e, power) * BEATS / 2 >= Unit.PINNED else "Weak"
 
 
 func _volley() -> void:
@@ -427,7 +454,7 @@ func _volley() -> void:
 		var guard := protection(e, u.hex)
 		var front := map.in_front(e.hex, e.facing, u.hex)
 		shooters.append(u)
-		hits.append([e, maxi(0, power - guard), power if front else power * 2, front])
+		hits.append([e, maxi(0, power - guard), pressure(u, e, power) * (1 if front else 2), front])
 		_say("fire", {"unit": u.id, "target": e.id, "from": u.hex, "to": e.hex, "damage": maxi(0, power - guard), "flank": not front})
 	for u in shooters:
 		u.fired = true
@@ -435,27 +462,29 @@ func _volley() -> void:
 	_land_shells(hits)
 
 
-## The enemy this unit fires at: the nearest, then the one it hurts most.
+## The enemy this unit fires at: the one it was told to, then one that isn't broken, then the nearest, then
+## the one it hurts most.
 func _target(u: Unit) -> Unit:
 	var reach := u.type.range_max
 	if u.order.type == Order.AMBUSH and not u.sprung:
 		reach = mini(reach, u.order.reach)
 	var best: Unit = null
-	var best_gap := BattleMap.FAR
+	var best_rank := BattleMap.FAR
 	var best_damage := -1
 	for e in units:
 		if not e.alive or e.side == u.side:
 			continue
 		var d := map.gap(u.hex, e.hex)
-		if d > reach or d > best_gap or not map.in_front(u.hex, u.facing, e.hex) or not can_see(u, e):
+		if d > reach or not map.in_front(u.hex, u.facing, e.hex) or not can_see(u, e):
 			continue
 		var power := attack(u, e)
 		if power == 0:
 			continue
 		var damage := maxi(0, power - protection(e, u.hex))
-		if d < best_gap or damage > best_damage:
+		var rank := -1 if e.id == u.aim else d + (100 if e.broken else 0)
+		if rank < best_rank or (rank == best_rank and damage > best_damage):
 			best = e
-			best_gap = d
+			best_rank = rank
 			best_damage = damage
 	return best
 
@@ -463,11 +492,17 @@ func _target(u: Unit) -> Unit:
 ## Adds the shells of this beat to the volley, and applies everything at the same moment.
 func _land_shells(hits: Array) -> void:
 	for u in units:
-		if not u.alive or u.broken or u.moved or u.order.type != Order.BARRAGE or u.order.start != beat:
+		if not u.alive or u.broken or u.moved or not u.order.shells() or u.order.start != beat:
 			continue
 		if u.pinned():
 			continue
 		u.fired = true
+		if u.order.type == Order.SMOKE:
+			_say("smoke", {"unit": u.id, "from": u.hex, "to": u.order.target})
+			for h in map.count:
+				if map.gap(h, u.order.target) <= 1:
+					smoke[h] = turn + 1
+			continue
 		_say("barrage", {"unit": u.id, "from": u.hex, "to": u.order.target})
 		for e in units:
 			if e.alive and map.gap(e.hex, u.order.target) <= 1:
@@ -494,8 +529,10 @@ func _land_shells(hits: Array) -> void:
 			u.suppression += front.get(u.id, 0) + other[u.id]
 		else:
 			u.suppression = maxi(u.suppression, mini(FRONT_CAP, u.suppression + front.get(u.id, 0)))
+		u.suppression = mini(u.suppression, Unit.MOST_SUPPRESSION)
 		if u.suppression >= Unit.BROKEN and not u.broken:
 			u.broken = true
+			u.dug_in = false
 			u.order = Order.hold()
 			u.step = 0
 			u.points = 0
@@ -517,11 +554,14 @@ func _finish(stood: Dictionary) -> void:
 		u.suppression = maxi(0, u.suppression - RECOVERY)
 		if u.broken and u.suppression < Unit.PINNED:
 			u.broken = false
-		if u.order.type == Order.BARRAGE:
+		if u.order.shells():
 			u.order = Order.hold()
 		elif u.walking() and (u.order.type == Order.RUSH or u.order.start > 1 or u.step > 0):
 			u.order = Order.along(u.rest_of_path(), Order.MOVE if u.order.type == Order.RUSH else u.order.type)
 			u.step = 0
+	for h: int in smoke.keys():
+		if smoke[h] <= turn:
+			smoke.erase(h)
 	var holds := [false, false]
 	var left := [0, 0]
 	for u in units:
@@ -592,7 +632,7 @@ func look() -> void:
 
 func _looks_at(side: int, h: int) -> bool:
 	for u in units:
-		if u.side == side and u.alive and can_see_hex(u, h, map.blocks[h] == 1 and map.hill[h] == 0):
+		if u.side == side and u.alive and can_see_hex(u, h, _hides(h)):
 			return true
 	return false
 
@@ -606,6 +646,7 @@ func view(side: int) -> Battle:
 	b.zone = zone
 	b.turn = turn
 	b.owner = owner
+	b.smoke = smoke.duplicate()
 	b.watching = false
 	for u in units:
 		if u.side == side and u.alive:

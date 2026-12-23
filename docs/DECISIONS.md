@@ -145,3 +145,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** no rule is removed. The screen shows only the two or three orders that fit the situation, and assault is a drag onto an enemy instead of a button. Match-ups and forecast reasons come from the simulation (`Battle.match_up`, `Forecast.reasons`), so the help can never disagree with the rules. A practice battle, planned for phase 5, comes early because the phase 1 gate can't be judged by someone who is still learning the buttons.
 
 **Consequences:** every new unit or rule needs a line in the unit data and must fit these words. Hiding buttons means a player finds some orders later, so each order explains the next step in one line.
+
+## ADR-016: Changes after the first playtest round
+
+**Status:** Accepted by Lars, to be judged on the tablet
+
+**Context:** 15 battles played through the rules, and several hundred automatic ones, showed that attacking was close to hopeless, that broken units protected the objective, and that only tanks could stop tanks. The details are in issues 1 to 12.
+
+**Decision:** machine guns do less damage but pin as fast. Broken units lose their cover and are shot last. Players can choose a target, fall back facing the enemy and use smoke. The anti-tank gun and smoke move forward from phases 3 and 4. Signals is dropped, because scouts already read orders; a radio can still be equipment. Engineers wait for maps with a bridge or minefield that matters.
+
+**Consequences:** this goes against the plan's rule to add nothing before the gate closes, so the gate has to be judged again with these rules. Smoke is no longer a reward in a run. The computer uses smoke, but doesn't choose targets or fall back facing the enemy yet. A battle saved by an earlier version can't be continued, and the start screen says so.
