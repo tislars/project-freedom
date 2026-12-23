@@ -2,7 +2,7 @@ extends TestSuite
 
 
 func test_maps_are_sound() -> void:
-	for id: String in ["halden", "kestrel"]:
+	for id: String in ["millbrook", "halden", "kestrel"]:
 		var d := Battle.load_data(id)
 		for row: String in d.rows:
 			same(row.length(), 24, id + " row length")
@@ -28,3 +28,27 @@ func test_same_orders_same_battle() -> void:
 			text += str([u.hex, u.strength, u.suppression, u.facing])
 		ends.append(text)
 	same(ends[0], ends[1], "ends")
+
+
+func test_the_practice_hints_win() -> void:
+	var b := Battle.create(Battle.load_data("millbrook"), 0)
+	var foe := b.units[3]
+	same(b.match_up(b.units[0], foe), "Pins", "the first hint")
+	yes(b.known[0].has(foe.id) and b.known[0][foe.id].seen, "the enemy is in sight")
+	b.resolve({1: _to(b, 1, b.map.at(12, 9)), 2: _to(b, 2, b.map.at(12, 5))})
+	for turn in 4:
+		if b.winner >= 0:
+			break
+		var o := _to(b, 1, foe.hex)
+		o.type = Order.ASSAULT
+		o.start = 3
+		b.resolve({1: o})
+		for z in b.zone:
+			if foe.hex != z and b.winner < 0:
+				b.resolve({1: _to(b, 1, z)})
+	same(b.winner, 0, "winner")
+	yes(b.turn <= 6, "in time: turn %d" % b.turn)
+
+
+func _to(b: Battle, id: int, hex: int) -> Order:
+	return Order.along(BattleMap.route(b.map.flood(b.units[id].hex, true)[1], hex))

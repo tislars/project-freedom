@@ -138,6 +138,10 @@ Enemy rifles are dug in in a village and face west. Their protection is 2 + 1 = 
 
 Neither unit could have done this alone. If the enemy had hidden a second machine gun in the south, your rifles would have walked into it. That is the question every turn asks.
 
+### Practice
+
+*First steps* teaches pinning, flanking and storming with three units against one that stays put. It is the only battle where the enemy makes no plan.
+
 ## 5. Information
 
 You always know the terrain and the objective. Enemy units have four levels:
@@ -154,6 +158,20 @@ You always know the terrain and the objective. Enemy units have four levels:
 - **A contact disappears** after 3 turns, or as soon as you can see that its hex is empty.
 - **Clues are never false.** They can be incomplete or out of date, and a contact shows how old it is.
 - **The enemy lives by the same rules.** It sees only what its troops see, so you can hide, bluff and feint.
+
+### Who beats whom
+
+The screen never expects you to remember numbers. With a unit selected, each enemy in sight shows one word, worked out with the real rules for one turn of fire **from the front**:
+
+| Word | Meaning |
+| --- | --- |
+| Hurts | Costs it strength |
+| Pins | No damage, but it is pinned within the turn |
+| Softens | Mortars: adds suppression whatever its cover, so others can finish it |
+| Weak | Too little to matter alone |
+| No use | No effect |
+
+From the side it is always better. Tap an enemy to see the same words at your own units, and one line on how to fight it.
 
 ### The forecast
 
@@ -236,7 +254,10 @@ This decides whether the game works. The computer must feel like someone with a 
 | Action | Gesture |
 | --- | --- |
 | Give a move order | Drag from the unit |
-| Choose another order | Tap the unit, then an order |
+| Storm an enemy | Drag the unit onto it |
+| Choose another order | Tap the unit, then an order. Only orders that fit the situation are shown |
+| See who beats whom | Tap a unit: a word at each unit on the other side says what one does to the other |
+| See what will happen, and why | Tap a unit that has a forecast |
 | Set the timing | Slide along the six beats at the bottom |
 | Test the enemy's move | Drag from an enemy unit |
 | Look closer | Pinch |

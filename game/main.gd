@@ -4,8 +4,8 @@ extends Control
 const HELP := [
 	["Plan in secret", "Give orders to your units. The enemy has already made its plan. Then both happen at once, in six beats."],
 	["Go around", "Fire from the front pins a unit. Only fire from the side or rear, or mortar shells, breaks it. The arc shows where a unit faces."],
-	["Pin, then storm", "A pinned unit can't move. Assault it and it is pushed back, or destroyed if it has nowhere to go."],
-	["Guess the enemy", "Drag from an enemy unit to try out what it might do. The forecast shows how your plan would end."],
+	["Pin, then storm", "A pinned unit can't move. Drag your unit onto it to storm it. Never storm an enemy that isn't pinned."],
+	["Tap to ask", "Tap a unit to see who it is good against, and what the forecast says will happen to it."],
 ]
 
 var _screen: Control
@@ -46,7 +46,7 @@ func home() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	v.add_child(row)
-	for id: String in ["halden", "kestrel"]:
+	for id: String in ["millbrook", "halden", "kestrel"]:
 		row.add_child(_card(id))
 	var saved := BattleScreen.saved_game()
 	if not saved.is_empty():
@@ -79,7 +79,7 @@ func _card(id: String) -> Control:
 	v.add_theme_constant_override("separation", 14)
 	p.add_child(v)
 	v.add_child(Look.label(d.name, 38, Look.title))
-	var t := Look.label("%s %d units." % [d.brief, (d.player as Array).size()], 22)
+	var t := Look.label("%s Your force: %d units." % [d.brief, (d.player as Array).size()], 22)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size.y = 66
 	v.add_child(t)

@@ -25,6 +25,8 @@ var vehicle: bool
 var engine: bool
 var barrage: int
 var worth: int
+var role: String  ## What it is good for, in one line.
+var beat: String  ## How to fight it, in one line.
 
 
 static func _load() -> Array[UnitType]:
@@ -46,6 +48,8 @@ static func _load() -> Array[UnitType]:
 		t.engine = d.engine
 		t.barrage = int(d.get("barrage", 0))
 		t.worth = int(d.worth)
+		t.role = d.role
+		t.beat = d.beat
 		list.append(t)
 	return list
 

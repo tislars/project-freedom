@@ -19,7 +19,7 @@ var enemy_orders: Dictionary = {}
 var read: Dictionary = {}
 var forecast: Forecast
 var history: Array = []  ## The orders of both sides, turn by turn. Together with the seed, this is the save.
-var aiming: String = ""  ## "barrage" or "assault" while waiting for a target.
+var aiming: String = ""  ## "barrage" while waiting for a target.
 var enemy_plan: String = ""
 var thinking: Array[int] = []  ## Milliseconds per enemy plan.
 
@@ -39,7 +39,11 @@ var _name: Label
 var _info: Label
 var _order_buttons: Dictionary = {}
 var _what: Label
+var _buttons: HBoxContainer
 var _beats: HBoxContainer
+var _beat_label: Label
+var _hint: PanelContainer
+var _hint_text: Label
 var _beat_buttons: Array[Button] = []
 var _said: Label
 var _go: Button
@@ -82,6 +86,10 @@ func _think() -> void:
 	var last := enemy_plan
 	var result := {}
 	_ai.set_meta("result", result)
+	# In the practice battle the enemy only holds its place.
+	if battle.data.get("enemy_waits", false):
+		_ai_ms = 0
+		return
 	var job := func() -> void:
 		var t := Time.get_ticks_msec()
 		result.merge(_ai.plan(view, 1, s, last))
@@ -91,6 +99,7 @@ func _think() -> void:
 
 func _thought() -> void:
 	if _task < 0:
+		enemy_orders = {} if battle.data.get("enemy_waits", false) else enemy_orders
 		return
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
@@ -160,6 +169,7 @@ func _execute() -> void:
 func _play() -> void:
 	_state = "watch"
 	_bar.hide()
+	_hint.hide()
 	_watch.show()
 	_pause.text = "Pause"
 	board.play(_frames, _story)
@@ -180,6 +190,7 @@ func _over() -> void:
 	board.planning = false
 	_refresh()
 	_bar.hide()
+	_hint.hide()
 	_watch.hide()
 	# Show where everything really was.
 	for u in battle.units:
@@ -293,10 +304,6 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 		aiming = ""
 		give(u, Order.shell(h, 2))
 		return
-	if u != null and aiming == "assault":
-		aiming = ""
-		_storm(u, h)
-		return
 	# The handles around a unit that holds.
 	if u != null and board.turning:
 		var from := board.at(u.hex)
@@ -370,15 +377,6 @@ func _join(from: int, path: PackedInt32Array, foot: bool) -> PackedInt32Array:
 	return way
 
 
-func _storm(u: Unit, h: int) -> void:
-	var id := board.token_at(h)
-	if id < 0 or board.tokens[id].side == 0:
-		_refresh()
-		_said.text = "Tap an enemy unit to assault"
-		return
-	give(u, Order.along(BattleMap.route(battle.map.flood(u.hex, u.type.foot)[1], h), Order.ASSAULT))
-
-
 func _on_order(kind: int) -> void:
 	var u := _chosen()
 	if u == null:
@@ -393,13 +391,6 @@ func _on_order(kind: int) -> void:
 		Order.MOVE, Order.RUSH:
 			if now.moves():
 				give(u, Order.along(now.path, kind, now.start))
-			else:
-				_refresh()
-				_said.text = "Drag from the unit to draw its way"
-		Order.ASSAULT:
-			aiming = "assault"
-			_refresh()
-			_said.text = "Tap the enemy unit to assault"
 		Order.BARRAGE:
 			aiming = "barrage"
 			_refresh()
@@ -479,35 +470,51 @@ func _show_forecast() -> void:
 			board.notes.append({"hex": u.hex if u.alive else start.hex, "text": forecast.outcomes[u.id], "foe": u.side == 0})
 
 
+## Shows only what matters for the selected unit now.
 func _show_bar() -> void:
 	var u := _chosen()
 	var id := board.selected
-	for b: Button in _order_buttons.values():
-		b.disabled = u == null or u.broken or _state != "plan"
-		Look.paint(b, false)
+	var o := order_of(u) if u != null else null
+	var on_the_way := o != null and o.moves() and not o.path.is_empty()
+	var useful: Array[int] = []
+	if u != null and not u.broken and _state == "plan":
+		if on_the_way:
+			if o.type == Order.ASSAULT:
+				useful = [Order.ASSAULT, Order.HOLD]
+			else:
+				useful = [Order.MOVE, Order.RUSH, Order.HOLD]
+		else:
+			useful = [Order.HOLD, Order.BARRAGE if u.type.barrage > 0 else Order.AMBUSH]
+	for kind: int in _order_buttons:
+		var b: Button = _order_buttons[kind]
+		b.visible = kind in useful
+		b.text = "Stop" if kind == Order.HOLD and on_the_way else Order.NAMES[kind]
+		Look.paint(b, kind == Order.BARRAGE if aiming != "" else (o != null and kind == o.type))
 	_beats.visible = false
+	_buttons.visible = not useful.is_empty()
+	_said.autowrap_mode = TextServer.AUTOWRAP_OFF if _buttons.visible else TextServer.AUTOWRAP_WORD_SMART
+	_said.max_lines_visible = 1 if _buttons.visible else 3
+	_said.custom_minimum_size.y = 23 if _buttons.visible else 72
 	_said.text = ""
+	_go.disabled = _state == "wait"
+	_show_hint()
 	if _state == "wait":
 		_name.text = "Planning"
 		_info.text = ""
 		_what.text = "The enemy is making its plan"
-		_go.disabled = true
 		return
-	_go.disabled = false
 	if u != null:
-		var o := order_of(u)
 		_name.text = u.name
 		_info.text = "%s%s. Strength %d of 10\nRange %d, protection %d in front" % [u.state_name(), ", dug in" if u.dug_in else "", u.strength, u.type.range_max, battle._shelter(u)]
-		_order_buttons[Order.BARRAGE].disabled = u.type.barrage == 0 or u.broken
-		_order_buttons[Order.AMBUSH].disabled = u.type.barrage > 0 or u.broken
-		for kind: int in _order_buttons:
-			Look.paint(_order_buttons[kind], kind == o.type and aiming == "" or (aiming == "barrage" and kind == Order.BARRAGE) or (aiming == "assault" and kind == Order.ASSAULT))
-		board.turning = not o.moves() and o.type != Order.BARRAGE and not u.broken
 		_what.text = _order_text(u, o)
+		_said.text = u.type.role
+		_match_ups(u, true)
+		board.turning = not on_the_way and o.type != Order.BARRAGE and not u.broken
 		_show_beats(u, o)
-		if not o.moves() and not u.broken and aiming == "" and o.type != Order.BARRAGE:
+		if board.turning and aiming == "":
 			_light_reach(u)
 		if aiming == "barrage":
+			_what.text = "Tap where the shells should land. They hit seven hexes, friends too"
 			for h in battle.map.count:
 				var d := battle.map.gap(u.hex, h)
 				if d >= u.type.min_range and d <= u.type.range_max:
@@ -517,6 +524,7 @@ func _show_bar() -> void:
 		_name.text = "Unknown vehicle" if t.kind < 0 else "Enemy " + UnitType.all[t.kind].name.to_lower()
 		if t.seen:
 			_info.text = "%s%s. Strength %d of 10\nRange %d" % [t.state, ", dug in" if t.dug else "", t.strength, UnitType.all[t.kind].range_max]
+			_match_ups(battle.view(0).unit(id), false)
 		else:
 			_info.text = "Not in sight now"
 		_what.text = "Drag from this unit to try out: what if it goes there?"
@@ -525,16 +533,36 @@ func _show_bar() -> void:
 		elif read.has(id):
 			var r: Dictionary = read[id]
 			_what.text = "Your scouts can tell: %s%s" % [Order.NAMES[r.type].to_lower(), " to the " + ["east", "north-east", "north-west", "west", "south-west", "south-east"][r.dir] if r.dir >= 0 else ""]
+		if t.kind >= 0:
+			_said.text = UnitType.all[t.kind].beat
 	else:
 		_name.text = "Your orders"
 		var idle := battle.units.filter(func(x: Unit) -> bool: return x.side == 0 and x.alive and not orders.has(x.id) and not x.walking() and not x.broken).size()
 		_info.text = "%d units without a new order\nThey stay and hold" % idle if idle > 0 else "Every unit has an order"
-		_what.text = "Drag from a unit to move it, or tap it for other orders"
+		_what.text = "Drag from a unit to move it, or tap it for more"
 		if _report != "" and orders.is_empty():
 			_what.text = _report
-	if _said.text == "" and forecast != null:
-		var text := "; ".join(forecast.lines.slice(0, 3)) if not forecast.lines.is_empty() else "no big changes this turn"
-		_said.text = "Forecast: " + text + (". Unclear contacts could change this" if forecast.unsure else "")
+		if forecast != null:
+			var text := "; ".join(forecast.lines.slice(0, 3)) if not forecast.lines.is_empty() else "no big changes this turn"
+			_said.text = "Forecast: " + text + (". Unclear contacts could change this" if forecast.unsure else "")
+	if forecast != null and forecast.reasons.has(id):
+		_said.text = forecast.reasons[id] + ("\n" + _said.text if u == null else "")
+
+
+## A word at every unit on the other side: what one does to the other.
+func _match_ups(one: Unit, mine: bool) -> void:
+	if one == null:
+		return
+	for other in battle.view(0).units:
+		if other.side != one.side and board.tokens.has(other.id) and board.tokens[other.id].seen:
+			board.tokens[other.id].word = battle.match_up(one, other) if mine else battle.match_up(other, one)
+
+
+func _show_hint() -> void:
+	var hints: Array = battle.data.get("hints", [])
+	_hint.visible = _state in ["plan", "wait"] and not hints.is_empty()
+	if _hint.visible:
+		_hint_text.text = hints[mini(battle.turn - 1, hints.size() - 1)]
 
 
 func _order_text(u: Unit, o: Order) -> String:
@@ -544,13 +572,13 @@ func _order_text(u: Unit, o: Order) -> String:
 		return "Pinned: can't move this turn"
 	match o.type:
 		Order.HOLD:
-			return "Holds and fires at enemies in front. Tap an arrow to turn"
+			return "Holds and fires at enemies in front. Drag to move, or tap an arrow to turn"
 		Order.AMBUSH:
-			return "Waits until an enemy is within the chosen number of hexes. Tap an arrow to turn"
+			return "Waits for an enemy to come close, then hits harder. Tap an arrow to turn"
 		Order.MOVE:
-			return "Moves along the arrow. The beats show when it is on its way"
+			return "Moves along the arrow and doesn't fire on the way. Drag onto an enemy to storm it"
 		Order.RUSH:
-			return "Moves faster, but doesn't fire this turn. The beats show when it is on its way"
+			return "Moves faster, but doesn't fire at all this turn"
 		Order.ASSAULT:
 			return "Storms the enemy. This only works if that unit is pinned or broken by then"
 	return "Shells land on the chosen beat and hit seven hexes, friends too"
@@ -559,6 +587,7 @@ func _order_text(u: Unit, o: Order) -> String:
 func _show_beats(u: Unit, o: Order) -> void:
 	var timed := (o.moves() and not o.path.is_empty()) or o.type == Order.BARRAGE
 	_beats.visible = (timed or o.type == Order.AMBUSH) and aiming == "" and not u.broken
+	_beat_label.text = "Land on beat" if o.type == Order.BARRAGE else ("Start on beat" if timed else "Fire within (hexes)")
 	for i in 6:
 		var b := _beat_buttons[i]
 		b.visible = timed or i < u.type.range_max
@@ -642,6 +671,18 @@ func _build() -> void:
 	add_child(corner)
 	_build_bar()
 
+	_hint = PanelContainer.new()
+	_hint.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 14))
+	_hint.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
+	_hint.grow_horizontal = GROW_DIRECTION_BOTH
+	_hint.offset_top = 16
+	_hint.mouse_filter = MOUSE_FILTER_IGNORE
+	_hint_text = Look.label("", 21)
+	_hint_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_text.custom_minimum_size.x = 640
+	_hint.add_child(_hint_text)
+	add_child(_hint)
+
 	_watch = PanelContainer.new()
 	_watch.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 10))
 	_watch.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
@@ -696,15 +737,22 @@ func _build_bar() -> void:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 6)
 	main.add_child(line)
+	_buttons = line
 	for kind: int in [Order.MOVE, Order.RUSH, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE]:
 		var b := Look.button(Order.NAMES[kind], 21)
-		b.custom_minimum_size = Vector2(108, 62)
+		b.custom_minimum_size = Vector2(140, 62)
 		b.pressed.connect(_on_order.bind(kind))
 		line.add_child(b)
 		_order_buttons[kind] = b
 	_beats = HBoxContainer.new()
 	_beats.add_theme_constant_override("separation", 3)
 	_beats.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_END
+	_beat_label = Look.label("", 20)
+	_beat_label.size_flags_vertical = SIZE_SHRINK_CENTER
+	var gap := MarginContainer.new()
+	gap.add_theme_constant_override("margin_right", 10)
+	gap.add_child(_beat_label)
+	_beats.add_child(gap)
 	for i in 6:
 		var b := Look.button(str(i + 1), 21)
 		b.custom_minimum_size = Vector2(62, 62)

@@ -135,3 +135,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** `game/tests/run.gd` runs every `test_*` method and fails on any mismatch. `make test` also fails on script errors. `make tour` plays the real screen with simulated touches, because rules tests don't see the interface.
 
 **Consequences:** no add-on to maintain, and only the few checks we need. The tour checks that orders arrive; a person still has to look at the pictures.
+
+## ADR-015: Show less, keep the rules
+
+**Status:** Accepted, to be judged by Lars on the tablet
+
+**Context:** after his first battles Lars liked the challenge, but found the game overwhelming: six order buttons at once, and no way to see which unit beats which.
+
+**Decision:** no rule is removed. The screen shows only the two or three orders that fit the situation, and assault is a drag onto an enemy instead of a button. Match-ups and forecast reasons come from the simulation (`Battle.match_up`, `Forecast.reasons`), so the help can never disagree with the rules. A practice battle, planned for phase 5, comes early because the phase 1 gate can't be judged by someone who is still learning the buttons.
+
+**Consequences:** every new unit or rule needs a line in the unit data and must fit these words. Hiding buttons means a player finds some orders later, so each order explains the next step in one line.

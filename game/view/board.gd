@@ -142,12 +142,18 @@ func _draw() -> void:
 			var on: bool = d == tokens[selected].facing
 			draw_colored_polygon(PackedVector2Array([c + v * 53, c + v.rotated(0.3) * 38, c + v.rotated(-0.3) * 38]), Look.AMBER if on else Color(Look.ORDER, 0.85))
 	var placed: Array[Rect2] = []
+	for id: int in tokens:
+		var word: String = tokens[id].get("word", "")
+		if word != "":
+			var good: bool = word in ["Hurts", "Pins", "Softens"]
+			placed.append(Rect2(at(tokens[id].hex) - Vector2(28, 47), Vector2(56, 22)))
+			Look.tag(self, at(tokens[id].hex) + Vector2(0, -36), word, Color("f3ecd6") if good else Color("8d8468"), Look.INK, 16)
 	for n in notes:
 		var w := Look.body.get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14
 		var p := at(n.hex) + Vector2(0, 37 if n.get("below", true) else -37)
 		var way := 21 if n.get("below", true) else -21
 		# Move on until the text covers no other text.
-		for i in 6:
+		for i in 8:
 			var r := Rect2(p.x - w / 2, p.y - 10, w, 20)
 			if not placed.any(func(o: Rect2) -> bool: return o.intersects(r)):
 				break
@@ -207,7 +213,7 @@ func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 	if t.suppression > 0:
 		var share := minf(1.0, t.suppression / 12.0)
 		draw_arc(p, 22, -PI / 2 - share * 0.95, -PI / 2 + share * 0.95, 16, Color(Look.AMBER, alpha), 4.0, true)
-	if t.state != "Steady" and alpha == 1.0:
+	if t.state != "Steady" and alpha == 1.0 and not t.has("word"):
 		Look.tag(self, p + Vector2(0, -38), t.state, Look.AMBER if t.state == "Pinned" else Color("f3ecd6"), Look.INK, 15)
 
 

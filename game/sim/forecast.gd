@@ -5,6 +5,7 @@ extends RefCounted
 var before: Battle
 var after: Battle
 var outcomes: Dictionary = {}  ## Unit id to a short text, for units to which something happens.
+var reasons: Dictionary = {}  ## Unit id to a sentence: what happens to it, and why.
 var lines: PackedStringArray = []
 var unsure: bool = false  ## Unidentified or old contacts could change this.
 
@@ -34,6 +35,52 @@ static func make(battle: Battle, side: int, orders: Dictionary, assumed: Diction
 	return f
 
 
+static func _list(names: PackedStringArray) -> String:
+	if names.size() == 1:
+		return names[0]
+	return ", ".join(names.slice(0, -1)) + " and " + names[names.size() - 1]
+
+
+## The last important thing that happens to a unit, and who did it.
+func _reason(u: Unit, side: int, loss: int) -> String:
+	var mine := u.side == side
+	var last := {}
+	for e in after.events:
+		if (e.t in ["state", "destroyed", "repelled"] and e.unit == u.id) or (e.t == "stormed" and e.target == u.id):
+			last = e
+	var until: int = last.get("beat", Battle.BEATS)
+	var by: PackedStringArray = []
+	var whose := ""
+	var flank := false
+	for e in after.events:
+		var hit: bool = e.t == "fire" and e.target == u.id
+		if e.t == "barrage":
+			hit = after.map.gap(e.to, u.hex) <= 1
+		if hit and e.beat <= until:
+			var from := before.unit(e.unit)
+			var who := from.type.name.to_lower()
+			if by.is_empty():
+				whose = "your " if from.side == side else "the enemy "
+			if not who in by:
+				by.append(who)
+			flank = flank or e.get("flank", false)
+	var cause := " by " + whose + _list(by) if not by.is_empty() else ""
+	if last.is_empty():
+		return "loses %d strength%s." % [loss, cause.replace(" by ", " to ")]
+	match last.t:
+		"destroyed":
+			return "destroyed on beat %d%s." % [until, cause]
+		"stormed":
+			return "stormed and pushed back on beat %d." % until
+		"repelled":
+			return "the assault fails on beat %d, because the enemy isn't pinned by then." % until
+	if last.state == "Pinned":
+		return "pinned on beat %d%s. Then it can't move%s" % [until, cause, ", and can be stormed." if mine else ", and you can storm it."]
+	if last.state == "Broken":
+		return "breaks on beat %d%s%s. It falls back and ignores orders." % [until, cause, ", hit from the side" if flank else ""]
+	return "recovers on beat %d." % until
+
+
 func _tell(side: int) -> void:
 	var text := {}
 	for e in after.events:
@@ -53,6 +100,8 @@ func _tell(side: int) -> void:
 			outcomes[u.id] = text[u.id]
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
+		if outcomes.has(u.id):
+			reasons[u.id] = "Forecast: " + _reason(u, side, loss)
 	for mine in [false, true]:
 		for u in after.units:
 			if (u.side == side) == mine and text.has(u.id):

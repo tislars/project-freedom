@@ -77,6 +77,11 @@ func check(ok: bool, what: String) -> void:
 func _tour() -> void:
 	await wait(0.5)
 	await shot("0-start")
+	main.open("millbrook", 0)
+	await ready_to_plan(main._screen)
+	await tap(at(main._screen, 9, 7))
+	check(main._screen.board.tokens[3].get("word", "") == "Pins", "a selected unit shows its match-ups")
+	await shot("0-practice")
 	main.open("halden", 0)
 	var b: BattleScreen = main._screen
 	await ready_to_plan(b)
@@ -89,6 +94,7 @@ func _tour() -> void:
 	await shot("0b")
 	await press(b._order_buttons[Order.RUSH])
 	check(b.orders[5].type == Order.RUSH, "the rush button works")
+	check(not b._order_buttons[Order.AMBUSH].visible, "a moving unit has no ambush button")
 	await tap(at(b, 6, 9))
 	await press(b._order_buttons[Order.AMBUSH])
 	check(b.orders[4].type == Order.AMBUSH, "the ambush button works")
@@ -124,6 +130,11 @@ func _tour() -> void:
 					b.board.selected = u.id
 			b._refresh()
 			await shot("4-plan-later")
+			for id: int in b.forecast.reasons:
+				if b.board.tokens[id].side == 0:
+					b.board.selected = id
+			b._refresh()
+			await shot("4-reason")
 			var save := BattleScreen.saved_game()
 			var copy := BattleScreen.new()
 			main.add_child(copy)

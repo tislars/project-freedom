@@ -45,6 +45,7 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 			var n: int = number.get(e[0], 0) + 1
 			number[e[0]] = n
 			var u := b.add(side, UnitType.index(e[0]), b.map.at(int(e[1]), int(e[2])), 0 if side == 0 else 3)
+			u.dug_in = side == 1 and scenario.get("enemy_waits", false)
 			u.name = "%s %s" % [["1st", "2nd", "3rd", "4th", "5th"][n - 1], u.type.name]
 	b.look()
 	return b
@@ -395,6 +396,18 @@ func _shelter(e: Unit) -> int:
 
 func attack(u: Unit, e: Unit) -> int:
 	return maxi(0, (u.type.hard if e.type.vehicle else u.type.soft) - (1 if u.pinned() else 0))
+
+
+## What u does to e in one turn of fire from the front, in a word. The side is always better.
+func match_up(u: Unit, e: Unit) -> String:
+	var power := u.type.hard if e.type.vehicle else u.type.soft
+	if power > _shelter(e):
+		return "Hurts"
+	if u.type.barrage > 0:
+		return "Softens"
+	if power == 0:
+		return "No use"
+	return "Pins" if power * BEATS / 2 >= Unit.PINNED else "Weak"
 
 
 func _volley() -> void:
