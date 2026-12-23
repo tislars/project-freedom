@@ -48,6 +48,8 @@ func test_volleys_follow_each_other_by_target() -> void:
 	var order := []
 	for i in shots.size():
 		yes(i == 0 or shots[i].start > shots[i - 1].start, "one after the other")
+		board.clock = Sound.when(board, shots[i])
+		yes(board.beat() == 2 and absf(board.moment() - shots[i].start) < 0.001, "it sounds when it shows")
 		if order.is_empty() or order.back() != shots[i].target:
 			yes(not shots[i].target in order, "target by target")
 			order.append(shots[i].target)

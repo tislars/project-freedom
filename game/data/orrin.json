@@ -1,5 +1,5 @@
 {
-  "id": "orrin", "name": "Cross the Orrin", "place": "Orrin",
+  "id": "orrin", "name": "Cross the Orrin", "place": "Orrin", "landmark": "manor",
   "brief": "Take the village across the river and hold it for two turns in a row. Your engineers can build a second bridge.",
   "turns": 10, "attacker": 0, "hold_turns": 2,
   "rows": [
