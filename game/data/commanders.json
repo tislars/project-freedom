@@ -1,0 +1,5 @@
+[
+  {"name": "Col. Varrick", "style": "Aggressive: attacks with everything and accepts losses", "worst": 1, "likes": {"All out": 6, "Storm": 8, "Advance": 4}},
+  {"name": "Maj. Oslin", "style": "Cautious: spares units and avoids risks", "worst": 2, "likes": {"Hold": 10, "Flank": 8}},
+  {"name": "Capt. Threll", "style": "Deceptive: hides in smoke and lies in ambush", "worst": 1, "likes": {"Smoke": 20, "Trap": 11}}
+]

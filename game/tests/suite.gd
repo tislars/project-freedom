@@ -16,7 +16,7 @@ func yes(ok: bool, what: String) -> void:
 
 
 ## An open field with some changed hexes: {Vector2i(column, row): letter}.
-static func field(changes: Dictionary = {}, more: Dictionary = {}) -> Battle:
+static func field(changes: Dictionary = {}, more: Dictionary = {}, weather: String = "summer") -> Battle:
 	var rows: Array = []
 	for r in 12:
 		var row := ""
@@ -26,7 +26,8 @@ static func field(changes: Dictionary = {}, more: Dictionary = {}) -> Battle:
 	var b := Battle.new()
 	b.data = {"attacker": 0, "turns": 8, "immediate": true}
 	b.data.merge(more, true)
-	b.map = BattleMap.new(rows)
+	b.conditions = Conditions.named(weather)
+	b.map = BattleMap.new(rows, b.conditions)
 	b.zone = PackedInt32Array([b.map.at(15, 0)])
 	b.owner = 1
 	return b

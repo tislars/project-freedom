@@ -23,12 +23,12 @@ func test_ai_knows_only_its_view() -> void:
 
 
 func test_ai_orders_are_allowed() -> void:
-	for id: String in ["halden", "kestrel"]:
-		var b := Battle.create(Battle.load_data(id), 1)
+	for id: String in ["halden", "kestrel", "orrin"]:
+		var b := Battle.create(Battle.load_data(id), 401 if id == "halden" else 1)
 		for t in 3:
 			var all := {}
 			for side in 2:
-				var orders := AI.new().plan(b.view(side), side, t)
+				var orders := AI.new().plan(b.view(side), side, t, "", b.commander)
 				for u: int in orders:
 					same(b.problem(b.unit(u), orders[u]), "", "%s, turn %d, %s" % [id, t + 1, b.unit(u).name])
 					same(b.unit(u).side, side, "its own units")

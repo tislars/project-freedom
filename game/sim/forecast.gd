@@ -118,6 +118,8 @@ func _tell(side: int) -> void:
 				text[id] = "Lost, beat %d" % e.beat
 			"stormed":
 				text[e.target] = "Pushed back, beat %d" % e.beat
+			"bridge":
+				text[id] = "Bridge ready"
 			"repelled":
 				text[id] = "Assault fails, beat %d" % e.beat
 	for u in after.units:
@@ -127,7 +129,7 @@ func _tell(side: int) -> void:
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
-			reasons[u.id] = "Forecast: " + _reason(u, side, loss)
+			reasons[u.id] = "Forecast: " + ("the bridge is ready at the end of this turn." if text.get(u.id) == "Bridge ready" else _reason(u, side, loss))
 	_tell_blocked(side)
 	for mine in [false, true]:
 		for u in after.units:
