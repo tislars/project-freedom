@@ -81,6 +81,32 @@ func _reason(u: Unit, side: int, loss: int) -> String:
 	return "recovers on beat %d." % until
 
 
+## Units of this side that end the turn waiting behind a friend.
+func _tell_blocked(side: int) -> void:
+	for u in after.units:
+		if u.side != side or not u.alive or not u.walking():
+			continue
+		var wait := {}
+		for e in after.events:
+			if e.get("unit", -1) != u.id:
+				continue
+			if e.t == "move":
+				wait = {}
+			elif e.t == "blocked" and wait.is_empty():
+				wait = e
+		if wait.is_empty():
+			continue
+		var friend := after.unit(wait.by).name
+		var why := "blocked by %s on beat %d. It waits until the way is free." % [friend, wait.beat]
+		if outcomes.has(u.id):
+			outcomes[u.id] += ", blocked"
+			reasons[u.id] += " Also " + why
+		else:
+			outcomes[u.id] = "Blocked, beat %d" % wait.beat
+			reasons[u.id] = "Forecast: " + why
+		lines.append("%s: blocked by %s, beat %d" % [u.name, friend, wait.beat])
+
+
 func _tell(side: int) -> void:
 	var text := {}
 	for e in after.events:
@@ -92,6 +118,8 @@ func _tell(side: int) -> void:
 				text[id] = "Lost, beat %d" % e.beat
 			"stormed":
 				text[e.target] = "Pushed back, beat %d" % e.beat
+			"bridge":
+				text[id] = "Bridge ready"
 			"repelled":
 				text[id] = "Assault fails, beat %d" % e.beat
 	for u in after.units:
@@ -101,10 +129,40 @@ func _tell(side: int) -> void:
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
-			reasons[u.id] = "Forecast: " + _reason(u, side, loss)
+			var built: bool = text.get(u.id) == "Bridge ready"
+			reasons[u.id] = "Forecast: " + ("the bridge is ready at the end of this turn." if built else _reason(u, side, loss))
+			if built and loss > 0:
+				outcomes[u.id] += ", -%d" % loss
+				reasons[u.id] += " But it " + _reason(u, side, loss)
+	_tell_blocked(side)
 	for mine in [false, true]:
 		for u in after.units:
 			if (u.side == side) == mine and text.has(u.id):
 				lines.append("%s%s: %s" % ["" if mine else "Enemy ", u.name if mine else u.name.to_lower(), (text[u.id] as String).to_lower()])
-	if after.owner != before.owner:
-		lines.insert(0, "You take the objective" if after.owner == side else "You lose the objective")
+	if after.winner == side or (after.owner != before.owner and after.owner == side):
+		var what := "You win" if after.winner == side else "You take the objective"
+		if after.winner == 1 - side or (side == before.attacker() and not before.in_time()):
+			lines.insert(0, "You take the objective, but too late to win")
+			return
+		var rival := _can_still_come(side)
+		lines.insert(0, what + " if the enemy does nothing new" + (". Their %s can still get there" % rival.name.to_lower() if rival != null else ""))
+	elif after.owner != before.owner:
+		lines.insert(0, "You lose the objective")
+
+
+## The enemy in sight that can be in the objective soonest this turn, or null.
+func _can_still_come(side: int) -> Unit:
+	var best: int = BattleMap.FAR
+	var found: Unit = null
+	for e in before.units:
+		if e.side == side or not e.fired or e.broken or e.pinned():
+			continue
+		var later := after.unit(e.id)
+		if not later.alive or later.broken or later.pinned():
+			continue
+		var cost: PackedInt32Array = before.map.flood(e.hex, e.type.foot)[0]
+		for z in before.zone:
+			if cost[z] <= (e.type.speed + 1) * Battle.BEATS and cost[z] < best and after.unit_at(z, side) == null:
+				best = cost[z]
+				found = e
+	return found

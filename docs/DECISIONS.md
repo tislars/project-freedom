@@ -146,12 +146,52 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 **Consequences:** every new unit or rule needs a line in the unit data and must fit these words. Hiding buttons means a player finds some orders later, so each order explains the next step in one line.
 
-## ADR-016: The simulation stays in GDScript
+## ADR-016: Changes after the first playtest round
+
+**Status:** Accepted by Lars, to be judged on the tablet
+
+**Context:** 15 battles played through the rules, and several hundred automatic ones, showed that attacking was close to hopeless, that broken units protected the objective, and that only tanks could stop tanks. The details are in issues 1 to 12.
+
+**Decision:** machine guns do less damage but pin as fast. Broken units lose their cover and are shot last. Players can choose a target, fall back facing the enemy and use smoke. The anti-tank gun and smoke move forward from phases 3 and 4. Signals is dropped, because scouts already read orders; a radio can still be equipment. Engineers wait for maps with a bridge or minefield that matters.
+
+**Consequences:** this goes against the plan's rule to add nothing before the gate closes, so the gate has to be judged again with these rules. Smoke is no longer a reward in a run. The computer uses smoke, but doesn't choose targets or fall back facing the enemy yet. A battle saved by an earlier version can't be continued, and the start screen says so.
+
+## ADR-017: Holding for two turns
+
+**Status:** Accepted by Lars, to be judged on the tablet
+
+**Context:** a second playtest showed that Halden was often won by turn 5 with nearly all defenders alive, because one unit in the village at the end of one turn was enough. The details are in issues 14 to 20.
+
+**Decision:** in a Take battle you win by holding the location at the end of two turns in a row, also when time runs out. In a Hold battle, like Kestrel, only the last turn counts. The number of turns is map data (`hold_turns`), so the practice battle keeps one. Halden gets several setups for the player, one with an anti-tank gun. Tank armour stays at 2: at 1, the attacker lost far more tanks than the defender.
+
+**Consequences:** the attacker must be in by the second to last turn and needs strength left to stay. The Halden start positions were tuned for this rule with automatic games, so they have to be checked again when it changes. A battle saved by an earlier version can't be continued.
+
+## ADR-018: Weather, engineers and commanders
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** Lars liked v0.4 and asked for more mechanics. 60 automatic games showed that most enemies are in sight in most turns, the river hardly matters, units are stormed once in two battles, and every enemy plays the same. The details are in issues 22 to 28.
+
+**Decision:** five conditions with fixed rules, known to both sides beforehand. Engineers build bridges, and a third map needs them. Three commanders weigh the same plans differently. The AI can storm in the turn it pins. Conditions, commanders and starting positions all follow from the seed. Mines and demolition stay out: a hidden mine feels like bad luck, and a blown bridge can make a battle impossible.
+
+**Consequences:** the ground can now change during a battle, so a new bridge gives that battle its own copy of the map. Every rule about sight must work in all conditions, and balance has to be measured per condition (`make balance`). In automatic games night and fog are hardest for an attacker. A battle saved by an earlier version can't be continued.
+
+## ADR-019: The ground is painted once and lit every frame
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** Lars asked for ambient light, reflections, bloom and seasons. The renderer (ADR-009) has no built-in bloom in 2D, and the tablet has to reach 60 frames per second.
+
+**Decision:** a shader paints the land once per battle into a picture, which also says where water is. A second shader lights that picture: clouds, waves, puddles and ice. Lamps, fire and shots go into a small light picture that it reads. A last shader adds bloom, rain and snow. Units and orders are drawn unlit on top. Colours and weather per condition are data.
+
+**Consequences:** the detail of the land costs nothing while playing, but the screen is now drawn every frame. The speed on the tablet has not been measured: the battle menu shows the frames per second, and the setting *Effects: calm* turns off weather, bloom and movement. Traces of battle are for the eye only and never show what the player couldn't see. The 3D units of ADR-013 are still to come.
+
+## ADR-020: The simulation stays in GDScript
 
 **Status:** Proposed. Settles the speed question that ADR-007 left open
 
-**Context:** on Lars's tablet the enemy's longest thinking time was under 150 ms. The AI then plays at most 78 turns per plan: 13 plans, 3 guesses, 2 turns ahead. The target is 2 seconds.
+**Context:** on Lars's tablet the enemy's longest thinking time was under 150 ms, against a target of 2 seconds. The AI now looks two turns ahead and tests each plan against at most three guesses. Which version was measured was not noted.
 
-**Decision:** no faster language. Phase 2 can search about ten times as much, some 750 played turns per plan, and still leave a margin.
+**Decision:** no faster language. Phase 2 may let the enemy search about ten times as much and still leaves a margin.
 
-**Consequences:** one language and one set of rules. More plans, more guesses and looking further ahead share that budget. The battle menu keeps showing the thinking time, and we measure again after the plan search is built. If it no longer fits, ADR-007's fallback still stands.
+**Consequences:** one language and one set of rules. More plans, more guesses and looking further ahead share that room. The battle menu keeps showing the thinking time, and we measure again after the plan search is extended. If it no longer fits, ADR-007's fallback still stands.

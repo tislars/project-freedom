@@ -13,7 +13,15 @@ var tokens: Dictionary = {}  ## Id to {side, kind, hex, facing, strength, suppre
 var arrows: Array[Dictionary] = []  ## {path, colour, width, dashed}
 var ghosts: Array[Dictionary] = []
 var notes: Array[Dictionary] = []  ## {hex, text, foe, below}
-var shells: Array[Dictionary] = []  ## {from, to, beat}
+var shells: Array[Dictionary] = []  ## {from, to, beat, smoke}
+var aims: Array[Dictionary] = []  ## {from, to, strong}: who was told to fire at whom.
+var smoke: Dictionary = {}  ## Hexes with smoke now.
+var bridges: PackedInt32Array  ## Built during the battle.
+var sites: PackedInt32Array  ## Where a bridge will be built.
+var plan: Array[Dictionary] = []  ## Arrows to show during the playback: what the enemy wanted.
+var lead: float = 0.0  ## Seconds to look at that plan before the first beat.
+var lights: Array = []  ## Flashes of this moment: [place, radius, colour].
+var smokes: Array[Dictionary] = []  ## The same for every frame of the playback.
 var selected: int = -1
 var turning: bool = false  ## Show the handles to turn the selected unit.
 var reach: Dictionary = {}  ## Hexes to light up.
@@ -92,7 +100,17 @@ func play(new_frames: Array[Dictionary], events: Array[Dictionary]) -> void:
 
 
 func length() -> float:
-	return (frames.size() - 1) * BEAT_TIME + 0.5
+	return lead + (frames.size() - 1) * BEAT_TIME + 0.5
+
+
+## The beat that is playing.
+func beat() -> int:
+	return clampi(int((clock - lead) / BEAT_TIME) + 1, 1, maxi(1, frames.size() - 1))
+
+
+## How far that beat is, 0 to 1.
+func part() -> float:
+	return clampf((clock - lead) / BEAT_TIME - (beat() - 1), 0, 1)
 
 
 func _process(delta: float) -> void:
@@ -107,6 +125,9 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if map == null:
 		return
+	lights = []
+	for h in bridges:
+		Ground.draw_bridge(self, at(h))
 	if clock >= 0:
 		_draw_playback()
 		return
@@ -118,15 +139,15 @@ func _draw() -> void:
 	for s in shells:
 		for h in map.count:
 			if map.gap(h, s.to) <= 1:
-				draw_colored_polygon(Ground.hex_shape(at(h), 2), Color(Look.FOE, 0.28))
+				draw_colored_polygon(Ground.hex_shape(at(h), 2), Color(0.85, 0.86, 0.84, 0.4) if s.smoke else Color(Look.FOE, 0.28))
+	for h in sites:
+		Ground.draw_bridge(self, at(h), 0.5)
+		draw_polyline(_closed(Ground.hex_shape(at(h), 3)), Look.ORDER, 3.0, true)
 	_flag()
-	for a in arrows:
-		var p := PackedVector2Array()
-		for h: int in a.path:
-			p.append(at(h))
-		Look.arrow(self, p, a.colour, a.width, a.dashed)
+	_arrows(arrows)
 	for s in shells:
 		_arc(at(s.from), at(s.to))
+	_clouds(smoke)
 	for g in ghosts:
 		_token(at(g.hex), g, 0.45)
 	if selected >= 0 and tokens.has(selected):
@@ -135,6 +156,8 @@ func _draw() -> void:
 	ids.sort_custom(func(a: int, b: int) -> bool: return tokens[a].hex < tokens[b].hex)
 	for id: int in ids:
 		_token(at(tokens[id].hex), tokens[id], 1.0)
+	for a in aims:
+		_aim(at(a.from), at(a.to), 1.0 if a.strong else 0.4)
 	if turning and tokens.has(selected):
 		var c := at(tokens[selected].hex)
 		for d in 6:
@@ -162,6 +185,14 @@ func _draw() -> void:
 				break
 
 
+func _arrows(list: Array[Dictionary]) -> void:
+	for a in list:
+		var p := PackedVector2Array()
+		for h: int in a.path:
+			p.append(at(h))
+		Look.arrow(self, p, a.colour, a.width, a.dashed)
+
+
 func _closed(p: PackedVector2Array) -> PackedVector2Array:
 	p.append(p[0])
 	return p
@@ -180,6 +211,19 @@ func _arc(a: Vector2, b: Vector2) -> void:
 	var top := (a + b) / 2 - Vector2(0, 40 + a.distance_to(b) * 0.3)
 	for i in range(2, 30):
 		draw_circle(a.bezier_interpolate(top, top, b, i / 31.0), 2.6, Look.ORDER, true, -1, true)
+
+
+func _clouds(hexes: Dictionary, alpha: float = 1.0) -> void:
+	for h: int in hexes:
+		for i in 4:
+			var v := Vector2(((h * 7 + i * 19) % 31) - 15, ((h * 11 + i * 13) % 27) - 13)
+			draw_circle(at(h) + v, 21, Color(0.83, 0.84, 0.82, 0.3 * alpha), true, -1, true)
+
+
+func _aim(a: Vector2, b: Vector2, alpha: float) -> void:
+	var v := (b - a).normalized()
+	draw_dashed_line(a + v * 34, b - v * 40, Color(Look.AMBER, alpha), 3.0, 9.0, true, true)
+	draw_arc(b, 40, 0, TAU, 32, Color(Look.AMBER, alpha), 3.0, true)
 
 
 func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
@@ -206,6 +250,7 @@ func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 		draw_arc(p, 22, a, a - PI * 0.055, 4, Color(light, alpha * (1.0 if i < t.strength else 0.2)), 4.0, true)
 	# The front.
 	var f: float = -t.facing * PI / 3
+	draw_arc(p, 31.5, f - 0.98, f + 0.98, 18, Color(0.08, 0.08, 0.07, 0.6 * alpha), 6.0, true)
 	draw_arc(p, 31, f - 0.95, f + 0.95, 18, Color(light, alpha), 3.0, true)
 	if t.dug:
 		draw_arc(p, 35.5, f - 0.95, f + 0.95, 18, Color("e2cf9a", alpha), 3.0, true)
@@ -218,18 +263,20 @@ func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 
 
 func _draw_playback() -> void:
-	var beat := clampi(int(clock / BEAT_TIME) + 1, 1, frames.size() - 1)
-	var part := clampf(clock / BEAT_TIME - (beat - 1), 0, 1)
-	var was: Dictionary = frames[beat - 1]
-	var now: Dictionary = frames[beat]
-	var go := smoothstep(0.0, 0.5, part)
+	var number := beat()
+	var share := part()
+	var was: Dictionary = frames[number - 1]
+	var now: Dictionary = frames[number]
+	var go := smoothstep(0.0, 0.5, share)
 	_flag()
+	_arrows(plan)
+	_clouds(smokes[number] if share > 0.6 else smokes[number - 1])
 	var spots := {}
 	for id: int in now:
 		var t: Dictionary = now[id]
 		var way := PackedVector2Array([at(was[id].hex if was.has(id) else t.hex)])
 		for e in story:
-			if e.t == "move" and e.beat == beat and e.unit == id and was.has(id):
+			if e.t == "move" and e.beat == number and e.unit == id and was.has(id):
 				way.append(at(e.to))
 		if way.size() == 1 and was.has(id):
 			way.append(at(t.hex))
@@ -238,20 +285,20 @@ func _draw_playback() -> void:
 		spots[id] = way[i].lerp(way[i + 1], x - i) if way.size() > 1 else way[0]
 	for id: int in was:
 		if not now.has(id):
-			_token(at(was[id].hex), was[id], maxf(0.0, 1.0 - part * 1.4))
+			_token(at(was[id].hex), was[id], maxf(0.0, 1.0 - share * 1.4))
 	for id: int in now:
 		# Losses show when the shots land.
 		var t: Dictionary = now[id]
-		if part < 0.75 and was.has(id) and was[id].seen == t.seen:
+		if share < 0.75 and was.has(id) and was[id].seen == t.seen:
 			t = t.duplicate()
 			for key: String in ["strength", "suppression", "state"]:
 				t[key] = was[id][key]
 			if go < 0.5:
 				t.facing = was[id].facing
-		_token(spots[id], t, 1.0 if was.has(id) else clampf(part * 2, 0.0, 1.0))
+		_token(spots[id], t, 1.0 if was.has(id) else clampf(share * 2, 0.0, 1.0))
 	for e in story:
-		if e.beat == beat:
-			_draw_event(e, part, spots, was, now)
+		if e.beat == number:
+			_draw_event(e, share, spots, was, now)
 
 
 func _draw_event(e: Dictionary, part: float, spots: Dictionary, was: Dictionary, now: Dictionary) -> void:
@@ -268,6 +315,7 @@ func _draw_event(e: Dictionary, part: float, spots: Dictionary, was: Dictionary,
 					var s := fposmod(shot * 2.2 + i * 0.21, 1.0)
 					var p := (a + v * 34).lerp(b - v * 24, s) + v.orthogonal() * ((i % 3) - 1) * 4.0
 					draw_line(p, p + v * 15, Color("ffd98c"), 3.0, true)
+				lights.append([a + v * 33, 75.0, Color(1.0, 0.72, 0.35, 0.55 + 0.35 * sin(shot * 40))])
 				draw_circle(a + v * 33, 6 + 3 * sin(shot * 40), Color("ffe3a0", 0.9), true, -1, true)
 			if e.damage > 0:
 				Look.tag(self, b + Vector2(26 if e.flank else -26, -26 - shot * 14), "-%d%s" % [e.damage, " flank" if e.flank else ""], Look.FOE)
@@ -283,6 +331,7 @@ func _draw_event(e: Dictionary, part: float, spots: Dictionary, was: Dictionary,
 				if k > 0 and k < 1:
 					var p := at(h) + Vector2(((i * 13) % 17) - 8, ((i * 7) % 15) - 7)
 					draw_circle(p, 8 + k * 22, Color(0.2, 0.17, 0.12, 0.55 * (1 - k)), true, -1, true)
+					lights.append([p, 120.0, Color(1.0, 0.6, 0.25, (1 - k))])
 					draw_circle(p, 13 * (1 - k), Color("ffc35c"), true, -1, true)
 		"stormed", "repelled":
 			if part > 0.3:

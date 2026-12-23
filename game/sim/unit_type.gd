@@ -7,6 +7,8 @@ const MG := 1
 const SCOUTS := 2
 const TANK := 3
 const MORTAR := 4
+const ANTI_TANK := 5
+const ENGINEERS := 6
 
 static var all: Array[UnitType] = _load()
 
@@ -17,6 +19,7 @@ var min_range: int
 var range_max: int
 var soft: int
 var hard: int
+var press: int  ## Extra suppression on units without armour, on top of its attack.
 var armour: int
 var sight: int
 var sight_cover: int
@@ -24,6 +27,7 @@ var foot: bool
 var vehicle: bool
 var engine: bool
 var barrage: int
+var builds: bool  ## Can make bridges.
 var worth: int
 var role: String  ## What it is good for, in one line.
 var beat: String  ## How to fight it, in one line.
@@ -40,6 +44,7 @@ static func _load() -> Array[UnitType]:
 		t.range_max = int(d.range)
 		t.soft = int(d.soft)
 		t.hard = int(d.hard)
+		t.press = int(d.get("press", 0))
 		t.armour = int(d.armour)
 		t.sight = int(d.sight)
 		t.sight_cover = int(d.sight_cover)
@@ -47,6 +52,7 @@ static func _load() -> Array[UnitType]:
 		t.vehicle = d.vehicle
 		t.engine = d.engine
 		t.barrage = int(d.get("barrage", 0))
+		t.builds = d.get("builds", false)
 		t.worth = int(d.worth)
 		t.role = d.role
 		t.beat = d.beat

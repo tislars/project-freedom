@@ -21,7 +21,11 @@
     "....hh..=......hhh......"
   ],
   "zone": [[7, 8], [8, 8], [7, 9]],
-  "player": [["rifles", 8, 8], ["rifles", 9, 4], ["mg", 7, 9], ["scouts", 12, 7], ["tank", 5, 8], ["mortar", 4, 7]],
+  "player": [
+    [["rifles", 8, 8], ["rifles", 9, 4], ["mg", 7, 9], ["scouts", 12, 7], ["tank", 5, 8], ["mortar", 4, 7]],
+    [["rifles", 8, 8], ["rifles", 9, 4], ["mg", 7, 9], ["scouts", 12, 7], ["atgun", 7, 8], ["mortar", 4, 7]],
+    [["rifles", 8, 8], ["rifles", 8, 11], ["mg", 7, 9], ["scouts", 12, 7], ["tank", 5, 8], ["mortar", 4, 7]]
+  ],
   "enemy": [
     [["rifles", 20, 6], ["rifles", 20, 8], ["rifles", 19, 9], ["rifles", 19, 4], ["mg", 20, 7], ["scouts", 18, 7], ["tank", 21, 7], ["mortar", 22, 8], ["mg", 21, 5], ["rifles", 21, 8]],
     [["rifles", 18, 3], ["rifles", 17, 4], ["rifles", 20, 8], ["rifles", 19, 6], ["mg", 19, 3], ["scouts", 18, 11], ["tank", 20, 5], ["mortar", 21, 6], ["mg", 20, 6], ["rifles", 19, 2]],

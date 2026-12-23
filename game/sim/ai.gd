@@ -5,6 +5,8 @@ extends RefCounted
 
 const SOON := 2  ## Turns to look ahead.
 const PATIENCE := 8  ## How much better a new plan must be before the AI drops the old one.
+const WATCH := 4  ## How far from the objective attacking scouts stay.
+const BRIDGE_GAIN := 24  ## The movement points a new bridge must save.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
 var name: String = ""  ## The plan it chose.
@@ -17,11 +19,14 @@ var _danger: PackedInt32Array
 var _target: Unit
 var _friends: Array[Unit]
 var _foes: Array[Unit]
+var _leader: Dictionary
 
 
 ## Orders for this side, unit id to Order. last_plan gets a small advantage, so the AI keeps to a plan.
-func plan(view: Battle, side: int, seed_value: int, last_plan: String = "") -> Dictionary:
+## leader: the commander, whose character changes how plans are weighed.
+func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", leader: Dictionary = {}) -> Dictionary:
 	_v = view
+	_leader = leader
 	_side = side
 	_friends = []
 	_foes = []
@@ -32,10 +37,12 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "") -> D
 			_foes.append(u)
 	_danger = _threat(_foes)
 	for u in _friends:
-		_floods[u.id] = _v.map.flood(u.hex, u.type.foot, _danger)
+		_floods[u.id] = _v.map.flood(u.hex, u.type.foot, _around_friends(u) if _stuck(u) else _danger)
 	var drafts := _drafts()
+	if _is_over(last_plan):
+		last_plan = ""
 	if last_plan != "" and _friends.any(func(u: Unit) -> bool: return u.walking()):
-		drafts.append([last_plan, {}])  # Carry on with the orders already given.
+		drafts.append([last_plan, _detours()])  # Carry on with the orders already given.
 	var guesses := _guesses()
 	var scores := PackedInt32Array()
 	var best := -(1 << 30)
@@ -53,7 +60,8 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "") -> D
 			var s := _score(b)
 			total += s
 			worst = mini(worst, s)
-		var score := (total / guesses.size() * 3 + worst) / 4 + (PATIENCE if d[0] == last_plan else 0)
+		var fear := int(_leader.get("worst", 1))
+		var score := (total / guesses.size() * (4 - fear) + worst * fear) / 4 + _likes(d[0]) + (PATIENCE if d[0] == last_plan else 0)
 		scores.append(score)
 		best = maxi(best, score)
 	var good: Array[int] = []
@@ -65,6 +73,67 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "") -> D
 	var pick := good[rng.randi_range(0, good.size() - 1)]
 	name = drafts[pick][0]
 	return drafts[pick][1]
+
+
+func _likes(plan_name: String) -> int:
+	var likes: Dictionary = _leader.get("likes", {})
+	for start: String in likes:
+		if plan_name.begins_with(start):
+			return int(likes[start])
+	return 0
+
+
+## A plan to drop: waiting while time runs out, or going for a unit that is gone or broken.
+func _is_over(last_plan: String) -> bool:
+	if last_plan == "Hold" or last_plan == "Trap":
+		return _must_attack()
+	if last_plan == "" or last_plan.begins_with("Advance"):
+		return false
+	return not _foes.any(func(e: Unit) -> bool: return not e.broken and e.name in last_plan)
+
+
+## Did this unit want to go on, but not move at all last turn?
+func _stuck(u: Unit) -> bool:
+	return u.walking() and u.heading < 0 and not u.pinned() and not u.broken
+
+
+## The usual extra costs, and more for hexes where a friend stands still.
+func _around_friends(u: Unit) -> PackedInt32Array:
+	var cost := _danger.duplicate()
+	for f in _friends:
+		if f != u and (not f.walking() or _stuck(f)):
+			cost[f.hex] += 30
+	return cost
+
+
+## New routes to the same place for units that are stuck behind a friend.
+func _detours() -> Dictionary:
+	var orders := {}
+	for u in _friends:
+		if _stuck(u) and _v.unit_at(u.order.path[-1]) == null:
+			orders[u.id] = _go(u, u.order.path[-1], -1, false)
+	return orders
+
+
+## Attacking scouts watch from a place where nobody else has to pass: off the road and off the routes in this plan.
+func _keep_way_clear(orders: Dictionary) -> void:
+	for u in _friends:
+		if not _scouting(u) or u.broken:
+			continue
+		_taken = {}
+		for h in _v.map.count:
+			if _v.map.road[h] == 1:
+				_taken[h] = true
+		for f in _friends:
+			if f == u:
+				continue
+			var o: Order = orders.get(f.id, f.order)
+			_taken[f.hex] = true
+			if o.moves():
+				for h in o.path:
+					_taken[h] = true
+		var post := _nearest_free(u, WATCH)
+		orders[u.id] = _go(u, post, _facing_from(post), false)
 
 
 ## What the opponent may do: stay, carry on in its direction, or come for the objective.
@@ -101,20 +170,40 @@ static func carry_on(b: Battle, u: Unit, dir: int = -1) -> Order:
 
 
 func _drafts() -> Array:
-	var list: Array = [["Hold", _hold_plan()]]
+	var list: Array = []
+	if not _must_attack():
+		list.append(["Hold", _hold_plan()])
+		if _likes("Trap") > 0:
+			list.append(["Trap", _trap_plan()])
 	var targets := _foes.filter(func(e: Unit) -> bool: return e.kind != UnitType.SCOUTS)
 	targets.sort_custom(func(a: Unit, b: Unit) -> bool: return _priority(a) < _priority(b))
 	for i in mini(3, targets.size()):
 		for swing: int in [1, -1]:
 			list.append(["Flank %s %s" % [targets[i].name, "left" if swing > 0 else "right"], _flank_plan(targets[i], swing, false)])
 		list.append(["All out on " + targets[i].name, _flank_plan(targets[i], 1, true)])
+	for i in mini(2, targets.size()):
+		var storm := _storm_plan(targets[i])
+		if not storm.is_empty():
+			list.append(["Storm " + targets[i].name, storm])
+	if not targets.is_empty():
+		var hidden := _flank_plan(targets[0], 1, false)
+		if _smoke_order(targets[0], hidden):
+			list.append(["Smoke and flank " + targets[0].name, hidden])
 	if _side == _v.attacker() or _v.owner != _side:
 		list.append(["Advance", _advance_plan(false)])
 		list.append(["Advance fast", _advance_plan(true)])
-	if _v.owner == _side:
-		for d: Array in list:
+	var works := _bridge()
+	for d: Array in list:
+		_keep_way_clear(d[1])
+		d[1].merge(works, true)
+		if _v.owner == _side:
 			_keep_garrison(d[1])
 	return list
+
+
+## Time is running out for the side that still has to take the objective: waiting would lose the battle.
+func _must_attack() -> bool:
+	return _side == _v.attacker() and _v.owner != _side and _v.turn > _v.last_turn() / 2
 
 
 ## Whoever holds the objective always leaves someone in it: the foot unit that gets there first.
@@ -162,7 +251,7 @@ func _threat(foes: Array[Unit]) -> PackedInt32Array:
 		if e.broken or e.type.barrage > 0:
 			continue
 		for h in _v.map.count:
-			if _v.map.gap(e.hex, h) <= e.type.range_max and _v.map.in_front(e.hex, e.facing, h) and _v.map.clear(e.hex, h):
+			if _v.map.gap(e.hex, h) <= e.type.range_max and _v.map.in_front(e.hex, e.facing, h) and _v.map.clear(e.hex, h, _v.smoke):
 				cost[h] += 5
 	return cost
 
@@ -189,7 +278,7 @@ func _hold_plan() -> Dictionary:
 			var z := _zone_gap(h)
 			if z > 5 or cost[h] > u.type.speed * 18 or _taken.has(h):
 				continue
-			var s := _v.map.cover[h] * 8 - cost[h] / 3 - absi(z - (0 if garrison else 2)) * 5
+			var s := _v.map.cover[h] * 8 - cost[h] / 3 - absi(z - (0 if garrison else (WATCH if _scouting(u) else 2))) * 5
 			if garrison and z == 0:
 				s += 25
 			if h == u.hex:
@@ -215,9 +304,78 @@ func _advance_plan(fast: bool) -> Dictionary:
 			if (orders[u.id] as Order).type == Order.HOLD and _zone_gap(u.hex) > 6:
 				orders[u.id] = _go(u, _nearest_free(u, 5), -1, false)
 			continue
-		var spot := _nearest_free(u, 0 if u.kind == UnitType.RIFLES or fast else 2)
+		if u.kind == UnitType.ANTI_TANK:
+			orders[u.id] = Order.hold(_facing_from(u.hex))
+			continue
+		var spot := _nearest_free(u, WATCH if _scouting(u) else (0 if u.kind == UnitType.RIFLES or fast else 2))
 		_taken[spot] = true
 		orders[u.id] = _go(u, spot, -1, false, fast and u.type.foot)
+	return orders
+
+
+## Everyone takes cover and waits in silence until the enemy is close.
+func _trap_plan() -> Dictionary:
+	var orders := _hold_plan()
+	for u in _friends:
+		var o: Order = orders.get(u.id)
+		if o != null and o.type == Order.HOLD and u.type.barrage == 0 and not u.fired:
+			orders[u.id] = Order.ambush(mini(2, u.type.range_max), o.facing)
+	return orders
+
+
+## Everyone fires at the target, and one unit storms it on the last beat. Empty when nobody can get there in time.
+func _storm_plan(target: Unit) -> Dictionary:
+	var best := Battle.BEATS + 1
+	var stormer: Unit = null
+	for u in _friends:
+		if u.broken or u.pinned() or not u.kind in [UnitType.RIFLES, UnitType.TANK, UnitType.ENGINEERS]:
+			continue
+		var cost := 0
+		var from := u.hex
+		for h in BattleMap.route(_floods[u.id][1], target.hex):
+			cost += _v.map.step_cost(from, h, u.type.foot)
+			from = h
+		var beats := ceili(float(cost) / u.type.speed)
+		if cost > 0 and beats < best:
+			best = beats
+			stormer = u
+	if stormer == null:
+		return {}
+	var orders := _flank_plan(target, 1, true)
+	orders[stormer.id] = Order.along(BattleMap.route(_floods[stormer.id][1], target.hex), Order.ASSAULT, Battle.BEATS + 1 - best)
+	return orders
+
+
+## Engineers of an attack build a bridge where that saves soldiers a long way around.
+func _bridge() -> Dictionary:
+	var orders := {}
+	if _side != _v.attacker():
+		return orders
+	for u in _friends:
+		if not u.type.builds or u.broken:
+			continue
+		var there: PackedInt32Array = _floods[u.id][0]
+		var beyond: PackedInt32Array = _v.map.flood(_v.zone[0], true)[0]
+		var best := beyond[u.hex] - BRIDGE_GAIN
+		var bank := -1
+		var river := -1
+		for h in _v.map.count:
+			if _v.map.kinds[h] != "~":
+				continue
+			for d in 6:
+				var a := _v.map.near[h * 6 + d]
+				if a < 0 or _v.map.foot_cost[a] == 0 or _foe_on(a) != null:
+					continue
+				for e in 6:
+					var b := _v.map.near[h * 6 + e]
+					if b >= 0 and _v.map.foot_cost[b] > 0 and there[a] + beyond[b] < best:
+						best = there[a] + beyond[b]
+						bank = a
+						river = h
+		if bank == u.hex:
+			orders[u.id] = Order.bridge(river)
+		elif bank >= 0:
+			orders[u.id] = _go(u, bank, -1, false)
 	return orders
 
 
@@ -236,6 +394,14 @@ func _flank_plan(target: Unit, swing: int, all_out: bool) -> Dictionary:
 			orders[u.id] = _shell_order(u, orders)
 			if (orders[u.id] as Order).type == Order.HOLD and near > u.type.range_max:
 				orders[u.id] = _go(u, _nearest_free(u, 5), -1, false)
+			continue
+		if u.kind == UnitType.ANTI_TANK and near > u.type.range_max:
+			orders[u.id] = Order.hold(_facing_from(u.hex))
+			continue
+		if _scouting(u):
+			var post := _nearest_free(u, WATCH)
+			_taken[post] = true
+			orders[u.id] = _go(u, post, _v.map.toward(post, target.hex) if post != target.hex else -1, false)
 			continue
 		if not all_out:
 			# Those who hold the objective stay, and those far away do something useful for the next plan.
@@ -262,6 +428,29 @@ func _flank_plan(target: Unit, swing: int, all_out: bool) -> Dictionary:
 	return orders
 
 
+## Scouts of an attack look at the objective from a distance, until the last turns need everyone.
+func _scouting(u: Unit) -> bool:
+	return u.kind == UnitType.SCOUTS and _side == _v.attacker() and _v.turn < _v.last_turn() - 1
+
+
+## Swaps the shells in this plan for smoke right in front of the target. False when no mortars can.
+func _smoke_order(target: Unit, orders: Dictionary) -> bool:
+	for u in _friends:
+		if u.type.barrage == 0 or u.broken or u.pinned():
+			continue
+		var h := _v.map.near[target.hex * 6 + target.facing]
+		if h < 0:
+			continue
+		h = _v.map.near[h * 6 + target.facing]
+		if h < 0:
+			continue
+		var o := Order.shell(h, 1, Order.SMOKE)
+		if _v.problem(u, o) == "":
+			orders[u.id] = o
+			return true
+	return false
+
+
 ## A hex to fire at the target from: in front of it in cover, or from its side or rear.
 func _spot(u: Unit, target: Unit, front: bool, swing: int) -> int:
 	var cost: PackedInt32Array = _floods[u.id][0]
@@ -269,7 +458,7 @@ func _spot(u: Unit, target: Unit, front: bool, swing: int) -> int:
 	var spot := -1
 	for h in _v.map.count:
 		var d := _v.map.gap(h, target.hex)
-		if d == 0 or d > u.type.range_max or cost[h] >= BattleMap.FAR or _taken.has(h) or not _v.map.clear(h, target.hex):
+		if d == 0 or d > u.type.range_max or cost[h] >= BattleMap.FAR or _taken.has(h) or not _v.map.clear(h, target.hex, _v.smoke):
 			continue
 		var flanks := not _v.map.in_front(target.hex, target.facing, h)
 		var s := cost[h] - _v.map.cover[h] * 8
@@ -320,8 +509,8 @@ func _facing_from(h: int) -> int:
 
 func _go(u: Unit, spot: int, facing: int, wait: bool, rush: bool = false) -> Order:
 	if spot == u.hex:
-		if wait and u.kind == UnitType.MG and not u.fired:
-			return Order.ambush(2, facing)
+		if wait and u.kind in [UnitType.MG, UnitType.ANTI_TANK] and not u.fired:
+			return Order.ambush(2 if u.kind == UnitType.MG else u.type.range_max, facing)
 		return Order.hold(facing)
 	var way := BattleMap.route(_floods[u.id][1], spot)
 	if way.is_empty():
@@ -361,9 +550,9 @@ func _shell_order(u: Unit, _orders: Dictionary) -> Order:
 
 
 func _score(b: Battle) -> int:
-	if b.winner >= 0:
-		return 400 if b.winner == _side else -400
 	var s := 0
+	if b.winner >= 0:
+		s = 400 if b.winner == _side else -400
 	var gaps: Array[int] = []
 	for u in b.units:
 		var v := 0
@@ -383,5 +572,5 @@ func _score(b: Battle) -> int:
 		s -= close
 	else:
 		# Pressure grows as time runs out.
-		s -= close * (2 + 3 * b.turn / b.last_turn())
+		s -= close * (2 + 3 * b.turn / b.last_turn() + (maxi(0, b.turn - b.last_turn() / 2) if _side == b.attacker() else 0))
 	return s

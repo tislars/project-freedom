@@ -23,7 +23,7 @@ Each phase answers one question, and ends with a gate: a test Lars does on the t
 
 ## Phase 1: One battle
 
-The most important phase. No art, menus, campaign or sound. **Built.**
+The most important phase. No art, menus, campaign or sound. **Built.** Lars judged v0.4 good and asked for more mechanics and polish. So v0.5 brings some of phases 2 and 3 forward (ADR-018, ADR-019).
 
 1. Project and toolchain: Docker, tests, web build, APK
 2. Simulation: hexes, movement, beats, collisions
@@ -33,9 +33,9 @@ The most important phase. No art, menus, campaign or sound. **Built.**
 6. The forecast, including arrows for enemy units
 7. A simple AI with two plans: pin and flank, and hold
 8. Two hand-made maps with the objectives Take and Hold
-9. Speed measurement of the simulation on the tablet, for ADR-007: under 150 ms per enemy plan (ADR-016)
+9. Speed measurement of the simulation on the tablet, for ADR-007: under 150 ms per enemy plan (ADR-020)
 
-Included: rifles, machine guns, scouts, tanks and mortars.
+Included: rifles, machine guns, scouts, tanks, mortars and the anti-tank gun, and smoke for the mortars (ADR-016).
 
 **Gate:** Lars plays five battles over several days. All of these must be true:
 
@@ -48,29 +48,34 @@ Included: rifles, machine guns, scouts, tanks and mortars.
 
 **If the gate fails:** adjust the rules and test again, twice at most. If it is still not fun, we return to phase 0 and choose another core idea. We do not add features to rescue it.
 
+## Brought forward in v0.5
+
+- From phase 2: commander characters, and studying a battle with the enemy's plan visible
+- From phase 3: engineers, the painted map, light, weather and lasting damage
+
+Still to come in phase 3: 3D units, sound and map generation.
+
 ## Phase 2: The opponent
 
-The enemy must feel like someone with a plan (design, section 8). Still plain shapes. In this order, because the replay is how we judge everything after it:
+The enemy must feel like someone with a plan (design, section 8). The three commanders and studying a battle afterwards are already in v0.5. What remains, in this order, because the study view is how we judge everything after it:
 
-1. Replay after a battle, turn by turn, with the enemy's plan and what it knew visible
-2. Plan search: more kinds of plans, such as breakthrough and delay, tested against more guesses and further ahead, within 2 seconds on the tablet
-3. The enemy sticks to its plan until the situation changes, and the replay says when and why it switched
-4. Commander characters: aggressive, cautious and deceptive
-5. Feints, using only what the enemy knows about what you can see
-6. Objectives: Break through, Raid, Rescue and Delay, each with a map that fits it
-7. `make balance` compares plans, characters and objectives, so no single one always wins
+1. Study view: also show what the enemy knew, and say when and why it changed its plan
+2. Plan search: more kinds of plans, such as breakthrough and delay, tested against more guesses and further ahead than two turns, within 2 seconds on the tablet
+3. Feints, using only what the enemy knows about what you can see
+4. Objectives: Break through, Raid, Rescue and Delay, each with a map that fits it
+5. `make balance` compares plans, commanders and objectives, so no single one always wins
 
 **Gate:** Lars plays battles on several objectives. All of these must be true:
 
-- The enemy surprises him with something he could have seen coming, and the replay shows it.
+- The enemy surprises him with something he could have seen coming, and the study view shows it.
 - It beats him sometimes.
-- He can tell commanders apart by how they play.
+- He can tell the commanders apart by how they play.
 
 ## Later phases
 
 | Phase | Scope | Gate |
 | --- | --- | --- |
-| 3 The battlefield | Map style, unit art, effects, sound, map generation, remaining three unit types | A screenshot looks like a finished game, and it runs at 60 frames per second on the Pad 7 |
+| 3 The battlefield | Map style, unit art, effects, sound, map generation, engineers | A screenshot looks like a finished game, and it runs at 60 frames per second on the Pad 7 |
 | 4 The run | Route map, abilities, equipment, doctrines, unlocks, saves | Lars finishes a run and starts another without being asked |
 | 5 Content and polish | More doctrines, maps and commanders, difficulty levels, tutorial, balance through automatic games | Ten runs with clearly different playstyles, and none that always wins |
 

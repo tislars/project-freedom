@@ -11,7 +11,7 @@ func test_match_ups_follow_the_rules() -> void:
 	var mortar := put(b, 0, "mortar", 3, 5)
 	var foe := put(b, 1, "rifles", 8, 5)
 	var foe_tank := put(b, 1, "tank", 10, 7)
-	same(b.match_up(guns, foe), "Hurts", "machine gun against a village")
+	same(b.match_up(guns, foe), "Pins", "machine gun against a village")
 	foe.dug_in = true
 	same(b.match_up(guns, foe), "Pins", "machine gun against a dug-in village")
 	same(b.match_up(rifles, foe), "Pins", "rifles against a dug-in village")
@@ -57,3 +57,15 @@ func test_failed_assault_is_explained() -> void:
 	b.look()
 	var f := Forecast.make(b, 0, {mine.id: Order.along(way(b, [Vector2i(6, 5)]), Order.ASSAULT)}, {foe.id: Order.hold()}, {})
 	yes((f.reasons.get(mine.id, "") as String).contains("isn't pinned"), "reason: %s" % f.reasons)
+
+
+func test_forecast_warns_about_a_blocked_way() -> void:
+	var b := field()
+	var tank := put(b, 0, "tank", 4, 5)
+	var wall := put(b, 0, "rifles", 6, 5)
+	b.look()
+	var path := way(b, [Vector2i(5, 5), Vector2i(6, 5), Vector2i(7, 5)])
+	var f := Forecast.make(b, 0, {tank.id: Order.along(path)}, {}, {})
+	yes((f.reasons.get(tank.id, "") as String).contains("blocked by " + wall.name), "reason: %s" % f.reasons)
+	f = Forecast.make(b, 0, {tank.id: Order.along(path), wall.id: Order.along(way(b, [Vector2i(6, 4)]))}, {}, {})
+	yes(not f.reasons.has(tank.id), "a friend who leaves is no problem")

@@ -7,6 +7,7 @@ var out := "res://../out/"
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://battle.json")
+	Weather.set_calm(false)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	_tour()
@@ -74,31 +75,114 @@ func check(ok: bool, what: String) -> void:
 	print(("ok   " if ok else "FAIL ") + what)
 
 
+## A battle in every kind of weather, building a bridge, and studying the battle afterwards.
+func _conditions() -> void:
+	await press(main._choices["night"])
+	check(Battle.create(Battle.load_data("halden"), main._seed("halden")).conditions.id == "night", "the start screen chooses the conditions")
+	await shot("8-start")
+	for i in Conditions.all.size():
+		main.open(["halden", "kestrel", "orrin"][i % 3], i * 100 + i)
+		await ready_to_plan(main._screen)
+		check((main._screen as BattleScreen)._weather.text.begins_with(Conditions.all[i].name), "the screen names the conditions: " + Conditions.all[i].id)
+		await shot("8-" + Conditions.all[i].id)
+	main.open("orrin", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var crew := b.battle.units.filter(func(u: Unit) -> bool: return u.type.builds)[0] as Unit
+	await tap(at(b, crew.hex % 24, crew.hex / 24))
+	check(not b._order_buttons[Order.BRIDGE].visible, "no bridge button away from the river")
+	await drag(b, [Vector2i(9, 7), Vector2i(10, 7)])
+	b._execute()
+	b.board.clock = 99
+	await ready_to_plan(b)
+	await tap(at(b, 10, 7))
+	await press(b._order_buttons[Order.BRIDGE])
+	await shot("9-bridge-aim")
+	await tap(at(b, 11, 7))
+	check(b.orders.has(crew.id) and b.orders[crew.id].type == Order.BRIDGE, "bridge: button, then river")
+	await shot("9-bridge-plan")
+	b._execute()
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.battle.bridges.size() == 1 and b.board.bridges.size() == 1, "the bridge is there")
+	b._on_menu()
+	await shot("9-menu")
+	b._on_menu()
+	Weather.set_calm(true)
+	await wait(0.2)
+	check(not b._sky.visible and Weather._load(), "calm effects are remembered")
+	await shot("9-calm")
+	Weather.set_calm(false)
+	# The end comes at once, from a loaded save.
+	var save := BattleScreen.saved_game()
+	main.open(save.map, int(save.seed), save)
+	b = main._screen
+	await ready_to_plan(b)
+	check(b.battle.bridges.size() == 1 and b.plans.size() == 2, "the bridge and the enemy plans are in the save")
+	while b._state != "over":
+		if b._state == "plan":
+			b.orders = AI.new().plan(b.battle.view(0), 0, b.battle.turn)
+			b._execute()
+			b.board.clock = 99
+		await process_frame
+	b._menu.hide()
+	b._study()
+	check(b._state == "study" and b._chapters.size() == b.battle.turn - 1, "every turn can be studied")
+	var last: Dictionary = b._chapters[-1].frames[-1]
+	check(b.battle.units.all(func(u: Unit) -> bool: return u.alive == last.has(u.id) and (not u.alive or last[u.id].hex == u.hex)), "studying shows the same battle")
+	b._open_chapter(3)
+	await wait(1.0)
+	await shot("9-study")
+	await press(b._close)
+	check(b._state == "over", "studying can be closed")
+
+
 func _tour() -> void:
 	await wait(0.5)
+	if "conditions" in OS.get_cmdline_user_args():
+		await _conditions()
+		quit()
+		return
+	Weather.set_calm(true)  # Faster without a graphics card. The other part shows all effects.
 	await shot("0-start")
 	main.open("millbrook", 0)
 	await ready_to_plan(main._screen)
 	await tap(at(main._screen, 9, 7))
 	check(main._screen.board.tokens[3].get("word", "") == "Pins", "a selected unit shows its match-ups")
 	await shot("0-practice")
+	var p: BattleScreen = main._screen
+	await tap(at(p, 12, 7))
+	check(p.board.selected == 0 and p._aim_of(p.battle.unit(0)) == 3, "a tap on an enemy in range aims at it")
+	await shot("0-aim")
+	await tap(at(p, 12, 7))
+	check(p.board.selected == 3 and p._aim_of(p.battle.unit(0)) == -1, "a second tap lets go and selects it")
+	await tap(at(p, 9, 7))
+	await tap(at(p, 12, 7))
+	p.give(p.battle.unit(0), Order.hold(3))
+	await tap(at(p, 12, 7))
+	check(p._aim_of(p.battle.unit(0)) == -1, "it lets go of a target it can no longer hit")
+	await drag(p, [Vector2i(9, 9), Vector2i(8, 9), Vector2i(7, 9)])
+	await press(p._order_buttons[Order.FALL_BACK])
+	check(p.orders[1].type == Order.FALL_BACK, "the fall back button works")
+	await shot("0-fall-back")
+	await tap(at(p, 9, 7))
 	main.open("halden", 0)
 	var b: BattleScreen = main._screen
 	await ready_to_plan(b)
-	await drag(b, [Vector2i(5, 6), Vector2i(9, 6), Vector2i(12, 6)])
+	await drag(b, [Vector2i(7, 6), Vector2i(9, 6), Vector2i(12, 6)])
 	check(b.orders.has(0) and b.orders[0].moves(), "drag gives a move order")
-	await drag(b, [Vector2i(4, 7), Vector2i(9, 7)])
-	await drag(b, [Vector2i(6, 7), Vector2i(10, 7)])
-	await drag(b, [Vector2i(6, 11), Vector2i(8, 11), Vector2i(12, 9)])
-	await drag(b, [Vector2i(6, 4), Vector2i(8, 5), Vector2i(11, 6)])
+	await drag(b, [Vector2i(6, 7), Vector2i(9, 7)])
+	await drag(b, [Vector2i(9, 6), Vector2i(11, 6)])
+	await drag(b, [Vector2i(8, 11), Vector2i(10, 11), Vector2i(12, 9)])
+	await drag(b, [Vector2i(9, 4), Vector2i(9, 5), Vector2i(11, 6)])
 	await shot("0b")
 	await press(b._order_buttons[Order.RUSH])
 	check(b.orders[5].type == Order.RUSH, "the rush button works")
 	check(not b._order_buttons[Order.AMBUSH].visible, "a moving unit has no ambush button")
-	await tap(at(b, 6, 9))
+	await tap(at(b, 9, 9))
 	await press(b._order_buttons[Order.AMBUSH])
 	check(b.orders[4].type == Order.AMBUSH, "the ambush button works")
-	await tap(at(b, 6, 9) + Vector2(20, 34))
+	await tap(at(b, 9, 9) + Vector2(20, 34))
 	check(b.orders[4].facing == 5, "a handle turns the unit")
 	await shot("1-first-plan")
 	await press(b._go)
@@ -145,6 +229,9 @@ func _tour() -> void:
 				var v := copy.battle.unit(u.id)
 				same = same and v.hex == u.hex and v.strength == u.strength and v.suppression == u.suppression
 			check(same, "a loaded save is the same battle")
+			while copy._state == "wait":
+				await wait(0.05)
+			check(str(copy.enemy_orders.keys()) == str(b.enemy_orders.keys()) and copy.enemy_orders.keys().all(func(id: int) -> bool: return copy.enemy_orders[id].to_dict() == b.enemy_orders[id].to_dict()), "the enemy keeps its plan after loading")
 			copy.queue_free()
 		await execute(b)
 		if t < 3:
@@ -171,7 +258,28 @@ func _tour() -> void:
 			await press(b._order_buttons[Order.BARRAGE])
 			await tap(b.board.get_global_transform() * b.board.at(b.battle.map.at(9, 8)))
 			check(b.orders.has(u.id) and b.orders[u.id].type == Order.BARRAGE, "barrage: button, then target")
+			await press(b._order_buttons[Order.SMOKE])
+			await tap(b.board.get_global_transform() * b.board.at(b.battle.map.at(10, 7)))
+			check(b.orders[u.id].type == Order.SMOKE, "smoke: button, then target")
 	await shot("6-kestrel")
+	b._execute()
+	await wait(3.0)
+	await shot("6-smoke-watch")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	await shot("6-smoke")
+	main.open("halden", 0)
+	await ready_to_plan(main._screen)
+	var h: BattleScreen = main._screen
+	h.battle.owner = 0
+	h.battle.held = 1
+	h._plan()
+	await ready_to_plan(h)
+	check(h._turn.text.ends_with("Hold it one more turn"), "it says to hold on")
+	await shot("6-hold-on")
+	main.open("kestrel", 0)
+	b = main._screen
+	await ready_to_plan(b)
 	# Play it to the end without orders, to see the last screen.
 	b = main._screen
 	while b._state != "over":

@@ -61,6 +61,18 @@ The map is about 24 × 16 hexes, each roughly 100 metres. You see a natural land
 | Hill | 1 | half speed | half speed | yes, and sees over lower ground |
 | River | – | only at bridges and fords | only at bridges and fords | no |
 
+### Conditions
+
+Each battle has one kind of weather, season and time of day. You can choose it or be surprised. Both sides know it before turn 1, and it never changes by chance.
+
+| Condition | Rule |
+| --- | --- |
+| Summer day | None |
+| Autumn rain | Everyone sees 2 hexes less in the open. Vehicles need a third more movement on open ground. Engines are heard within 5 hexes |
+| Morning fog | Everyone sees at most 4 hexes, scouts 6. It lifts after turn 3 |
+| Night | Everyone sees at most 4 hexes, scouts 6, but a unit that fires is seen from the normal distance that turn |
+| Winter | The river is frozen: units on foot can cross at half speed. Nobody can dig in |
+
 ### A turn
 
 1. **Situation.** The game shows what your troops see and hear.
@@ -73,12 +85,15 @@ Orders can cover several turns, and units keep following them. You only adjust w
 
 | Order | Effect |
 | --- | --- |
-| Move | Follow the drawn path. Doesn't fire while on its way. On arrival, turns to the nearest enemy it sees |
+| Move | Follow the drawn path. Doesn't fire while on its way. On arrival, turns to its chosen target if that is in range, otherwise to the nearest enemy it sees |
 | Rush | Move with +1 speed, without firing this turn |
+| Fall back | Move with −1 speed (at least 1), keeping the front where it was. Only offered when the path leads away from the nearest enemy in sight |
 | Hold | Stay, face a direction and fire. A foot unit or gun that holds for a full turn is dug in: +1 cover until it moves |
 | Ambush | Hold, but wait until an enemy comes within a range you choose. The first volley gets +2 attack |
 | Assault | Enter a hex held by the enemy |
 | Barrage | Mortars only: hit a hex and its six neighbours on a chosen beat |
+| Bridge | Engineers only: build a bridge on a river hex next to them. It is ready at the end of the turn, unless they are pinned then. In that case they carry on next turn. They don't fire meanwhile |
+| Smoke | Mortars only, instead of a barrage: the same seven hexes fill with smoke until the end of the next turn |
 
 Any order can start on a later beat. Timing connects the plan: the mortars land on beat 2, the infantry moves in on beat 4.
 
@@ -90,20 +105,23 @@ Any order can start on a later beat. Timing connects the plan: the mortars land 
 - **Damage = attack − protection**, never below 0. Protection is the cover of the terrain plus digging in. Vehicles use their armour instead.
 - **Protection only works from the front.** Fire from the other three sides ignores it.
 - All fire on a beat is resolved at the same moment, so there is no advantage in being processed first.
-- A unit fires at the nearest enemy, then at the one it damages most. Choosing a target yourself comes later, if battles show it is missed.
+- A unit fires at the nearest enemy, then at the one it damages most. It leaves broken enemies alone while there is another target.
+- **You can choose its target:** tap an enemy in range with your unit selected. It fires at that enemy whenever it can, until you choose otherwise.
+- **Smoke** blocks the view like a forest, for both sides. A unit in smoke is seen only from nearby, unless it fired this turn. It does no harm.
 
 ### Suppression
 
-Every hit adds **suppression** equal to the attack value, even when the damage is 0. Hits from the side or rear add double.
+Every hit adds **suppression** equal to the attack value, even when the damage is 0. Machine guns add 1 more on units without armour. Hits from the side or rear add double.
 
 | Suppression | State | Effect |
 | --- | --- | --- |
 | 0-5 | Steady | None |
 | 6-11 | Pinned | Cannot move, attack −1 |
-| 12+ | Broken | Ignores orders and falls back towards its own edge until suppression is below 6 |
+| 12+ | Broken | Ignores orders, loses its cover and falls back towards its own edge until suppression is below 6 |
 
 - Fire from the front can raise suppression to 11 at most. **It can pin a unit, but never break it.** Breaking takes a flank or a barrage.
-- At the end of each turn, every unit loses 4 suppression.
+- At the end of each turn, every unit loses 4 suppression. It never rises above 16, so a broken unit can recover in three quiet turns.
+- A broken unit whose way back is taken steps sideways to a hex that is just as close to its edge.
 
 ### Assault
 
@@ -111,28 +129,27 @@ Every hit adds **suppression** equal to the attack value, even when the damage i
 - If the defender is steady, the attacker loses 4 strength and stops.
 - **A defender with no free hex to fall back to is destroyed.** Encirclement is the checkmate of this game.
 
-If two enemies enter the same hex on the same beat, or try to swap places, both stop where they were. If two friends want the same hex, one waits.
+If two enemies enter the same free hex on the same beat, or try to swap places, both stop where they were. If two friends want the same hex, one waits. An enemy who walks up behind a unit doesn't protect it from an assault.
 
 ### Units
 
 | Unit | Speed | Range | Attack: infantry | Attack: vehicles | Armour | Role |
 | --- | --- | --- | --- | --- | --- | --- |
 | Rifles | 3 | 2 | 2 | 1 | – | Takes and holds ground |
-| Machine gun | 2 | 3 | 3 | 1 | – | Pins the enemy |
+| Machine gun | 2 | 3 | 2, and 3 suppression | 1 | – | Pins the enemy |
 | Scouts | 6 | 2 | 1 | 0 | – | Sees far and reads intentions |
 | Tanks | 5 | 3 | 3 | 3 | 2 | Breaks through and flanks |
 | Mortars | 2 | 2-7 | 2, over an area | 1 | – | Breaks dug-in defenders |
 | Anti-tank gun | 1 | 4 | 1 | 5 | – | Closes a road to tanks |
-| Engineers | 3 | 1 | 2 | 3 | – | Bridges, mines, demolition |
-| Signals | 3 | 1 | 1 | 0 | – | Listens in on the enemy |
+| Engineers | 3 | 1 | 2 | 3 | – | Builds bridges |
 
-Speed is the number of open hexes per turn. The first five types are in the prototype. A barrage counts cover, but adds 4 suppression and can break a unit. It hits friends too. Mortars don't fire in any other way. Scouts move like vehicles but have no armour.
+Speed is the number of open hexes per turn. A barrage counts cover, but adds 4 suppression and can break a unit. It hits friends too. Apart from smoke, mortars don't fire in any other way. Scouts move like vehicles but have no armour.
 
 ### Example: taking a village
 
 Enemy rifles are dug in in a village and face west. Their protection is 2 + 1 = 3.
 
-1. Your machine gun fires from the west with attack 3. The damage is 0, but each volley adds 3 suppression: 3 after beat 2, 6 after beat 4. The defenders are now pinned.
+1. Your machine gun fires from the west with attack 2. The damage is 0, but each volley adds 3 suppression: 3 after beat 2, 6 after beat 4. The defenders are now pinned.
 2. Your rifles walk around the south side and stop there on beat 4.
 3. On beat 6 the machine gun adds 3. The rifles fire into the flank: 2 damage, and 4 suppression. The total is 13, so the defenders break and give up the village.
 
@@ -151,7 +168,7 @@ You always know the terrain and the objective. Enemy units have four levels:
 | Unknown | Nothing | – |
 | Contact | "Something is here" | Vehicles heard within 8 hexes, or a unit seen earlier |
 | Identified | Type, strength, facing | A unit of yours can see it |
-| Read | Also its order and direction, but not its destination | Scouts watching it, or Signals listening in |
+| Read | Also its order and direction, but not its destination | Scouts watching it |
 
 - **Sight** reaches 8 hexes, or 12 for scouts. Into a forest or village it reaches 3, or 5 for scouts, unless the unit there fired this turn. From a hill you see over everything, and everyone sees you.
 - **Engines** of tanks and scouts are heard only while they move.
@@ -177,20 +194,22 @@ From the side it is always better. Tap an enemy to see the same words at your ow
 
 While planning, you can play your plan forward against what you know. By default, enemy units continue what they appear to be doing. You can also **draw an arrow for an enemy unit** to test an idea: "what if those tanks come through the forest?"
 
+It also warns when a unit gets stuck behind a friend. When you would take the objective, it says that this holds only if the enemy does nothing new, and which enemy in sight can still get there.
+
 The forecast is exact if the enemy does what you assumed. It uses only what you know, and it warns when unknown contacts could change the result. This is meant to be the signature feature: thinking ahead as in chess, but with the rules worked out for you.
 
 ## 6. Objectives
 
 | Objective | You win when |
 | --- | --- |
-| Take | You hold the location at the end of a turn |
+| Take | You hold the location at the end of two turns in a row, or of one in the practice battle |
 | Hold | The location is still yours after the last turn |
 | Break through | Three units leave over the far edge |
 | Raid | A target is destroyed |
 | Rescue | A cut-off unit reaches your lines, and joins you |
 | Delay | The enemy has not reached a line by the last turn |
 
-You hold a location when only your side has unbroken units in it at the end of a turn. A battle also ends when one side has no units left.
+You hold a location when only your side has unbroken units in it at the end of a turn. So in a Take battle, taking the location on the last turn is too late, and the screen says so. A battle also ends when one side has no units left.
 
 Units can leave the map over your own edge to survive. Losing a battle with your veterans alive can be better than winning it without them.
 
@@ -214,7 +233,7 @@ Each lost battle costs ground. After the third loss, or a lost final battle, the
 | Reward | Effect |
 | --- | --- |
 | New unit | Joins your force |
-| Equipment | Changes one unit, for example smoke shells or a radio |
+| Equipment | Changes one unit, for example a radio |
 | Doctrine | A rule change for your whole force, up to four per run |
 | Rest | Full recovery for three units |
 | Intelligence | See part of the enemy force before the next battle |
@@ -237,15 +256,17 @@ The game saves after every order and every turn. Each run has one save, so an ex
 
 This decides whether the game works. The computer must feel like someone with a plan.
 
-- **It has intentions.** It chooses a recognisable plan, such as pin and flank, breakthrough, delay or feint, and sticks with it until the situation changes.
+- **It has intentions.** It chooses a recognisable plan, such as pin and flank, breakthrough, delay or feint, and sticks with it until the situation changes. It drops a plan when the target is destroyed or broken. An attacker without the objective cares more about getting there each turn in the second half.
+- **Its scouts keep out of the way.** While attacking, they watch from off the road and off the routes of others. A unit that was stuck behind a friend for a turn goes around it.
 - **It thinks ahead.** It plays its candidate plans against several plans you might make, and prefers one that holds up against most of them.
 - **It does not cheat.** No hidden information, and no view of your orders.
-- **It has a character.** Enemy commanders are aggressive, cautious or deceptive, and you learn to recognise them.
-- **It can be understood.** After a battle you can replay it with the enemy's plan visible. You should be able to say "I could have seen that".
+- **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke and ambushes. They play by the same rules, but prefer other plans.
+- **It combines.** It can pin a unit and storm it in the same turn, and its engineers build a bridge where that saves a long way around.
+- **It can be understood.** After a battle you can study it turn by turn, with every unit and the enemy's plan visible. You should be able to say "I could have seen that".
 
 ## 9. Look, sound and controls
 
-**Look.** A muted relief map from above, with fields, forests, roads and houses that look real but restrained. Units are 3D models of one or two figures or a vehicle, on a round base in the colour of their side, like miniatures on a map. The model faces its front. Orders are light arrows. During execution the map comes alive with smoke, tracers, tank tracks, craters and burning buildings, and the damage stays for the whole battle. No cartoon faces, bright toy colours or comic lettering.
+**Look.** A muted relief map from above, with fields, forests, roads and houses that look real but restrained. Units are 3D models of one or two figures or a vehicle, on a round base in the colour of their side, like miniatures on a map. The model faces its front. Orders are light arrows. During execution the map comes alive with smoke, tracers, tank tracks, craters and burning buildings, and the damage stays for the whole battle. The land has four seasons, clouds and light of its own, and water reflects the sky and fire. At night windows and gunfire light the ground, but never at the cost of reading the units. Weather, glow and flashes can be turned off. No cartoon faces, bright toy colours or comic lettering.
 
 **Sound.** Quiet: paper, pencil, radio, distant guns. Little or no music while planning.
 
@@ -256,6 +277,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Give a move order | Drag from the unit |
 | Storm an enemy | Drag the unit onto it |
 | Choose another order | Tap the unit, then an order. Only orders that fit the situation are shown |
+| Choose a target | With your unit selected, tap an enemy in range. Tap it again to let go and look at it |
 | See who beats whom | Tap a unit: a word at each unit on the other side says what one does to the other |
 | See what will happen, and why | Tap a unit that has a forecast |
 | Set the timing | Slide along the six beats at the bottom |

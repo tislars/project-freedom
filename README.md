@@ -6,7 +6,7 @@ You command a small force in a fictional war between the 1920s and 1950s. Each t
 
 A run is a campaign of seven battles and takes one to two hours. You can stop at any moment and continue later.
 
-**Status:** Phase 2, the opponent. So far, one battle is playable on two maps, plus a practice battle, with plain shapes. The APK is under Releases. `make help` lists the build commands (needs Docker).
+**Status:** v0.5, in phase 2: the opponent. Three battles and a practice battle, in five kinds of weather, against three enemy commanders. The APK is under Releases. `make help` lists the build commands (needs Docker).
 
 | Document | Contents |
 | --- | --- |
