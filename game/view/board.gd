@@ -6,7 +6,14 @@ extends Control
 signal tapped(hex: int, offset: Vector2)
 signal drawn(from: int, path: PackedInt32Array, done: bool)
 
-const BEAT_TIME := 1.35
+const LONGEST := 12.0  ## Seconds a turn may take at most.
+const QUIET := 0.35  ## A beat in which nothing happens.
+const WALK := 0.8
+const SHOT := 0.9  ## One volley, from the muzzle to the target. It hits at LANDS of that.
+const LANDS := 0.25
+const APART := 0.26  ## Between volleys at the same target.
+const SHELLING := 1.2
+const PAUSE := 0.55  ## After an important moment.
 
 var map: BattleMap
 var look: Dictionary  ## The light and weather of the battle.
@@ -37,6 +44,7 @@ var frames: Array[Dictionary] = []
 var story: Array[Dictionary] = []
 var clock: float = -1.0
 var running: bool = false
+var _beats: Array[Dictionary] = []  ## When things happen in each beat, in seconds. See _schedule.
 var _press: int = -1
 var _press_at: Vector2
 var _path: PackedInt32Array
@@ -125,20 +133,112 @@ func play(new_frames: Array[Dictionary], events: Array[Dictionary]) -> void:
 		for id: int in f:
 			hexes[f[id].hex] = true
 	_visited = hexes.keys()
+	_beats = []
+	for n in range(1, frames.size()):
+		_beats.append(_schedule(n))
+	var last := _beats.back() as Dictionary
+	last.length += 0.5
+	var all := 0.0
+	for b in _beats:
+		all += b.length
+	var pace := minf(1.0, LONGEST / all)
+	var from := 0.0
+	for b in _beats:
+		b.pace = pace
+		b.from = from
+		from += b.length * pace
+
+
+## Puts what happens in a beat one after the other: moving, shells, then volleys, target by target. Each
+## event gets its own start and length. By the rules it all happens at once, so this is only for the eye.
+## It may only depend on what the player sees: a longer beat would give away a hidden enemy.
+func _schedule(n: int) -> Dictionary:
+	var was: Dictionary = frames[n - 1]
+	var now: Dictionary = frames[n]
+	var b := {"events": [] as Array[Dictionary], "hits": {}, "done": {}, "walk": 0.0}
+	for e in story:
+		if e.beat == n:
+			b.events.append(e)
+	var t := 0.0
+	if now.keys().any(func(id: int) -> bool: return not was.has(id) or was[id].hex != now[id].hex):
+		b.walk = WALK
+		t = WALK
+	for e: Dictionary in b.events:
+		if e.t in ["stormed", "repelled"]:
+			e.start = WALK * 0.5
+			t = WALK + PAUSE
+			b.done[e.target if e.t == "stormed" else e.unit] = e.start
+	for e: Dictionary in b.events:
+		if e.t in ["barrage", "smoke"]:
+			e.start = t
+			e.length = SHELLING
+			for id: int in now.keys() + was.keys():
+				var u: Dictionary = now.get(id, was.get(id))
+				if e.t == "barrage" and u.seen and map.gap(u.hex, e.to) <= 1:
+					b.hits[id] = [{"at": t + SHELLING * 0.45, "damage": 0, "shells": true}]
+	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["barrage", "smoke"]):
+		t += SHELLING
+	var targets := {}
+	for e: Dictionary in b.events:
+		if e.t == "fire":
+			targets[e.target] = targets.get(e.target, []) + [e]
+	for id: int in targets:
+		for e: Dictionary in targets[id]:
+			e.start = t
+			e.length = SHOT
+			b.hits[id] = b.hits.get(id, []) + [{"at": t + SHOT * LANDS, "damage": e.damage, "flank": e.flank}]
+			t += APART
+		t += APART / 2 + (PAUSE if _matters(id, n) else 0.0)
+	for id: int in b.hits:
+		b.done[id] = b.hits[id].back().at
+		if not targets.has(id) and _matters(id, n):
+			t = maxf(t, b.done[id] + PAUSE)
+	for e: Dictionary in b.events:
+		if e.t in ["state", "destroyed", "left"]:
+			e.start = b.done.get(e.unit, WALK * 0.5)
+	b.settled = maxf(b.walk, b.done.values().max() if not b.done.is_empty() else 0.0)
+	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["barrage", "smoke"]):
+		b.settled = maxf(b.settled, SHELLING * 0.45 + b.walk)
+	for e: Dictionary in b.events:
+		if e.has("length"):
+			t = maxf(t, e.start + e.length)
+	b.length = maxf(t, b.settled) + 0.15 if t > 0 else QUIET
+	b.settled = maxf(b.settled, b.length * 0.5)
+	return b
+
+
+## Does this unit become pinned or broken on this beat, or is it lost, and does the player see that?
+func _matters(id: int, n: int) -> bool:
+	var was: Dictionary = frames[n - 1].get(id, {})
+	var now: Dictionary = frames[n].get(id, {})
+	if not (was.get("seen", false) or now.get("seen", false)):
+		return false
+	return now.is_empty() or (now.state != "Steady" and now.state != was.get("state", "Steady"))
 
 
 func length() -> float:
-	return lead + (frames.size() - 1) * BEAT_TIME + 0.5
+	return lead + (_beats[-1].from + _beats[-1].length * _beats[-1].pace if not _beats.is_empty() else 0.0)
 
 
 ## The beat that is playing.
 func beat() -> int:
-	return clampi(int((clock - lead) / BEAT_TIME) + 1, 1, maxi(1, frames.size() - 1))
+	var n := 1
+	while n < _beats.size() and clock - lead >= _beats[n].from:
+		n += 1
+	return n
 
 
-## How far that beat is, 0 to 1.
+## The seconds since that beat began, at the speed _schedule counts in.
+func moment() -> float:
+	var b := _beats[beat() - 1]
+	return clampf((clock - lead - b.from) / b.pace, 0.0, b.length)
+
+
+## How far that beat is, 0 to 1. After 0.6 everything has landed, so its traces are there.
 func part() -> float:
-	return clampf((clock - lead) / BEAT_TIME - (beat() - 1), 0, 1)
+	var b := _beats[beat() - 1]
+	var t := moment()
+	return 0.6 * t / b.settled if t <= b.settled else 0.6 + 0.4 * (t - b.settled) / maxf(0.01, b.length - b.settled)
 
 
 func _process(delta: float) -> void:
@@ -281,7 +381,7 @@ static func _clear_of(r: Rect2, p: Vector2, radius: float) -> bool:
 
 ## Writes a label at the first of these spots around p that covers no other label. rooms: how far it has to
 ## stay from the middle of each unit, tried in this order. When none fits it is left out, unless always is on.
-func _label(p: Vector2, spots: Array[Vector2], text: String, fill: Color, ink: Color, size: int, always: bool = true, rooms: Array = [24, 13]) -> void:
+func _label(p: Vector2, spots: Array[Vector2], text: String, fill: Color, ink: Color, size: int, always: bool = true, rooms: Array = [24, 13, 0]) -> void:
 	var half := Vector2(Look.body.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2 + 7, size * 0.68)
 	for room: float in rooms:
 		for v in spots:
@@ -349,7 +449,9 @@ func _base(p: Vector2, t: Dictionary, alpha: float) -> void:
 
 
 func _figure(p: Vector2, t: Dictionary, alpha: float) -> void:
-	draw_texture_rect(Look.icons[t.kind], Rect2(p - Vector2(21, 23), Vector2(42, 42)), false, Color(1, 1, 1, alpha))
+	# Under fire it ducks.
+	var duck: float = 9 * t.get("duck", 0.0)
+	draw_texture_rect(Look.icons[t.kind], Rect2(p - Vector2(21, 23 - duck), Vector2(42, 42 - duck)), false, Color(1, 1, 1, alpha))
 
 
 func _status(p: Vector2, t: Dictionary, alpha: float) -> void:
@@ -367,14 +469,16 @@ func _status(p: Vector2, t: Dictionary, alpha: float) -> void:
 	# Suppression above.
 	if t.suppression > 0:
 		var share := minf(1.0, t.suppression / 12.0)
-		draw_arc(p, 22, -PI / 2 - share * 0.95, -PI / 2 + share * 0.95, 16, Color(Look.AMBER, alpha), 4.0, true)
+		draw_arc(p, 22, -PI / 2 - share * 0.95, -PI / 2 + share * 0.95, 16, Color(Look.AMBER, alpha), 4.0 + 3.0 * maxf(0.0, t.get("duck", 0.0)), true)
 
 
 ## On the unit itself: pressed down for pinned, a crack for broken. Drawn after all units, so nothing covers it.
 func _sign(p: Vector2, t: Dictionary) -> void:
 	if not t.seen or t.state == "Steady":
 		return
-	var c := p + Vector2(0, -29)
+	# A new one starts large.
+	draw_set_transform(p + Vector2(0, -29), 0.0, Vector2.ONE * (1.0 + 1.2 * t.get("fresh", 0.0)))
+	var c := Vector2.ZERO
 	draw_circle(c, 12, Color("1b1813"), true, -1, true)
 	if t.state == "Pinned":
 		draw_circle(c, 10.5, Look.AMBER, true, -1, true)
@@ -384,7 +488,8 @@ func _sign(p: Vector2, t: Dictionary) -> void:
 	else:
 		draw_circle(c, 10.5, Color("f3ecd6"), true, -1, true)
 		draw_polyline(PackedVector2Array([c + Vector2(3, -9), c + Vector2(-3, -2), c + Vector2(3, 1), c + Vector2(-3, 9)]), Look.FOE, 3.0, true)
-	_taken.append(Rect2(c - Vector2(9, 9), Vector2(18, 18)))
+	draw_set_transform(Vector2.ZERO)
+	_taken.append(Rect2(p - Vector2(9, 38), Vector2(18, 18)))
 
 
 ## The same in words, where there is room.
@@ -395,91 +500,110 @@ func _state(p: Vector2, t: Dictionary) -> void:
 
 func _draw_playback() -> void:
 	var number := beat()
-	var share := part()
+	var plays := _beats[number - 1]
+	var t := moment()
 	var was: Dictionary = frames[number - 1]
 	var now: Dictionary = frames[number]
-	var go := smoothstep(0.0, 0.5, share)
+	var go := smoothstep(0.0, maxf(0.01, plays.walk), t)
 	_flag()
 	_find_name_spot(_visited)
 	_place_name(false)
 	_arrows(plan)
-	_clouds(smokes[number - 1], smokes[number], smoothstep(0.4, 0.9, share))
+	_clouds(smokes[number - 1], smokes[number], smoothstep(0.4, 0.9, part()))
 	var spots := {}
 	var shown := {}
 	for id: int in now:
-		var t: Dictionary = now[id]
-		var way := PackedVector2Array([at(was[id].hex if was.has(id) else t.hex)])
-		for e in story:
-			if e.t == "move" and e.beat == number and e.unit == id and was.has(id):
+		var way := PackedVector2Array([at(was[id].hex if was.has(id) else now[id].hex)])
+		for e: Dictionary in plays.events:
+			if e.t == "move" and e.unit == id and was.has(id):
 				way.append(at(e.to))
 		if way.size() == 1 and was.has(id):
-			way.append(at(t.hex))
+			way.append(at(now[id].hex))
 		var x := go * (way.size() - 1)
 		var i := mini(int(x), maxi(0, way.size() - 2))
-		if t.seen and was.has(id) and was[id].seen and UnitType.all[t.kind].engine:
+		if now[id].seen and was.has(id) and was[id].seen and UnitType.all[now[id].kind].engine:
 			Effects.trail(self, way, go, Color(look.dust))
 		spots[id] = way[i].lerp(way[i + 1], x - i) if way.size() > 1 else way[0]
 	for id: int in now:
 		_shadow(spots[id], 1.0)
 	for id: int in was:
 		if not now.has(id):
-			_token(at(was[id].hex), was[id], maxf(0.0, 1.0 - share * 1.4))
+			spots[id] = at(was[id].hex)
+			_token(spots[id], _struck(id, was[id], was[id], plays, t), 1.0 - smoothstep(0.0, 0.5, t - plays.done.get(id, 0.0)))
 	for id: int in now:
-		# Losses show when the shots land.
-		var t: Dictionary = now[id]
-		if share < 0.75 and was.has(id) and was[id].seen == t.seen:
-			t = t.duplicate()
-			for key: String in ["strength", "suppression", "state"]:
-				t[key] = was[id][key]
-			if go < 0.5:
-				t.facing = was[id].facing
-		_token(spots[id], t, 1.0 if was.has(id) else clampf(share * 2, 0.0, 1.0))
-		shown[id] = t
-	var events := story.filter(func(e: Dictionary) -> bool: return e.beat == number)
-	for e: Dictionary in events:
-		_draw_event(e, share, spots, now)
+		var token := _struck(id, was.get(id, now[id]), now[id], plays, t)
+		if go < 0.5 and was.has(id):
+			token.facing = was[id].facing
+		_token(spots[id], token, 1.0 if was.has(id) else clampf(t * 3, 0.0, 1.0))
+		shown[id] = token
+	for e: Dictionary in plays.events:
+		if e.has("length") and t >= e.start and t <= e.start + e.length:
+			_draw_event(e, (t - e.start) / e.length, spots, now)
 	_place_name(true)
 	for id: int in shown:
 		_sign(spots[id], shown[id])
-	for e: Dictionary in events:
-		_draw_words(e, share, spots, was, now)
+	for e: Dictionary in plays.events:
+		_draw_words(e, t, plays, spots, shown)
 	for id: int in shown:
 		_state(spots[id], shown[id])
 
 
+## A unit as it looks at this moment of the beat: each hit counts when it lands.
+func _struck(id: int, was: Dictionary, now: Dictionary, plays: Dictionary, t: float) -> Dictionary:
+	var token := now.duplicate()
+	if was.seen != now.seen:
+		return token
+	var done: float = plays.done.get(id, plays.walk)
+	if t < done:
+		for key: String in ["strength", "suppression", "state"]:
+			token[key] = was[key]
+	var hits: Array = plays.hits.get(id, [])
+	var landed := 0.0
+	for hit: Dictionary in hits:
+		landed += smoothstep(0.0, 0.25, t - hit.at) / hits.size()
+		if t >= hit.at:
+			token.duck = maxf(token.get("duck", 0.0), 1.0 - (t - hit.at) / 0.4)
+			if t < done:
+				token.strength = maxi(now.strength, token.strength - hit.damage)
+	if not hits.is_empty():
+		token.suppression = lerpf(was.suppression, now.suppression, landed)
+	if t >= done and token.state != was.state:
+		token.fresh = maxf(0.0, 1.0 - (t - done) / 0.3)
+	return token
+
+
+## part: how far this event is, 0 to 1. A volley hits at LANDS.
 func _draw_event(e: Dictionary, part: float, spots: Dictionary, now: Dictionary) -> void:
-	var shot := (part - 0.5) / 0.35
 	match e.t:
 		"fire":
-			if shot < 0 or shot > 1:
-				return
 			var b: Vector2 = spots.get(e.target, at(e.to))
 			var a := at(e.from)
 			var known: bool = now.has(e.unit) and now[e.unit].seen
-			lights += Effects.volley(self, now[e.unit].kind if known else -1, a, b, shot, e.unit * 7 + e.beat)
+			lights += Effects.volley(self, now[e.unit].kind if known else -1, a, b, part, e.unit * 7 + e.beat)
 		"barrage":
-			var s := (part - 0.3) / 0.5
-			if s < 0 or s > 1:
-				return
-			lights += Effects.barrage(self, map, e.to, s)
+			lights += Effects.barrage(self, map, e.to, part)
 
 
-## What an event says, over all units.
-func _draw_words(e: Dictionary, part: float, spots: Dictionary, was: Dictionary, now: Dictionary) -> void:
+## What an event says, over all units. t: the seconds since the beat began.
+func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, shown: Dictionary) -> void:
 	var paper := Color("f3ecd6")
+	if not e.has("start") or t < e.start:
+		return
 	match e.t:
 		"fire":
-			var shot := (part - 0.5) / 0.35
-			if e.damage > 0 and shot >= 0 and shot <= 1:
+			var age: float = (t - e.start - SHOT * LANDS) / 0.8
+			if e.damage > 0 and age >= 0 and age <= 1:
 				var side := 26 if e.flank else -26
-				_label(spots.get(e.target, at(e.to)) - Vector2(0, shot * 14), [Vector2(side, -26), Vector2(side * 1.8, 0)], "-%d%s" % [e.damage, " flank" if e.flank else ""], Look.FOE, paper, 17)
+				_label(spots.get(e.target, at(e.to)) - Vector2(0, age * 14), [Vector2(side, -26), Vector2(side * 1.8, 0), Vector2(-side * 1.8, 0), Vector2(0, 42), Vector2(0, -62)], "-%d%s" % [e.damage, " flank" if e.flank else ""], Look.FOE, paper, 17)
+		"state":
+			if e.state == "Broken" and shown.has(e.unit) and shown[e.unit].seen:
+				var why := "shells" if plays.hits.get(e.unit, []).any(func(h: Dictionary) -> bool: return h.has("shells")) else "fire from the side"
+				_label(spots[e.unit], [Vector2(0, -53), Vector2(0, 42), Vector2(0, -78)], "Broken by " + why, paper, Look.INK, 16)
+				shown[e.unit].word = ""
 		"stormed", "repelled":
-			if part > 0.3:
-				var foe: bool = (was.get(e.unit, now.get(e.unit, {"side": 0})) as Dictionary).side == 1
-				_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Stormed" if e.t == "stormed" else "Assault fails", Look.FOE if foe else Look.MINE, paper, 17)
-		"destroyed":
-			if part > 0.7 and (was.has(e.unit) or now.has(e.unit)):
-				_label(at(e.hex), [Vector2.ZERO], "Destroyed", Color("1b1813"), paper, 17)
-		"left":
-			if was.has(e.unit):
-				_label(at(e.hex), [Vector2.ZERO], "Left the field", Color("1b1813"), paper, 17)
+			var foe: bool = frames[e.beat - 1].get(e.unit, frames[e.beat].get(e.unit, {"side": 0})).side == 1
+			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Stormed" if e.t == "stormed" else "Assault fails", Look.FOE if foe else Look.MINE, paper, 17)
+		"destroyed", "left":
+			var seen := [frames[e.beat - 1], frames[e.beat]].any(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen)
+			if seen and t < e.start + 1.2:
+				_label(at(e.hex), [Vector2.ZERO], "Destroyed" if e.t == "destroyed" else "Left the field", Color("1b1813"), paper, 17)

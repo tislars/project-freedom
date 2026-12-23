@@ -280,7 +280,8 @@ func _tour() -> void:
 			copy.queue_free()
 		await execute(b)
 		if t < 3:
-			await wait(1.35 * 3 + 0.3)
+			while b._state == "watch" and (b.board.beat() < 4 or b.board.part() < 0.4):
+				await process_frame
 			await shot("5-watch-%d" % t)
 		b.board.clock = 99
 		await wait(0.2)
