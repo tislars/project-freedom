@@ -874,6 +874,7 @@ func _build() -> void:
 	field.add_child(_traces)
 	board = Board.new()
 	board.map = battle.map
+	board.look = battle.conditions.look
 	board.zone = battle.zone
 	board.size = Vector2((battle.map.width + 0.5) * Ground.W, battle.map.height * Ground.W * 0.87 + 20)
 	board.tapped.connect(_on_tapped)
