@@ -1,6 +1,6 @@
 # Plan
 
-Each phase answers one question, and ends with a gate: a test Lars does on the tablet. The next phase starts only when the gate is passed. Issues are written one phase ahead, not further.
+Each phase answers one question, and ends with a gate: a test Lars does on the tablet. The next phase starts only when the gate is passed. Lars chose to do phase 3 before phase 2. Issues are written one phase ahead, not further.
 
 | Phase | Question | Result |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ The most important phase. No art, menus, campaign or sound. **Built.** Lars judg
 6. The forecast, including arrows for enemy units
 7. A simple AI with two plans: pin and flank, and hold
 8. Two hand-made maps with the objectives Take and Hold
-9. Speed measurement of the simulation on the tablet, for ADR-007: under 150 ms per enemy plan (ADR-020)
+9. Speed measurement of the simulation on the tablet, for ADR-007: 54 ms per enemy plan in v0.5 (ADR-020)
 
 Included: rifles, machine guns, scouts, tanks, mortars and the anti-tank gun, and smoke for the mortars (ADR-016).
 
@@ -53,9 +53,15 @@ Included: rifles, machine guns, scouts, tanks, mortars and the anti-tank gun, an
 - From phase 2: commander characters, and studying a battle with the enemy's plan visible
 - From phase 3: engineers, the painted map, light, weather and lasting damage
 
-Still to come in phase 3: 3D units, sound and map generation.
+## Phase 3: The battlefield
+
+**This is the current phase.** The battle must look, sound and feel right. The work is in the GitHub issues labelled `phase 3`, based on ten computer-played battles on the real screen in v0.5 ([pictures](playtests/v0.5/)). Map generation is also part of this phase, but has no issue yet.
+
+**Gate:** a screenshot looks like a finished game, and it runs at 60 frames per second on the Pad 7.
 
 ## Phase 2: The opponent
+
+**Next, after phase 3.**
 
 The enemy must feel like someone with a plan (design, section 8). The three commanders and studying a battle afterwards are already in v0.5. What remains, in this order, because the study view is how we judge everything after it:
 
@@ -75,7 +81,6 @@ The enemy must feel like someone with a plan (design, section 8). The three comm
 
 | Phase | Scope | Gate |
 | --- | --- | --- |
-| 3 The battlefield | Map style, unit art, effects, sound, map generation, engineers | A screenshot looks like a finished game, and it runs at 60 frames per second on the Pad 7 |
 | 4 The run | Route map, abilities, equipment, doctrines, unlocks, saves | Lars finishes a run and starts another without being asked |
 | 5 Content and polish | More doctrines, maps and commanders, difficulty levels, tutorial, balance through automatic games | Ten runs with clearly different playstyles, and none that always wins |
 

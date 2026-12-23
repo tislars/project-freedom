@@ -190,7 +190,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 **Status:** Proposed. Settles the speed question that ADR-007 left open
 
-**Context:** on Lars's tablet the enemy's longest thinking time was under 150 ms, against a target of 2 seconds. The AI now looks two turns ahead and tests each plan against at most three guesses. Which version was measured was not noted.
+**Context:** on Lars's tablet the enemy's longest thinking time was 54 ms in v0.5, against a target of 2 seconds. The screen ran at 90 frames per second. The AI now looks two turns ahead and tests each plan against at most three guesses.
 
 **Decision:** no faster language. Phase 2 may let the enemy search about ten times as much and still leaves a margin.
 
