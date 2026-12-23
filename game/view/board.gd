@@ -178,6 +178,8 @@ func _draw() -> void:
 	for s in shells:
 		_arc(at(s.from), at(s.to))
 	_clouds(smoke, smoke, 1.0)
+	for id: int in tokens:
+		_shadow(at(tokens[id].hex), 1.0)
 	for g in ghosts:
 		_token(at(g.hex), g, 0.45)
 	if selected >= 0 and tokens.has(selected):
@@ -312,6 +314,11 @@ func _aim(a: Vector2, b: Vector2, alpha: float) -> void:
 	draw_arc(b, 40, 0, TAU, 32, Color(Look.AMBER, alpha), 3.0, true)
 
 
+## Under every unit first: a soft shadow, which also calms the ground around the unit.
+func _shadow(p: Vector2, alpha: float) -> void:
+	draw_texture_rect(Ground.glow, Rect2(p - Vector2(56, 53), Vector2(116, 116)), false, Color(0.03, 0.03, 0.02, 0.85 * alpha))
+
+
 func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 	if alpha > 0.5:
 		_discs.append(p)
@@ -330,9 +337,10 @@ func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 	_status(p, t, alpha)
 
 
+## A light rim around a dark one: one of the two stands out on any ground.
 func _base(p: Vector2, t: Dictionary, alpha: float) -> void:
 	var foe: bool = t.side == 1
-	draw_circle(p + Vector2(3, 4), 27, Color(0, 0, 0, 0.35 * alpha), true, -1, true)
+	draw_circle(p, 28.5, Color(Look.FOE_LIGHT if foe else Look.MINE_LIGHT, alpha), true, -1, true)
 	draw_circle(p, 27, Color(0.05, 0.05, 0.045, alpha), true, -1, true)
 	draw_circle(p, 25, Color(Look.FOE if foe else Look.MINE, alpha), true, -1, true)
 
@@ -408,6 +416,8 @@ func _draw_playback() -> void:
 		if t.seen and was.has(id) and was[id].seen and UnitType.all[t.kind].engine:
 			Effects.trail(self, way, go, Color(look.dust))
 		spots[id] = way[i].lerp(way[i + 1], x - i) if way.size() > 1 else way[0]
+	for id: int in now:
+		_shadow(spots[id], 1.0)
 	for id: int in was:
 		if not now.has(id):
 			_token(at(was[id].hex), was[id], maxf(0.0, 1.0 - share * 1.4))

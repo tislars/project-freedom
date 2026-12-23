@@ -75,6 +75,32 @@ func check(ok: bool, what: String) -> void:
 	print(("ok   " if ok else "FAIL ") + what)
 
 
+## The lowest contrast between the edge of a unit and the ground around it, measured in the picture.
+func contrast(b: BattleScreen) -> float:
+	var image := root.get_texture().get_image()
+	var to_screen := b.board.get_global_transform()
+	var places: Array = b.board.tokens.values().filter(func(t: Dictionary) -> bool: return t.seen).map(func(t: Dictionary) -> Vector2: return b.board.at(t.hex))
+	var ring := func(p: Vector2, radius: float) -> float:
+		var sum := 0.0
+		var n := 0
+		for i in 48:
+			var q := p + Vector2.from_angle(i * TAU / 48) * radius
+			var s := Vector2i(to_screen * q)
+			if places.all(func(o: Vector2) -> bool: return o == p or o.distance_to(q) > 42) and Rect2i(Vector2i.ZERO, image.get_size()).has_point(s):
+				sum += image.get_pixelv(s).srgb_to_linear().get_luminance()
+				n += 1
+		return sum / n + 0.05
+	var least := 99.0
+	for p: Vector2 in places:
+		var ground: float = (ring.call(p, 43) + ring.call(p, 46)) / 2
+		var best := 0.0
+		for radius: float in [24.0, 26.0, 28.0]:
+			var edge: float = ring.call(p, radius)
+			best = maxf(best, maxf(edge / ground, ground / edge))
+		least = minf(least, best)
+	return least
+
+
 ## A battle in every kind of weather, building a bridge, and studying the battle afterwards.
 func _conditions() -> void:
 	await press(main._choices["night"])
@@ -85,6 +111,8 @@ func _conditions() -> void:
 		await ready_to_plan(main._screen)
 		check((main._screen as BattleScreen)._weather.text.begins_with(Conditions.all[i].name), "the screen names the conditions: " + Conditions.all[i].id)
 		await shot("8-" + Conditions.all[i].id)
+		var least := contrast(main._screen)
+		check(least >= 3.0, "every unit stands out from the ground: contrast %.1f" % least)
 	main.open("orrin", 0)
 	var b: BattleScreen = main._screen
 	await ready_to_plan(b)
