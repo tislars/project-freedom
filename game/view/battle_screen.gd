@@ -25,6 +25,7 @@ var aiming: String = ""  ## "barrage", "smoke" or "bridge" while waiting for a t
 var enemy_plan: String = ""
 var _plan_before: String = ""  ## What the enemy was doing when it made this plan. A reload must start from the same.
 var thinking: Array[int] = []  ## Milliseconds per enemy plan.
+var pace := FramePace.new()  ## Of the last turn that was played.
 
 var _task: int = -1
 var _ai: AI
@@ -174,6 +175,9 @@ func _process(delta: float) -> void:
 			_held = 0
 			_execute()
 	if _state == "watch" or _state == "study":
+		# The first frame still holds the working out of the turn.
+		if board.clock > 0.2:
+			pace.add(delta)
 		_watch_label.text = "Beat %d of %d" % [board.beat(), Battle.BEATS]
 		if _state == "study":
 			_watch_label.text = "Turn %d. Enemy plan: %s. Beat %d" % [_chapter + 1, _chapters[_chapter].plan, board.beat()]
@@ -293,6 +297,7 @@ func _play() -> void:
 	_hint.hide()
 	_watch.show()
 	_pause.text = "Pause"
+	pace = FramePace.new()
 	board.bridges = _bridges_before
 	board.play(_frames, _story)
 
@@ -1093,7 +1098,7 @@ func _on_menu() -> void:
 		_menu.hide()
 		return
 	var slowest: int = thinking.max() if not thinking.is_empty() else 0
-	var box := _open_menu(battle.data.name, "%s\n%s%s\n\nThe battle is saved after every order.\nThe enemy's longest thinking time: %d ms. Frames per second: %d." % [battle.data.brief, _conditions_text(), _leader_text(), slowest, Engine.get_frames_per_second()])
+	var box := _open_menu(battle.data.name, "%s\n%s%s\n\nThe battle is saved after every order.\nThe enemy's longest thinking time: %d ms.\n%s" % [battle.data.brief, _conditions_text(), _leader_text(), slowest, pace.text()])
 	_menu_button(box, "Back to the battle", func() -> void: pass)
 	_menu_button(box, "Turn the forecast %s" % ("off" if show_forecast else "on"), func() -> void:
 		show_forecast = not show_forecast
