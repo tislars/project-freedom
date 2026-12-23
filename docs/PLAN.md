@@ -57,7 +57,7 @@ Included: rifles, machine guns, scouts, tanks, mortars and the anti-tank gun, an
 
 **This is the current phase.** The battle must look, sound and feel right. The work is in the GitHub issues labelled `phase 3`, based on ten computer-played battles on the real screen in v0.5 ([pictures](playtests/v0.5/)). Map generation is also part of this phase, but has no issue yet.
 
-**Gate:** a screenshot looks like a finished game, and it runs at 60 frames per second on the Pad 7.
+**Gate:** a screenshot looks like a finished game, and it runs at a steady 30 frames per second on the Pad 7 (ADR-021).
 
 ## Phase 2: The opponent
 

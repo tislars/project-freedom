@@ -195,3 +195,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** no faster language. Phase 2 may let the enemy search about ten times as much and still leaves a margin.
 
 **Consequences:** one language and one set of rules. More plans, more guesses and looking further ahead share that room. The battle menu keeps showing the thinking time, and we measure again after the plan search is extended. If it no longer fits, ADR-007's fallback still stands.
+
+## ADR-021: 30 frames per second
+
+**Status:** Accepted. Replaces the 60 frames per second of ADR-009
+
+**Context:** v0.5 ran at 90 frames per second on the tablet. Lars found that a waste of battery for a game that waits for you most of the time.
+
+**Decision:** the game never draws more than 30 frames per second. The battle menu shows how steady the last turn played: the slowest frame, and how many frames took more than one and a half times their share.
+
+**Consequences:** each frame has 33 ms, twice the old budget, but the tablet is meant to rest for most of it. A visual effect that causes late frames gets simpler. Movement on the screen must stay calm enough to look smooth at this speed.

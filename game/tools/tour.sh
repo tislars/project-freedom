@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p ../out && rm -f ../out/tour*
 part() {
-	HOME=$(mktemp -d) XDG_DATA_HOME=$(mktemp -d) timeout "${LIMIT:-150}" xvfb-run -a -s "-screen 0 1600x1068x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x1068 -s tools/tour.gd -- $1 > "../out/tour-$1.log" 2>&1
+	HOME=$(mktemp -d) XDG_DATA_HOME=$(mktemp -d) timeout "${LIMIT:-400}" xvfb-run -a -s "-screen 0 1600x1068x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x1068 -s tools/tour.gd -- $1 > "../out/tour-$1.log" 2>&1
 	echo "exit $?" >> "../out/tour-$1.log"
 }
 part battle & sleep 1; part conditions & wait
