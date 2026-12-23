@@ -196,7 +196,7 @@ The forecast is exact if the enemy does what you assumed. It uses only what you 
 | Rescue | A cut-off unit reaches your lines, and joins you |
 | Delay | The enemy has not reached a line by the last turn |
 
-You hold a location when only your side has unbroken units in it at the end of a turn. So taking a location on the last turn is too late. A battle also ends when one side has no units left.
+You hold a location when only your side has unbroken units in it at the end of a turn. So in a Take battle, taking the location on the last turn is too late, and the screen says so. A battle also ends when one side has no units left.
 
 Units can leave the map over your own edge to survive. Losing a battle with your veterans alive can be better than winning it without them.
 

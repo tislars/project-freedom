@@ -20,6 +20,7 @@ var turn: int = 1
 var owner: int  ## Who holds the objective.
 var held: int = 0  ## Turns in a row the attacker has stood in the objective alone.
 var winner: int = -1
+var viewer: int = -1  ## The side whose view this is, -1 for the battle itself.
 var smoke: Dictionary = {}  ## Hex to the last turn there is smoke on it. Both sides see it.
 var known: Array[Dictionary] = [{}, {}]  ## Per side: unit id to Sighting.
 var watching: bool = true  ## Whether to keep track of what the sides know.
@@ -74,6 +75,7 @@ func copy() -> Battle:
 	b.turn = turn
 	b.owner = owner
 	b.held = held
+	b.viewer = viewer
 	b.winner = winner
 	b.smoke = smoke.duplicate()
 	b.watching = watching
@@ -116,6 +118,11 @@ func can_win_early() -> bool:
 ## How many turns in a row the attacker must hold the objective.
 func hold_turns() -> int:
 	return int(data.get("hold_turns", 1))
+
+
+## Can the attacker still hold the objective long enough, if it takes it at the end of this turn?
+func in_time() -> bool:
+	return not can_win_early() or turn + hold_turns() - held - 1 <= last_turn()
 
 
 # --- Orders ---
@@ -594,6 +601,9 @@ func _finish(stood: Dictionary) -> void:
 			owner = now
 			_say("objective", {"side": owner})
 	held = held + 1 if holds[attacker()] and not holds[1 - attacker()] else 0
+	# In a view, no enemies left only means none that this side knows of.
+	if viewer >= 0 and left[1 - viewer] == 0:
+		left[1 - viewer] = 1
 	if left[0] == 0 or left[1] == 0:
 		winner = 0 if left[0] > 0 else 1
 	elif can_win_early() and held >= hold_turns():
@@ -667,6 +677,7 @@ func view(side: int) -> Battle:
 	b.turn = turn
 	b.owner = owner
 	b.held = held
+	b.viewer = side
 	b.smoke = smoke.duplicate()
 	b.watching = false
 	for u in units:

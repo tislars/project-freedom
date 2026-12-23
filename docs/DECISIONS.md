@@ -162,6 +162,6 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 **Context:** a second playtest showed that Halden was often won by turn 5 with nearly all defenders alive, because one unit in the village at the end of one turn was enough. The details are in issues 14 to 20.
 
-**Decision:** taking a location means holding it at the end of two turns in a row, also when time runs out. The number of turns is map data (`hold_turns`), so the practice battle keeps one. Halden gets several setups for the player, one with an anti-tank gun. Tank armour stays at 2: at 1, the attacker lost far more tanks than the defender.
+**Decision:** in a Take battle you win by holding the location at the end of two turns in a row, also when time runs out. In a Hold battle, like Kestrel, only the last turn counts. The number of turns is map data (`hold_turns`), so the practice battle keeps one. Halden gets several setups for the player, one with an anti-tank gun. Tank armour stays at 2: at 1, the attacker lost far more tanks than the defender.
 
 **Consequences:** the attacker must be in by the second to last turn and needs strength left to stay. The Halden start positions were tuned for this rule with automatic games, so they have to be checked again when it changes. A battle saved by an earlier version can't be continued.

@@ -135,8 +135,11 @@ func _tell(side: int) -> void:
 				lines.append("%s%s: %s" % ["" if mine else "Enemy ", u.name if mine else u.name.to_lower(), (text[u.id] as String).to_lower()])
 	if after.winner == side or (after.owner != before.owner and after.owner == side):
 		var what := "You win" if after.winner == side else "You take the objective"
-		var late := _can_still_come(side)
-		lines.insert(0, what + " if the enemy does nothing new" + (". Their %s can still get there" % late.name.to_lower() if late != null else ""))
+		if after.winner == 1 - side or (side == before.attacker() and not before.in_time()):
+			lines.insert(0, "You take the objective, but too late to win")
+			return
+		var rival := _can_still_come(side)
+		lines.insert(0, what + " if the enemy does nothing new" + (". Their %s can still get there" % rival.name.to_lower() if rival != null else ""))
 	elif after.owner != before.owner:
 		lines.insert(0, "You lose the objective")
 
@@ -148,9 +151,12 @@ func _can_still_come(side: int) -> Unit:
 	for e in before.units:
 		if e.side == side or not e.fired or e.broken or e.pinned():
 			continue
+		var later := after.unit(e.id)
+		if not later.alive or later.broken or later.pinned():
+			continue
 		var cost: PackedInt32Array = before.map.flood(e.hex, e.type.foot)[0]
 		for z in before.zone:
-			if cost[z] <= e.type.speed * Battle.BEATS and cost[z] < best and after.unit_at(z, side) == null:
+			if cost[z] <= (e.type.speed + 1) * Battle.BEATS and cost[z] < best and after.unit_at(z, side) == null:
 				best = cost[z]
 				found = e
 	return found

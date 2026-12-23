@@ -156,3 +156,36 @@ func test_ai_drops_a_plan_whose_target_is_gone() -> void:
 	b.look()
 	ai.plan(b.view(1), 1, 0)
 	yes(ai._is_over("All out on 1st Rifles"), "broken")
+
+
+func test_no_known_enemies_is_not_a_win() -> void:
+	var b := Battle.create(Battle.load_data("halden"), 0)
+	var f := Forecast.make(b, 0, {}, {}, {})
+	same([f.after.winner, f.lines.size()], [-1, 0], "nothing to announce")
+
+
+func test_forecast_says_when_it_is_too_late() -> void:
+	var b := field({}, {"hold_turns": 2})
+	put(b, 0, "rifles", 15, 0)
+	put(b, 1, "rifles", 1, 11)
+	b.look()
+	b.turn = 7
+	yes(b.in_time(), "turn 7 is in time")
+	b.turn = 8
+	same(Forecast.make(b, 0, {}, {}, {}).lines[0], "You take the objective, but too late to win", "turn 8")
+	b.held = 1
+	b.owner = 0
+	same(Forecast.make(b, 0, {}, {}, {}).lines[0], "You win if the enemy does nothing new", "held before")
+
+
+func test_forecast_names_only_who_can_really_come() -> void:
+	var b := field({}, {"hold_turns": 2})
+	b.zone.append(b.map.at(15, 1))
+	var foe := put(b, 1, "rifles", 15, 5)
+	put(b, 0, "rifles", 15, 0)
+	b.look()
+	yes(Forecast.make(b, 0, {}, {}, {}).lines[0].ends_with("Their rifles can still get there"), "by rushing")
+	foe.strength = 1
+	put(b, 0, "tank", 12, 5)
+	b.look()
+	yes(Forecast.make(b, 0, {}, {}, {}).lines.has("You take the objective if the enemy does nothing new"), "not when it is destroyed")
