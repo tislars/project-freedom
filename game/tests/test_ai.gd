@@ -95,3 +95,64 @@ func test_smoke_and_targets_survive_the_view() -> void:
 	same(b.view(0).smoke, b.smoke, "both sides see smoke")
 	var o := Order.hold().aimed_at(7)
 	same(Order.from_dict(JSON.parse_string(JSON.stringify(o.to_dict()))).aim, 7, "a saved order keeps its target")
+
+
+func test_forecast_says_who_can_still_come() -> void:
+	var b := field({}, {"hold_turns": 2})
+	var a := put(b, 0, "rifles", 14, 0)
+	b.zone.append(b.map.at(15, 1))
+	var foe := put(b, 1, "rifles", 15, 3)
+	b.look()
+	var orders := {a.id: Order.along(way(b, [Vector2i(15, 0)]))}
+	same(Forecast.make(b, 0, orders, {}, {}).lines[0], "You take the objective if the enemy does nothing new. Their rifles can still get there", "near")
+	foe.hex = b.map.at(15, 8)
+	b.look()
+	same(Forecast.make(b, 0, orders, {}, {}).lines[0], "You take the objective if the enemy does nothing new", "far away")
+
+
+func test_watching_scouts_leave_the_road_free() -> void:
+	for s in 6:
+		var b := Battle.create(Battle.load_data("kestrel"), s)
+		for t in 3:
+			var orders := AI.new().plan(b.view(1), 1, s)
+			b.resolve(orders)
+			for u in b.units:
+				if u.side == 1 and u.kind == UnitType.SCOUTS and u.alive and not u.walking() and not u.broken:
+					same(b.map.road[u.hex], 0, "seed %d, turn %d" % [s, t + 1])
+
+
+func test_a_stuck_unit_goes_around_its_friend() -> void:
+	var road := {}
+	for c in 16:
+		road[Vector2i(c, 5)] = "="
+	var b := field(road, {"attacker": 1, "immediate": false})
+	b.zone = PackedInt32Array([b.map.at(2, 5)])
+	b.owner = 0
+	put(b, 1, "scouts", 9, 5)
+	var tank := put(b, 1, "tank", 10, 5)
+	var to: Array = []
+	for c in range(9, 3, -1):
+		to.append(Vector2i(c, 5))
+	b.resolve({tank.id: Order.along(way(b, to))})
+	same(tank.hex, b.map.at(10, 5), "stuck")
+	var ai := AI.new()
+	ai.plan(b.view(1), 1, 0, "Advance")
+	var o: Order = ai._detours().get(tank.id)
+	yes(o != null and not b.map.at(9, 5) in o.path and o.path[-1] == b.map.at(4, 5), "a way around to the same place")
+
+
+func test_ai_drops_a_plan_whose_target_is_gone() -> void:
+	var b := field({}, {"attacker": 1, "immediate": false})
+	b.owner = 0
+	put(b, 1, "rifles", 9, 5)
+	var foe := put(b, 0, "rifles", 6, 5)
+	foe.name = "1st Rifles"
+	b.look()
+	var ai := AI.new()
+	ai.plan(b.view(1), 1, 0)
+	yes(not ai._is_over("All out on 1st Rifles"), "still there")
+	yes(ai._is_over("All out on 2nd Rifles"), "gone")
+	foe.broken = true
+	b.look()
+	ai.plan(b.view(1), 1, 0)
+	yes(ai._is_over("All out on 1st Rifles"), "broken")

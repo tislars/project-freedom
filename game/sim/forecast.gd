@@ -133,5 +133,24 @@ func _tell(side: int) -> void:
 		for u in after.units:
 			if (u.side == side) == mine and text.has(u.id):
 				lines.append("%s%s: %s" % ["" if mine else "Enemy ", u.name if mine else u.name.to_lower(), (text[u.id] as String).to_lower()])
-	if after.owner != before.owner:
-		lines.insert(0, "You take the objective" if after.owner == side else "You lose the objective")
+	if after.winner == side or (after.owner != before.owner and after.owner == side):
+		var what := "You win" if after.winner == side else "You take the objective"
+		var late := _can_still_come(side)
+		lines.insert(0, what + " if the enemy does nothing new" + (". Their %s can still get there" % late.name.to_lower() if late != null else ""))
+	elif after.owner != before.owner:
+		lines.insert(0, "You lose the objective")
+
+
+## The enemy in sight that can be in the objective soonest this turn, or null.
+func _can_still_come(side: int) -> Unit:
+	var best: int = BattleMap.FAR
+	var found: Unit = null
+	for e in before.units:
+		if e.side == side or not e.fired or e.broken or e.pinned():
+			continue
+		var cost: PackedInt32Array = before.map.flood(e.hex, e.type.foot)[0]
+		for z in before.zone:
+			if cost[z] <= e.type.speed * Battle.BEATS and cost[z] < best and after.unit_at(z, side) == null:
+				best = cost[z]
+				found = e
+	return found

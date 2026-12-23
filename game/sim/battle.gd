@@ -18,6 +18,7 @@ var zone := PackedInt32Array()
 var units: Array[Unit] = []
 var turn: int = 1
 var owner: int  ## Who holds the objective.
+var held: int = 0  ## Turns in a row the attacker has stood in the objective alone.
 var winner: int = -1
 var smoke: Dictionary = {}  ## Hex to the last turn there is smoke on it. Both sides see it.
 var known: Array[Dictionary] = [{}, {}]  ## Per side: unit id to Sighting.
@@ -72,6 +73,7 @@ func copy() -> Battle:
 	b.zone = zone
 	b.turn = turn
 	b.owner = owner
+	b.held = held
 	b.winner = winner
 	b.smoke = smoke.duplicate()
 	b.watching = watching
@@ -104,6 +106,16 @@ func attacker() -> int:
 
 func last_turn() -> int:
 	return int(data.get("turns", 8))
+
+
+## Does the attacker win by holding the objective for some turns, before the last turn?
+func can_win_early() -> bool:
+	return data.get("immediate", true)
+
+
+## How many turns in a row the attacker must hold the objective.
+func hold_turns() -> int:
+	return int(data.get("hold_turns", 1))
 
 
 # --- Orders ---
@@ -581,12 +593,13 @@ func _finish(stood: Dictionary) -> void:
 		if now != owner:
 			owner = now
 			_say("objective", {"side": owner})
+	held = held + 1 if holds[attacker()] and not holds[1 - attacker()] else 0
 	if left[0] == 0 or left[1] == 0:
 		winner = 0 if left[0] > 0 else 1
-	elif data.get("immediate", true) and owner == attacker():
-		winner = owner
+	elif can_win_early() and held >= hold_turns():
+		winner = attacker()
 	elif turn >= last_turn():
-		winner = owner
+		winner = 1 - attacker() if can_win_early() else owner
 	turn += 1
 	if watching:
 		look()
@@ -653,6 +666,7 @@ func view(side: int) -> Battle:
 	b.zone = zone
 	b.turn = turn
 	b.owner = owner
+	b.held = held
 	b.smoke = smoke.duplicate()
 	b.watching = false
 	for u in units:

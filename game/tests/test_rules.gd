@@ -236,6 +236,35 @@ func test_take_and_hold() -> void:
 	same(h.winner, 0, "held to the last turn")
 
 
+func test_the_objective_must_be_held_two_turns() -> void:
+	var b := field({}, {"hold_turns": 2})
+	var a := put(b, 0, "rifles", 14, 0)
+	put(b, 1, "rifles", 1, 11)
+	b.resolve({a.id: Order.along(way(b, [Vector2i(15, 0)]))})
+	same([b.owner, b.held, b.winner], [0, 1, -1], "taken, not won")
+	same(b.copy().held, 1, "a copy knows")
+	same(b.view(0).held, 1, "a view knows")
+	b.resolve({})
+	same(b.winner, 0, "won")
+
+
+func test_leaving_the_objective_starts_the_count_again() -> void:
+	var b := field({}, {"hold_turns": 2})
+	var a := put(b, 0, "rifles", 15, 0)
+	put(b, 1, "rifles", 1, 11)
+	b.resolve({})
+	b.resolve({a.id: Order.along(way(b, [Vector2i(14, 0)]))})
+	same([b.held, b.winner], [0, -1], "count")
+
+
+func test_taking_it_on_the_last_turn_is_too_late() -> void:
+	var b := field({}, {"hold_turns": 2, "turns": 1})
+	put(b, 0, "rifles", 15, 0)
+	put(b, 1, "rifles", 1, 11)
+	b.resolve({})
+	same(b.winner, 1, "winner")
+
+
 func test_a_follower_does_not_stop_an_assault() -> void:
 	# Whichever side comes first in the list of units.
 	for side in 2:

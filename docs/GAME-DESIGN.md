@@ -181,7 +181,7 @@ From the side it is always better. Tap an enemy to see the same words at your ow
 
 While planning, you can play your plan forward against what you know. By default, enemy units continue what they appear to be doing. You can also **draw an arrow for an enemy unit** to test an idea: "what if those tanks come through the forest?"
 
-It also warns when a unit gets stuck behind a friend.
+It also warns when a unit gets stuck behind a friend. When you would take the objective, it says that this holds only if the enemy does nothing new, and which enemy in sight can still get there.
 
 The forecast is exact if the enemy does what you assumed. It uses only what you know, and it warns when unknown contacts could change the result. This is meant to be the signature feature: thinking ahead as in chess, but with the rules worked out for you.
 
@@ -189,14 +189,14 @@ The forecast is exact if the enemy does what you assumed. It uses only what you 
 
 | Objective | You win when |
 | --- | --- |
-| Take | You hold the location at the end of a turn |
+| Take | You hold the location at the end of two turns in a row, or of one in the practice battle |
 | Hold | The location is still yours after the last turn |
 | Break through | Three units leave over the far edge |
 | Raid | A target is destroyed |
 | Rescue | A cut-off unit reaches your lines, and joins you |
 | Delay | The enemy has not reached a line by the last turn |
 
-You hold a location when only your side has unbroken units in it at the end of a turn. A battle also ends when one side has no units left.
+You hold a location when only your side has unbroken units in it at the end of a turn. So taking a location on the last turn is too late. A battle also ends when one side has no units left.
 
 Units can leave the map over your own edge to survive. Losing a battle with your veterans alive can be better than winning it without them.
 
@@ -243,7 +243,8 @@ The game saves after every order and every turn. Each run has one save, so an ex
 
 This decides whether the game works. The computer must feel like someone with a plan.
 
-- **It has intentions.** It chooses a recognisable plan, such as pin and flank, breakthrough, delay or feint, and sticks with it until the situation changes.
+- **It has intentions.** It chooses a recognisable plan, such as pin and flank, breakthrough, delay or feint, and sticks with it until the situation changes. It drops a plan when the target is destroyed or broken. An attacker without the objective cares more about getting there each turn in the second half.
+- **Its scouts keep out of the way.** While attacking, they watch from off the road and off the routes of others. A unit that was stuck behind a friend for a turn goes around it.
 - **It thinks ahead.** It plays its candidate plans against several plans you might make, and prefers one that holds up against most of them.
 - **It does not cheat.** No hidden information, and no view of your orders.
 - **It has a character.** Enemy commanders are aggressive, cautious or deceptive, and you learn to recognise them.

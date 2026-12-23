@@ -33,10 +33,12 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "") -> D
 			_foes.append(u)
 	_danger = _threat(_foes)
 	for u in _friends:
-		_floods[u.id] = _v.map.flood(u.hex, u.type.foot, _danger)
+		_floods[u.id] = _v.map.flood(u.hex, u.type.foot, _around_friends(u) if _stuck(u) else _danger)
 	var drafts := _drafts()
-	if last_plan != "" and not (last_plan == "Hold" and _must_attack()) and _friends.any(func(u: Unit) -> bool: return u.walking()):
-		drafts.append([last_plan, {}])  # Carry on with the orders already given.
+	if _is_over(last_plan):
+		last_plan = ""
+	if last_plan != "" and _friends.any(func(u: Unit) -> bool: return u.walking()):
+		drafts.append([last_plan, _detours()])  # Carry on with the orders already given.
 	var guesses := _guesses()
 	var scores := PackedInt32Array()
 	var best := -(1 << 30)
@@ -66,6 +68,59 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "") -> D
 	var pick := good[rng.randi_range(0, good.size() - 1)]
 	name = drafts[pick][0]
 	return drafts[pick][1]
+
+
+## A plan to drop: waiting while time runs out, or going for a unit that is gone or broken.
+func _is_over(last_plan: String) -> bool:
+	if last_plan == "Hold":
+		return _must_attack()
+	if last_plan == "" or last_plan.begins_with("Advance"):
+		return false
+	return not _foes.any(func(e: Unit) -> bool: return not e.broken and e.name in last_plan)
+
+
+## Did this unit want to go on, but not move at all last turn?
+func _stuck(u: Unit) -> bool:
+	return u.walking() and u.heading < 0 and not u.pinned() and not u.broken
+
+
+## The usual extra costs, and more for hexes where a friend stands still.
+func _around_friends(u: Unit) -> PackedInt32Array:
+	var cost := _danger.duplicate()
+	for f in _friends:
+		if f != u and (not f.walking() or _stuck(f)):
+			cost[f.hex] += 30
+	return cost
+
+
+## New routes to the same place for units that are stuck behind a friend.
+func _detours() -> Dictionary:
+	var orders := {}
+	for u in _friends:
+		if _stuck(u) and _v.unit_at(u.order.path[-1]) == null:
+			orders[u.id] = _go(u, u.order.path[-1], -1, false)
+	return orders
+
+
+## Attacking scouts watch from a place where nobody else has to pass: off the road and off the routes in this plan.
+func _keep_way_clear(orders: Dictionary) -> void:
+	for u in _friends:
+		if not _scouting(u) or u.broken:
+			continue
+		_taken = {}
+		for h in _v.map.count:
+			if _v.map.road[h] == 1:
+				_taken[h] = true
+		for f in _friends:
+			if f == u:
+				continue
+			var o: Order = orders.get(f.id, f.order)
+			_taken[f.hex] = true
+			if o.moves():
+				for h in o.path:
+					_taken[h] = true
+		var post := _nearest_free(u, WATCH)
+		orders[u.id] = _go(u, post, _facing_from(post), false)
 
 
 ## What the opponent may do: stay, carry on in its direction, or come for the objective.
@@ -118,8 +173,9 @@ func _drafts() -> Array:
 	if _side == _v.attacker() or _v.owner != _side:
 		list.append(["Advance", _advance_plan(false)])
 		list.append(["Advance fast", _advance_plan(true)])
-	if _v.owner == _side:
-		for d: Array in list:
+	for d: Array in list:
+		_keep_way_clear(d[1])
+		if _v.owner == _side:
 			_keep_garrison(d[1])
 	return list
 
@@ -407,9 +463,9 @@ func _shell_order(u: Unit, _orders: Dictionary) -> Order:
 
 
 func _score(b: Battle) -> int:
-	if b.winner >= 0:
-		return 400 if b.winner == _side else -400
 	var s := 0
+	if b.winner >= 0:
+		s = 400 if b.winner == _side else -400
 	var gaps: Array[int] = []
 	for u in b.units:
 		var v := 0
@@ -429,5 +485,5 @@ func _score(b: Battle) -> int:
 		s -= close
 	else:
 		# Pressure grows as time runs out.
-		s -= close * (2 + 3 * b.turn / b.last_turn())
+		s -= close * (2 + 3 * b.turn / b.last_turn() + (maxi(0, b.turn - b.last_turn() / 2) if _side == b.attacker() else 0))
 	return s

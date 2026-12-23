@@ -6,7 +6,7 @@ signal closed
 signal again(map_id: String, seed_value: int)
 
 const SAVE := "user://battle.json"
-const VERSION := 2  ## Goes up when a rule changes: replaying an old save would give another battle.
+const VERSION := 3  ## Goes up when a rule changes: replaying an old save would give another battle.
 
 var battle: Battle
 var map_id: String
@@ -119,6 +119,8 @@ func _plan() -> void:
 	_watch.hide()
 	_bar.show()
 	_turn.text = "Turn %d of %d" % [battle.turn, battle.last_turn()]
+	if battle.held > 0 and battle.can_win_early():
+		_turn.text += "\nHold it %s" % ("one more turn" if battle.hold_turns() - battle.held == 1 else "%d more turns" % (battle.hold_turns() - battle.held))
 	_refresh()
 
 
