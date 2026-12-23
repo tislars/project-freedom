@@ -68,3 +68,30 @@ func test_forecast_does_not_leak() -> void:
 	var f := Forecast.make(b, 0, {}, {}, {})
 	same(f.after.units.size(), 1, "the hidden tank is not in it")
 	same(f.after.known[0].size(), 0, "nor reported")
+
+
+func test_attacker_does_not_wait_when_time_runs_out() -> void:
+	var b := Battle.create(Battle.load_data("kestrel"), 2)
+	b.turn = 6
+	for s in 5:
+		var ai := AI.new()
+		ai.plan(b.view(1), 1, s, "Hold")
+		yes(ai.name != "Hold", "plan: " + ai.name)
+
+
+func test_attacking_scouts_keep_their_distance() -> void:
+	for s in 3:
+		var b := Battle.create(Battle.load_data("kestrel"), s)
+		b.resolve(AI.new().plan(b.view(1), 1, s))
+		for u in b.units:
+			if u.side == 1 and u.kind == UnitType.SCOUTS:
+				yes(b.zone.find(u.hex) < 0 and b.map.gap(u.hex, b.zone[1]) >= 3, "seed %d: %d hexes away" % [s, b.map.gap(u.hex, b.zone[1])])
+
+
+func test_smoke_and_targets_survive_the_view() -> void:
+	var b := field()
+	put(b, 0, "rifles", 4, 5)
+	b.smoke = {b.map.at(6, 5): 3}
+	same(b.view(0).smoke, b.smoke, "both sides see smoke")
+	var o := Order.hold().aimed_at(7)
+	same(Order.from_dict(JSON.parse_string(JSON.stringify(o.to_dict()))).aim, 7, "a saved order keeps its target")

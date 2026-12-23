@@ -2,16 +2,17 @@ class_name Order
 extends RefCounted
 ## What a unit is told to do. Never changed after it is given: a new wish is a new order.
 
-enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE }
+enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK }
 
-const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage"]
+const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back"]
 
 var type: int = HOLD
 var path := PackedInt32Array()  ## The hexes to enter, without the one the unit is on.
-var start: int = 1  ## The beat it starts on. For a barrage, the beat it lands.
+var start: int = 1  ## The beat it starts on. For shells, the beat they land.
 var facing: int = -1  ## For hold and ambush. -1 keeps the current one.
-var target: int = -1  ## The hex a barrage lands on.
+var target: int = -1  ## The hex shells land on.
 var reach: int = 0  ## The distance at which an ambush opens fire.
+var aim: int = -1  ## The enemy to fire at first whenever it can, by unit id. -1 leaves it to the unit.
 
 
 static func hold(face: int = -1) -> Order:
@@ -35,20 +36,30 @@ static func along(way: PackedInt32Array, kind: int = MOVE, beat: int = 1) -> Ord
 	return o
 
 
-static func shell(hex: int, beat: int) -> Order:
+static func shell(hex: int, beat: int, kind: int = BARRAGE) -> Order:
 	var o := Order.new()
-	o.type = BARRAGE
+	o.type = kind
 	o.target = hex
 	o.start = beat
 	return o
 
 
 func moves() -> bool:
-	return type == MOVE or type == RUSH or type == ASSAULT
+	return type == MOVE or type == RUSH or type == ASSAULT or type == FALL_BACK
+
+
+func shells() -> bool:
+	return type == BARRAGE or type == SMOKE
+
+
+func aimed_at(enemy: int) -> Order:
+	var o := from_dict(to_dict())
+	o.aim = enemy
+	return o
 
 
 func to_dict() -> Dictionary:
-	return {"type": type, "path": Array(path), "start": start, "facing": facing, "target": target, "reach": reach}
+	return {"type": type, "path": Array(path), "start": start, "facing": facing, "target": target, "reach": reach, "aim": aim}
 
 
 static func from_dict(d: Dictionary) -> Order:
@@ -60,4 +71,5 @@ static func from_dict(d: Dictionary) -> Order:
 	o.facing = int(d.facing)
 	o.target = int(d.target)
 	o.reach = int(d.reach)
+	o.aim = int(d.aim)
 	return o

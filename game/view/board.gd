@@ -13,7 +13,10 @@ var tokens: Dictionary = {}  ## Id to {side, kind, hex, facing, strength, suppre
 var arrows: Array[Dictionary] = []  ## {path, colour, width, dashed}
 var ghosts: Array[Dictionary] = []
 var notes: Array[Dictionary] = []  ## {hex, text, foe, below}
-var shells: Array[Dictionary] = []  ## {from, to, beat}
+var shells: Array[Dictionary] = []  ## {from, to, beat, smoke}
+var aims: Array[Dictionary] = []  ## {from, to, strong}: who was told to fire at whom.
+var smoke: Dictionary = {}  ## Hexes with smoke now.
+var smokes: Array[Dictionary] = []  ## The same for every frame of the playback.
 var selected: int = -1
 var turning: bool = false  ## Show the handles to turn the selected unit.
 var reach: Dictionary = {}  ## Hexes to light up.
@@ -118,7 +121,7 @@ func _draw() -> void:
 	for s in shells:
 		for h in map.count:
 			if map.gap(h, s.to) <= 1:
-				draw_colored_polygon(Ground.hex_shape(at(h), 2), Color(Look.FOE, 0.28))
+				draw_colored_polygon(Ground.hex_shape(at(h), 2), Color(0.85, 0.86, 0.84, 0.4) if s.smoke else Color(Look.FOE, 0.28))
 	_flag()
 	for a in arrows:
 		var p := PackedVector2Array()
@@ -127,6 +130,7 @@ func _draw() -> void:
 		Look.arrow(self, p, a.colour, a.width, a.dashed)
 	for s in shells:
 		_arc(at(s.from), at(s.to))
+	_clouds(smoke)
 	for g in ghosts:
 		_token(at(g.hex), g, 0.45)
 	if selected >= 0 and tokens.has(selected):
@@ -135,6 +139,8 @@ func _draw() -> void:
 	ids.sort_custom(func(a: int, b: int) -> bool: return tokens[a].hex < tokens[b].hex)
 	for id: int in ids:
 		_token(at(tokens[id].hex), tokens[id], 1.0)
+	for a in aims:
+		_aim(at(a.from), at(a.to), 1.0 if a.strong else 0.4)
 	if turning and tokens.has(selected):
 		var c := at(tokens[selected].hex)
 		for d in 6:
@@ -182,6 +188,19 @@ func _arc(a: Vector2, b: Vector2) -> void:
 		draw_circle(a.bezier_interpolate(top, top, b, i / 31.0), 2.6, Look.ORDER, true, -1, true)
 
 
+func _clouds(hexes: Dictionary, alpha: float = 1.0) -> void:
+	for h: int in hexes:
+		for i in 4:
+			var v := Vector2(((h * 7 + i * 19) % 31) - 15, ((h * 11 + i * 13) % 27) - 13)
+			draw_circle(at(h) + v, 21, Color(0.83, 0.84, 0.82, 0.3 * alpha), true, -1, true)
+
+
+func _aim(a: Vector2, b: Vector2, alpha: float) -> void:
+	var v := (b - a).normalized()
+	draw_dashed_line(a + v * 34, b - v * 40, Color(Look.AMBER, alpha), 3.0, 9.0, true, true)
+	draw_arc(b, 40, 0, TAU, 32, Color(Look.AMBER, alpha), 3.0, true)
+
+
 func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 	var foe: bool = t.side == 1
 	var main := Look.FOE if foe else Look.MINE
@@ -224,6 +243,7 @@ func _draw_playback() -> void:
 	var now: Dictionary = frames[beat]
 	var go := smoothstep(0.0, 0.5, part)
 	_flag()
+	_clouds(smokes[beat] if part > 0.6 else smokes[beat - 1])
 	var spots := {}
 	for id: int in now:
 		var t: Dictionary = now[id]

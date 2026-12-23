@@ -21,7 +21,9 @@
     "fffff...hhh.....f.....ff"
   ],
   "zone": [[12, 7], [13, 7]],
-  "player": [["mg", 9, 7], ["rifles", 9, 9], ["rifles", 9, 5]],
+  "player": [
+    [["mg", 9, 7], ["rifles", 9, 9], ["rifles", 9, 5]]
+  ],
   "enemy": [
     [["rifles", 12, 7]]
   ],

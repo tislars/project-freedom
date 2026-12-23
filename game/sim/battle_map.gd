@@ -114,16 +114,19 @@ static func front_bits(facing: int) -> int:
 
 
 ## Can you look from a to b? The same both ways. A hill sees, and is seen, over everything.
-func clear(a: int, b: int) -> bool:
+## smoke has hexes as keys, which block the view like a forest.
+func clear(a: int, b: int, smoke: Dictionary = {}) -> bool:
 	var key := a * count + b
 	if _sight[key] == 0:
 		var ok := hill[a] == 1 or hill[b] == 1 or _line(a, b, 1) or _line(a, b, -1)
 		_sight[key] = 2 if ok else 1
 		_sight[b * count + a] = _sight[key]
-	return _sight[key] == 2
+	if smoke.is_empty() or _sight[key] == 1 or hill[a] == 1 or hill[b] == 1:
+		return _sight[key] == 2
+	return _line(a, b, 1, smoke) or _line(a, b, -1, smoke)
 
 
-func _line(a: int, b: int, nudge: int) -> bool:
+func _line(a: int, b: int, nudge: int, smoke: Dictionary = {}) -> bool:
 	# Whole numbers only: positions along the line in units of 1/(12 n) hex. The nudge breaks ties to one side.
 	if a > b:
 		var t := a
@@ -142,7 +145,7 @@ func _line(a: int, b: int, nudge: int) -> bool:
 		else:
 			q.z = -q.x - q.y
 		var h := at_cube(q)
-		if h >= 0 and blocks[h] == 1:
+		if h >= 0 and (blocks[h] == 1 or smoke.has(h)):
 			return false
 	return true
 

@@ -55,6 +55,8 @@ func home() -> void:
 		Look.paint(c, true)
 		c.pressed.connect(func() -> void: open(saved.map, int(saved.seed), saved))
 		v.add_child(c)
+	elif BattleScreen.outdated_save():
+		v.add_child(Look.label("The rules have changed since your last battle, so it can't be continued. Please start a new one.", 22, Look.plain, Color("f1ead6")))
 	var help := HBoxContainer.new()
 	help.add_theme_constant_override("separation", 30)
 	v.add_child(help)
@@ -79,7 +81,7 @@ func _card(id: String) -> Control:
 	v.add_theme_constant_override("separation", 14)
 	p.add_child(v)
 	v.add_child(Look.label(d.name, 38, Look.title))
-	var t := Look.label("%s Your force: %d units." % [d.brief, (d.player as Array).size()], 22)
+	var t := Look.label("%s Your force: %d units." % [d.brief, (d.player[0] as Array).size()], 22)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size.y = 66
 	v.add_child(t)
