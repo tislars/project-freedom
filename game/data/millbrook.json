@@ -1,7 +1,7 @@
 {
   "id": "millbrook", "name": "First steps", "place": "Millbrook",
   "brief": "Practise against one enemy that stays put. Take Millbrook in 8 turns.",
-  "turns": 8, "attacker": 0, "enemy_waits": true,
+  "turns": 8, "attacker": 0, "enemy_waits": true, "conditions": ["summer"],
   "rows": [
     "fff.......ffff......ffff",
     "ff.........ff........fff",

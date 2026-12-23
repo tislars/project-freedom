@@ -25,7 +25,7 @@ test: import ## Test the rules, the AI and the maps
 	@$(GODOT) -s res://tests/run.gd > out/test.log 2>&1; status=$$?; cat out/test.log; \
 		[ $$status -eq 0 ] && ! grep -q 'SCRIPT ERROR' out/test.log
 
-balance: import ## Play AI against AI on both maps
+balance: import ## Play AI against AI on all maps, in all conditions
 	$(RUN) game/tools/balance.sh
 
 tour: import ## Play the real screen with touches, pictures in out/tour-*.png

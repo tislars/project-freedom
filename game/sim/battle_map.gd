@@ -9,6 +9,8 @@ const DIRS: Array[Vector3i] = [
 	Vector3i(1, -1, 0), Vector3i(1, 0, -1), Vector3i(0, 1, -1), Vector3i(-1, 1, 0), Vector3i(-1, 0, 1), Vector3i(0, -1, 1)
 ]
 const FAR := 1 << 20
+const ICE_COST := 12
+const MUD_COST := 8
 
 var width: int
 var height: int
@@ -28,7 +30,9 @@ var _bearing := PackedByteArray()
 var _gap := PackedByteArray()
 
 
-func _init(rows: Array) -> void:
+func _init(rows: Array = [], weather: Conditions = Conditions.all[0]) -> void:
+	if rows.is_empty():
+		return
 	var terrain: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/terrain.json"))
 	height = rows.size()
 	width = (rows[0] as String).length()
@@ -39,8 +43,8 @@ func _init(rows: Array) -> void:
 		var t: Dictionary = terrain[letter]
 		kinds.append(letter)
 		cover.append(int(t.cover))
-		foot_cost.append(int(t.foot))
-		wheel_cost.append(int(t.wheels))
+		foot_cost.append(ICE_COST if weather.ice and letter == "~" else int(t.foot))
+		wheel_cost.append(MUD_COST if weather.mud and letter == "." else int(t.wheels))
 		blocks.append(1 if t.blocks else 0)
 		hill.append(1 if t.hill else 0)
 		road.append(1 if t.road else 0)
@@ -57,9 +61,47 @@ func _init(rows: Array) -> void:
 		for b in count:
 			var v := cubes[a] - cubes[b]
 			_gap[a * count + b] = maxi(absi(v.x), maxi(absi(v.y), absi(v.z)))
+	_find_ways_home()
+
+
+func _find_ways_home() -> void:
+	home.clear()
 	for side in 2:
 		for foot in 2:
 			home.append(_way_home(side, foot == 1))
+
+
+## Another map with the same ground, so two threads can each look up lines of sight.
+func copy() -> BattleMap:
+	var m := BattleMap.new()
+	m.width = width
+	m.height = height
+	m.count = count
+	m.kinds = kinds.duplicate()
+	m.cover = cover
+	m.foot_cost = foot_cost.duplicate()
+	m.wheel_cost = wheel_cost.duplicate()
+	m.blocks = blocks
+	m.hill = hill
+	m.road = road.duplicate()
+	m.near = near
+	m.cubes = cubes
+	m.home = home.duplicate()
+	m._sight = _sight.duplicate()
+	m._bearing = _bearing.duplicate()
+	m._gap = _gap
+	return m
+
+
+## A map with a bridge on this hex. Other copies of the battle keep the old one.
+func with_bridge(h: int) -> BattleMap:
+	var m := copy()
+	m.kinds[h] = "b"
+	m.foot_cost[h] = 6
+	m.wheel_cost[h] = 6
+	m.road[h] = 1
+	m._find_ways_home()
+	return m
 
 
 func at(column: int, row: int) -> int:

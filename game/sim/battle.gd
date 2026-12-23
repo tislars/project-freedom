@@ -9,11 +9,13 @@ const FRONT_CAP := 11  ## Fire from the front can pin, but not break.
 const RECOVERY := 4
 const ASSAULT_LOSS := 4
 const AMBUSH_BONUS := 2
-const HEARING := 8
 const MEMORY := 3  ## Turns before an old contact is forgotten.
 
 var map: BattleMap
 var data: Dictionary
+var conditions: Conditions = Conditions.all[0]
+var commander: Dictionary = {}  ## Who leads the enemy, from data/commanders.json.
+var bridges := PackedInt32Array()  ## Built during the battle.
 var zone := PackedInt32Array()
 var units: Array[Unit] = []
 var turn: int = 1
@@ -34,10 +36,21 @@ static func load_data(id: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % id))
 
 
+## The conditions this map can have, as ids.
+static func choices(scenario: Dictionary) -> Array:
+	return scenario.get("conditions", Conditions.all.map(func(c: Conditions) -> String: return c.id))
+
+
+## The seed decides everything that differs between battles on a map: the hundreds the conditions, the rest
+## the starting positions and the enemy commander.
 static func create(scenario: Dictionary, seed_value: int) -> Battle:
 	var b := Battle.new()
 	b.data = scenario
-	b.map = BattleMap.new(scenario.rows)
+	var weather := choices(scenario)
+	b.conditions = Conditions.named(weather[posmod(seed_value / 100, weather.size())])
+	b.map = BattleMap.new(scenario.rows, b.conditions)
+	var leaders: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
+	b.commander = leaders[posmod(seed_value / 3, leaders.size())]
 	for z: Array in scenario.zone:
 		b.zone.append(b.map.at(int(z[0]), int(z[1])))
 	b.owner = 1 - int(scenario.attacker)
@@ -71,6 +84,8 @@ func copy() -> Battle:
 	var b := Battle.new()
 	b.map = map
 	b.data = data
+	b.conditions = conditions
+	b.bridges = bridges.duplicate()
 	b.zone = zone
 	b.turn = turn
 	b.owner = owner
@@ -146,6 +161,11 @@ func problem(u: Unit, o: Order) -> String:
 			return "Out of range"
 	if o.type == Order.AMBUSH and u.type.barrage > 0:
 		return "Mortars can't set an ambush"
+	if o.type == Order.BRIDGE:
+		if not u.type.builds:
+			return "Only engineers can do that"
+		if o.target < 0 or o.target >= map.count or map.gap(u.hex, o.target) != 1 or map.kinds[o.target] != "~":
+			return "A bridge needs a river right next to this unit"
 	if o.moves():
 		var from := u.hex
 		for h in o.path:
@@ -418,12 +438,22 @@ func _hurt(u: Unit, damage: int, index: int) -> void:
 # --- Fire ---
 
 
-func can_see_hex(u: Unit, h: int, hidden: bool) -> bool:
-	return map.gap(u.hex, h) <= (u.type.sight_cover if hidden else u.type.sight) and map.clear(u.hex, h, smoke)
+## How far this unit sees now. fired: when it looks at a unit that fired this turn.
+func sight(u: Unit, hidden: bool, fired: bool = false) -> int:
+	if hidden:
+		return u.type.sight_cover
+	var far := u.type.sight - conditions.less
+	if conditions.limits(turn) and not (fired and conditions.flash):
+		far = mini(far, conditions.limit_scouts if u.kind == UnitType.SCOUTS else conditions.limit)
+	return far
+
+
+func can_see_hex(u: Unit, h: int, hidden: bool, fired: bool = false) -> bool:
+	return map.gap(u.hex, h) <= sight(u, hidden, fired) and map.clear(u.hex, h, smoke)
 
 
 func can_see(u: Unit, e: Unit) -> bool:
-	return can_see_hex(u, e.hex, _hides(e.hex) and not e.fired)
+	return can_see_hex(u, e.hex, _hides(e.hex) and not e.fired, e.fired)
 
 
 ## Is a quiet unit on this hex only seen from nearby?
@@ -467,7 +497,7 @@ func _volley() -> void:
 	var hits: Array = []  # [target, damage, suppression, from the front]
 	var shooters: Array[Unit] = []
 	for u in units:
-		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.order.type == Order.RUSH:
+		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE:
 			continue
 		if u.walking() and beat >= u.order.start and not u.pinned():
 			continue
@@ -575,8 +605,14 @@ func _finish(stood: Dictionary) -> void:
 		if not u.alive:
 			continue
 		var waits := u.order.type == Order.HOLD or u.order.type == Order.AMBUSH
-		if u.type.foot and waits and u.hex == stood[u.id] and u.heading < 0 and not u.broken:
+		if u.type.foot and waits and u.hex == stood[u.id] and u.heading < 0 and not u.broken and not conditions.no_digging:
 			u.dug_in = true
+		if u.order.type == Order.BRIDGE and not u.pinned():
+			if map.kinds[u.order.target] == "~":
+				map = map.with_bridge(u.order.target)
+				bridges.append(u.order.target)
+				_say("bridge", {"unit": u.id, "hex": u.order.target})
+			u.order = Order.hold()
 		u.suppression = maxi(0, u.suppression - RECOVERY)
 		if u.broken and u.suppression < Unit.PINNED:
 			u.broken = false
@@ -633,7 +669,7 @@ func look() -> void:
 						if can_see(u, e):
 							seen = true
 							break
-						if e.type.engine and e.moved and map.gap(u.hex, e.hex) <= HEARING:
+						if e.type.engine and e.moved and map.gap(u.hex, e.hex) <= conditions.hearing:
 							heard = true
 			if seen or heard:
 				var s: Sighting = book.get(e.id)
@@ -673,6 +709,8 @@ func view(side: int) -> Battle:
 	var b := Battle.new()
 	b.map = map
 	b.data = data
+	b.conditions = conditions
+	b.bridges = bridges.duplicate()
 	b.zone = zone
 	b.turn = turn
 	b.owner = owner

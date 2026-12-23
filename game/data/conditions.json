@@ -1,0 +1,13 @@
+[
+  {"id": "summer", "name": "Summer day", "note": "Clear weather",
+    "look": {"season": "summer", "ambient": "fff8ea", "sky": "a9c4cf", "sun": 0.35, "sun_angle": 218, "clouds": 0.45, "wind": 1.0}},
+  {"id": "rain", "name": "Autumn rain", "note": "You see 2 hexes less. Vehicles are slow off the road, and hard to hear",
+    "less": 2, "hearing": 5, "mud": true,
+    "look": {"season": "autumn", "ambient": "d3d7d6", "sky": "8b979c", "sun": 0.0, "sun_angle": 218, "clouds": 0.6, "wind": 2.2, "rain": 1.0, "wet": 1.0}},
+  {"id": "fog", "name": "Morning fog", "note": "You see only 4 hexes, scouts 6", "limit": 4, "limit_scouts": 6, "until": 3,
+    "look": {"season": "spring", "ambient": "e6e3da", "sky": "c9cfcb", "sun": 0.12, "sun_angle": 200, "clouds": 0.15, "wind": 0.5, "wet": 0.35, "fog": 1.0}},
+  {"id": "night", "name": "Night", "note": "You see only 4 hexes, scouts 6. Whoever fires is seen from afar", "limit": 4, "limit_scouts": 6, "flash": true,
+    "look": {"season": "summer", "ambient": "6a7ca6", "sky": "6f86ad", "sun": 0.5, "sun_angle": 320, "clouds": 0.4, "wind": 0.7, "dark": 1.0}},
+  {"id": "winter", "name": "Winter", "note": "Soldiers can cross the frozen river, slowly. Nobody can dig in", "ice": true, "no_digging": true,
+    "look": {"season": "winter", "ambient": "dcdee2", "sky": "c6d3dd", "sun": 0.3, "sun_angle": 205, "clouds": 0.35, "wind": 0.8, "snow": 1.0}}
+]

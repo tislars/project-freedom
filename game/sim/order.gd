@@ -2,15 +2,15 @@ class_name Order
 extends RefCounted
 ## What a unit is told to do. Never changed after it is given: a new wish is a new order.
 
-enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK }
+enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE }
 
-const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back"]
+const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge"]
 
 var type: int = HOLD
 var path := PackedInt32Array()  ## The hexes to enter, without the one the unit is on.
 var start: int = 1  ## The beat it starts on. For shells, the beat they land.
 var facing: int = -1  ## For hold and ambush. -1 keeps the current one.
-var target: int = -1  ## The hex shells land on.
+var target: int = -1  ## The hex shells land on, or where the bridge comes.
 var reach: int = 0  ## The distance at which an ambush opens fire.
 var aim: int = -1  ## The enemy to fire at first whenever it can, by unit id. -1 leaves it to the unit.
 
@@ -41,6 +41,13 @@ static func shell(hex: int, beat: int, kind: int = BARRAGE) -> Order:
 	o.type = kind
 	o.target = hex
 	o.start = beat
+	return o
+
+
+static func bridge(hex: int) -> Order:
+	var o := Order.new()
+	o.type = BRIDGE
+	o.target = hex
 	return o
 
 

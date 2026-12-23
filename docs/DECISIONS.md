@@ -165,3 +165,23 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** in a Take battle you win by holding the location at the end of two turns in a row, also when time runs out. In a Hold battle, like Kestrel, only the last turn counts. The number of turns is map data (`hold_turns`), so the practice battle keeps one. Halden gets several setups for the player, one with an anti-tank gun. Tank armour stays at 2: at 1, the attacker lost far more tanks than the defender.
 
 **Consequences:** the attacker must be in by the second to last turn and needs strength left to stay. The Halden start positions were tuned for this rule with automatic games, so they have to be checked again when it changes. A battle saved by an earlier version can't be continued.
+
+## ADR-018: Weather, engineers and commanders
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** Lars liked v0.4 and asked for more mechanics. 60 automatic games showed that most enemies are in sight in most turns, the river hardly matters, units are stormed once in two battles, and every enemy plays the same. The details are in issues 22 to 28.
+
+**Decision:** five conditions with fixed rules, known to both sides beforehand. Engineers build bridges, and a third map needs them. Three commanders weigh the same plans differently. The AI can storm in the turn it pins. Conditions, commanders and starting positions all follow from the seed. Mines and demolition stay out: a hidden mine feels like bad luck, and a blown bridge can make a battle impossible.
+
+**Consequences:** the ground can now change during a battle, so a new bridge gives that battle its own copy of the map. Every rule about sight must work in all conditions, and balance has to be measured per condition (`make balance`). In automatic games night and fog are hardest for an attacker. A battle saved by an earlier version can't be continued.
+
+## ADR-019: The ground is painted once and lit every frame
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** Lars asked for ambient light, reflections, bloom and seasons. The renderer (ADR-009) has no built-in bloom in 2D, and the tablet has to reach 60 frames per second.
+
+**Decision:** a shader paints the land once per battle into a picture, which also says where water is. A second shader lights that picture: clouds, waves, puddles and ice. Lamps, fire and shots go into a small light picture that it reads. A last shader adds bloom, rain and snow. Units and orders are drawn unlit on top. Colours and weather per condition are data.
+
+**Consequences:** the detail of the land costs nothing while playing, but the screen is now drawn every frame. The speed on the tablet has not been measured: the battle menu shows the frames per second, and the setting *Effects: calm* turns off weather, bloom and movement. Traces of battle are for the eye only and never show what the player couldn't see. The 3D units of ADR-013 are still to come.
