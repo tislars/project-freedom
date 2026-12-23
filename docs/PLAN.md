@@ -16,7 +16,8 @@ Each phase answers one question, and ends with a gate: a test Lars does on the t
 - [x] Core idea, session length, setting, luck, information, map, look
 - [x] First version of the design, ADRs and plan
 - [ ] Lars reads the design and corrects it
-- [ ] Three mock-ups of the same battle in different staff map styles
+- [x] Three mock-ups of the same battle in different staff map styles ([mockups](mockups/README.md))
+- [ ] Lars chooses a style
 
 **Gate:** Lars can explain the game in two sentences, wants to play it, and has chosen a style.
 
