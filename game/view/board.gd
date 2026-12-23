@@ -343,7 +343,7 @@ func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 ## A light rim around a dark one: one of the two stands out on any ground.
 func _base(p: Vector2, t: Dictionary, alpha: float) -> void:
 	var foe: bool = t.side == 1
-	draw_circle(p, 28.5, Color(Look.FOE_LIGHT if foe else Look.MINE_LIGHT, alpha), true, -1, true)
+	draw_circle(p, 29.0, Color(Look.FOE_LIGHT if foe else Look.MINE_LIGHT, alpha), true, -1, true)
 	draw_circle(p, 27, Color(0.05, 0.05, 0.045, alpha), true, -1, true)
 	draw_circle(p, 25, Color(Look.FOE if foe else Look.MINE, alpha), true, -1, true)
 
