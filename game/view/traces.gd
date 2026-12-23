@@ -17,6 +17,7 @@ var _drawn: Array = []
 func _ready() -> void:
 	_still = Control.new()
 	_still.show_behind_parent = true
+	_still.size = size
 	_still.mouse_filter = MOUSE_FILTER_IGNORE
 	_still.draw.connect(_draw_still.bind(_still))
 	add_child(_still)

@@ -71,6 +71,61 @@ func execute(b: BattleScreen) -> void:
 	mouse(b._go.get_global_rect().get_center(), false)
 
 
+func touch(index: int, p: Vector2, down: bool) -> void:
+	# A tablet sends the first finger as a mouse too, and that comes first.
+	if index == 0:
+		mouse(p, down)
+	var e := InputEventScreenTouch.new()
+	e.index = index
+	e.position = p
+	e.pressed = down
+	root.push_input(e)
+
+
+func slide(index: int, p: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = index
+	e.position = p
+	root.push_input(e)
+
+
+## Looking closer with two fingers, and giving orders there.
+func _zoom(b: BattleScreen) -> void:
+	var unit := b.battle.unit(0)
+	var orders := b.orders.duplicate()
+	var p := at(b, unit.hex % 24, unit.hex / 24)
+	touch(0, p, true)
+	var m := InputEventMouseMotion.new()
+	m.position = p + Vector2(70, 0)
+	m.global_position = m.position
+	root.push_input(m)
+	check(b.orders != orders, "one finger draws an arrow")
+	touch(1, p + Vector2(100, 0), true)
+	check(b.orders == orders, "a second finger takes that arrow back")
+	slide(1, p + Vector2(400, 0))
+	touch(1, p + Vector2(400, 0), false)
+	touch(0, p, false)
+	await process_frame
+	check(b.lens.zoom == Lens.MOST, "pinching zooms in, up to a limit")
+	check(b.orders == orders, "pinching gives no order")
+	var screen := b.get_global_rect()
+	check(screen.encloses(Rect2(at(b, unit.hex % 24, unit.hex / 24), Vector2.ZERO)), "the unit under the fingers stays in view")
+	await drag(b, [Vector2i(unit.hex % 24, unit.hex / 24), Vector2i(unit.hex % 24 + 1, unit.hex / 24)])
+	check(b.orders.has(0) and b.orders[0].path == PackedInt32Array([unit.hex + 1]), "orders work while zoomed in")
+	await wait(0.6)
+	await shot("0-zoom")
+	b.lens.move(2.0, Vector2.ZERO, Vector2(5000, 5000))
+	var land := Rect2(b.lens.field.position, screen.size * 2)
+	check(land.position.x < 1 and land.position.y < 1, "the edge of the map stays out of view")
+	var ground := at(b, 3, 3)
+	for i in 2:  # Without a frame in between: here one can take longer than a double tap.
+		mouse(ground, true)
+		mouse(ground, false)
+	check(b.lens.zoom == 1.0, "a double tap shows the whole map")
+	b.orders = orders
+	b._refresh()
+
+
 func check(ok: bool, what: String) -> void:
 	print(("ok   " if ok else "FAIL ") + what)
 
@@ -210,6 +265,7 @@ func _tour() -> void:
 	main.open("halden", 0)
 	var b: BattleScreen = main._screen
 	await ready_to_plan(b)
+	await _zoom(b)
 	await drag(b, [Vector2i(7, 6), Vector2i(9, 6), Vector2i(12, 6)])
 	check(b.orders.has(0) and b.orders[0].moves(), "drag gives a move order")
 	await drag(b, [Vector2i(6, 7), Vector2i(9, 7)])
