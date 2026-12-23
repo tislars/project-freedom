@@ -27,6 +27,7 @@ var selected: int = -1
 var turning: bool = false  ## Show the handles to turn the selected unit.
 var reach: Dictionary = {}  ## Hexes to light up.
 var planning: bool = true
+var blocked: bool = false  ## Two fingers are moving the map.
 var owner_side: int = 1
 var zone: PackedInt32Array
 
@@ -68,7 +69,7 @@ func token_at(h: int) -> int:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if not planning:
+	if not planning or blocked:
 		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
@@ -100,6 +101,14 @@ func _gui_input(e: InputEvent) -> void:
 		else:
 			_path.append(h)
 		drawn.emit(_press, _path, false)
+
+
+## Forgets the touch that was going on. Says whether it was drawing an arrow.
+func let_go() -> bool:
+	var was := _press >= 0 and _dragging
+	_press = -1
+	_dragging = false
+	return was
 
 
 # --- Playback ---

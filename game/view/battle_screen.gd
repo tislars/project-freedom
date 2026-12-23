@@ -14,6 +14,7 @@ var seed_value: int
 var show_forecast: bool = true
 
 var board: Board
+var lens: Lens
 var orders: Dictionary = {}  ## New orders this turn, unit id to Order.
 var assumed: Dictionary = {}  ## What the player thinks enemies will do.
 var enemy_orders: Dictionary = {}
@@ -40,6 +41,9 @@ var _report: String = ""
 var _chapters: Array[Dictionary] = []  ## Every turn as it really went, to study afterwards.
 var _chapter: int = 0
 
+var _before: Array = []  ## Orders and guesses when the finger came down.
+var _last_tap: int = -1000
+var _whole: Button
 var _ground: Ground
 var _sky: Weather
 var _traces: Traces
@@ -161,7 +165,23 @@ func _plan() -> void:
 	_refresh()
 
 
+## Keeps the orders as they were, in case this finger turns out to be the first of two.
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed:
+		_before = [orders.duplicate(), assumed.duplicate(), board.selected]
+
+
+func _on_two_fingers() -> void:
+	if board.let_go():
+		orders = _before[0]
+		assumed = _before[1]
+		board.selected = _before[2]
+		_refresh()
+
+
 func _process(delta: float) -> void:
+	board.blocked = lens.busy
+	_whole.visible = lens.zoom > 1
 	if _state == "wait" and (_task < 0 or WorkerThreadPool.is_task_completed(_task)):
 		_thought()
 		_state = "plan"
@@ -471,6 +491,12 @@ func _can_aim(u: Unit, id: int) -> bool:
 
 
 func _on_tapped(h: int, offset: Vector2) -> void:
+	# A double tap on the ground shows the whole map again. On a unit, both taps keep their own meaning.
+	var quick := Time.get_ticks_msec() - _last_tap < 350
+	_last_tap = Time.get_ticks_msec()
+	if quick and lens.zoom > 1 and aiming == "" and board.token_at(h) < 0:
+		lens.reset()
+		return
 	var u := _chosen()
 	if u != null and aiming != "":
 		var wish := aiming
@@ -891,6 +917,9 @@ func _build() -> void:
 	board.tapped.connect(_on_tapped)
 	board.drawn.connect(_on_drawn)
 	field.add_child(board)
+	lens = Lens.new(field)
+	lens.took_over.connect(_on_two_fingers)
+	add_child(lens)
 	_sky = Weather.new()
 	_sky.look = battle.conditions.look
 	add_child(_sky)
@@ -917,7 +946,7 @@ func _build() -> void:
 	corner.grow_horizontal = GROW_DIRECTION_BEGIN
 	corner.position += Vector2(-18, 16)
 	corner.add_theme_constant_override("separation", 8)
-	for item: Array in [["Watch again", func() -> void:
+	for item: Array in [["Whole map", func() -> void: lens.reset()], ["Watch again", func() -> void:
 			if _state == "plan" and not _frames.is_empty():
 				_play()], ["Menu", _on_menu]]:
 		var b := Look.button(item[0], 20)
@@ -928,6 +957,8 @@ func _build() -> void:
 		corner.add_child(b)
 		if item[0] == "Watch again":
 			_replay = b
+		elif item[0] == "Whole map":
+			_whole = b
 	add_child(corner)
 	_build_bar()
 
