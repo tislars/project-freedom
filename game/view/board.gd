@@ -250,6 +250,7 @@ func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 		draw_arc(p, 22, a, a - PI * 0.055, 4, Color(light, alpha * (1.0 if i < t.strength else 0.2)), 4.0, true)
 	# The front.
 	var f: float = -t.facing * PI / 3
+	draw_arc(p, 31.5, f - 0.98, f + 0.98, 18, Color(0.08, 0.08, 0.07, 0.6 * alpha), 6.0, true)
 	draw_arc(p, 31, f - 0.95, f + 0.95, 18, Color(light, alpha), 3.0, true)
 	if t.dug:
 		draw_arc(p, 35.5, f - 0.95, f + 0.95, 18, Color("e2cf9a", alpha), 3.0, true)

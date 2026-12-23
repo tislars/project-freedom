@@ -10,6 +10,16 @@ var marks: Array[Dictionary] = []  ## {kind, turn, beat} with hex, to or house.
 var turn: int = 1
 var beat: float = 0.0
 var lights: Array = []
+var _still: Control  ## What doesn't move, drawn only when something is added.
+var _drawn: Array = []
+
+
+func _ready() -> void:
+	_still = Control.new()
+	_still.show_behind_parent = true
+	_still.mouse_filter = MOUSE_FILTER_IGNORE
+	_still.draw.connect(_draw_still.bind(_still))
+	add_child(_still)
 
 
 ## Remembers the traces of one turn. frames: what the player saw after each beat.
@@ -39,6 +49,9 @@ func _happened(m: Dictionary) -> bool:
 
 func _process(_delta: float) -> void:
 	queue_redraw()
+	if _drawn != [turn, beat, marks.size()]:
+		_drawn = [turn, beat, marks.size()]
+		_still.queue_redraw()
 
 
 func _at(h: int) -> Vector2:
@@ -47,38 +60,44 @@ func _at(h: int) -> Vector2:
 
 func _draw() -> void:
 	lights = []
+	for m in marks:
+		if m.kind in ["house", "wreck"] and _happened(m) and turn - m.turn <= BURNS:
+			_burn(_place(m), m.get("house", m.get("hex", 0)))
+
+
+func _place(m: Dictionary) -> Vector2:
+	return ground.houses[m.house].at if m.kind == "house" else _at(m.hex) + Vector2(4, 6)
+
+
+func _draw_still(on: Control) -> void:
 	var snow: bool = ground.look.get("snow", 0.0) > 0
 	for m in marks:
 		if m.kind == "track" and _happened(m):
 			var v := (_at(m.to) - _at(m.hex)).normalized().orthogonal() * 7
 			for side in [-1, 1]:
-				draw_dashed_line(_at(m.hex) + v * side, _at(m.to) + v * side, Color("3a3222", 0.4 if snow else 0.3), 3.5, 3.0)
+				on.draw_dashed_line(_at(m.hex) + v * side, _at(m.to) + v * side, Color("3a3222", 0.4 if snow else 0.3), 3.5, 3.0)
 	for m in marks:
 		if m.kind == "crater" and _happened(m):
 			var p := _at(m.hex) + Vector2((m.hex * 13 + m.turn * 5) % 31 - 15, (m.hex * 7 + m.turn * 11) % 27 - 13)
-			draw_circle(p, 10, Color("4a3e2a", 0.35), true, -1, true)
-			draw_circle(p, 6.5, Color("231c12", 0.6), true, -1, true)
-			draw_arc(p, 7, PI * 0.1, PI * 0.9, 10, Color("a3936a", 0.45), 1.5, true)
+			on.draw_circle(p, 10, Color("4a3e2a", 0.35), true, -1, true)
+			on.draw_circle(p, 6.5, Color("231c12", 0.6), true, -1, true)
+			on.draw_arc(p, 7, PI * 0.1, PI * 0.9, 10, Color("a3936a", 0.45), 1.5, true)
 	for m in marks:
 		if not _happened(m) or not m.kind in ["house", "wreck"]:
 			continue
-		var p: Vector2
+		var p := _place(m)
 		if m.kind == "house":
 			var h: Dictionary = ground.houses[m.house]
-			p = h.at
-			draw_set_transform(p, h.angle)
-			draw_rect(Rect2(-h.size / 2, h.size), Color("1e1813", 0.88))
-			draw_rect(Rect2(-h.size / 2 + Vector2(3, 3), h.size - Vector2(6, 6)), Color("3b3027"))
-			draw_set_transform(Vector2.ZERO)
+			on.draw_set_transform(p, h.angle)
+			on.draw_rect(Rect2(-h.size / 2, h.size), Color("1e1813", 0.88))
+			on.draw_rect(Rect2(-h.size / 2 + Vector2(3, 3), h.size - Vector2(6, 6)), Color("3b3027"))
+			on.draw_set_transform(Vector2.ZERO)
 		else:
-			p = _at(m.hex) + Vector2(4, 6)
-			draw_set_transform(p, 0.3)
-			draw_rect(Rect2(-15, -9, 30, 18), Color("17140f"))
-			draw_rect(Rect2(-6, -6, 13, 12), Color("2e2820"))
-			draw_line(Vector2(5, 0), Vector2(20, -4), Color("17140f"), 3.0)
-			draw_set_transform(Vector2.ZERO)
-		if turn - m.turn <= BURNS:
-			_burn(p, m.get("house", m.get("hex", 0)))
+			on.draw_set_transform(p, 0.3)
+			on.draw_rect(Rect2(-15, -9, 30, 18), Color("17140f"))
+			on.draw_rect(Rect2(-6, -6, 13, 12), Color("2e2820"))
+			on.draw_line(Vector2(5, 0), Vector2(20, -4), Color("17140f"), 3.0)
+			on.draw_set_transform(Vector2.ZERO)
 
 
 func _burn(p: Vector2, number: int) -> void:

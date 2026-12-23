@@ -36,7 +36,7 @@ float rings(vec2 p, float t) {
 	float age = fract(t * 1.3 + h);
 	vec2 at = (c + 0.3 + 0.4 * vec2(hash(c + floor(t * 1.3 + h)), h)) * 15.0;
 	float r = distance(p, at);
-	return smoothstep(1.3, 0.0, abs(r - age * 7.0)) * (1.0 - age);
+	return (1.0 - smoothstep(0.0, 1.3, abs(r - age * 7.0))) * (1.0 - age);
 }
 
 void fragment() {
@@ -47,15 +47,20 @@ void fragment() {
 	float water = smoothstep(0.35, 0.75, 1.0 - ground.a);
 
 	vec2 drift = vec2(-t * 9.0 * wind, -t * 3.5 * wind);
-	float cloud = n((p + drift) / 1300.0) * 0.7 + n((p + drift * 1.2) / 430.0) * 0.3;
-	float shade = 1.0 - clouds * 0.62 * smoothstep(0.47, 0.66, cloud);
+	float shade = 1.0;
+	if (calm < 0.5) {
+		float cloud = n((p + drift) / 1300.0) * 0.7 + n((p + drift * 1.2) / 430.0) * 0.3;
+		shade -= clouds * 0.62 * smoothstep(0.47, 0.66, cloud);
+	}
 
-	// Waves shift what the water mirrors.
-	float w1 = n(vec2(p.x / 95.0, (p.y - t * 13.0) / 150.0));
-	float w2 = n(vec2(p.x / 47.0 + t * 0.03, (p.y - t * 24.0) / 70.0));
-	vec2 wave = (vec2(w1, w2) - 0.5) * (1.0 - ice);
-	vec3 kind = texture(kinds, vec2(p.x / 65.3 - 0.25, p.y / 56.55 - 0.17) / cells).rgb;
-	float puddle = wet * (1.0 - water) * (1.0 - smoothstep(0.02, 0.3, kind.r + kind.g + kind.b)) * smoothstep(0.74, 0.77, texture(swell, p / 820.0).r + 0.12 * (n(p / 300.0) - 0.5));
+	vec3 kind = vec3(0.0);
+	if (wet > 0.0) {
+		kind = texture(kinds, vec2(p.x / 65.3 - 0.25, p.y / 56.55 - 0.17) / cells).rgb;
+	}
+	float puddle = 0.0;
+	if (wet > 0.0 && calm < 0.5) {
+		puddle = wet * (1.0 - water) * (1.0 - smoothstep(0.02, 0.3, kind.r + kind.g + kind.b)) * smoothstep(0.74, 0.77, texture(swell, p / 820.0).r + 0.12 * (n(p / 300.0) - 0.5));
+	}
 	float mirror = max(water, puddle * 0.75);
 
 	vec3 light = ambient * shade + vec3(0.55, 0.6, 0.7) * flash;
@@ -63,6 +68,10 @@ void fragment() {
 	vec3 col = ground.rgb * (light + glow * 2.2);
 
 	if (mirror > 0.01) {
+		// Waves shift what the water mirrors.
+		float w1 = n(vec2(p.x / 95.0, (p.y - t * 13.0) / 150.0));
+		float w2 = n(vec2(p.x / 47.0 + t * 0.03, (p.y - t * 24.0) / 70.0));
+		vec2 wave = (vec2(w1, w2) - 0.5) * (1.0 - ice);
 		float sheen = smoothstep(0.38, 0.7, n((p * vec2(1.0, 1.4) + drift * 0.6) / 520.0 + wave * 0.12));
 		vec3 image = sky * mix(0.52, 0.98, sheen) * mix(vec3(1.0), ambient, 0.5) + vec3(0.4, 0.45, 0.55) * flash;
 		// The far bank and its trees, upside down in the water.
@@ -80,7 +89,7 @@ void fragment() {
 		river += vec3(1.0, 0.95, 0.82) * spark * sun_glint * shade * 0.9;
 		river += vec3(0.5) * rings(p, t) * rain * light;
 		// Ice: pale and still, with cracks and drifts of snow.
-		float crack = smoothstep(0.018, 0.0, abs(n(p / 170.0) - 0.5)) + smoothstep(0.012, 0.0, abs(n(p / 74.0 + 0.6) - 0.5));
+		float crack = 2.0 - smoothstep(0.0, 0.018, abs(n(p / 170.0) - 0.5)) - smoothstep(0.0, 0.012, abs(n(p / 74.0 + 0.6) - 0.5));
 		vec3 frozen = mix(vec3(0.55, 0.68, 0.76), vec3(0.74, 0.83, 0.88), n(p / 60.0)) + 0.16 * crack;
 		frozen = mix(frozen, vec3(0.86, 0.89, 0.92), smoothstep(0.55, 0.68, n(p / 88.0 + 0.2)));
 		river = mix(river, frozen * light + glow * 0.8 + sheen * 0.05, ice);

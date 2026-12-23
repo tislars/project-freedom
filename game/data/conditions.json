@@ -9,5 +9,5 @@
   {"id": "night", "name": "Night", "note": "You see only 4 hexes, scouts 6. Whoever fires is seen from afar", "limit": 4, "limit_scouts": 6, "flash": true,
     "look": {"season": "summer", "ambient": "6a7ca6", "sky": "6f86ad", "sun": 0.5, "sun_angle": 320, "clouds": 0.4, "wind": 0.7, "dark": 1.0}},
   {"id": "winter", "name": "Winter", "note": "Soldiers can cross the frozen river, slowly. Nobody can dig in", "ice": true, "no_digging": true,
-    "look": {"season": "winter", "ambient": "fffdf8", "sky": "c6d3dd", "sun": 0.3, "sun_angle": 205, "clouds": 0.35, "wind": 0.8, "snow": 1.0}}
+    "look": {"season": "winter", "ambient": "dcdee2", "sky": "c6d3dd", "sun": 0.3, "sun_angle": 205, "clouds": 0.35, "wind": 0.8, "snow": 1.0}}
 ]

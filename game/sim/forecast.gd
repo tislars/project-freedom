@@ -129,7 +129,11 @@ func _tell(side: int) -> void:
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
-			reasons[u.id] = "Forecast: " + ("the bridge is ready at the end of this turn." if text.get(u.id) == "Bridge ready" else _reason(u, side, loss))
+			var built: bool = text.get(u.id) == "Bridge ready"
+			reasons[u.id] = "Forecast: " + ("the bridge is ready at the end of this turn." if built else _reason(u, side, loss))
+			if built and loss > 0:
+				outcomes[u.id] += ", -%d" % loss
+				reasons[u.id] += " But it " + _reason(u, side, loss)
 	_tell_blocked(side)
 	for mine in [false, true]:
 		for u in after.units:

@@ -145,7 +145,7 @@ func build(screen: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
-	fog = move_toward(fog, look.get("fog_now", look.get("fog", 0.0)), delta * 0.4)
+	fog = move_toward(fog, look.get("fog_now", fog) if look.has("fog") else 0.0, delta * 0.4)
 	_surface.set_shader_parameter("fog", fog)
 	_surface.set_shader_parameter("flash", flash)
 	_surface.set_shader_parameter("calm", 1.0 if Weather.calm else 0.0)
@@ -281,6 +281,7 @@ func _draw_marks(on: Control) -> void:
 			if not map.near[z * 6 + d] in zone:
 				var a := -d * PI / 3
 				var c := centre(z, map.width)
+				on.draw_dashed_line(c + Vector2.from_angle(a - PI / 6) * W / sqrt(3), c + Vector2.from_angle(a + PI / 6) * W / sqrt(3), Color("1d1a10", 0.55), 6.0, 8.0, true, true)
 				on.draw_dashed_line(c + Vector2.from_angle(a - PI / 6) * W / sqrt(3), c + Vector2.from_angle(a + PI / 6) * W / sqrt(3), Color("f6e7b4"), 3.0, 8.0, true, true)
 	var top := centre(zone[0], map.width)
 	for z in zone:

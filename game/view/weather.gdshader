@@ -19,15 +19,15 @@ float streaks(vec2 p, float scale, float speed) {
 	float column = floor(p.x / 7.0);
 	float y = p.y / 150.0 - TIME * speed - hash(vec2(column, 1.0)) * 9.0;
 	float on = step(0.72, hash(vec2(column, floor(y))));
-	float tail = smoothstep(0.62, 0.95, fract(y)) * smoothstep(1.0, 0.95, fract(y));
-	return on * tail * smoothstep(1.0, 0.2, abs(fract(p.x / 7.0) - 0.5) * 7.0);
+	float tail = smoothstep(0.62, 0.95, fract(y)) * (1.0 - smoothstep(0.95, 1.0, fract(y)));
+	return on * tail * (1.0 - smoothstep(0.2, 1.0, abs(fract(p.x / 7.0) - 0.5) * 7.0));
 }
 
 float flakes(vec2 p, float size, float speed) {
 	p += vec2(-TIME * speed * 0.6 * wind + 9.0 * sin(TIME * 0.7 + p.y / 90.0), -TIME * speed);
 	vec2 c = floor(p / size);
 	vec2 at = (c + 0.25 + 0.5 * vec2(hash(c), hash(c + 7.0))) * size;
-	return step(0.45, hash(c + 3.0)) * smoothstep(size * 0.055, size * 0.02, distance(p, at));
+	return step(0.45, hash(c + 3.0)) * (1.0 - smoothstep(size * 0.02, size * 0.055, distance(p, at)));
 }
 
 void fragment() {

@@ -102,6 +102,10 @@ func test_forecast_promises_the_bridge() -> void:
 	var f := Forecast.make(b, 0, {crew.id: Order.bridge(b.map.at(5, 5))}, {}, {})
 	same(f.outcomes.get(crew.id), "Bridge ready", "outcome")
 	same(b.map.kinds[b.map.at(5, 5)], "~", "but only in the forecast")
+	put(b, 1, "rifles", 6, 5).facing = 3
+	b.look()
+	f = Forecast.make(b, 0, {crew.id: Order.bridge(b.map.at(5, 5))}, {1: Order.hold()}, {})
+	yes(not (f.outcomes.get(crew.id, "") as String).begins_with("Bridge ready") or (f.outcomes[crew.id] as String).contains("-"), "never good news alone under fire: %s" % f.outcomes)
 
 
 func test_ai_engineers_build_where_it_helps() -> void:

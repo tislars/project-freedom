@@ -31,6 +31,7 @@ var _ai: AI
 var _ai_ms: int = 0
 var _frames: Array[Dictionary] = []
 var _story: Array[Dictionary] = []
+var _bridges_before: PackedInt32Array  ## A bridge is only there after the turn that builds it.
 var _state: String = "plan"  ## plan, wait, watch, over, study
 var _held: float = 0.0
 var _report: String = ""
@@ -92,6 +93,7 @@ static func _orders_from(turn: Dictionary) -> Dictionary:
 ## Plays one turn by the rules, and keeps what the player saw of it.
 func _run(all: Dictionary) -> void:
 	var played := battle.turn
+	_bridges_before = battle.bridges.duplicate()
 	_frames = [_snapshot()]
 	board.smokes = [battle.smoke.duplicate()]
 	battle.after_beat = func() -> void:
@@ -211,7 +213,6 @@ func _execute() -> void:
 
 ## Passes the light of this moment to the ground, and the time to the traces.
 func _light() -> void:
-	_ground.look.fog_now = _ground.look.get("fog", 0.0) if battle.conditions.limits(battle.turn) or battle.conditions.until == 0 else 0.15
 	_ground.flash = _sky.flash
 	_ground.lights = _traces.lights + board.lights
 	_traces.turn = battle.turn
@@ -219,6 +220,7 @@ func _light() -> void:
 	if board.clock >= 0:
 		_traces.turn = _chapter + 1 if _state == "study" else battle.turn - 1
 		_traces.beat = board.beat() - 1 + (1.0 if board.part() > 0.6 else 0.0)
+	_ground.look.fog_now = _ground.look.get("fog", 0.0) if battle.conditions.limits(_traces.turn) else 0.15
 
 
 # --- Looking back ---
@@ -244,6 +246,7 @@ func _study() -> void:
 			chapter.frames.append(_truth(b))
 			chapter.smokes.append(b.smoke.duplicate())
 		b.resolve(all)
+		b.after_beat = Callable()
 		chapter.owner = b.owner
 		chapter.story = b.events.duplicate(true)
 		_chapters.append(chapter)
@@ -290,6 +293,7 @@ func _play() -> void:
 	_hint.hide()
 	_watch.show()
 	_pause.text = "Pause"
+	board.bridges = _bridges_before
 	board.play(_frames, _story)
 
 
@@ -332,7 +336,7 @@ func _over() -> void:
 	var box := _open_menu("Victory" if won else "Defeat", why + "\nTurns: %d. Units lost: %d of yours, %d of the enemy." % [battle.turn - 1, lost[0], lost[1]])
 	_menu_button(box, "Look at the field", func() -> void: pass)
 	_menu_button(box, "Study the battle, with the enemy's plan", _study)
-	_menu_button(box, "Play again, other starting positions", func() -> void: again.emit(map_id, seed_value / 100 * 100 + (seed_value + 1) % 100))
+	_menu_button(box, "Play again, other starting positions", func() -> void: again.emit(map_id, seed_value / 100 * 100 + (seed_value % 100 + 1) % 99))
 	_menu_button(box, "Play again, same enemy", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Choose another battle", func() -> void: closed.emit())
 
@@ -1093,7 +1097,8 @@ func _on_menu() -> void:
 	_menu_button(box, "Back to the battle", func() -> void: pass)
 	_menu_button(box, "Turn the forecast %s" % ("off" if show_forecast else "on"), func() -> void:
 		show_forecast = not show_forecast
-		_refresh())
+		if _state in ["plan", "wait"]:
+			_refresh())
 	_menu_button(box, "Effects: %s" % ("calm. Tap for full" if Weather.calm else "full. Tap for calm"), func() -> void: Weather.set_calm(not Weather.calm))
 	_menu_button(box, "Start this battle again", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Leave (you can continue later)", func() -> void: closed.emit())
