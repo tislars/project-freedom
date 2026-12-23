@@ -7,6 +7,7 @@ var out := "res://../out/"
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://battle.json")
+	Weather.set_calm(false)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	_tour()
@@ -74,8 +75,75 @@ func check(ok: bool, what: String) -> void:
 	print(("ok   " if ok else "FAIL ") + what)
 
 
+## A battle in every kind of weather, building a bridge, and studying the battle afterwards.
+func _conditions() -> void:
+	await press(main._choices["night"])
+	check(Battle.create(Battle.load_data("halden"), main._seed("halden")).conditions.id == "night", "the start screen chooses the conditions")
+	await shot("8-start")
+	for i in Conditions.all.size():
+		main.open(["halden", "kestrel", "orrin"][i % 3], i * 100 + i)
+		await ready_to_plan(main._screen)
+		check((main._screen as BattleScreen)._weather.text.begins_with(Conditions.all[i].name), "the screen names the conditions: " + Conditions.all[i].id)
+		await shot("8-" + Conditions.all[i].id)
+	main.open("orrin", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var crew := b.battle.units.filter(func(u: Unit) -> bool: return u.type.builds)[0] as Unit
+	await tap(at(b, crew.hex % 24, crew.hex / 24))
+	check(not b._order_buttons[Order.BRIDGE].visible, "no bridge button away from the river")
+	await drag(b, [Vector2i(9, 7), Vector2i(10, 7)])
+	b._execute()
+	b.board.clock = 99
+	await ready_to_plan(b)
+	await tap(at(b, 10, 7))
+	await press(b._order_buttons[Order.BRIDGE])
+	await shot("9-bridge-aim")
+	await tap(at(b, 11, 7))
+	check(b.orders.has(crew.id) and b.orders[crew.id].type == Order.BRIDGE, "bridge: button, then river")
+	await shot("9-bridge-plan")
+	b._execute()
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.battle.bridges.size() == 1 and b.board.bridges.size() == 1, "the bridge is there")
+	b._on_menu()
+	await shot("9-menu")
+	b._on_menu()
+	Weather.set_calm(true)
+	await wait(0.2)
+	check(not b._sky.visible and Weather._load(), "calm effects are remembered")
+	await shot("9-calm")
+	Weather.set_calm(false)
+	# The end comes at once, from a loaded save.
+	var save := BattleScreen.saved_game()
+	main.open(save.map, int(save.seed), save)
+	b = main._screen
+	await ready_to_plan(b)
+	check(b.battle.bridges.size() == 1 and b.plans.size() == 2, "the bridge and the enemy plans are in the save")
+	while b._state != "over":
+		if b._state == "plan":
+			b.orders = AI.new().plan(b.battle.view(0), 0, b.battle.turn)
+			b._execute()
+			b.board.clock = 99
+		await process_frame
+	b._menu.hide()
+	b._study()
+	check(b._state == "study" and b._chapters.size() == b.battle.turn - 1, "every turn can be studied")
+	var last: Dictionary = b._chapters[-1].frames[-1]
+	check(b.battle.units.all(func(u: Unit) -> bool: return u.alive == last.has(u.id) and (not u.alive or last[u.id].hex == u.hex)), "studying shows the same battle")
+	b._open_chapter(3)
+	await wait(1.0)
+	await shot("9-study")
+	await press(b._close)
+	check(b._state == "over", "studying can be closed")
+
+
 func _tour() -> void:
 	await wait(0.5)
+	if "conditions" in OS.get_cmdline_user_args():
+		await _conditions()
+		quit()
+		return
+	Weather.set_calm(true)  # Faster without a graphics card. The other part shows all effects.
 	await shot("0-start")
 	main.open("millbrook", 0)
 	await ready_to_plan(main._screen)

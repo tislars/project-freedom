@@ -61,6 +61,18 @@ The map is about 24 × 16 hexes, each roughly 100 metres. You see a natural land
 | Hill | 1 | half speed | half speed | yes, and sees over lower ground |
 | River | – | only at bridges and fords | only at bridges and fords | no |
 
+### Conditions
+
+Each battle has one kind of weather, season and time of day. You can choose it or be surprised. Both sides know it before turn 1, and it never changes by chance.
+
+| Condition | Rule |
+| --- | --- |
+| Summer day | None |
+| Autumn rain | Everyone sees 2 hexes less in the open. Vehicles need a third more movement on open ground. Engines are heard within 5 hexes |
+| Morning fog | Everyone sees at most 4 hexes, scouts 6. It lifts after turn 3 |
+| Night | Everyone sees at most 4 hexes, scouts 6, but a unit that fires is seen from the normal distance that turn |
+| Winter | The river is frozen: units on foot can cross at half speed. Nobody can dig in |
+
 ### A turn
 
 1. **Situation.** The game shows what your troops see and hear.
@@ -80,6 +92,7 @@ Orders can cover several turns, and units keep following them. You only adjust w
 | Ambush | Hold, but wait until an enemy comes within a range you choose. The first volley gets +2 attack |
 | Assault | Enter a hex held by the enemy |
 | Barrage | Mortars only: hit a hex and its six neighbours on a chosen beat |
+| Bridge | Engineers only: build a bridge on a river hex next to them. It is ready at the end of the turn, unless they are pinned then. In that case they carry on next turn. They don't fire meanwhile |
 | Smoke | Mortars only, instead of a barrage: the same seven hexes fill with smoke until the end of the next turn |
 
 Any order can start on a later beat. Timing connects the plan: the mortars land on beat 2, the infantry moves in on beat 4.
@@ -128,9 +141,9 @@ If two enemies enter the same free hex on the same beat, or try to swap places, 
 | Tanks | 5 | 3 | 3 | 3 | 2 | Breaks through and flanks |
 | Mortars | 2 | 2-7 | 2, over an area | 1 | – | Breaks dug-in defenders |
 | Anti-tank gun | 1 | 4 | 1 | 5 | – | Closes a road to tanks |
-| Engineers | 3 | 1 | 2 | 3 | – | Bridges, mines, demolition |
+| Engineers | 3 | 1 | 2 | 3 | – | Builds bridges |
 
-Speed is the number of open hexes per turn. All but the engineers are in the prototype. A barrage counts cover, but adds 4 suppression and can break a unit. It hits friends too. Apart from smoke, mortars don't fire in any other way. Scouts move like vehicles but have no armour.
+Speed is the number of open hexes per turn. A barrage counts cover, but adds 4 suppression and can break a unit. It hits friends too. Apart from smoke, mortars don't fire in any other way. Scouts move like vehicles but have no armour.
 
 ### Example: taking a village
 
@@ -247,12 +260,13 @@ This decides whether the game works. The computer must feel like someone with a 
 - **Its scouts keep out of the way.** While attacking, they watch from off the road and off the routes of others. A unit that was stuck behind a friend for a turn goes around it.
 - **It thinks ahead.** It plays its candidate plans against several plans you might make, and prefers one that holds up against most of them.
 - **It does not cheat.** No hidden information, and no view of your orders.
-- **It has a character.** Enemy commanders are aggressive, cautious or deceptive, and you learn to recognise them.
-- **It can be understood.** After a battle you can replay it with the enemy's plan visible. You should be able to say "I could have seen that".
+- **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke and ambushes. They play by the same rules, but prefer other plans.
+- **It combines.** It can pin a unit and storm it in the same turn, and its engineers build a bridge where that saves a long way around.
+- **It can be understood.** After a battle you can study it turn by turn, with every unit and the enemy's plan visible. You should be able to say "I could have seen that".
 
 ## 9. Look, sound and controls
 
-**Look.** A muted relief map from above, with fields, forests, roads and houses that look real but restrained. Units are 3D models of one or two figures or a vehicle, on a round base in the colour of their side, like miniatures on a map. The model faces its front. Orders are light arrows. During execution the map comes alive with smoke, tracers, tank tracks, craters and burning buildings, and the damage stays for the whole battle. No cartoon faces, bright toy colours or comic lettering.
+**Look.** A muted relief map from above, with fields, forests, roads and houses that look real but restrained. Units are 3D models of one or two figures or a vehicle, on a round base in the colour of their side, like miniatures on a map. The model faces its front. Orders are light arrows. During execution the map comes alive with smoke, tracers, tank tracks, craters and burning buildings, and the damage stays for the whole battle. The land has four seasons, clouds and light of its own, and water reflects the sky and fire. At night windows and gunfire light the ground, but never at the cost of reading the units. Weather, glow and flashes can be turned off. No cartoon faces, bright toy colours or comic lettering.
 
 **Sound.** Quiet: paper, pencil, radio, distant guns. Little or no music while planning.
 

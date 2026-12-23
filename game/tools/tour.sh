@@ -1,8 +1,11 @@
 #!/bin/sh
-# Plays a scripted battle on the real screen under a virtual display. Pictures go to out/tour-*.png.
+# Plays two scripted battles on the real screen under virtual displays, at the same time. Pictures go to out/tour-*.png.
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p ../out && rm -f ../out/tour*
-timeout "${LIMIT:-55}" xvfb-run -a -s "-screen 0 1600x1068x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x1068 -s tools/tour.gd > ../out/tour.log 2>&1
-code=$?
-grep -E "^ok|^FAIL|ERROR|^ +at:" ../out/tour.log | head -40
-[ $code -eq 0 ] && ! grep -qE "^FAIL|SCRIPT ERROR" ../out/tour.log
+part() {
+	HOME=$(mktemp -d) XDG_DATA_HOME=$(mktemp -d) timeout "${LIMIT:-150}" xvfb-run -a -s "-screen 0 1600x1068x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x1068 -s tools/tour.gd -- $1 > "../out/tour-$1.log" 2>&1
+	echo "exit $?" >> "../out/tour-$1.log"
+}
+part battle & sleep 1; part conditions & wait
+grep -hE "^ok|^FAIL|ERROR|^ +at:" ../out/tour-*.log | head -60
+[ "$(grep -l "^exit 0" ../out/tour-*.log | wc -l)" -eq 2 ] && ! grep -qE "^FAIL|SCRIPT ERROR|SHADER ERROR" ../out/tour-*.log

@@ -23,7 +23,7 @@ Each phase answers one question, and ends with a gate: a test Lars does on the t
 
 ## Phase 1: One battle
 
-The most important phase. No art, menus, campaign or sound. **Built, except for item 9. The gate is open.**
+The most important phase. No art, menus, campaign or sound. **Built, except for item 9.** Lars judged v0.4 good and asked for more mechanics and polish. So v0.5 brings some of phases 2 and 3 forward (ADR-018, ADR-019).
 
 1. Project and toolchain: Docker, tests, web build, APK
 2. Simulation: hexes, movement, beats, collisions
@@ -45,6 +45,13 @@ Included: rifles, machine guns, scouts, tanks, mortars and the anti-tank gun, an
 - A turn takes about a minute and a half and does not feel like work.
 
 **If the gate fails:** adjust the rules and test again, twice at most. If it is still not fun, we return to phase 0 and choose another core idea. We do not add features to rescue it.
+
+## Brought forward in v0.5
+
+- From phase 2: commander characters, and studying a battle with the enemy's plan visible
+- From phase 3: engineers, the painted map, light, weather and lasting damage
+
+Still to come in those phases: feints, four more objectives, 3D units, sound and map generation.
 
 ## Later phases
 
