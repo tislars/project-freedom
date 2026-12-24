@@ -295,3 +295,18 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** a map lists its `places`, each with a name, a landmark and hexes. `need` says how many the attacker needs, all by default. The battle keeps an owner per place, and works out from those who has the objective. The AI goes for the places it lacks, keeps a guard in each it holds, and expects an enemy at the nearest one. A trial with two villages close together suggested the AI could stay as it was. With villages nine hexes apart the attacker then won 0 of 36 games, and 11 of 36 with the guards and the aims, with the same forces.
 
 **Consequences:** with one place everything goes exactly as before, so saved battles still work. In *The Ostrel road* the attacking AI wins about half of its games. When a village is contested for turns, an attacker that took it earlier may wait there too long, as it already did with one place. Places are only for holding: other marked ground, such as an exit, gets its own list in the map data.
+
+## ADR-032: Maps larger than the screen
+
+**Status:** Proposed, to be judged by Lars on the tablet. Panning in large battles is accepted
+
+**Context:** the whole of a 36 × 24 map fits on the screen with hexes of 6.4 mm, too small to give orders comfortably. A map counts as large when it doesn't fit above the bar with hexes of 9.5 mm, the size on a normal map.
+
+**Decision:**
+- `Lens` works out which zoom shows the whole map. A large battle opens at the normal size, at your troops.
+- On a large map only the selected unit takes a drag, also with the whole map in view. This is the rule of ADR-029, and prevents orders given by accident on small hexes.
+- An arrow within 12 mm of the edge pulls the map along, at six hexes per second at most. It has to come closer to the edge than where it started.
+- During the playback the view moves once, to everything the player sees happen in that turn. Units all move at the same time and volleys follow each other quickly, so a camera that follows them would never be calm.
+- The picture of the land is at most 4096 pixels wide, and the part in view is painted again at full sharpness once the map is still.
+
+**Consequences:** normal maps behave as before. While a large map moves, the land is a little less sharp (1.7 instead of 2 pixels). With action on both sides of the map, the playback shows it small. That view follows only from what the player sees, so it doesn't point at a hidden enemy. The tour uses a map in `game/tests/`, which is not in the app.

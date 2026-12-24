@@ -12,7 +12,7 @@ You study the map, work out what the enemy wants, and draw orders for your whole
 | --- | --- |
 | Platform | Android tablet, landscape, offline. Reference device: Xiaomi Pad 7 |
 | Players | One, against the computer |
-| Battle | About 8 turns, 10 to 15 minutes |
+| Battle | About 8 turns, 10 to 15 minutes, on one screen. A large battle is on a map larger than the screen |
 | Run | 7 battles, 1 to 2 hours, can be stopped at any moment |
 | Setting | A fictional war with the technology of the 1920s to 1950s |
 | Look | A painted relief map with 3D miniatures: muted, serious, readable |
@@ -35,7 +35,7 @@ When an idea conflicts with a pillar, the idea goes.
 2. **You lose to a decision, never to a dice roll.** The rules always do what the game says. The only uncertainty is what the enemy will do.
 3. **Information is a weapon.** Knowing more than the enemy is worth as much as a tank.
 4. **Few units, each one matters.** You command 6 to 10 units and know them by name.
-5. **Made for a tablet.** The whole battlefield fits on one screen. Everything works with one finger, and nothing needs speed.
+5. **Made for a tablet.** Everything works with one finger, and nothing needs speed. A normal battle fits on one screen. A large one may need panning, but *Whole map* always shows all of it.
 
 ## 3. How the game flows
 
@@ -50,7 +50,7 @@ Long    unlock new options, try another army, raise the difficulty        many r
 
 ### Battlefield
 
-The map is about 24 × 16 hexes, each roughly 100 metres. You see a natural landscape. The hexes only appear while you plan, and the arrows you draw are smoothed. One unit fits in a hex.
+The map is about 24 × 16 hexes, each roughly 100 metres. The map of a large battle can be 36 × 24. You see a natural landscape. The hexes only appear while you plan, and the arrows you draw are smoothed. One unit fits in a hex.
 
 | Terrain | Cover | Infantry | Vehicles | Blocks sight |
 | --- | --- | --- | --- | --- |
@@ -285,8 +285,11 @@ This decides whether the game works. The computer must feel like someone with a 
 | See what will happen, and why | Tap a unit that has a forecast |
 | Set the timing | Slide along the six beats at the bottom |
 | Test the enemy's move | Drag from an enemy unit |
-| Look closer | Pinch, then move the map with one finger. While zoomed in, only a drag from the selected unit gives an order. A double tap on the ground, or *Whole map*, goes back. You never need it to play |
+| Look closer | Pinch, then move the map with one finger. While zoomed in, only a drag from the selected unit gives an order. A double tap on the ground, or *Whole map*, goes back. In a normal battle you never need it to play |
+| Find your way on a large map | It opens at your troops, and one finger moves it. *Whole map* shows all of it; from there *Your troops*, or a double tap on a place, goes back in. Only a drag from the selected unit gives an order. Hold the arrow near the edge of the screen, and the map moves along |
 | Execute | Hold the button briefly, so it never happens by accident |
+
+**Watching a turn on a large map.** The view goes once to where you see something happen, as close as fits, and stays there. Move the map and it stays where you put it. Otherwise it goes back to where you were planning.
 
 **Start screen.** The first page has Continue, Battles, How to play and Settings. *Battles* shows a list, and of the chosen battle its picture, objective and conditions. Starting a battle asks first if that gives up a saved one. The back button of the tablet goes one page back, and in a battle opens its menu.
 
