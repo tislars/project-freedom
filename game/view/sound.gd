@@ -126,6 +126,8 @@ static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionar
 			return ["rifles", "drum"] if e.t == "stormed" else ["rifles"]
 		"state":
 			return ["drum"] if e.state == "Broken" and seen.call(now) else []
+		"surrender":
+			return ["drum"] if seen.call(now) else []
 		"destroyed":
 			if not seen.call(was):
 				return []

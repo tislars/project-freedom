@@ -11,6 +11,10 @@ const FETCH := 15  ## How long a cache may take to reach: a turn is 6.
 const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
+const CUT := 8  ## What it is worth that a unit is cut off.
+const TRIES := 4  ## Places it looks at to close the way home of the enemy.
+const BAG := "Close the bag"
+const REOPEN := "Reopen the way"
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
 var name: String = ""  ## The plan it chose.
@@ -102,8 +106,10 @@ func _likes(plan_name: String) -> int:
 func _is_over(last_plan: String) -> bool:
 	if last_plan == "Hold" or last_plan == "Trap":
 		return _must_attack()
-	if last_plan == "" or last_plan.begins_with("Advance"):
+	if last_plan == "" or last_plan.begins_with("Advance") or last_plan == BAG:
 		return false
+	if last_plan == REOPEN:
+		return _friends.all(func(u: Unit) -> bool: return u.cut == 0)
 	return not _foes.any(func(e: Unit) -> bool: return not e.broken and e.name in last_plan)
 
 
@@ -218,6 +224,9 @@ func _drafts() -> Array:
 	if _side == _v.attacker() or not _has_it():
 		list.append(["Advance", _advance_plan(false)])
 		list.append(["Advance fast", _advance_plan(true)])
+	for extra: Array in [[BAG, _bag_plan()], [REOPEN, _reopen_plan()]]:
+		if not extra[1].is_empty():
+			list.append(extra)
 	var works := _bridge()
 	works.merge(_fetch(), true)
 	for d: Array in list:
@@ -385,6 +394,70 @@ func _storm_plan(target: Unit) -> Dictionary:
 		return {}
 	var orders := _flank_plan(target, 1, true)
 	orders[stormer.id] = Order.along(BattleMap.route(_floods[stormer.id][1], target.hex), Order.ASSAULT, Battle.BEATS + 1 - best)
+	return orders
+
+
+## One unit goes where it closes the way home of two or more known enemies, and the others keep those busy. Empty when
+## nobody can be there within two turns.
+func _bag_plan() -> Dictionary:
+	var passing := {}
+	var next := _v.map.next_home[(1 - _side) * 2 + 1]
+	for e in _foes:
+		var h := e.hex
+		while next[h] >= 0:
+			h = next[h]
+			passing[h] = passing.get(h, 0) + 1
+	var spots: Array = passing.keys().filter(func(h: int) -> bool: return passing[h] >= 2 and _foe_on(h) == null)
+	var tries: Array[Array] = []
+	for h: int in spots:
+		for u in _friends:
+			var time: int = _floods[u.id][0][h] / u.type.speed
+			if u.type.watch == 2 and u.kind != UnitType.ANTI_TANK and not u.broken and not u.pinned() and u.cut == 0 and time <= SOON * Battle.BEATS:
+				tries.append([-passing[h], time, h, u])
+	tries.sort_custom(func(a: Array, b: Array) -> bool: return a.slice(0, 3) < b.slice(0, 3) if a.slice(0, 3) != b.slice(0, 3) else a[3].id < b[3].id)
+	var most := 1
+	var orders := {}
+	var best: Array = []
+	for t: Array in tries.slice(0, TRIES):
+		var b := _v.copy()
+		var there := b.unit(t[3].id)
+		there.hex = t[2]
+		there.facing = _facing_from(t[2])
+		var count := WayHome.cut_off(b, 1 - _side, WayHome.closed(b, 1 - _side)).size()
+		if count > most:
+			most = count
+			best = t
+	if best.is_empty():
+		return orders
+	var target := _foes[0]
+	for e in _foes:
+		if _priority(e) < _priority(target):
+			target = e
+	orders = _flank_plan(target, 1, true)
+	orders[best[3].id] = _go(best[3], best[2], _facing_from(best[2]), false)
+	return orders
+
+
+## Everyone goes for whoever closes the way home of a friend, or to where it is closed when nobody is seen there.
+func _reopen_plan() -> Dictionary:
+	var at := -1
+	for u in _friends:
+		if u.cut > 0:
+			at = u.shut
+			break
+	if at < 0:
+		return {}
+	var target: Unit = null
+	for e in _foes:
+		if not e.broken and _v.map.gap(e.hex, at) <= 3 and (target == null or _v.map.gap(e.hex, at) < _v.map.gap(target.hex, at)):
+			target = e
+	if target != null:
+		return _flank_plan(target, 1, true)
+	var orders := _hold_plan()
+	var near := _friends.filter(func(u: Unit) -> bool: return not u.broken and not u.pinned() and u.type.barrage == 0 and _floods[u.id][0][at] < BattleMap.FAR)
+	near.sort_custom(func(a: Unit, b: Unit) -> bool: return _floods[a.id][0][at] / a.type.speed * 1000 + a.id < _floods[b.id][0][at] / b.type.speed * 1000 + b.id)
+	for u: Unit in near.slice(0, 2):
+		orders[u.id] = _go(u, at, -1, false)
 	return orders
 
 
@@ -649,7 +722,7 @@ func _score(b: Battle) -> int:
 	for u in b.units:
 		var v := 0
 		if u.alive:
-			v = u.type.worth * (4 + u.strength) / 4 - (10 if u.broken else (3 if u.pinned() else 0)) + (2 if u.dug_in else 0)
+			v = u.type.worth * (4 + u.strength) / 4 - (10 if u.broken else (3 if u.pinned() else 0)) + (2 if u.dug_in else 0) - (CUT if u.cut > 0 else 0)
 		elif u.out:
 			v = u.type.worth * 4 + OUT
 			if u.side == _side:
