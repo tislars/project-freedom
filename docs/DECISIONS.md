@@ -255,3 +255,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** short recordings under CC0, with two or three variations of each, listed in `game/view/sounds/SOURCES.md` and cut by a script. One function, `Sound.heard`, decides what an event sounds like from what the player saw and the hearing rule for engines, and has tests. An unseen gun makes no sound, also when it hits you. Falling shells do, because the map shows them. Distant guns come at random moments and mean nothing. A deep drum marks a unit that breaks, is stormed or destroyed, and pushes the other sounds back.
 
 **Consequences:** less than 1 MB in the app. Every new weapon or engine needs a sound, or a test fails. Loudness was measured, but nobody has listened yet. The web build may not push sounds back.
+
+## ADR-028: Many small shapes are drawn as one
+
+**Status:** Proposed. The crash has not been reproduced outside the tablet
+
+**Context:** v0.6 crashed on the tablet while the start screen painted its four maps. Godot gives every polygon its own buffers on the graphics chip, and each map had about 18,000 draw calls, nearly all for trees. In v0.5 a battle painted one map with about 8,000.
+
+**Decision:** `Triangles` collects the shapes of all trees of a map and draws them in one go.
+
+**Consequences:** a map now takes 500 to 1,200 draw calls and looks the same. The tour fails when painting a map takes more than 3,000. New decoration in large numbers has to use `Triangles` too.

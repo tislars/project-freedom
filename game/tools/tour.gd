@@ -159,6 +159,11 @@ func contrast(b: BattleScreen) -> float:
 ## A battle in every kind of weather, building a bridge, and studying the battle afterwards.
 func _conditions() -> void:
 	await press(main._choices["night"])
+	var draws := 0
+	for i in 8:
+		await RenderingServer.frame_post_draw
+		draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	check(draws > 300 and draws < 3000, "painting a map stays light for a tablet: %d draw calls" % draws)
 	check(Battle.create(Battle.load_data("halden"), main._seed("halden")).conditions.id == "night", "the start screen chooses the conditions")
 	await wait(0.5)
 	check(main._pictures.values().all(func(c: Control) -> bool: return c.get_child_count() == 1), "every battle has its picture")

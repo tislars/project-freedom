@@ -419,14 +419,16 @@ func _draw_decor(on: Control, colours: Dictionary) -> void:
 			if not _used.has(Vector2i((p / 16.0).floor())):
 				trees.append([p, rng.randf_range(7, 11) if forest else rng.randf_range(4, 6.5), rng.randf()])
 	trees.sort_custom(func(a: Array, b: Array) -> bool: return a[0].y < b[0].y)
+	var wood := Triangles.new()
 	for t: Array in trees:
-		on.draw_circle(t[0] + cast * t[1] * 0.75, t[1], Color(0.07, 0.08, 0.05, 0.5), true, -1, true)
+		wood.circle(t[0] + cast * t[1] * 0.75, t[1], Color(0.07, 0.08, 0.05, 0.5))
 	for t: Array in trees:
-		_draw_tree(on, t[0], t[1], Color(colours.tree[0]).lerp(Color(colours.tree[1]), t[2]), Color(colours.top[0]).lerp(Color(colours.top[1]), t[2]), -cast, rng)
+		_draw_tree(wood, t[0], t[1], Color(colours.tree[0]).lerp(Color(colours.tree[1]), t[2]), Color(colours.top[0]).lerp(Color(colours.top[1]), t[2]), -cast, rng)
+	wood.draw(on)
 
 
 ## A crown with facets, bright on the side of the sun.
-func _draw_tree(on: Control, at: Vector2, size: float, dark: Color, bright: Color, sun: Vector2, rng: RandomNumberGenerator) -> void:
+func _draw_tree(on: Triangles, at: Vector2, size: float, dark: Color, bright: Color, sun: Vector2, rng: RandomNumberGenerator) -> void:
 	var outer := PackedVector2Array()
 	var inner := PackedVector2Array()
 	var turn := rng.randf() * TAU
@@ -434,12 +436,12 @@ func _draw_tree(on: Control, at: Vector2, size: float, dark: Color, bright: Colo
 		var v := Vector2.from_angle(turn + i * TAU / 7) * size
 		outer.append(at + v * rng.randf_range(0.88, 1.08))
 		inner.append(at + v * 0.5 + sun * size * 0.22)
-	on.draw_polyline(outer + PackedVector2Array([outer[0]]), dark.darkened(0.1), 1.2, true)
+	on.outline(outer, at, 1.2, dark.darkened(0.1))
 	for i in 7:
 		var j := (i + 1) % 7
 		var lit := Vector2.from_angle(turn + (i + 0.5) * TAU / 7).dot(sun) * 0.5 + 0.5
-		on.draw_colored_polygon([outer[i], outer[j], inner[j], inner[i]], dark.darkened(0.3 * (1 - lit)).lerp(bright, lit * lit * 0.75))
-	on.draw_colored_polygon(inner, dark.lerp(bright, 0.75))
+		on.polygon([outer[i], outer[j], inner[j], inner[i]], dark.darkened(0.3 * (1 - lit)).lerp(bright, lit * lit * 0.75))
+	on.polygon(inner, dark.lerp(bright, 0.75))
 
 
 func _draw_reeds(on: Control, rng: RandomNumberGenerator, white: bool) -> void:
