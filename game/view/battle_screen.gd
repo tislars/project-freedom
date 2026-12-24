@@ -218,6 +218,7 @@ func _plan() -> void:
 	_watch.hide()
 	_bar.show()
 	_turn.text = "Turn %d of %d" % [battle.turn, battle.last_turn()]
+	_turn.text += "\nYou know of %d of at most %d enemies" % [battle.known[0].size(), maxi(battle.known[0].size(), battle.most_enemies(0))]
 	var open := _names(func(p: int) -> bool: return battle.alone_in(p) != battle.attacker())
 	var lacking := battle.need() - battle.places.size() + open.size()
 	var rest := " or ".join(open) if lacking == 1 else Forecast._list(open)
@@ -941,6 +942,8 @@ func _refresh(full: bool = true) -> void:
 	board.caches = []
 	board.bridges = battle.bridges
 	board.reach = {}
+	board.pale = []
+	board.eyes = []
 	board.smoke = battle.smoke
 	board.sight = battle.in_sight(0) if _state != "over" else PackedByteArray()
 	board.aims = []
@@ -1073,6 +1076,8 @@ func _show_bar() -> void:
 		_match_ups(u, true)
 		board.turning = not on_the_way and not o.shells() and o.type != Order.BRIDGE and not u.broken
 		_show_beats(u, o)
+		if on_the_way:
+			_mark_watched(o.path)
 		if board.turning and aiming == "":
 			_light_reach(u)
 		if aiming != "":
@@ -1092,7 +1097,14 @@ func _show_bar() -> void:
 			_match_ups(battle.view(0).unit(id), false)
 		else:
 			_info.text = "Not in sight now"
-		_what.text = "Drag from this unit to try out: what if it goes there?"
+		if t.seen:
+			_what.text = "It sees the pale ground. Drag from it to try out: what if it goes there?"
+			var view := battle.view(0)
+			var ground := view.in_sight(1, view.unit(id))
+			board.pale = PackedInt32Array(range(battle.map.count).filter(func(h: int) -> bool: return ground[h] == 1))
+		else:
+			_what.text = "It can be anywhere on the pale ground by now. Drag from it to try out: what if it goes there?"
+			board.pale = battle.whereabouts(0, battle.known[0][id])
 		if assumed.has(id):
 			_what.text = "Your guess. Drag back to the unit to remove it"
 		elif read.has(id):
@@ -1114,6 +1126,14 @@ func _show_bar() -> void:
 			_said.text = "Forecast: " + text + (". Unclear contacts could change this" if forecast.unsure else "")
 	if forecast != null and forecast.reasons.has(id):
 		_said.text = forecast.reasons[id] + ("\n" + _said.text if u == null else "")
+
+
+## An eye on each step that an enemy in sight would see, facing as it does now.
+func _mark_watched(path: PackedInt32Array) -> void:
+	var view := battle.view(0)
+	view.units = view.units.filter(func(u: Unit) -> bool: return u.side == 0 or board.tokens[u.id].seen)
+	var watched := view.in_sight(1)
+	board.eyes = PackedInt32Array(Array(path).filter(func(h: int) -> bool: return watched[h] == 1))
 
 
 ## The river hexes next to this unit.
@@ -1160,7 +1180,7 @@ func _order_text(u: Unit, o: Order) -> String:
 		Order.SMOKE:
 			return "Smoke blocks the view of both sides, until the end of next turn. It does no harm"
 		Order.ASSAULT:
-			return "Storms the enemy. This only works if that unit is pinned or broken by then"
+			return "Storms the enemy. This only works if that unit is pinned or broken by then, or from behind if nobody has noticed yours"
 		Order.BRIDGE:
 			return "Builds a bridge. It is ready at the end of the turn, if they are not pinned then"
 	return "Shells land on the chosen beat and hit seven hexes, friends too"

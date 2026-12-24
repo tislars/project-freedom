@@ -23,6 +23,8 @@ var press: int  ## Extra suppression on units without armour, on top of its atta
 var armour: int
 var sight: int
 var sight_cover: int
+var blind: int  ## How far it sees a quiet enemy outside its front.
+var blind_cover: int
 var foot: bool
 var vehicle: bool
 var engine: bool
@@ -49,6 +51,8 @@ static func _load() -> Array[UnitType]:
 		t.armour = int(d.armour)
 		t.sight = int(d.sight)
 		t.sight_cover = int(d.sight_cover)
+		t.blind = int(d.blind)
+		t.blind_cover = int(d.blind_cover)
 		t.foot = d.foot
 		t.vehicle = d.vehicle
 		t.engine = d.engine

@@ -801,9 +801,61 @@ func _tour() -> void:
 	check(b.get_global_rect().encloses(panel), "the result fits on the screen")
 	check(Array(b.battle.zone).all(func(z: int) -> bool: return not panel.grow(33).has_point(b.board.get_global_transform() * b.board.at(z))), "the objective is in view behind the result")
 	await shot("7-end")
+	await _blind_side()
 	await _two_places()
 	await _reinforcements()
 	quit()
+
+
+## Storming an enemy from behind, what it sees, and how far a lost one can be.
+func _blind_side() -> void:
+	main.open("millbrook", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	check(b._turn.text.contains("You know of 1 of at most 1 enemies"), "the panel counts the enemies: " + b._turn.text.replace("\n", ", "))
+	var foe := b.battle.unit(3)
+	var mine := b.battle.unit(1)
+	mine.hex = b.battle.map.at(15, 7)
+	mine.facing = 3
+	b.battle.known[1].clear()
+	b.battle.look()
+	b._refresh()
+	check(not b.battle.known[1].has(mine.id), "nobody noticed the unit behind the enemy")
+	await tap(at(b, 12, 7))
+	check(b.board.selected == foe.id and b.board.pale.size() > 20 and not mine.hex in b.board.pale and b.battle.map.at(9, 7) in b.board.pale, "a tap on an enemy shows what it sees: %d hexes" % b.board.pale.size())
+	await shot("14-its-view")
+	await tap(at(b, 15, 7))
+	await drag(b, [Vector2i(15, 7), Vector2i(14, 7), Vector2i(13, 7), Vector2i(12, 7)])
+	check(b.orders[mine.id].type == Order.ASSAULT and not b.board.eyes.is_empty() and b.board.eyes.size() < 3, "eyes on the steps close to it: %d" % b.board.eyes.size())
+	check(b.forecast.outcomes.get(foe.id, "").begins_with("Surprised"), "the forecast: %s" % b.forecast.reasons.get(foe.id))
+	await shot("14-creep")
+	b.board.selected = -1
+	b._refresh()
+	await shot("14-creep-forecast")
+	b._execute()
+	var storm: Array = b._story.filter(func(e: Dictionary) -> bool: return e.t == "stormed")
+	check(storm.size() == 1 and storm[0].surprise, "it is stormed from behind")
+	b.board.running = false
+	b.board.clock = Sound.when(b.board, storm[0]) + 0.5
+	b.board.queue_redraw()
+	await wait(0.1)
+	await shot("14-surprise")
+	main.open("kestrel", 0)
+	b = main._screen
+	await ready_to_plan(b)
+	var tank: Sighting = b.battle.known[0].values().filter(func(s: Sighting) -> bool: return s.kind == UnitType.TANK)[0]
+	var sizes: Array[int] = []
+	for i in 2:
+		b.battle.turn += 1
+		tank.seen = false
+		b._refresh()
+		b.board.selected = -1
+		b._last_tap = -1000
+		await tap(b.board.get_global_transform() * b.board.at(tank.hex))
+		check(b._what.text.begins_with("It can be anywhere on the pale ground"), "an old contact explains itself: " + b._what.text)
+		sizes.append(b.board.pale.size())
+		await shot("14-old-contact-%d" % (i + 1))
+	check(sizes[0] > 1 and sizes[1] > sizes[0], "the stain grows: %s" % [sizes])
 
 
 ## A long battle in which both sides get more units, played to the end by an AI through the same screen.

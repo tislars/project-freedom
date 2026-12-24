@@ -4,8 +4,9 @@ extends Control
 const HELP := [
 	["Plan in secret", "Give orders to your units. The enemy has already made its plan. Then both happen at once, in six beats."],
 	["Go around", "Fire from the front pins a unit. Only fire from the side or rear, or mortar shells, breaks it. The arc shows where a unit faces."],
-	["Pin, then storm", "A pinned unit can't move. Drag your unit onto it to storm it. Never storm an enemy that isn't pinned."],
-	["Tap to ask", "Tap a unit to see who it is good against, and what the forecast says will happen to it."],
+	["Pin, then storm", "A pinned unit can't move. Drag your unit onto it to storm it. Never storm an enemy from the front when it isn't pinned."],
+	["Come from behind", "Units see little outside their front. Soldiers that no enemy has noticed can storm a unit from behind, also when it isn't pinned."],
+	["Tap to ask", "Tap an enemy to see what it can see. Tap a unit to see who it is good against, and what the forecast says will happen to it."],
 ]
 const LIGHT := Color("f1ead6")  ## Text on the table.
 const PRACTICE := "millbrook"

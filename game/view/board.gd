@@ -43,6 +43,8 @@ var depots: Array = []  ## The hexes with a supply cache for every frame of the 
 var selected: int = -1
 var turning: bool = false  ## Show the handles to turn the selected unit.
 var reach: Dictionary = {}  ## Hexes to light up.
+var pale := PackedInt32Array()  ## What the selected enemy sees, or where it can be by now.
+var eyes := PackedInt32Array()  ## Steps of the selected unit that an enemy sees.
 var planning: bool = true
 var blocked: bool = false  ## Two fingers are moving the map.
 var large: bool = false  ## The map doesn't fit on the screen at the size to give orders on.
@@ -417,6 +419,8 @@ func _draw() -> void:
 	if clock >= 0:
 		_draw_playback()
 		return
+	for h in pale:
+		draw_colored_polygon(Ground.hex_shape(at(h)), Color("f6e3b4", 0.3))
 	for h: int in reach:
 		draw_colored_polygon(Ground.hex_shape(at(h)), Color("dfe7e8", 0.16))
 	for s in shells:
@@ -454,6 +458,8 @@ func _draw() -> void:
 			var v := Vector2.from_angle(-d * PI / 3)
 			var on: bool = d == tokens[selected].facing
 			draw_colored_polygon(PackedVector2Array([c + v * 53, c + v.rotated(0.3) * 38, c + v.rotated(-0.3) * 38]), Look.AMBER if on else Color(Look.ORDER, 0.85))
+	for h in eyes:
+		_eye(at(h))
 	_place_names(true)
 	_entry_names()
 	for id in ids:
@@ -491,6 +497,16 @@ func _entries() -> void:
 		for h: int in e.hexes:
 			draw_colored_polygon(Ground.hex_shape(at(h), 3), Color(colour, 0.25))
 			draw_polyline(_closed(Ground.hex_shape(at(h), 3)), Color(colour, 0.8), 2.0, true)
+
+
+func _eye(p: Vector2) -> void:
+	var lid := PackedVector2Array()
+	for i in 24:
+		var a := i * TAU / 24
+		lid.append(p + Vector2(cos(a) * 13, sin(a) * absf(sin(a)) * 8))
+	draw_circle(p, 16, Color("f3ecd6"), true, -1, true)
+	draw_polyline(_closed(lid), Look.FOE, 2.5, true)
+	draw_circle(p, 4.5, Look.FOE, true, -1, true)
 
 
 func _crate(p: Vector2, seen: bool) -> void:
@@ -827,7 +843,7 @@ func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, 
 				shown[e.unit].word = ""
 		"stormed", "repelled":
 			var foe: bool = frames[e.beat - 1].get(e.unit, frames[e.beat].get(e.unit, {"side": 0})).side == 1
-			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Stormed" if e.t == "stormed" else "Assault fails", Look.FOE if foe else Look.MINE, paper, 17)
+			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], ("Stormed from behind" if e.surprise else "Stormed") if e.t == "stormed" else ("Noticed: assault fails" if e.noticed else "Assault fails"), Look.FOE if foe else Look.MINE, paper, 17)
 		"out":
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Got out", Look.FOE if frames[-1][e.unit].side == 1 else Look.MINE, paper, 17)
 		"cache":

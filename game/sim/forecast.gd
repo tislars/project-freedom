@@ -81,8 +81,12 @@ func _reason(u: Unit, side: int, loss: int) -> String:
 		"destroyed":
 			return "destroyed on beat %d%s." % [until, cause]
 		"stormed":
+			if last.surprise:
+				return "stormed from behind on beat %d." % until + ("" if mine else " That fails if the enemy has noticed your unit in the last turns.")
 			return "stormed and pushed back on beat %d." % until
 		"repelled":
+			if last.noticed:
+				return "the assault fails on beat %d. The enemy isn't pinned by then, and has noticed it." % until
 			return "the assault fails on beat %d, because the enemy isn't pinned by then." % until
 	if last.state == "Pinned":
 		return "pinned on beat %d%s. Then it can't move%s" % [until, cause, ", and can be stormed." if mine else ", and you can storm it."]
@@ -127,7 +131,7 @@ func _tell(side: int) -> void:
 			"destroyed":
 				text[id] = "Lost, beat %d" % e.beat
 			"stormed":
-				text[e.target] = "Pushed back, beat %d" % e.beat
+				text[e.target] = ("Surprised, beat %d" if e.surprise else "Pushed back, beat %d") % e.beat
 			"bridge":
 				text[id] = "Bridge ready"
 			"out":

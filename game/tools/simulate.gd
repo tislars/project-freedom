@@ -23,6 +23,8 @@ func _init() -> void:
 		var turns := 0
 		var time := 0
 		var storms := 0
+		var surprises := 0
+		var special := [0, 0, 0]  # Plans that creep, have a rear guard, or send a scout to look.
 		var shots := PackedInt32Array()  # Volleys and barrages, turn by turn.
 		while b.winner < 0:
 			var orders := {}
@@ -34,6 +36,8 @@ func _init() -> void:
 				time += Time.get_ticks_msec() - t
 				turns += ai.thought
 				last[side] = ai.name
+				for i in 3:
+					special[i] += int(ai.name.contains(["Creep", AI.GUARD, AI.SCOUT][i]))
 				if opt["buy%d" % side] != "":
 					orders[Battle.buyer(side)] = Order.buy(_fixed(opt["buy%d" % side], b, side, bought[side]))
 				if orders.has(Battle.buyer(side)):
@@ -46,6 +50,7 @@ func _init() -> void:
 				if e.t == "cache":
 					took[b.unit(e.unit).side] += 1
 			storms += b.events.filter(func(e: Dictionary) -> bool: return e.t == "stormed").size()
+			surprises += b.events.filter(func(e: Dictionary) -> bool: return e.t == "stormed" and e.surprise).size()
 			shots.append(b.events.filter(func(e: Dictionary) -> bool: return e.t in ["fire", "barrage"]).size())
 		var left := [0, 0]
 		var strength := [0, 0]
@@ -53,8 +58,8 @@ func _init() -> void:
 			if u.alive:
 				left[u.side] += 1
 				strength[u.side] += u.strength
-		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms storms=%d bridges=%d shots=%s" % [
-			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, storms, b.bridges.size(), ",".join(Array(shots).map(str))])
+		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms storms=%d surprises=%d creeps=%d guards=%d looks=%d bridges=%d shots=%s" % [
+			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, storms, surprises, special[0], special[1], special[2], b.bridges.size(), ",".join(Array(shots).map(str))])
 		if data.has("supplies"):
 			print("  buy=%s/%s bought=%d-%d first=%d-%d caches=%d-%d left=%d-%d" % ([opt.buy0, opt.buy1] + bought + first + took + Array(b.pool)))
 		if opt.show != "":
