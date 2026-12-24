@@ -309,7 +309,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 - During the playback the view moves once, to everything the player sees happen in that turn. Units all move at the same time and volleys follow each other quickly, so a camera that follows them would never be calm.
 - The picture of the land is at most 4096 pixels wide, and the part in view is painted again at full sharpness once the map is still.
 
-**Consequences:** normal maps behave as before. While a large map moves, the land is a little less sharp (1.7 instead of 2 pixels). With action on both sides of the map, the playback shows it small. That view follows only from what the player sees, so it doesn't point at a hidden enemy. The tour uses a map in `game/tests/`, which is not in the app.
+**Consequences:** normal maps behave as before. While a large map moves, the land is a little less sharp (1.7 instead of 2 pixels). With action on both sides of the map, the playback shows it small. That view follows only from what the player sees, so it doesn't point at a hidden enemy. The tour plays *The Veldon crossings*, the first large battle.
 
 ## ADR-033: Units that arrive during the battle
 
@@ -330,3 +330,16 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** a map can list `exits`, hexes at the far edge of the attacker, instead of `places`. `need` then says how many units must get out. `Battle._leave` takes them off the map at the end of a turn, before anyone checks whether a side has units left. Such a unit is no longer `alive` but is `out`, and the battle counts them in `Battle.out`. That number is in the view of both sides. Whoever sees the unit at that moment loses the contact, the others keep what they had. The event names the unit, so the screen has to check whether the player saw it: an unseen one gets no picture, no sound and no extra time, and the report only says that a unit got out unseen. For the AI a unit out is worth more than one on the map, and it expects an attacking enemy at the nearest exit.
 
 **Consequences:** battles without exits go exactly as before, so saved battles still work. The AI has no plan of its own for these objectives: it advances to the exit or fights near it, and doesn't deliberately split up or fall back step by step. An attacker with too few units left to win has to play on until the last turn. A battle has places or exits, not both.
+
+## ADR-035: The first large battle
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** an attacking AI counted a place it had taken as its own while an enemy stood in it, and could keep waiting there (ADR-031).
+
+**Decision:**
+- For an attacker, a place it took doesn't count while it knows of an unbroken enemy in it.
+- *The Veldon crossings* is 36 × 24, with 12 turns, ten units against eight, and three villages of which the attacker needs two. Roads along both sides of the river join them, so tanks and scouts can change sides of the battle in a turn or two.
+- Roads are drawn with `Triangles` too (ADR-028). Painting this map took 3,700 draw calls, over the limit of 3,000, and now takes 1,500.
+
+**Consequences:** a rule that never lets a far attacker wait was tried and left out. Units in *The Veldon crossings* start 8 to 10 hexes from a village, so it changed nothing there, while the careful enemy in *Hold Kestrel* became one that always rushes. A map with a longer march may need it. The AI doesn't feint on purpose: it goes for the places that score best.

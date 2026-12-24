@@ -34,5 +34,10 @@
   "tessel-night": "53f59382fb4491f81fa5f0bee13a4e50",
   "tessel-rain": "d70a61836ab7374ef416c626f156f972",
   "tessel-summer": "3515684a4df8091e6dd51f3fe09b2074",
-  "tessel-winter": "6fd1cd8bf3831d09eea6016cc942357e"
+  "tessel-winter": "6fd1cd8bf3831d09eea6016cc942357e",
+  "veldon-fog": "ae562d6ca0718e9fb662f52e37801911",
+  "veldon-night": "fdf5ee3bb86c13f29847a3e07a72d835",
+  "veldon-rain": "fd06ea5239437ae49b42773de0b5a865",
+  "veldon-summer": "f4bd137ff4dd8bbc5f826fde54bcdc45",
+  "veldon-winter": "728d2c1f9e85652aba7deab93539a2b1"
 }

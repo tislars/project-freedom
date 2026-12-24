@@ -38,10 +38,10 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		else:
 			_foes.append(u)
 	_aims = _v.zone
-	if _v.owner != _side and _v.exits.is_empty():
+	if not _has_it() and _v.exits.is_empty():
 		_aims = PackedInt32Array()
 		for p in _v.places.size():
-			if _v.owners[p] != _side:
+			if not _mine(p):
 				_aims.append_array(_v.places[p])
 	_danger = _threat(_foes)
 	for u in _friends:
@@ -204,7 +204,7 @@ func _drafts() -> Array:
 		var hidden := _flank_plan(targets[0], 1, false)
 		if _smoke_order(targets[0], hidden):
 			list.append(["Smoke and flank " + targets[0].name, hidden])
-	if _side == _v.attacker() or _v.owner != _side:
+	if _side == _v.attacker() or not _has_it():
 		list.append(["Advance", _advance_plan(false)])
 		list.append(["Advance fast", _advance_plan(true)])
 	var works := _bridge()
@@ -218,9 +218,21 @@ func _drafts() -> Array:
 	return list
 
 
+## Is this place ours? One we took doesn't count while a known enemy stands in it and can still fight.
+func _mine(p: int) -> bool:
+	return _v.owners[p] == _side and not _foes.any(func(e: Unit) -> bool: return not e.broken and e.hex in _v.places[p])
+
+
+## Do we have what the battle is about?
+func _has_it() -> bool:
+	if _side != _v.attacker():
+		return _v.owner == _side
+	return range(_v.places.size()).filter(_mine).size() >= _v.need()
+
+
 ## Time is running out for the side that still has to take the objective: waiting would lose the battle.
 func _must_attack() -> bool:
-	return _side == _v.attacker() and _v.owner != _side and _v.turn > _v.last_turn() / 2
+	return _side == _v.attacker() and not _has_it() and _v.turn > _v.last_turn() / 2
 
 
 ## Whoever holds a place always leaves someone in it: the foot unit that gets there first and guards no other place.

@@ -1,0 +1,46 @@
+{
+  "id": "veldon", "name": "The Veldon crossings",
+  "brief": "Take two of the three villages, Aldmoor, Veldon and Harsk, and hold both together for two turns in a row. Choose where to strike, and make the enemy guard the wrong one.",
+  "turns": 12, "attacker": 0, "hold_turns": 2, "need": 2,
+  "rows": [
+    "fffffff.................~......fffff",
+    "fffffff....ff.hhh......~.fff..fffff.",
+    "ffffff....fffffhh......~.fff..ffff..",
+    "ffff.....ffffff...v....~ff.=========",
+    "..ff......ffffff.vv....~...=........",
+    ".........ffff====vvv==b====.........",
+    "...........===fff.=...~....=........",
+    "....fff...=fffff.=....~...f=....====",
+    ".....fff..=fffff.=fff.~..fff=====...",
+    ".........=..fffh.=ff.~..fff=........",
+    ".........=.....hh=...~....f=...h....",
+    "........=.......=...~.vv..=...hhh...",
+    "........============b=vvv==.........",
+    ".......=......=.....~..v..=....f....",
+    "========....ff.=...f.~.....=...fff..",
+    ".....=....ffff=..fff~....ff=...fff..",
+    "......=...fffff=..f..~..ffff=....fff",
+    "=========.fffff==....~..fff=.fffffff",
+    ".........=...ff..vv...~....=..ffffff",
+    ".........========vvv==b====.....ffff",
+    ".fffffff..h.......v....~...=........",
+    "fffffffffhh.ffff......~.hh.=========",
+    "fffffffff.hhffffff.....~hh..........",
+    "fff..ff....fffffff.....~............"
+  ],
+  "places": [
+    {"name": "Aldmoor", "landmark": "tower", "hexes": [[18, 5], [18, 4], [17, 4]]},
+    {"name": "Veldon", "landmark": "church", "hexes": [[23, 12], [22, 12], [22, 11]]},
+    {"name": "Harsk", "landmark": "mill", "hexes": [[18, 19], [17, 19], [18, 20]]}
+  ],
+  "player": [
+    [["rifles", 9, 10], ["rifles", 10, 9], ["rifles", 9, 13], ["rifles", 10, 14], ["mg", 9, 11], ["mg", 9, 14], ["scouts", 12, 11], ["tank", 7, 12], ["tank", 7, 14], ["mortar", 8, 11]],
+    [["rifles", 10, 7], ["rifles", 10, 8], ["rifles", 11, 7], ["rifles", 9, 14], ["mg", 10, 9], ["mg", 9, 10], ["scouts", 12, 10], ["tank", 9, 8], ["tank", 8, 12], ["mortar", 8, 9]],
+    [["rifles", 10, 15], ["rifles", 10, 16], ["rifles", 9, 16], ["rifles", 10, 9], ["mg", 10, 14], ["mg", 9, 13], ["scouts", 12, 13], ["tank", 8, 17], ["tank", 8, 12], ["mortar", 8, 14]]
+  ],
+  "enemy": [
+    [["rifles", 18, 5], ["mg", 18, 4], ["rifles", 22, 12], ["mg", 23, 12], ["rifles", 18, 19], ["scouts", 17, 10], ["tank", 26, 12], ["mortar", 25, 12]],
+    [["rifles", 18, 5], ["rifles", 15, 10], ["rifles", 22, 12], ["mg", 22, 11], ["rifles", 18, 19], ["mg", 18, 20], ["atgun", 23, 12], ["mortar", 25, 11]],
+    [["rifles", 18, 4], ["rifles", 22, 12], ["mg", 22, 11], ["rifles", 17, 19], ["mg", 18, 19], ["scouts", 17, 14], ["tank", 25, 5], ["tank", 25, 19]]
+  ]
+}

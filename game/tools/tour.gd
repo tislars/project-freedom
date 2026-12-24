@@ -1,7 +1,7 @@
 extends SceneTree
 ## Plays a scripted battle through the real screen with real touches, and saves pictures to out/.
 
-const LARGE := "../tests/large"
+const LARGE := "veldon"
 
 var main: Control
 var out := "res://../out/"
@@ -97,7 +97,7 @@ func slide(index: int, p: Vector2, moved: Vector2 = Vector2.ZERO) -> void:
 func _zoom(b: BattleScreen) -> void:
 	var unit := b.battle.unit(0)
 	var orders := b.orders.duplicate()
-	var p := at(b, unit.hex % 24, unit.hex / 24)
+	var p := at(b, unit.hex % b.battle.map.width, unit.hex / b.battle.map.width)
 	touch(0, p, true)
 	var m := InputEventMouseMotion.new()
 	m.position = p + Vector2(70, 0)
@@ -113,9 +113,9 @@ func _zoom(b: BattleScreen) -> void:
 	check(b.lens.zoom == Lens.MOST, "pinching zooms in, up to a limit")
 	check(b.orders == orders, "pinching gives no order")
 	var screen := b.get_global_rect()
-	check(screen.encloses(Rect2(at(b, unit.hex % 24, unit.hex / 24), Vector2.ZERO)), "the unit under the fingers stays in view")
-	await tap(at(b, unit.hex % 24, unit.hex / 24))
-	await drag(b, [Vector2i(unit.hex % 24, unit.hex / 24), Vector2i(unit.hex % 24 + 1, unit.hex / 24)])
+	check(screen.encloses(Rect2(at(b, unit.hex % b.battle.map.width, unit.hex / b.battle.map.width), Vector2.ZERO)), "the unit under the fingers stays in view")
+	await tap(at(b, unit.hex % b.battle.map.width, unit.hex / b.battle.map.width))
+	await drag(b, [Vector2i(unit.hex % b.battle.map.width, unit.hex / b.battle.map.width), Vector2i(unit.hex % b.battle.map.width + 1, unit.hex / b.battle.map.width)])
 	check(b.orders.has(0) and b.orders[0].path == PackedInt32Array([unit.hex + 1]), "orders work while zoomed in")
 	await wait(0.6)
 	await shot("0-zoom")
@@ -267,7 +267,7 @@ func _conditions() -> void:
 	var b: BattleScreen = main._screen
 	await ready_to_plan(b)
 	var crew := b.battle.units.filter(func(u: Unit) -> bool: return u.type.builds)[0] as Unit
-	await tap(at(b, crew.hex % 24, crew.hex / 24))
+	await tap(at(b, crew.hex % b.battle.map.width, crew.hex / b.battle.map.width))
 	check(not b._order_buttons[Order.BRIDGE].visible, "no bridge button away from the river")
 	await drag(b, [Vector2i(9, 7), Vector2i(10, 7)])
 	b._execute()
@@ -358,6 +358,9 @@ func _menu() -> void:
 		await press(main._rows[main._battles.find(id)])
 		check(main._rows[main._battles.find(id)].text.contains("Break through" if id == "sorrel" else "Delay"), "the list names the objective: " + id)
 		await shot("11-%s-menu" % id)
+	await press(main._rows[main._battles.find("veldon")])
+	check(main._rows[main._battles.find("veldon")].text.contains("large map") and not main._rows[4].text.contains("large map"), "the list says which battle is large")
+	await shot("8-large")
 	await press(main._rows[1])
 	await press(main._choices["night"])
 	check(main._picture.texture == MapPicture.of("halden", "night"), "the picture shows the chosen conditions")

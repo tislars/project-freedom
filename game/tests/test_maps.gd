@@ -5,7 +5,7 @@ func test_maps_are_sound() -> void:
 	for id: String in Battle.all():
 		var d := Battle.load_data(id)
 		for row: String in d.rows:
-			same(row.length(), 24, id + " row length")
+			same(row.length(), (d.rows[0] as String).length(), id + " row length")
 		for seed_value in (d.enemy as Array).size():
 			same(Battle.create(d, seed_value).conditions.id, "summer", id + " starts in summer")
 			var b := Battle.create(d, seed_value)

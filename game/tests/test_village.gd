@@ -13,7 +13,7 @@ func test_streets_and_houses_fit_the_map() -> void:
 		var grand := village.houses.filter(func(h: Dictionary) -> bool: return Village.LANDMARKS.has(h.shape))
 		same(grand.size(), village.squares.size(), id + " landmarks")
 		for p: Dictionary in d.places:
-			yes(grand.any(func(h: Dictionary) -> bool: return h.shape == p.landmark and [float(h.hex % 24), float(h.hex / 24)] in p.hexes), "%s: %s has its landmark" % [id, p.name])
+			yes(grand.any(func(h: Dictionary) -> bool: return h.shape == p.landmark and [float(h.hex % ground.map.width), float(h.hex / ground.map.width)] in p.hexes), "%s: %s has its landmark" % [id, p.name])
 		yes(village.houses.all(func(h: Dictionary) -> bool: return ground.map.kinds[h.hex] == "v"), id + " houses stand in the village")
 		for h in ground.map.count:
 			if ground.map.kinds[h] == "v":
