@@ -785,7 +785,7 @@ func _draw_playback() -> void:
 	for e: Dictionary in plays.events:
 		if e.t == "out" and e.has("start") and t > e.start:
 			leaving[e.unit] = smoothstep(0.0, 0.7, (t - e.start) / LEAVING)
-			spots[e.unit] += Vector2((1 if (now[e.unit].side == 0) != e.home else -1) * Ground.W * leaving[e.unit], 0)
+			spots[e.unit] += Vector2((1 if (now[e.unit].side == 0) != e.get("home", false) else -1) * Ground.W * leaving[e.unit], 0)
 	for id: int in now:
 		_shadow(spots[id], 1.0 - leaving.get(id, 0.0))
 	for id: int in was:

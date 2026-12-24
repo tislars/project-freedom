@@ -1008,7 +1008,7 @@ func _leave() -> void:
 			to_save -= 1
 		else:
 			out += 1
-		_say("out", {"unit": u.id, "hex": u.hex, "home": home})
+		_say("out", {"unit": u.id, "hex": u.hex}.merged({"home": true} if home else {}))
 		# Whoever saw it go knows that it is gone. For the others only the number changes.
 		var s: Sighting = known[1 - u.side].get(u.id)
 		if s != null and s.seen:
