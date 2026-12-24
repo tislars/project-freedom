@@ -410,6 +410,36 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 **Measured** on a computer without a graphics card: painting Corvane takes 997 draw calls, planning 825 and playback 677 to 795. For *The Sorrel gap* painting takes 726 and planning 453, for *Delay at Tessel* 1,006 and 725. The slowest enemy plan in three automatic games in summer took 224 ms, against 145 in *Take Halden* and 347 in *The Veldon crossings*.
 
+## ADR-040: The blind side, and fear of what is out of sight
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** units saw as far behind them as in front, so walking around an enemy gave nothing but a better shot. And the enemy forgot a unit after three turns, so an opponent with a blind side would be easy to fool (issues 91 and 92).
+
+**Decision:**
+- How far a unit sees outside its front is `blind` and `blind_cover` in the unit data. One place decides whether a hex is on its blind side, for units, for contacts and for the grey ground on the map.
+- A unit that arrives turns to an enemy that its side sees, not only to one that it sees itself. Otherwise it would end next to its target with its back to it.
+- Who can be surprised follows from the contacts of the other side at the start of the turn. The battle looks them up only when a foot unit storms, and keeps them for that turn. A view knows only its own contacts, and of the other side what the enemies in it can see and hear now. So the forecast can promise a surprise that fails, and says so.
+- A contact that disappears moves to `lost`, per side, and stays there until the unit is found again. A unit that a side saw fall is counted in `fallen` instead. A contact that was in sight when it fell now disappears at once, also when its hex is out of sight.
+- `most_enemies` uses only the map's data, the turn, the number that got out and `fallen`. In a supply battle it is always 10.
+- The AI puts the most dangerous lost enemy where it would do most harm within its reach: at someone's back, or else close to the objective. Only the plans that can still win are tested against it, and it can only lower their score, so the others need no test. The best plan then also gets a version with a rear guard and one with a scout that looks. Those keep the name of the plan, so they have the same codeword.
+- *Creep* is a plan of its own: a storm from behind within three turns, started so late that no known enemy sees the unit when the last turn begins.
+- Mortars turn to what they shell from the start of the turn.
+
+**Measured:** 180 automatic games on Halden, Kestrel and Orrin in all conditions, with the same starts on main and with this change. Sixty games leave about 13 percentage points either way.
+
+| Attacker won | Main | With this |
+| --- | --- | --- |
+| Halden | 24 of 60 | 28 of 60 |
+| Kestrel | 26 of 60 | 29 of 60 |
+| Orrin | 27 of 60 | 33 of 60 |
+
+A plan takes 14% longer on average (138 ms against 122, 90 games each, one after the other), and 21% on Orrin. The AI set a rear guard 0.5 times per game and sent a scout to look as often, both sides together. This wasn't split by what it was guarding against.
+
+**What doesn't work yet:** the enemy chose to creep up about once in eight games, and never surprised anyone in these 180. One of 8 games on Ostrel had a surprise. On open ground somebody nearly always has a contact within 3 hexes of the unit that creeps. In a test on a small field it does work. If you surprise the enemy often and it never surprises you, a smaller distance than 3 is the first thing to try.
+
+**Left out:** an enemy that shows a unit on purpose, and a stain around contacts that already left the map.
+
 ## ADR-042: Codewords
 
 **Status:** Proposed, to be judged by Lars on the tablet
