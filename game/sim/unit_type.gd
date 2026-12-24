@@ -23,6 +23,7 @@ var press: int  ## Extra suppression on units without armour, on top of its atta
 var armour: int
 var sight: int
 var sight_cover: int
+var watch: int  ## How far in front it closes the way home of enemies, in hexes.
 var foot: bool
 var vehicle: bool
 var engine: bool
@@ -50,6 +51,7 @@ static func _load() -> Array[UnitType]:
 		t.armour = int(d.armour)
 		t.sight = int(d.sight)
 		t.sight_cover = int(d.sight_cover)
+		t.watch = int(d.get("watch", 0))
 		t.foot = d.foot
 		t.vehicle = d.vehicle
 		t.engine = d.engine

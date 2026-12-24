@@ -20,6 +20,8 @@ var broken: bool = false
 var dug_in: bool = false
 var alive: bool = true  ## False when destroyed or gone from the map.
 var out: bool = false  ## Left over an exit, so not lost.
+var cut: int = 0  ## Ends of turns in a row without an open way home. More than 0 is cut off.
+var shut: int = -1  ## About where that way is closed, a hex. Only its own side knows.
 var order: Order = Order.new()
 var aim: int = -1  ## The enemy it fires at first, until it gets another order.
 var step: int = 0  ## How far along the order's path.
@@ -65,6 +67,8 @@ func copy() -> Unit:
 	u.dug_in = dug_in
 	u.alive = alive
 	u.out = out
+	u.cut = cut
+	u.shut = shut
 	u.order = order
 	u.aim = aim
 	u.step = step

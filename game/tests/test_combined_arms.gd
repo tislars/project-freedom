@@ -215,6 +215,28 @@ func test_tank_and_riders_can_leave_over_an_exit() -> void:
 		same([rifles.alive, rifles.on >= 0], [broken, not broken], "broken riders stay behind, on the ground")
 
 
+func test_riders_of_a_tank_that_surrenders_stay_behind() -> void:
+	var b := field()
+	var tank := put(b, 0, "tank", 5, 5)
+	var rifles := put(b, 0, "rifles", 5, 5)
+	rifles.on = tank.id
+	put(b, 1, "mortar", 15, 11)
+	put(b, 1, "mg", 1, 5, 0)
+	tank.broken = true
+	tank.suppression = 16
+	tank.cut = 1
+	b._check_ways_home([PackedByteArray(range(192).map(func(h: int) -> int: return int(h % 16 == 2))), PackedByteArray()] as Array[PackedByteArray])
+	yes(not tank.alive and rifles.alive, "only the tank surrenders")
+
+
+func test_riders_do_not_close_a_way_home() -> void:
+	var b := _column()
+	b.resolve({1: Order.ride(0, 2)})
+	var shut := WayHome.closed(b, 1, {1: true})
+	same(shut[b.units[1].hex], 1, "only the hex they stand on")
+	yes(shut.count(1) < WayHome.closed(b, 1).count(1), "they watch nothing in the turn that they ride")
+
+
 func test_two_enemies_never_get_off_on_the_same_hex() -> void:
 	var b := field()
 	for side in 2:

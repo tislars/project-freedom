@@ -3,7 +3,7 @@ extends Control
 
 const HELP := [
 	["Plan in secret", "Give orders to your units. The enemy has already made its plan. Then both happen at once, in six beats."],
-	["Go around", "Fire from the front pins a unit. Only fire from the side or rear, or mortar shells, breaks it. The arc shows where a unit faces."],
+	["Go around", "Fire from the front pins a unit. Only fire from the side or rear, or mortar shells, breaks it, unless enemies closed its way home. The arc shows where a unit faces."],
 	["Pin, then storm", "A pinned unit can't move. Drag your unit onto it to storm it. Never storm an enemy that isn't pinned."],
 	["Tap to ask", "Tap a unit to see who it is good against, and what the forecast says will happen to it."],
 	["Listen in", "Scouts, or a unit on a hill, that stand still a whole turn overhear the enemy's codeword for its next plan. Find out what it means. The enemy can't listen to you."],

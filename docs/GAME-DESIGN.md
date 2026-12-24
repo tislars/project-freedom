@@ -128,9 +128,20 @@ Every hit adds **suppression** equal to the attack value, even when the damage i
 | 6-11 | Pinned | Cannot move, attack −1 |
 | 12+ | Broken | Ignores orders, loses its cover and falls back towards its own edge until suppression is below 6 |
 
-- Fire from the front can raise suppression to 11 at most. **It can pin a unit, but never break it.** Breaking takes a flank or a barrage.
+- Fire from the front can raise suppression to 11 at most. **It can pin a unit, but never break it,** unless that unit is cut off. Otherwise breaking takes a flank or a barrage.
 - At the end of each turn, every unit loses 4 suppression. It never rises above 16, so a broken unit can recover in three quiet turns.
 - A broken unit whose way back is taken steps sideways to a hex that is just as close to its edge.
+
+### Cut off
+
+Every unit needs an open way home: a chain of open hexes to its own map edge. An entry area of its side, or an exit for an attacker, is a way home too.
+
+- **A hex is closed** when an unbroken enemy stands on it or watches it. A unit watches the hexes it can see in its front within 2, engineers within 1. Pinned or rushing units, units that rode on a tank this turn, scouts and mortars don't watch, and neither does anyone into, out of or through smoke.
+- Your own unbroken unit keeps its hex open.
+- At the end of each turn, after the recovery, a unit without a way home is **cut off**. Until the next check, fire from the front can break it.
+- **A unit that is cut off at two checks in a row, and is broken at the second, surrenders.** It is lost. This never happens on the last turn.
+- A unit that was itself cut off at the check before closes nothing. So a lone raider can be answered by cutting it off too.
+- You see which of your own units are cut off, and roughly where the way is closed, also if you don't see who does it. Of an enemy you see what follows from the units you know of.
 
 ### Assault
 
@@ -159,6 +170,7 @@ If two enemies enter the same free hex on the same beat, or try to swap places, 
 | It storms an enemy | They ride along |
 | It is stormed and pushed back | They are pushed back with it, get 6 suppression and fall off |
 | It is stormed without a hex to fall back to | They are lost with it |
+| It surrenders | They stay behind on its hex |
 | It leaves over an exit | Riders who are still on leave too, and count. Broken riders stay behind |
 
 **Called fire.** Scouts that hold still for the whole turn can guide a barrage onto an enemy they see, instead of onto a hex. The shells land where that enemy stands on that beat, if that is at most 1 hex from where it was, in range of the mortars, and still in sight of scouts that hold still. Otherwise they land where it was. Any scouts of yours will do, but not broken ones.
@@ -255,6 +267,7 @@ The screen never expects you to remember numbers. With a unit selected, each ene
 | --- | --- |
 | Hurts | Costs it strength |
 | Pins | No damage, but it is pinned within the turn |
+| Breaks | It is cut off, and breaks within the turn |
 | Softens | Mortars: adds suppression whatever its cover, so others can finish it |
 | Weak | Too little to matter alone |
 | No use | No effect |
@@ -265,7 +278,7 @@ From the side it is always better. Tap an enemy to see the same words at your ow
 
 While planning, you can play your plan forward against what you know. By default, enemy units continue what they appear to be doing. You can also **draw an arrow for an enemy unit** to test an idea: "what if those tanks come through the forest?"
 
-It also warns when a unit gets stuck behind a friend. When you would take the objective, it names the location, and says that this holds only if the enemy does nothing new, and which enemy in sight can still get there. It does the same for units that get out over an exit, yours or the enemy's. It says on which beat a signal comes, or how many units will wait in vain.
+It also warns when a unit gets stuck behind a friend. When you would take the objective, it names the location, and says that this holds only if the enemy does nothing new, and which enemy in sight can still get there. It does the same for units that get out over an exit, yours or the enemy's. It says on which beat a signal comes, or how many units will wait in vain. It also says which units will be cut off, and which will surrender.
 
 The forecast is exact if the enemy does what you assumed. It uses only what you know, and it warns when unknown contacts could change the result. This is meant to be the signature feature: thinking ahead as in chess, but with the rules worked out for you.
 
@@ -338,6 +351,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke and ambushes. They play by the same rules, but prefer other plans.
 - **It combines.** It can pin a unit and storm it in the same turn, on a fixed beat or on a signal, whichever holds up best, and its engineers build a bridge where that saves a long way around.
 - **It rides.** In an attack, its rifles and engineers climb on a tank beside them when that brings them at least 2 hexes closer this turn, and get off before the tank comes in front of an enemy it knows of.
+- **It cuts off, and gets out.** When one unit can close the way home of two or more enemies within two turns, it considers *Close the bag*: that unit goes there and the others keep the enemy busy. When its own units are cut off, it considers *Reopen the way*.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
 - **It can be understood.** After a battle you can study it turn by turn, with every unit and the enemy's plan visible. You should be able to say "I could have seen that".
 
@@ -359,6 +373,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Choose another order | Tap the unit, then an order. Only orders that fit the situation are shown |
 | Choose a target | With your unit selected, tap an enemy in range. Tap it again to let go and look at it |
 | See who beats whom | Tap a unit: a word at each unit on the other side says what one does to the other |
+| See the way home | Tap your unit: a thin pencil line shows it, around the enemies you know of. A unit that is cut off has a broken ring, and a hatched area shows roughly where its way is closed |
 | See what will happen, and why | Tap a unit that has a forecast |
 | Set the timing | Slide along the six beats at the bottom |
 | Wait for a signal | Tap the light after beat 6, then the unit that gives it. Then tap an enemy (when it is pinned), a place (when an enemy comes there), or that unit again (at the end of its path) |
