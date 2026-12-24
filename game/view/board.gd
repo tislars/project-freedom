@@ -526,8 +526,8 @@ func _pencil(way: PackedInt32Array) -> void:
 	for h in way:
 		points.append(at(h))
 	var line := Look.smooth(points)
-	draw_polyline(line, Color(Look.INK, 0.55), 4.5, true)
-	draw_polyline(line, Color(Look.PAPER, 0.95), 2.0, true)
+	draw_polyline(line, Color(Look.INK, 0.8), 6.5, true)
+	draw_polyline(line, Look.ORDER, 2.5, true)
 
 
 func _crate(p: Vector2, seen: bool) -> void:

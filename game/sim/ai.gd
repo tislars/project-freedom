@@ -12,6 +12,7 @@ const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
 const CUT := 12  ## What it is worth that a unit is cut off.
+const EAGER := 10  ## Closing a bag pays off later than it looks ahead.
 const GIVES_UP := 8  ## How much sooner it goes for an enemy that is cut off.
 const TRIES := 4  ## Places it looks at to close the way home of the enemy.
 const BAG := "Close the bag"
@@ -77,7 +78,7 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 			total += s
 			worst = mini(worst, s)
 		var fear := int(_leader.get("worst", 1))
-		var score := (total / guesses.size() * (4 - fear) + worst * fear) / 4 + _likes(d[0]) + (PATIENCE if d[0] == last_plan else 0)
+		var score := (total / guesses.size() * (4 - fear) + worst * fear) / 4 + _likes(d[0]) + (PATIENCE if d[0] == last_plan else 0) + (EAGER if d[0] == BAG else 0)
 		scores.append(score)
 		best = maxi(best, score)
 	var good: Array[int] = []

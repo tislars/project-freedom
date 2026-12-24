@@ -670,7 +670,7 @@ func pressure(u: Unit, e: Unit, power: int) -> int:
 ## What u does to e in one turn of fire from the front, in a word. The side is always better.
 func match_up(u: Unit, e: Unit) -> String:
 	var power := u.type.hard if e.type.vehicle else u.type.soft
-	if e.cut > 0 and power > 0 and u.type.barrage == 0 and e.suppression + pressure(u, e, power) * BEATS / 2 >= Unit.BROKEN:
+	if e.cut > 0 and not e.broken and power > 0 and u.type.barrage == 0 and e.suppression + pressure(u, e, power) * BEATS / 2 >= Unit.BROKEN:
 		return "Breaks"
 	if power > _shelter(e):
 		return "Hurts"

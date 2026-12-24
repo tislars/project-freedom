@@ -1202,7 +1202,8 @@ func _cut_off() -> void:
 	for u: Unit in foes:
 		if u.hex % b.battle.map.width > 16 or u.type.vehicle:
 			u.hex = b.battle.map.at(22, 1 + u.id % 3)
-	foes[0].suppression = 6
+	var scouts := mine.filter(func(u: Unit) -> bool: return u.kind == UnitType.SCOUTS)[0] as Unit
+	scouts.hex = b.battle.map.at(11, 6)
 	b.battle.look()
 	b.orders = {}
 	b.enemy_orders = {}
@@ -1218,7 +1219,7 @@ func _cut_off() -> void:
 	b._execute()
 	b.board.clock = 99
 	await ready_to_plan(b)
-	var cut := foes.filter(func(u: Unit) -> bool: return u.alive and u.cut > 0)
+	var cut := foes.filter(func(u: Unit) -> bool: return u.alive and u.cut > 0 and b.board.tokens.has(u.id))
 	check(cut.size() >= 2 and cut.all(func(u: Unit) -> bool: return b.board.tokens[u.id].cut), "%d enemies are cut off, with a broken ring" % cut.size())
 	b.board.selected = cut[0].id
 	b._refresh()
@@ -1227,6 +1228,11 @@ func _cut_off() -> void:
 	b.board.selected = -1
 	cut[0].broken = true
 	cut[0].suppression = 16
+	cut[0].strength = Unit.MAX_STRENGTH
+	for u: Unit in mine:
+		if u != tank:
+			u.hex = b.battle.map.at(1 + u.id % 3, 10 + u.id / 3)  # Nobody shoots it first.
+	tank.facing = 0
 	b.enemy_orders = {}
 	b._execute()
 	var gave := b._story.filter(func(e: Dictionary) -> bool: return e.t == "surrender")
