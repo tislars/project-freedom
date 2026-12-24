@@ -410,6 +410,28 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 **Measured** on a computer without a graphics card: painting Corvane takes 997 draw calls, planning 825 and playback 677 to 795. For *The Sorrel gap* painting takes 726 and planning 453, for *Delay at Tessel* 1,006 and 725. The slowest enemy plan in three automatic games in summer took 224 ms, against 145 in *Take Halden* and 347 in *The Veldon crossings*.
 
+## ADR-039: Cut off
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** a village that is attacked only from the front never broke, whatever happened behind it. Issue 90 gives every unit a way home that can be closed.
+
+**Decision:**
+- The check is in `Battle._finish`, after the recovery, so that what closes a way is what you see while planning. `WayHome` holds the search. How far a unit watches is `watch` in the unit data.
+- The map keeps the next hex of the shortest way home for every hex. Most units only follow that, and only around a closed hex a search starts. A test compares the answers with a full search per unit.
+- A unit counts its checks in a row in `cut`, and keeps in `shut` a hex in the middle of where its shortest way is closed. The screen draws two hexes around that as one area, and never says by whom.
+- What a side sees of an enemy is worked out again from its own view and kept in the `Sighting`. So it can be wrong: an unseen enemy may keep the way open.
+- The thin line of the way home goes around the enemies you know of, not around the unseen ones.
+- Units may surrender, as the issue describes. A surrendered unit counts as lost.
+- A unit that waits for a signal watches, one that is still rushing at the end of the turn doesn't.
+- The AI has two more plans, only when they are possible: *Close the bag* and *Reopen the way*. Closing gets a small bonus, because it pays off later than the two turns it looks ahead.
+
+**Measured:** 108 automatic games on Halden, Orrin and Ostrel in summer and rain, each with and without this. The player's side won 55 instead of 57. Units were cut off 3.7 times per battle, and **0.36 surrendered, against the one or two that the issue calls right**: 0.39 at Halden, 0.06 at Orrin and 0.64 at Ostrel. Planning the same 144 turns took 144 ms on average instead of 126, 14% more.
+
+**What was tried:** the issue aims for one or two surrenders per battle, and automatic games stay well below that. Per battle, in 108 games each on Halden, Orrin and Ostrel in summer and rain, before the signal was added: 0.33 without a bonus for the plan, 0.37 with it, and 0.55 if units watch 3 hexes instead of 2. In 15 games, a broken unit that stays put while it is cut off gave 0.5 instead of 0.3. Neither reached the aim, so the numbers of the issue stayed.
+
+**Consequences:** many units that are cut off are destroyed or pushed back before they can surrender, or fall back through a hex that is only watched. If you want more surrenders, let a broken unit that is cut off stay where it is.
+
 ## ADR-042: Codewords
 
 **Status:** Proposed, to be judged by Lars on the tablet
@@ -430,6 +452,47 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 **Left out:** typing your own meaning, how often you heard a word, the codebooks of other commanders during a battle, and a codebook on the start screen.
 
 **Consequences:** a new kind of plan needs a word per commander, or the test fails. A word must never change once it is released, or it breaks the codebooks of players. Whether this is fun or homework can't be measured: play three battles, and then say what each word meant.
+
+## ADR-043: The rules of the long front, as a trial
+
+**Status:** Proposed. A trial of the rules without a screen: whether this replaces the run of seven battles is for Lars to decide
+
+**Context:** issue 109 proposes a campaign of six regions and five weeks, and asks for 100 automatic campaigns before anything is drawn. It has to change if more than half of the battles are worse than 2 against 1, or if most campaigns are decided by week 3.
+
+**Decision:**
+- `Front` holds the campaign, without nodes and apart from `Battle`. `march` moves both sides at once and lists the battles in `fights`, `settle` takes the result of one, and after the last one the week ends by itself. It can be saved between two battles.
+- `Front.view` gives a side its own columns, the enemy's in regions next to it, who holds each region, and how many units each side has. `FrontAI` only gets that view. Whoever holds the radio post plans last, because it hears where one enemy column goes.
+- The map, armies and numbers are in `data/front.json`.
+- In `Battle.create` a unit in a scenario can bring its own name and strength, and the scenario can name the commander. `Front.scenario` makes such a scenario from a region, so a battle can still be replayed from data, seed and orders.
+
+**What the issue left open:**
+- Columns that meet on a road fight in the region the smaller group was leaving. That group is stopped and defends. With equal numbers the seed decides.
+- In a region that nobody holds, the larger side has to take it.
+- "Far fewer" is less than half. A defender then delays, but one without a way back breaks out, and so does an attacker. Who breaks out saves itself and leaves the region.
+- Units that left the map, or came too late for the battle, are not lost.
+- The railway replaces losses: one unit a week at the railhead, never above ten, and only while it is linked to it.
+- A side has also lost with less than a third of the units of the other, counting those on their way.
+- With as many regions each, more units decide, then more strength, then the enemy wins.
+
+**What was tried,** computer against computer, with real battles:
+
+| Variant | Campaigns | Decided by week 3 | Battles worse than 2 to 1 | Won by side 0 |
+| --- | --- | --- | --- | --- |
+| As in the issue: ten units at once, taking the railhead wins | 40 | 32 | 10% | 21 |
+| Railhead held for two weeks | 40 | 24 | 10% | 28 |
+| Three units in reserve until week 3, and two weeks | 104 | 38 | 8% | 33 |
+| The same, with equal ground at Ostrel | 100 | 40 | 13% | 50 |
+| The same, but taking the railhead wins at once | 40 | 24 | 15% | 17 |
+
+The fourth is what was kept, and its 100 campaigns are on seeds that weren't used for tuning. So the issue's own rules fail the trial, and these two changes pass it:
+- **A side has to hold the enemy's railhead at the end of two weeks in a row,** as a place in a battle. In week 5 once is enough.
+- **Three of the ten units come to the railhead in week 3.**
+
+At Ostrel only one of the two villages counts, and both sides start at the same distance. Before that, attacking it from the west won 18% of the battles and from the east 46%.
+
+**Consequences:** the trial passes, but not by much: 40 of 100 leaves about 10 either way. The side ahead after week 3 still won 90 of 100 campaigns, so a comeback is rare even when the campaign goes on. A campaign has 5.5 battles, and a battle costs the winner about 30% of its strength and the loser 60 to 90%, which is why a lead grows. 29 campaigns reached week 5, 53 ended at a railhead and 32 because one side had too few units left. Between equal sides an attack on Corvane by the enemy wins more often (45 of 58) than one by the player (35 of 76), which has not been looked into. All of this is computer against computer. The battle AI has no plan of its own for delaying or breaking out.
+
+`FrontAI` estimates battles with the odds in `front.json`, taken from real battles of these trials. When the rules of a battle change, they need another look, with `make campaigns` and `REAL=1`.
 
 ## ADR-044: The signal
 
