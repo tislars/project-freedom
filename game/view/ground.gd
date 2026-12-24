@@ -403,9 +403,11 @@ func _draw_decor(on: Control, colours: Dictionary) -> void:
 	var white: bool = look.get("snow", 0.0) > 0
 	var wet: float = look.get("wet", 0.0)
 	var dirt := Color("a9a79c") if white else Color("c3b48c").lerp(Color("8d7c5c"), wet * 0.8)
+	var roads := Triangles.new()
 	for step: Array in [[15, Color("5f573f", 0.35)], [12.5, Color("5f573f", 0.7)], [9, dirt], [5.5, dirt.lerp(Color(look.sky), wet * 0.4)], [2, dirt.darkened(0.16)]]:
 		for line in _roads:
-			on.draw_polyline(line, step[1], step[0], true)
+			roads.path(line, step[0], step[1])
+	roads.draw(on)
 	for line in _roads:
 		_use(line, 9)
 	for h in map.count:
