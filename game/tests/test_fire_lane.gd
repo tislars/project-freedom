@@ -162,6 +162,16 @@ func test_ai_lays_lanes_on_routes_but_not_on_friends() -> void:
 	var found := FireLane.best(ai._v, ai._v.unit(gun.id), ai._traffic(), {})
 	yes(found != null, "a lane")
 	same(b.problem(gun, found), "", "allowed")
+	b.units[0].hex = _post(ai, gun)
+	ai = AI.new()
+	ai.plan(b.view(0), 0, 0)
+	same((ai._drafts()[0][1][gun.id] as Order).type, Order.LANE, "on its post")
+	var foe := put(b, 1, "rifles", 0, 0)
+	foe.hex = b.map.at(b.units[0].hex % 16 + 2, b.units[0].hex / 16)
+	b.look()
+	ai = AI.new()
+	ai.plan(b.view(0), 0, 0)
+	yes((ai._drafts()[0][1][gun.id] as Order).type != Order.LANE, "with an enemy in range it aims")
 	yes(Array(found.path).any(func(h: int) -> bool: return b.map.road[h] == 1), "on the way to Halden")
 	var shut := {}
 	for h in b.map.count:
@@ -216,3 +226,9 @@ func test_hits_out_of_sight_do_not_change_the_pace() -> void:
 		lengths.append(board.length())
 		board.free()
 	same(lengths[0], lengths[1], "length of the turn")
+
+
+## Where the AI wants this gun when it holds.
+func _post(ai: AI, gun: Unit) -> int:
+	var o: Order = ai._drafts()[0][1][gun.id]
+	return o.path[-1] if o.moves() else gun.hex

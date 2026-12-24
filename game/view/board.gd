@@ -463,7 +463,7 @@ func _draw() -> void:
 		_draw_playback()
 		return
 	for h: int in reach:
-		draw_colored_polygon(Ground.hex_shape(at(h)), Color("dfe7e8", 0.16))
+		draw_colored_polygon(Ground.hex_shape(at(h)), Color("dfe7e8", 0.32 if laning else 0.16))
 	for s in shells:
 		for h in map.count:
 			if map.gap(h, s.to) <= 1:

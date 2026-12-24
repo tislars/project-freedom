@@ -950,7 +950,6 @@ func _on_order(kind: int) -> void:
 		Order.LANE:
 			aiming = "fire lane"
 			_refresh()
-			_said.text = LANE_HELP
 
 
 func _on_beat(n: int) -> void:

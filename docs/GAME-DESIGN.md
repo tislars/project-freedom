@@ -93,6 +93,7 @@ Orders can cover several turns, and units keep following them. You only adjust w
 | Assault | Enter a hex held by the enemy |
 | Barrage | Mortars only: hit a hex and its six neighbours on a chosen beat |
 | Bridge | Engineers only: build a bridge on a river hex next to them. It is ready at the end of the turn, unless they are pinned then. In that case they carry on next turn. They don't fire meanwhile |
+| Fire lane | Machine guns only: fire at three connected hexes in front, within range, instead of at enemies. It stays until another order |
 | Smoke | Mortars only, instead of a barrage: the same seven hexes fill with smoke until the end of the next turn |
 
 Any order can start on a later beat. Timing connects the plan: the mortars land on beat 2, the infantry moves in on beat 4.
@@ -122,6 +123,18 @@ Every hit adds **suppression** equal to the attack value, even when the damage i
 - Fire from the front can raise suppression to 11 at most. **It can pin a unit, but never break it.** Breaking takes a flank or a barrage.
 - At the end of each turn, every unit loses 4 suppression. It never rises above 16, so a broken unit can recover in three quiet turns.
 - A broken unit whose way back is taken steps sideways to a hex that is just as close to its edge.
+
+### Fire lanes
+
+A machine gun can make three hexes dangerous for everyone, also for those it can't see.
+
+- On beats 2, 4 and 6 the lane hits every unit without armour in it that changed hex this turn, or that has no cover and isn't dug in. **Friends too.**
+- It adds 2 suppression, or 3 on the beat the unit enters a hex of the lane. It does no damage. Like fire from the front it can pin, but not break.
+- Smoke, fog and night don't stop it, but terrain that blocks the view does. A unit in two lanes is hit once.
+- The gun fires at nothing else, is seen as firing, and doesn't dig in that turn. It turns by itself if the lane isn't in front of it. The gun being pinned doesn't weaken the lane. Being broken ends it.
+- You know an enemy lane once you see the gun fire it, and it stays on your map with that contact. From a gun out of sight you only see where it hits your own units.
+
+*Example.* Fog. A lane lies along a road. Rifles that nobody has seen walk into it on beat 2, for 3 suppression, and further along it on beat 4, for 6: pinned in the open. Had they crossed the road instead, they would have taken 3 and walked on.
 
 ### Assault
 
@@ -292,6 +305,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It does not cheat.** No hidden information, and no view of your orders.
 - **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke and ambushes. They play by the same rules, but prefer other plans.
 - **It combines.** It can pin a unit and storm it in the same turn, and its engineers build a bridge where that saves a long way around.
+- **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires over the hexes where most of your routes probably pass, but never where its own troops are or will pass. Its soldiers walk around a lane it has seen.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
 - **It can be understood.** After a battle you can study it turn by turn, with every unit and the enemy's plan visible. You should be able to say "I could have seen that".
 
@@ -311,6 +325,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Choose a target | With your unit selected, tap an enemy in range. Tap it again to let go and look at it |
 | See who beats whom | Tap a unit: a word at each unit on the other side says what one does to the other |
 | See what will happen, and why | Tap a unit that has a forecast |
+| Lay a fire lane | Tap a machine gun, then *Fire lane*, and drag over three of the lit hexes |
 | Set the timing | Slide along the six beats at the bottom |
 | Test the enemy's move | Drag from an enemy unit |
 | Look closer | Pinch, then move the map with one finger. While zoomed in, only a drag from the selected unit gives an order. A double tap on the ground, or *Whole map*, goes back. In a normal battle you never need it to play |

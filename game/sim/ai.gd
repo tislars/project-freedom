@@ -104,7 +104,7 @@ func _likes(plan_name: String) -> int:
 
 ## A plan to drop: waiting while time runs out, or going for a unit that is gone or broken.
 func _is_over(last_plan: String) -> bool:
-	if last_plan.begins_with("Hold") or last_plan == "Trap":
+	if last_plan == "Hold" or last_plan == "Trap":
 		return _must_attack()
 	if last_plan == "" or last_plan.begins_with("Advance"):
 		return false
@@ -242,9 +242,12 @@ func _drafts() -> Array:
 			if _v.owners[p] == _side:
 				_keep_garrison(d[1], _v.places[p], guards)
 	if list[0][0] == "Hold":
-		var lanes := _lay_lanes(list[0][1])
+		var idle := _lay_lanes(list[0][1], true)
+		if not idle.is_empty():
+			list[0][1] = idle
+		var lanes := _lay_lanes(list[0][1], false)
 		if not lanes.is_empty():
-			list.append(["Hold with fire lanes", lanes])
+			list.append(["Hold", lanes])
 	return list
 
 
@@ -388,8 +391,8 @@ func _advance_plan(fast: bool) -> Dictionary:
 
 
 ## The same orders, but machine guns that stay where they are fire along the likely routes of the opponent. Empty
-## when none of them can.
-func _lay_lanes(plan_orders: Dictionary) -> Dictionary:
+## when none of them can. idle: only those without a known enemy in range to aim at.
+func _lay_lanes(plan_orders: Dictionary, idle: bool) -> Dictionary:
 	var orders := plan_orders.duplicate()
 	var traffic := PackedInt32Array()
 	var shut := {}
@@ -403,7 +406,10 @@ func _lay_lanes(plan_orders: Dictionary) -> Dictionary:
 				shut[h] = true
 	var found := false
 	for u in _friends:
-		if u.type.lane == 0 or u.broken or (orders.get(u.id, u.order) as Order).moves():
+		var o: Order = orders.get(u.id, u.order)
+		if u.type.lane == 0 or u.broken or o.moves() or o.type == Order.LANE:
+			continue
+		if idle and _foes.any(func(e: Unit) -> bool: return _v.map.gap(u.hex, e.hex) <= u.type.range_max):
 			continue
 		if traffic.is_empty():
 			traffic = _traffic()
