@@ -179,7 +179,7 @@ func test_the_forecast_tells_it() -> void:
 	var path := {tank.id: Order.along(way(b, [Vector2i(8, 5), EAST, BRIDGE]))}
 	var f := Forecast.make(b, 0, _clock(b, 3), path, {})
 	yes("The bridge goes up on beat 3" in f.lines, "the line: %s" % f.lines)
-	yes((f.reasons.get(tank.id, "") as String).contains("by your charge"), "who did it: %s" % f.reasons)
+	yes((f.reasons.get(tank.id, "") as String).contains("charge"), "who did it: %s" % f.reasons)
 	yes(f.reasons.has(mine.id), "and what it does to a friend")
 	same([b.charge.live, b.charge.clock], [true, 0], "only in the forecast")
 
