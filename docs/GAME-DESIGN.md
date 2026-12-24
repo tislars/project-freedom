@@ -41,7 +41,7 @@ When an idea conflicts with a pillar, the idea goes.
 
 ```
 Turn    read the map → draw orders → test the forecast → execute → watch     ~1.5 min
-Battle  ~8 turns towards one objective                                    10-15 min
+Battle  ~8 turns towards one objective, sometimes with several places     10-15 min
 Run     choose a route → battle → reward → repeat, 7 battles              1-2 hours
 Long    unlock new options, try another army, raise the difficulty        many runs
 ```
@@ -161,7 +161,7 @@ Neither unit could have done this alone. If the enemy had hidden a second machin
 
 ## 5. Information
 
-You always know the terrain and the objective. Enemy units have four levels:
+You always know the terrain, the objective and who holds each location. Enemy units have four levels:
 
 | Level | What you see | How you get it |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ From the side it is always better. Tap an enemy to see the same words at your ow
 
 While planning, you can play your plan forward against what you know. By default, enemy units continue what they appear to be doing. You can also **draw an arrow for an enemy unit** to test an idea: "what if those tanks come through the forest?"
 
-It also warns when a unit gets stuck behind a friend. When you would take the objective, it says that this holds only if the enemy does nothing new, and which enemy in sight can still get there.
+It also warns when a unit gets stuck behind a friend. When you would take the objective, it names the location, and says that this holds only if the enemy does nothing new, and which enemy in sight can still get there.
 
 The forecast is exact if the enemy does what you assumed. It uses only what you know, and it warns when unknown contacts could change the result. This is meant to be the signature feature: thinking ahead as in chess, but with the rules worked out for you.
 
@@ -210,7 +210,9 @@ The forecast is exact if the enemy does what you assumed. It uses only what you 
 | Rescue | A cut-off unit reaches your lines, and joins you |
 | Delay | The enemy has not reached a line by the last turn |
 
-You hold a location when only your side has unbroken units in it at the end of a turn. So in a Take battle, taking the location on the last turn is too late, and the screen says so. A battle also ends when one side has no units left.
+You take a location when only your side has unbroken units in it at the end of a turn. It stays yours until the enemy takes it in the same way, also when you all leave. That is enough in a Hold battle. In a Take battle you must be there alone at the end of each turn that counts, so taking the location on the last turn is too late, and the screen says so. A battle also ends when one side has no units left.
+
+**Several locations.** A battle can have more than one, and says how many the attacker needs: all of them, unless it says otherwise. In a Take battle the attacker must hold that many together, at the end of the same two turns in a row. In a Hold battle the attacker wins if that many are its own after the last turn. In every other case the defender wins, also when each side holds one, so a battle never ends in a draw. *The Ostrel road* has two villages, and asks whether you split your force or take them one after the other.
 
 Units can leave the map over your own edge to survive. Losing a battle with your veterans alive can be better than winning it without them.
 
@@ -257,7 +259,7 @@ The game saves after every order and every turn. Each run has one save, so an ex
 
 This decides whether the game works. The computer must feel like someone with a plan.
 
-- **It has intentions.** It chooses a recognisable plan, such as pin and flank, breakthrough, delay or feint, and sticks with it until the situation changes. It drops a plan when the target is destroyed or broken. An attacker without the objective cares more about getting there each turn in the second half.
+- **It has intentions.** It chooses a recognisable plan, such as pin and flank, breakthrough, delay or feint, and sticks with it until the situation changes. It drops a plan when the target is destroyed or broken. It goes for the locations it still needs, and leaves a guard in each one it holds. An attacker without the objective cares more about getting there each turn in the second half.
 - **Its scouts keep out of the way.** While attacking, they watch from off the road and off the routes of others. A unit that was stuck behind a friend for a turn goes around it.
 - **It thinks ahead.** It plays its candidate plans against several plans you might make, and prefers one that holds up against most of them.
 - **It does not cheat.** No hidden information, and no view of your orders.
@@ -267,7 +269,7 @@ This decides whether the game works. The computer must feel like someone with a 
 
 ## 9. Look, sound and controls
 
-**Look.** A muted relief map from above, with fields, forests, roads and houses that look real but restrained. Units are 3D models of one or two figures or a vehicle, on a round base in the colour of their side, like miniatures on a map. The model faces its front, and shows whether the unit stands, moves, fires or ducks. A contact is a flat symbol. A light rim, a dark one and a soft shadow keep every unit apart from the ground, with a contrast of at least 3 in all conditions. Orders are light arrows. A sign on the unit shows that it is pinned or broken, and no unit covers it. The name of the village moves to where no unit stands. During execution the map comes alive with smoke, tracers, tank tracks, craters and burning buildings, and the damage stays for the whole battle. All fire on a beat counts at the same moment, but is shown one volley after the other, target by target, so you can follow it. Every volley shows its effect: dust, a unit that ducks, suppression that grows. The screen says what broke a unit. A turn takes 12 seconds at most, and a quiet beat passes quickly. The land has four seasons, clouds and light of its own, and water reflects the sky and fire. At night windows and gunfire light the ground, but never at the cost of reading the units. Weather, glow and flashes can be turned off. No cartoon faces, bright toy colours or comic lettering.
+**Look.** A muted relief map from above, with fields, forests, roads and houses that look real but restrained. Units are 3D models of one or two figures or a vehicle, on a round base in the colour of their side, like miniatures on a map. The model faces its front, and shows whether the unit stands, moves, fires or ducks. A contact is a flat symbol. A light rim, a dark one and a soft shadow keep every unit apart from the ground, with a contrast of at least 3 in all conditions. Orders are light arrows. A sign on the unit shows that it is pinned or broken, and no unit covers it. The name of each village moves to where no unit stands, and a flag shows who holds it. During execution the map comes alive with smoke, tracers, tank tracks, craters and burning buildings, and the damage stays for the whole battle. All fire on a beat counts at the same moment, but is shown one volley after the other, target by target, so you can follow it. Every volley shows its effect: dust, a unit that ducks, suppression that grows. The screen says what broke a unit. A turn takes 12 seconds at most, and a quiet beat passes quickly. The land has four seasons, clouds and light of its own, and water reflects the sky and fire. At night windows and gunfire light the ground, but never at the cost of reading the units. Weather, glow and flashes can be turned off. No cartoon faces, bright toy colours or comic lettering.
 
 **Sound.** Quiet: paper, pencil, radio, distant guns, and wind or rain. Little or no music while planning. During execution each weapon and engine has its own sound, and a deep drum marks a unit that breaks or is lost. You hear an enemy only when you see it, or its engine by the rules of section 5. The menu has a volume and a mute button.
 

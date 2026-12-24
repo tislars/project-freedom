@@ -1,5 +1,5 @@
 {
-  "id": "kestrel", "name": "Hold Kestrel", "place": "Kestrel", "landmark": "tower",
+  "id": "kestrel", "name": "Hold Kestrel",
   "brief": "The enemy is coming from the east. Kestrel must still be yours after 8 turns.",
   "turns": 8, "attacker": 1, "immediate": false,
   "rows": [
@@ -20,7 +20,7 @@
     "...hhhh.=...ff..hh......",
     "....hh..=......hhh......"
   ],
-  "zone": [[7, 8], [8, 8], [7, 9]],
+  "places": [{"name": "Kestrel", "landmark": "tower", "hexes": [[7, 8], [8, 8], [7, 9]]}],
   "player": [
     [["rifles", 8, 8], ["rifles", 9, 4], ["mg", 7, 9], ["scouts", 12, 7], ["tank", 5, 8], ["mortar", 4, 7]],
     [["rifles", 8, 8], ["rifles", 9, 4], ["mg", 7, 9], ["scouts", 12, 7], ["atgun", 7, 8], ["mortar", 4, 7]],

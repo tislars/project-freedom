@@ -17,4 +17,4 @@ static func of(id: String, sky: String) -> Texture2D:
 ## `make maps` after that too.
 static func source(id: String, sky: String) -> String:
 	var d := Battle.load_data(id)
-	return JSON.stringify([d.rows, d.landmark, Conditions.named(sky).look]).md5_text()
+	return JSON.stringify([d.rows, d.places, Conditions.named(sky).look]).md5_text()

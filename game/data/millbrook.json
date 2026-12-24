@@ -1,5 +1,5 @@
 {
-  "id": "millbrook", "name": "First steps", "place": "Millbrook", "landmark": "mill",
+  "id": "millbrook", "name": "First steps",
   "brief": "Practise against one enemy that stays put. Take Millbrook in 8 turns.",
   "turns": 8, "attacker": 0, "enemy_waits": true, "conditions": ["summer"],
   "rows": [
@@ -20,7 +20,7 @@
     "ffff.....hh............f",
     "fffff...hhh.....f.....ff"
   ],
-  "zone": [[12, 7], [13, 7]],
+  "places": [{"name": "Millbrook", "landmark": "mill", "hexes": [[12, 7], [13, 7]]}],
   "player": [
     [["mg", 9, 7], ["rifles", 9, 9], ["rifles", 9, 5]]
   ],

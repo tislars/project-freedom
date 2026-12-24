@@ -160,14 +160,23 @@ func _plan() -> void:
 	_watch.hide()
 	_bar.show()
 	_turn.text = "Turn %d of %d" % [battle.turn, battle.last_turn()]
+	var open := _names(func(p: int) -> bool: return battle.alone_in(p) != battle.attacker())
+	var rest := " or ".join(open) if battle.need() == 1 else Forecast._list(open)
 	if battle.held > 0 and battle.can_win_early():
-		_turn.text += "\nHold it %s" % ("one more turn" if battle.hold_turns() - battle.held == 1 else "%d more turns" % (battle.hold_turns() - battle.held))
+		_turn.text += "\nHold %s %s" % ["it" if battle.need() == 1 else "them", "one more turn" if battle.hold_turns() - battle.held == 1 else "%d more turns" % (battle.hold_turns() - battle.held)]
 	elif battle.can_win_early() and not battle.in_time():
-		_turn.text += "\nToo late to take it"
+		_turn.text += "\nToo late to take " + rest
 	elif battle.can_win_early() and battle.turn + battle.hold_turns() - 1 == battle.last_turn():
-		_turn.text += "\nLast chance to take it"
+		_turn.text += "\nLast chance to take " + rest
+	elif battle.can_win_early() and battle.places.size() > 1:
+		_turn.text += "\nYou still need " + rest
 	_weather.text = _conditions_text() + (_leader_text() if battle.turn == 1 else "")
 	_refresh()
+
+
+## The names of these places.
+func _names(which: Callable) -> PackedStringArray:
+	return PackedStringArray(range(battle.places.size()).filter(which).map(battle.place_name))
 
 
 ## Keeps the orders as they were, in case this finger turns out to be the first of two.
@@ -265,7 +274,7 @@ func _study() -> void:
 	var b := Battle.create(battle.data, seed_value)
 	for i in history.size():
 		var all := _orders_from(history[i])
-		var chapter := {"frames": [_truth(b)] as Array[Dictionary], "smokes": [b.smoke.duplicate()] as Array[Dictionary], "bridges": b.bridges.duplicate()}
+		var chapter := {"frames": [_truth(b)] as Array[Dictionary], "smokes": [b.smoke.duplicate()] as Array[Dictionary], "bridges": b.bridges.duplicate(), "owners": b.owners.duplicate()}
 		chapter.plan = plans[i] if i < plans.size() and plans[i] != "" else "stay"
 		var arrows: Array[Dictionary] = []
 		for u in b.units:
@@ -280,7 +289,6 @@ func _study() -> void:
 			chapter.smokes.append(b.smoke.duplicate())
 		b.resolve(all)
 		b.after_beat = Callable()
-		chapter.owner = b.owner
 		chapter.story = b.events.duplicate(true)
 		_chapters.append(chapter)
 	_open_chapter(0)
@@ -295,7 +303,7 @@ func _open_chapter(i: int) -> void:
 	board.smokes = c.smokes
 	board.sights = []
 	board.bridges = c.bridges
-	board.owner_side = _chapters[i - 1].owner if i > 0 else 1 - battle.attacker()
+	board.owners = c.owners
 	_turn.text = "Turn %d of %d" % [i + 1, battle.last_turn()]
 	board.plan = c.arrows
 	board.lead = 1.6
@@ -307,7 +315,7 @@ func _end_study() -> void:
 	_sound.stop()
 	board.plan = []
 	board.lead = 0.0
-	board.owner_side = battle.owner
+	board.owners = battle.owners
 	board.bridges = battle.bridges
 	board.running = false
 	board.clock = -1
@@ -338,7 +346,7 @@ func _play() -> void:
 func _after() -> void:
 	board.running = false
 	board.clock = -1
-	board.owner_side = battle.owner
+	board.owners = battle.owners
 	if battle.winner >= 0:
 		_over()
 	else:
@@ -347,6 +355,7 @@ func _after() -> void:
 
 func _over() -> void:
 	_state = "over"
+	_turn.text = "Turn %d of %d" % [battle.turn - 1, battle.last_turn()]
 	board.planning = false
 	_refresh()
 	_bar.hide()
@@ -362,21 +371,21 @@ func _over() -> void:
 	for u in battle.units:
 		if not u.alive:
 			lost[u.side] += 1
+	var mine := Forecast._list(_names(func(p: int) -> bool: return battle.owners[p] == 0))
+	var theirs := Forecast._list(_names(func(p: int) -> bool: return battle.owners[p] == 1))
 	var why: String
 	if battle.units.all(func(u: Unit) -> bool: return not u.alive or u.side == battle.winner):
 		why = "Nothing is left of the other side." if won else "None of your units are left."
 	elif battle.attacker() == 0 and not won and battle.owner == 0:
-		why = "Time ran out before you had held %s long enough." % battle.data.place
+		why = "Time ran out before you had held %s long enough." % mine
 	elif battle.attacker() == 0:
-		why = "%s is yours." % battle.data.place if won else "Time ran out, and the enemy still holds %s." % battle.data.place
+		why = "%s %s yours." % [mine, "is" if battle.owners.count(0) == 1 else "are"] if won else "Time ran out, and the enemy still holds %s." % theirs
 	else:
-		why = "%s held to the last turn." % battle.data.place if won else "The enemy holds %s." % battle.data.place
+		why = "%s held to the last turn." % mine if won else "The enemy holds %s." % theirs
 	var box := _open_menu("Victory" if won else "Defeat", why + "\nTurns: %d. Units lost: %d of yours, %d of the enemy." % [battle.turn - 1, lost[0], lost[1]])
-	# At the side away from the objective, so you see how it ended.
-	var middle := 0.0
-	for z in battle.zone:
-		middle += float(z % battle.map.width) / battle.zone.size()
-	var left := middle > battle.map.width / 2.0
+	# At the side with the most room beside the places, so you see how it ended.
+	var columns := Array(battle.zone).map(func(z: int) -> int: return z % battle.map.width)
+	var left: bool = columns.min() > battle.map.width - 1 - columns.max()
 	_menu.anchor_left = 0.0 if left else 1.0
 	_menu.anchor_right = _menu.anchor_left
 	_menu.grow_horizontal = GROW_DIRECTION_END if left else GROW_DIRECTION_BEGIN
@@ -445,7 +454,7 @@ func _tell() -> String:
 	var said: PackedStringArray = []
 	for e in _story:
 		if e.t == "objective":
-			said.append("%s is %s" % [battle.data.place, "yours" if e.side == 0 else "lost"])
+			said.append("%s is %s" % [battle.place_name(e.place), "yours" if e.side == 0 else "lost"])
 	for e in _story:
 		if e.t == "destroyed" or e.t == "left":
 			var u := battle.unit(e.unit)
@@ -664,7 +673,7 @@ func _on_beat(n: int) -> void:
 
 func _refresh(full: bool = true) -> void:
 	board.tokens = _snapshot()
-	board.owner_side = battle.owner
+	board.owners = battle.owners
 	board.arrows = []
 	board.ghosts = []
 	board.notes = []
@@ -916,7 +925,7 @@ func _build() -> void:
 	add_child(field)
 	_ground = Ground.new()
 	_ground.map = battle.map
-	_ground.landmark = battle.data.landmark
+	_ground.places = battle.data.places
 	_ground.zone = battle.zone
 	_ground.look = battle.conditions.look.duplicate()
 	_ground.mouse_filter = MOUSE_FILTER_IGNORE
@@ -930,8 +939,9 @@ func _build() -> void:
 	board = Board.new()
 	board.map = battle.map
 	board.look = battle.conditions.look
-	board.zone = battle.zone
-	board.place = battle.data.place
+	board.places = battle.places
+	board.names = _names(func(_p: int) -> bool: return true)
+	board.owners = battle.owners
 	board.size = Vector2((battle.map.width + 0.5) * Ground.W, battle.map.height * Ground.W * 0.87 + 20)
 	board.tapped.connect(_on_tapped)
 	board.drawn.connect(_on_drawn)

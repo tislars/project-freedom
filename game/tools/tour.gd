@@ -348,6 +348,8 @@ func _menu() -> void:
 	await press(button(main, "Battles"))
 	check(main.find_children("*", "SubViewport", true, false).is_empty(), "the menu paints no land itself")
 	check(main._choices.size() == 1, "the practice battle has one kind of weather")
+	await press(main._rows[-1])
+	await shot("8-two-places")
 	await press(main._rows[1])
 	await press(main._choices["night"])
 	check(main._picture.texture == MapPicture.of("halden", "night"), "the picture shows the chosen conditions")
@@ -561,7 +563,7 @@ func _tour() -> void:
 	main.open("halden", 0)
 	await ready_to_plan(main._screen)
 	var h: BattleScreen = main._screen
-	h.battle.owner = 0
+	h.battle.owners[0] = 0
 	h.battle.held = 1
 	h._plan()
 	await ready_to_plan(h)
@@ -582,4 +584,44 @@ func _tour() -> void:
 	check(b.get_global_rect().encloses(panel), "the result fits on the screen")
 	check(Array(b.battle.zone).all(func(z: int) -> bool: return not panel.grow(33).has_point(b.board.get_global_transform() * b.board.at(z))), "the objective is in view behind the result")
 	await shot("7-end")
+	await _two_places()
 	quit()
+
+
+## A battle over two villages, played to the end by an AI through the same screen.
+func _two_places() -> void:
+	main.open("ostrel", 1)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	check(b._turn.text.ends_with("You still need Ostrel and Wickmoor"), "it says which places to take")
+	check(b.board._names_free == PackedByteArray([1, 1]), "both villages have their name on the map")
+	await shot("7-two-places")
+	var plan := ""
+	var split := false
+	while b._state != "over":
+		if b._state == "plan":
+			if not split and b.battle.owners.count(0) == 1:
+				split = true
+				var mine := b.battle.owners.find(0)
+				check(b.board.owners == b.battle.owners and b._turn.text.contains(b.battle.place_name(1 - mine)), "one of two: " + b._turn.text.replace("\n", ", "))
+				check(b._report.contains(b.battle.place_name(mine) + " is yours"), "the report names the place")
+				await shot("7-one-of-two")
+			var ai := AI.new()
+			b.orders = ai.plan(b.battle.view(0), 0, 7, plan)
+			plan = ai.name
+			b._execute()
+			b.board.clock = 99
+		await process_frame
+	await wait(0.2)
+	check(split, "one village falls before the other")
+	var panel := b._menu.get_global_rect()
+	check(Array(b.battle.zone).all(func(z: int) -> bool: return not panel.grow(33).has_point(b.board.get_global_transform() * b.board.at(z))), "both places are in view behind the result")
+	await shot("7-two-places-end")
+	b._menu.hide()
+	b._study()
+	check(b.board.owners == PackedInt32Array([1, 1]), "studying starts with the first owners")
+	var i := b._chapters.find_custom(func(c: Dictionary) -> bool: return c.owners.count(0) == 1)
+	b._open_chapter(i)
+	check(b.board.owners.count(0) == 1, "studying shows who held which place")
+	await wait(1.0)
+	await shot("7-two-places-study")

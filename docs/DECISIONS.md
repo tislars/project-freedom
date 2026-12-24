@@ -285,3 +285,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** a first page, and a page with a list of battles and one chosen battle. The list is data (`data/battles.json`). `make maps` paints a picture per map and condition with the game's own code, and the menu only shows those. There is still one saved battle, and the game asks before giving it up. A choice of game mode comes above the list once there is a second mode.
 
 **Consequences:** each battle adds about 0.5 MB for five conditions. After a change to a map a test fails until `make maps` has run. A change in how land is painted goes unnoticed by that test.
+
+## ADR-031: A battle has a list of places
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** the rules, the AI, the forecast and the screen knew one location, so every battle was the same village fight.
+
+**Decision:** a map lists its `places`, each with a name, a landmark and hexes. `need` says how many the attacker needs, all by default. The battle keeps an owner per place, and works out from those who has the objective. The AI goes for the places it lacks, keeps a guard in each it holds, and expects an enemy at the nearest one. A trial with two villages close together suggested the AI could stay as it was. With villages nine hexes apart the attacker then won 0 of 36 games, and 11 of 36 with the guards and the aims, with the same forces.
+
+**Consequences:** with one place everything goes exactly as before, so saved battles still work. In *The Ostrel road* the attacking AI wins about half of its games. When a village is contested for turns, an attacker that took it earlier may wait there too long, as it already did with one place. Places are only for holding: other marked ground, such as an exit, gets its own list in the map data.

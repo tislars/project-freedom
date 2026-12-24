@@ -20,6 +20,7 @@ var _target: Unit
 var _friends: Array[Unit]
 var _foes: Array[Unit]
 var _leader: Dictionary
+var _aims: PackedInt32Array  ## The hexes this side goes for or stays close to.
 
 
 ## Orders for this side, unit id to Order. last_plan gets a small advantage, so the AI keeps to a plan.
@@ -35,6 +36,12 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 			_friends.append(u)
 		else:
 			_foes.append(u)
+	_aims = _v.zone
+	if _v.owner != _side:
+		_aims = PackedInt32Array()
+		for p in _v.places.size():
+			if _v.owners[p] != _side:
+				_aims.append_array(_v.places[p])
 	_danger = _threat(_foes)
 	for u in _friends:
 		_floods[u.id] = _v.map.flood(u.hex, u.type.foot, _around_friends(u) if _stuck(u) else _danger)
@@ -136,7 +143,7 @@ func _keep_way_clear(orders: Dictionary) -> void:
 		orders[u.id] = _go(u, post, _facing_from(post), false)
 
 
-## What the opponent may do: stay, carry on in its direction, or come for the objective.
+## What the opponent may do: stay, carry on in its direction, or come for the nearest place.
 func _guesses() -> Array[Dictionary]:
 	var stay := {}
 	var on := {}
@@ -144,8 +151,12 @@ func _guesses() -> Array[Dictionary]:
 	for e in _foes:
 		stay[e.id] = Order.hold()
 		on[e.id] = carry_on(_v, e)
-		var prev: PackedInt32Array = _v.map.flood(e.hex, e.type.foot)[1]
-		var way := BattleMap.route(prev, _v.zone[0])
+		var flood := _v.map.flood(e.hex, e.type.foot)
+		var to := _v.zone[0]
+		for p in _v.places:
+			if flood[0][p[0]] < flood[0][to]:
+				to = p[0]
+		var way := BattleMap.route(flood[1], to)
 		come[e.id] = Order.along(way) if e.type.barrage == 0 and not way.is_empty() else Order.hold()
 	if _foes.is_empty():
 		return [stay]
@@ -196,8 +207,10 @@ func _drafts() -> Array:
 	for d: Array in list:
 		_keep_way_clear(d[1])
 		d[1].merge(works, true)
-		if _v.owner == _side:
-			_keep_garrison(d[1])
+		var guards: Array[Unit] = []
+		for p in _v.places.size():
+			if _v.owners[p] == _side:
+				_keep_garrison(d[1], _v.places[p], guards)
 	return list
 
 
@@ -206,15 +219,15 @@ func _must_attack() -> bool:
 	return _side == _v.attacker() and _v.owner != _side and _v.turn > _v.last_turn() / 2
 
 
-## Whoever holds the objective always leaves someone in it: the foot unit that gets there first.
-func _keep_garrison(orders: Dictionary) -> void:
+## Whoever holds a place always leaves someone in it: the foot unit that gets there first and guards no other place.
+func _keep_garrison(orders: Dictionary, place: PackedInt32Array, guards: Array[Unit]) -> void:
 	var best := BattleMap.FAR
 	var guard: Unit = null
 	var post := -1
 	for u in _friends:
-		if u.broken or not u.type.foot or u.type.barrage > 0:
+		if u.broken or not u.type.foot or u.type.barrage > 0 or u in guards:
 			continue
-		for z in _v.zone:
+		for z in place:
 			var cost: int = _floods[u.id][0][z]
 			if cost < best and _foe_on(z) == null:
 				best = cost
@@ -222,6 +235,7 @@ func _keep_garrison(orders: Dictionary) -> void:
 				post = z
 	if guard == null:
 		return
+	guards.append(guard)
 	var o: Order = orders.get(guard.id)
 	if guard.hex == post and o != null and not o.moves():
 		return
@@ -238,7 +252,7 @@ func _priority(e: Unit) -> int:
 
 func _zone_gap(h: int) -> int:
 	var best := 99
-	for z in _v.zone:
+	for z in _aims:
 		best = mini(best, _v.map.gap(h, z))
 	return best
 
@@ -567,8 +581,10 @@ func _score(b: Battle) -> int:
 	var close := 0
 	for i in mini(4, gaps.size()):
 		close += gaps[i]
+	for p in b.places.size():
+		if b.owners[p] == _side:
+			s += 40 if b.units.any(func(u: Unit) -> bool: return u.alive and u.side == _side and not u.broken and u.hex in b.places[p]) else -40
 	if b.owner == _side:
-		s += 40 if b.units.any(func(u: Unit) -> bool: return u.alive and u.side == _side and not u.broken and u.hex in b.zone) else -40
 		s -= close
 	else:
 		# Pressure grows as time runs out.

@@ -15,7 +15,11 @@ func test_maps_are_sound() -> void:
 				used[u.hex] = true
 				yes(b.map.step_cost(u.hex, u.hex, u.type.foot) > 0, "%s: %s stands in the river" % [id, u.name])
 				var cost: PackedInt32Array = b.map.flood(u.hex, u.type.foot)[0]
-				yes(cost[b.zone[0]] < BattleMap.FAR, "%s: %s can reach the objective" % [id, u.name])
+				for p in b.places.size():
+					yes(Array(b.places[p]).all(func(z: int) -> bool: return cost[z] < BattleMap.FAR), "%s: %s can reach %s" % [id, u.name, b.place_name(p)])
+		if (d.places as Array).size() > 1:
+			for p: Dictionary in d.places:
+				yes(p.name in d.brief, "%s: the brief names %s" % [id, p.name])
 
 
 func test_roads_only_end_at_an_edge_village_or_bridge() -> void:
