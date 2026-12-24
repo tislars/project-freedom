@@ -13,6 +13,7 @@ const MEMORY := 3  ## Turns before an old contact is forgotten.
 const MOST_UNITS := 10  ## Per side on the map at once.
 const SIGNALS := 2  ## Per side in a battle.
 const MOST_WAITING := 2  ## Units per side that can wait for a signal at once.
+const GUN_TURNS := 3  ## After this many more turns an empty gun is junk.
 const GUESSED := -9  ## The id of a unit that the enemy may call in.
 
 var map: BattleMap
@@ -30,6 +31,8 @@ var coming: Array[Dictionary] = []  ## Units on their way: {side, turn, from, ar
 var pool := PackedInt32Array([-1, -1])  ## Supplies per side. -1 without supplies, and for the enemy's in a view.
 var caches := PackedInt32Array()  ## The hexes with supplies for whoever comes first. In a view, as that side last saw them.
 var cache_seen: Array[Dictionary] = [{}, {}]  ## Per side: hex to the turn it last saw the cache there.
+var guns: Dictionary = {}  ## Hex to the empty gun there: {kind, facing, side that left it, until: the last turn it is of use}. In a view, as that side last saw them.
+var gun_seen: Array[Dictionary] = [{}, {}]  ## Per side: hex to the gun it last saw there, with "seen": on which turn.
 var _ids: Array[PackedInt32Array] = [[], []]  ## Per side in a supply battle: the ids for its next units. Never changed, only replaced.
 var signals := PackedInt32Array([SIGNALS, SIGNALS])  ## Left per side. Both sides know, because both see each one.
 var _lights := PackedInt32Array()  ## The ids of the units that fired a signal on this beat.
@@ -188,6 +191,8 @@ func copy() -> Battle:
 	b.pool = pool.duplicate()
 	b.caches = caches.duplicate()
 	b.cache_seen = [cache_seen[0].duplicate(), cache_seen[1].duplicate()]
+	b.guns = guns.duplicate()
+	b.gun_seen = [gun_seen[0].duplicate(), gun_seen[1].duplicate()]
 	b._ids = _ids.duplicate()
 	b.signals = signals.duplicate()
 	b.turn = turn
@@ -232,12 +237,18 @@ func place_name(p: int) -> String:
 	return data.places[p].name
 
 
-## The side that is alone in this place with units that aren't broken, or -1.
+## The side that is alone in this place with units that aren't broken, or -1. Those who can't take a place only count
+## for the side that has it.
 func alone_in(p: int) -> int:
 	var holds := [false, false]
+	var takes := owners[p]
 	for u in units:
 		if u.alive and not u.broken and u.hex in places[p]:
 			holds[u.side] = true
+			if u.type.takes:
+				takes = u.side
+	if holds[1 - owners[p]] and takes == owners[p]:
+		return -1
 	return -1 if holds[0] == holds[1] else (0 if holds[0] else 1)
 
 
@@ -286,6 +297,11 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 			return "Only engineers can do that"
 		if o.target < 0 or o.target >= map.count or map.gap(u.hex, o.target) != 1 or map.kinds[o.target] != "~":
 			return "A bridge needs a river right next to this unit"
+	if o.type == Order.MAN:
+		if not u.type.mans:
+			return "Only rifles, engineers or a crew without a gun can do that"
+		if not guns.has(u.hex):
+			return "There is no empty gun here"
 	if o.moves():
 		var from := u.hex
 		for h in o.path:
@@ -388,6 +404,37 @@ func _collect() -> void:
 		if pool[u.side] >= 0:
 			pool[u.side] += int(data.supplies.cache)
 		_say("cache", {"unit": u.id, "hex": h})
+
+
+# --- Empty guns ---
+
+
+## A crew that breaks, is driven off or is lost leaves its gun where it stands. Whoever is left goes on without it.
+func _leave_gun(u: Unit) -> void:
+	if not u.type.gun:
+		return
+	guns[u.hex] = {"kind": u.kind, "facing": u.facing, "side": u.side, "until": turn + GUN_TURNS}
+	gun_seen[u.side][u.hex] = guns[u.hex].merged({"seen": turn})
+	_say("gun_left", {"unit": u.id, "hex": u.hex, "kind": u.kind})
+	if u.alive:
+		_become(u, UnitType.CREW)
+
+
+func _become(u: Unit, kind: int) -> void:
+	u.kind = kind
+	u.type = UnitType.all[kind]
+
+
+## At the end of a turn. Pinned men need a turn longer.
+func _man(u: Unit) -> void:
+	if guns.has(u.hex):
+		if u.pinned():
+			return
+		var gun: Dictionary = guns[u.hex]
+		_become(u, gun.kind)
+		guns.erase(u.hex)
+		_say("manned", {"unit": u.id, "hex": u.hex, "kind": gun.kind, "from": gun.side})
+	u.order = Order.hold()
 
 
 # --- A turn ---
@@ -585,7 +632,10 @@ func _enter(i: int, to: int) -> void:
 	u.step += 1
 	if not u.walking():
 		u.arrived = true
+		var mans: bool = u.order.mans and u.type.mans and guns.has(to) and guns[to].until == turn + GUN_TURNS
 		_stop(u)
+		if mans:
+			u.order = Order.man()
 
 
 ## Ends a unit's move. It turns to its chosen target if that is in range, else to the nearest enemy it can see.
@@ -657,6 +707,7 @@ func _assault(i: int) -> void:
 	_hurt(e, ASSAULT_LOSS if back >= 0 else Unit.MAX_STRENGTH, j)
 	_on[to] = -1
 	if e.alive:
+		_leave_gun(e)
 		e.hex = back
 		e.dug_in = false
 		e.moved = true
@@ -676,6 +727,7 @@ func _hurt(u: Unit, damage: int, index: int) -> void:
 		if _on[u.hex] == index:
 			_on[u.hex] = -1
 		_say("destroyed", {"unit": u.id, "hex": u.hex})
+		_leave_gun(u)
 
 
 # --- Fire ---
@@ -740,7 +792,7 @@ func _volley() -> void:
 	var hits: Array = []  # [target, damage, suppression, from the front]
 	var shooters: Array[Unit] = []
 	for u in units:
-		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.order.waits() or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE:
+		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.order.waits() or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE or u.order.type == Order.MAN:
 			continue
 		if u.walking() and beat >= u.order.start and not u.pinned():
 			continue
@@ -803,6 +855,9 @@ func _land_shells(hits: Array) -> void:
 					smoke[h] = turn + 1
 			continue
 		_say("barrage", {"unit": u.id, "from": u.hex, "to": u.order.target})
+		for h: int in guns.keys():
+			if map.gap(h, u.order.target) <= 1:
+				guns.erase(h)
 		for e in units:
 			if e.alive and map.gap(e.hex, u.order.target) <= 1:
 				var power := u.type.hard if e.type.vehicle else u.type.soft
@@ -838,6 +893,8 @@ func _land_shells(hits: Array) -> void:
 		_hurt(u, damage[u.id], i)
 		if u.alive and u.state_name() != was:
 			_say("state", {"unit": u.id, "hex": u.hex, "state": u.state_name()})
+		if u.alive and u.broken:
+			_leave_gun(u)
 
 
 # --- The end of a turn ---
@@ -856,6 +913,8 @@ func _finish(stood: Dictionary) -> void:
 				bridges.append(u.order.target)
 				_say("bridge", {"unit": u.id, "hex": u.order.target})
 			u.order = Order.hold()
+		if u.order.type == Order.MAN:
+			_man(u)
 		u.suppression = maxi(0, u.suppression - RECOVERY)
 		if u.broken and u.suppression < Unit.PINNED:
 			u.broken = false
@@ -865,11 +924,15 @@ func _finish(stood: Dictionary) -> void:
 		elif u.order.shells():
 			u.order = Order.hold()
 		elif u.walking() and (u.order.type == Order.RUSH or u.order.start > 1 or u.step > 0):
-			u.order = Order.along(u.rest_of_path(), Order.MOVE if u.order.type == Order.RUSH else u.order.type)
+			u.order = Order.along(u.rest_of_path(), Order.MOVE if u.order.type == Order.RUSH else u.order.type).manning(u.order.mans)
 			u.step = 0
 	for h: int in smoke.keys():
 		if smoke[h] <= turn:
 			smoke.erase(h)
+	for book: Dictionary in [guns, gun_seen[0], gun_seen[1]]:
+		for h: int in book.keys():
+			if book[h].until <= turn:
+				book.erase(h)
 	var enough := 0
 	for p in places.size():
 		var side := alone_in(p)
@@ -1004,6 +1067,17 @@ func look() -> void:
 					cache_seen[side][h] = turn
 				else:
 					cache_seen[side].erase(h)
+		_remember(side, gun_seen[side], guns)
+
+
+## Updates what a side remembers of things that lie on the map: hex to what it last saw there, and on which turn.
+func _remember(side: int, book: Dictionary, there: Dictionary) -> void:
+	for h: int in book.keys():
+		if not there.has(h) and _looks_at(side, h):
+			book.erase(h)
+	for h: int in there:
+		if _looks_at(side, h):
+			book[h] = there[h].merged({"seen": turn}, true)
 
 
 ## Per hex, 1 where this side would see a quiet enemy. It follows only from its own units and the ground.
@@ -1050,6 +1124,8 @@ func view(side: int) -> Battle:
 	b.pool[side] = pool[side]
 	b.caches = PackedInt32Array(cache_seen[side].keys())
 	b.cache_seen[side] = cache_seen[side].duplicate()
+	b.guns = gun_seen[side].duplicate()
+	b.gun_seen[side] = gun_seen[side].duplicate()
 	b._ids[side] = _ids[side]
 	b.signals = signals.duplicate()
 	b.turn = turn
