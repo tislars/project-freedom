@@ -22,7 +22,7 @@ static var glow: GradientTexture2D = _glow()
 
 var map: BattleMap
 var zone: PackedInt32Array  ## Empty for a small picture, without the objective.
-var landmark: String = ""  ## What the village is known by, one of Village.LANDMARKS.
+var places: Array = []  ## The places in the map data. Each names its landmark, one of Village.LANDMARKS.
 var look: Dictionary
 var houses: Array[Dictionary] = []  ## {at, angle, size, hex, roof, shape}
 var lights: Array = []  ## [place, radius, colour]: what shines now, besides the windows.
@@ -305,7 +305,7 @@ func _draw_lamps() -> void:
 func _place_houses() -> void:
 	_village = Village.new(map)
 	_roads = _curves("=bv")
-	_village.settle(_roads, landmark)
+	_village.settle(_roads, places)
 	houses = _village.houses
 
 

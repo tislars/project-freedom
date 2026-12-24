@@ -36,8 +36,8 @@ static func make(battle: Battle, side: int, orders: Dictionary, assumed: Diction
 
 
 static func _list(names: PackedStringArray) -> String:
-	if names.size() == 1:
-		return names[0]
+	if names.size() <= 1:
+		return "".join(names)
 	return ", ".join(names.slice(0, -1)) + " and " + names[names.size() - 1]
 
 
@@ -139,19 +139,28 @@ func _tell(side: int) -> void:
 		for u in after.units:
 			if (u.side == side) == mine and text.has(u.id):
 				lines.append("%s%s: %s" % ["" if mine else "Enemy ", u.name if mine else u.name.to_lower(), (text[u.id] as String).to_lower()])
-	if after.winner == side or (after.owner != before.owner and after.owner == side):
-		var what := "You win" if after.winner == side else "You take the objective"
-		if after.winner == 1 - side or (side == before.attacker() and not before.in_time()):
-			lines.insert(0, "You take the objective, but too late to win")
-			return
-		var rival := _can_still_come(side)
-		lines.insert(0, what + " if the enemy does nothing new" + (". Their %s can still get there" % rival.name.to_lower() if rival != null else ""))
-	elif after.owner != before.owner:
-		lines.insert(0, "You lose the objective")
+	var taken: PackedStringArray = []
+	var lost: PackedStringArray = []
+	var hexes := PackedInt32Array()
+	for p in after.places.size():
+		if after.owners[p] != before.owners[p]:
+			(taken if after.owners[p] == side else lost).append(after.place_name(p))
+		if after.owners[p] == side and (after.winner == side or before.owners[p] != side):
+			hexes.append_array(after.places[p])
+	if not lost.is_empty():
+		lines.insert(0, "You lose " + _list(lost))
+	if after.winner != side and taken.is_empty():
+		return
+	var what := "You win" if after.winner == side else "You take " + _list(taken)
+	if after.winner == 1 - side or (after.winner != side and side == before.attacker() and not before.in_time()):
+		lines.insert(0, what + ", but too late to win")
+		return
+	var rival := _can_still_come(side, hexes)
+	lines.insert(0, what + " if the enemy does nothing new" + (". Their %s can still get there" % rival.name.to_lower() if rival != null else ""))
 
 
-## The enemy in sight that can be in the objective soonest this turn, or null.
-func _can_still_come(side: int) -> Unit:
+## The enemy in sight that can be in one of these hexes soonest this turn, or null.
+func _can_still_come(side: int, hexes: PackedInt32Array) -> Unit:
 	var best: int = BattleMap.FAR
 	var found: Unit = null
 	for e in before.units:
@@ -161,7 +170,7 @@ func _can_still_come(side: int) -> Unit:
 		if not later.alive or later.broken or later.pinned():
 			continue
 		var cost: PackedInt32Array = before.map.flood(e.hex, e.type.foot)[0]
-		for z in before.zone:
+		for z in hexes:
 			if cost[z] <= (e.type.speed + 1) * Battle.BEATS and cost[z] < best and after.unit_at(z, side) == null:
 				best = cost[z]
 				found = e

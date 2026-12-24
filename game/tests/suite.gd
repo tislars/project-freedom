@@ -24,12 +24,11 @@ static func field(changes: Dictionary = {}, more: Dictionary = {}, weather: Stri
 			row += changes.get(Vector2i(c, r), ".")
 		rows.append(row)
 	var b := Battle.new()
-	b.data = {"attacker": 0, "turns": 8, "immediate": true}
+	b.data = {"attacker": 0, "turns": 8, "immediate": true, "places": [{"name": "Halden", "hexes": [[15, 0]]}]}
 	b.data.merge(more, true)
 	b.conditions = Conditions.named(weather)
 	b.map = BattleMap.new(rows, b.conditions)
-	b.zone = PackedInt32Array([b.map.at(15, 0)])
-	b.owner = 1
+	b.mark_places()
 	return b
 
 

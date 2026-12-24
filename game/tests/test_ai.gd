@@ -98,16 +98,15 @@ func test_smoke_and_targets_survive_the_view() -> void:
 
 
 func test_forecast_says_who_can_still_come() -> void:
-	var b := field({}, {"hold_turns": 2})
+	var b := field({}, {"hold_turns": 2, "places": [{"name": "Halden", "hexes": [[15, 0], [15, 1]]}]})
 	var a := put(b, 0, "rifles", 14, 0)
-	b.zone.append(b.map.at(15, 1))
 	var foe := put(b, 1, "rifles", 15, 3)
 	b.look()
 	var orders := {a.id: Order.along(way(b, [Vector2i(15, 0)]))}
-	same(Forecast.make(b, 0, orders, {}, {}).lines[0], "You take the objective if the enemy does nothing new. Their rifles can still get there", "near")
+	same(Forecast.make(b, 0, orders, {}, {}).lines[0], "You take Halden if the enemy does nothing new. Their rifles can still get there", "near")
 	foe.hex = b.map.at(15, 8)
 	b.look()
-	same(Forecast.make(b, 0, orders, {}, {}).lines[0], "You take the objective if the enemy does nothing new", "far away")
+	same(Forecast.make(b, 0, orders, {}, {}).lines[0], "You take Halden if the enemy does nothing new", "far away")
 
 
 func test_watching_scouts_leave_the_road_free() -> void:
@@ -125,9 +124,7 @@ func test_a_stuck_unit_goes_around_its_friend() -> void:
 	var road := {}
 	for c in 16:
 		road[Vector2i(c, 5)] = "="
-	var b := field(road, {"attacker": 1, "immediate": false})
-	b.zone = PackedInt32Array([b.map.at(2, 5)])
-	b.owner = 0
+	var b := field(road, {"attacker": 1, "immediate": false, "places": [{"name": "Halden", "hexes": [[2, 5]]}]})
 	put(b, 1, "scouts", 9, 5)
 	var tank := put(b, 1, "tank", 10, 5)
 	var to: Array = []
@@ -143,7 +140,6 @@ func test_a_stuck_unit_goes_around_its_friend() -> void:
 
 func test_ai_drops_a_plan_whose_target_is_gone() -> void:
 	var b := field({}, {"attacker": 1, "immediate": false})
-	b.owner = 0
 	put(b, 1, "rifles", 9, 5)
 	var foe := put(b, 0, "rifles", 6, 5)
 	foe.name = "1st Rifles"
@@ -172,15 +168,14 @@ func test_forecast_says_when_it_is_too_late() -> void:
 	b.turn = 7
 	yes(b.in_time(), "turn 7 is in time")
 	b.turn = 8
-	same(Forecast.make(b, 0, {}, {}, {}).lines[0], "You take the objective, but too late to win", "turn 8")
+	same(Forecast.make(b, 0, {}, {}, {}).lines[0], "You take Halden, but too late to win", "turn 8")
 	b.held = 1
-	b.owner = 0
+	b.owners[0] = 0
 	same(Forecast.make(b, 0, {}, {}, {}).lines[0], "You win if the enemy does nothing new", "held before")
 
 
 func test_forecast_names_only_who_can_really_come() -> void:
-	var b := field({}, {"hold_turns": 2})
-	b.zone.append(b.map.at(15, 1))
+	var b := field({}, {"hold_turns": 2, "places": [{"name": "Halden", "hexes": [[15, 0], [15, 1]]}]})
 	var foe := put(b, 1, "rifles", 15, 5)
 	put(b, 0, "rifles", 15, 0)
 	b.look()
@@ -188,4 +183,35 @@ func test_forecast_names_only_who_can_really_come() -> void:
 	foe.strength = 1
 	put(b, 0, "tank", 12, 5)
 	b.look()
-	yes(Forecast.make(b, 0, {}, {}, {}).lines.has("You take the objective if the enemy does nothing new"), "not when it is destroyed")
+	yes(Forecast.make(b, 0, {}, {}, {}).lines.has("You take Halden if the enemy does nothing new"), "not when it is destroyed")
+
+
+func test_forecast_names_the_place() -> void:
+	var more := {"hold_turns": 2, "places": [{"name": "Ostrel", "hexes": [[15, 0]]}, {"name": "Wickmoor", "hexes": [[15, 8]]}]}
+	var b := field({}, more)
+	put(b, 0, "rifles", 15, 8)
+	var foe := put(b, 1, "rifles", 15, 2)
+	b.look()
+	same(Forecast.make(b, 0, {}, {}, {}).lines[0], "You take Wickmoor if the enemy does nothing new", "the enemy is close to the other place")
+	var other := put(b, 0, "rifles", 15, 0)
+	foe.hex = b.map.at(1, 11)
+	b.look()
+	same(Forecast.make(b, 0, {}, {}, {}).lines[0], "You take Ostrel and Wickmoor if the enemy does nothing new", "both")
+	b.turn = 8
+	same(Forecast.make(b, 0, {}, {}, {}).lines[0], "You take Ostrel and Wickmoor, but too late to win", "too late")
+	b.turn = 2
+	b.owners = PackedInt32Array([0, 0])
+	other.hex = b.map.at(12, 11)
+	foe.hex = b.map.at(15, 0)
+	b.look()
+	same(Array(Forecast.make(b, 0, {}, {}, {}).lines), ["You lose Ostrel"], "lost")
+
+
+func test_ai_expects_the_enemy_at_the_nearest_place() -> void:
+	var b := field({}, {"places": [{"name": "Ostrel", "hexes": [[8, 0]]}, {"name": "Wickmoor", "hexes": [[8, 11]]}]})
+	put(b, 1, "rifles", 10, 5)
+	var foe := put(b, 0, "rifles", 4, 9)
+	b.look()
+	var ai := AI.new()
+	ai.plan(b.view(1), 1, 0)
+	same((ai._guesses()[2][foe.id] as Order).path[-1], b.map.at(8, 11), "where it goes")

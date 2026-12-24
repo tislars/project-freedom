@@ -134,8 +134,7 @@ func test_ai_engineers_build_where_it_helps() -> void:
 	for r in 11:
 		river[Vector2i(8, r)] = "~"
 	river[Vector2i(8, 11)] = "b"
-	var b := field(river)
-	b.zone = PackedInt32Array([b.map.at(12, 2)])
+	var b := field(river, {"places": [{"name": "Halden", "hexes": [[12, 2]]}]})
 	put(b, 0, "engineers", 6, 2)
 	put(b, 0, "rifles", 4, 2)
 	put(b, 1, "rifles", 12, 2)
@@ -146,8 +145,7 @@ func test_ai_engineers_build_where_it_helps() -> void:
 
 
 func test_ai_storms_in_the_turn_it_pins() -> void:
-	var b := field()
-	b.zone = PackedInt32Array([b.map.at(8, 5)])
+	var b := field({}, {"places": [{"name": "Halden", "hexes": [[8, 5]]}]})
 	put(b, 0, "mg", 5, 5)
 	put(b, 0, "mg", 6, 4)
 	put(b, 0, "rifles", 6, 6)

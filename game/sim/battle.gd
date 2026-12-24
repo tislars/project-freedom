@@ -16,11 +16,15 @@ var data: Dictionary
 var conditions: Conditions = Conditions.all[0]
 var commander: Dictionary = {}  ## Who leads the enemy, from data/commanders.json.
 var bridges := PackedInt32Array()  ## Built during the battle.
-var zone := PackedInt32Array()
+var places: Array[PackedInt32Array] = []  ## The hexes of each location that is fought over.
+var owners := PackedInt32Array()  ## Who holds each place: the last side to stand there alone.
+var zone := PackedInt32Array()  ## The hexes of all places together.
 var units: Array[Unit] = []
 var turn: int = 1
-var owner: int  ## Who holds the objective.
-var held: int = 0  ## Turns in a row the attacker has stood in the objective alone.
+var owner: int:  ## Who has what the battle is about: the attacker with all the places it needs, else the defender.
+	get:
+		return attacker() if owners.count(attacker()) >= need() else 1 - attacker()
+var held: int = 0  ## Turns in a row the attacker has stood alone in as many places as it needs.
 var winner: int = -1
 var viewer: int = -1  ## The side whose view this is, -1 for the battle itself.
 var smoke: Dictionary = {}  ## Hex to the last turn there is smoke on it. Both sides see it.
@@ -56,9 +60,7 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 	b.map = BattleMap.new(scenario.rows, b.conditions)
 	var leaders: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
 	b.commander = leaders[posmod(seed_value / 3, leaders.size())]
-	for z: Array in scenario.zone:
-		b.zone.append(b.map.at(int(z[0]), int(z[1])))
-	b.owner = 1 - int(scenario.attacker)
+	b.mark_places()
 	for side in 2:
 		var number := {}
 		var setups: Array = scenario.player if side == 0 else scenario.enemy
@@ -70,6 +72,17 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 			u.name = "%s %s" % [["1st", "2nd", "3rd", "4th", "5th"][n - 1], u.type.name]
 	b.look()
 	return b
+
+
+## Marks the places from the data on the map. The defender holds them all at first.
+func mark_places() -> void:
+	for p: Dictionary in data.places:
+		var hexes := PackedInt32Array()
+		for z: Array in p.hexes:
+			hexes.append(map.at(int(z[0]), int(z[1])))
+		places.append(hexes)
+		owners.append(1 - attacker())
+		zone.append_array(hexes)
 
 
 func add(side: int, kind: int, hex: int, facing: int) -> Unit:
@@ -91,9 +104,10 @@ func copy() -> Battle:
 	b.data = data
 	b.conditions = conditions
 	b.bridges = bridges.duplicate()
+	b.places = places
+	b.owners = owners.duplicate()
 	b.zone = zone
 	b.turn = turn
-	b.owner = owner
 	b.held = held
 	b.viewer = viewer
 	b.winner = winner
@@ -126,21 +140,39 @@ func attacker() -> int:
 	return int(data.get("attacker", 0))
 
 
+## How many places the attacker needs.
+func need() -> int:
+	return int(data.get("need", places.size()))
+
+
+func place_name(p: int) -> String:
+	return data.places[p].name
+
+
+## The side that is alone in this place with units that aren't broken, or -1.
+func alone_in(p: int) -> int:
+	var holds := [false, false]
+	for u in units:
+		if u.alive and not u.broken and u.hex in places[p]:
+			holds[u.side] = true
+	return -1 if holds[0] == holds[1] else (0 if holds[0] else 1)
+
+
 func last_turn() -> int:
 	return int(data.get("turns", 8))
 
 
-## Does the attacker win by holding the objective for some turns, before the last turn?
+## Does the attacker win by holding what it needs for some turns, before the last turn?
 func can_win_early() -> bool:
 	return data.get("immediate", true)
 
 
-## How many turns in a row the attacker must hold the objective.
+## How many turns in a row the attacker must hold what it needs.
 func hold_turns() -> int:
 	return int(data.get("hold_turns", 1))
 
 
-## Can the attacker still hold the objective long enough, if it takes it at the end of this turn?
+## Can the attacker still hold what it needs long enough, if it has that at the end of this turn?
 func in_time() -> bool:
 	return not can_win_early() or turn + hold_turns() - held - 1 <= last_turn()
 
@@ -629,19 +661,19 @@ func _finish(stood: Dictionary) -> void:
 	for h: int in smoke.keys():
 		if smoke[h] <= turn:
 			smoke.erase(h)
-	var holds := [false, false]
 	var left := [0, 0]
 	for u in units:
 		if u.alive:
 			left[u.side] += 1
-			if not u.broken and u.hex in zone:
-				holds[u.side] = true
-	if holds[0] != holds[1]:
-		var now := 0 if holds[0] else 1
-		if now != owner:
-			owner = now
-			_say("objective", {"side": owner})
-	held = held + 1 if holds[attacker()] and not holds[1 - attacker()] else 0
+	var enough := 0
+	for p in places.size():
+		var side := alone_in(p)
+		if side == attacker():
+			enough += 1
+		if side >= 0 and side != owners[p]:
+			owners[p] = side
+			_say("objective", {"place": p, "side": side})
+	held = held + 1 if enough >= need() else 0
 	# In a view, no enemies left only means none that this side knows of.
 	if viewer >= 0 and left[1 - viewer] == 0:
 		left[1 - viewer] = 1
@@ -736,9 +768,10 @@ func view(side: int) -> Battle:
 	b.data = data
 	b.conditions = conditions
 	b.bridges = bridges.duplicate()
+	b.places = places
+	b.owners = owners.duplicate()
 	b.zone = zone
 	b.turn = turn
-	b.owner = owner
 	b.held = held
 	b.viewer = side
 	b.smoke = smoke.duplicate()

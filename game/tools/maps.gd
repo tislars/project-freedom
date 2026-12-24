@@ -26,7 +26,7 @@ func _paint(id: String, sky: String) -> Image:
 	var d := Battle.load_data(id)
 	var ground := Ground.new()
 	ground.map = BattleMap.new(d.rows)
-	ground.landmark = d.landmark
+	ground.places = d.places
 	ground.look = Conditions.named(sky).look
 	var wide := ground.map.width * Ground.W
 	var zoom := WIDTH / wide

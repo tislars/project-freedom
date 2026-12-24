@@ -1,8 +1,6 @@
 {
   "id": "large",
   "name": "Large test map",
-  "place": "Halden",
-  "landmark": "church",
   "brief": "Halden stretched to 36 by 24, for tests of large maps. Not shipped.",
   "turns": 8,
   "attacker": 0,
@@ -33,7 +31,7 @@
     "..hhhfff...=.....ffffff......~ff=hhh",
     "...ffffff..=...ff.ff.........~..=..."
   ],
-  "zone": [[22, 10], [23, 10], [21, 10]],
+  "places": [{"name": "Halden", "landmark": "church", "hexes": [[22, 10], [23, 10], [21, 10]]}],
   "player": [[
     ["rifles", 11, 9],
     ["rifles", 11, 12],

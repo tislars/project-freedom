@@ -1,5 +1,5 @@
 {
-  "id": "orrin", "name": "Cross the Orrin", "place": "Orrin", "landmark": "manor",
+  "id": "orrin", "name": "Cross the Orrin",
   "brief": "Take the village across the river and hold it for two turns in a row. Your engineers can build a second bridge.",
   "turns": 10, "attacker": 0, "hold_turns": 2,
   "rows": [
@@ -20,7 +20,7 @@
     "ffff.........~...ff..=..",
     "fffff.......~........=ff"
   ],
-  "zone": [[16, 8], [17, 8], [16, 7]],
+  "places": [{"name": "Orrin", "landmark": "manor", "hexes": [[16, 8], [17, 8], [16, 7]]}],
   "player": [
     [["rifles", 8, 4], ["rifles", 8, 7], ["rifles", 7, 9], ["rifles", 9, 8], ["mg", 9, 5], ["engineers", 9, 7], ["scouts", 9, 2], ["tank", 7, 3], ["mortar", 7, 6]],
     [["rifles", 8, 2], ["rifles", 9, 4], ["rifles", 7, 9], ["rifles", 8, 10], ["mg", 9, 9], ["engineers", 9, 10], ["scouts", 9, 6], ["tank", 7, 3], ["mortar", 7, 7]],

@@ -1,5 +1,5 @@
 {
-  "id": "halden", "name": "Take Halden", "place": "Halden", "landmark": "church",
+  "id": "halden", "name": "Take Halden",
   "brief": "Clear the village of Halden and hold it for two turns in a row. You have 8 turns.",
   "turns": 8, "attacker": 0, "hold_turns": 2,
   "rows": [
@@ -20,7 +20,7 @@
     ".hhff..=...ffff....~f=hh",
     "..ffff.=..f.f......~.=.."
   ],
-  "zone": [[14, 7], [15, 7], [15, 6]],
+  "places": [{"name": "Halden", "landmark": "church", "hexes": [[14, 7], [15, 7], [15, 6]]}],
   "player": [
     [["rifles", 7, 6], ["rifles", 7, 8], ["rifles", 8, 11], ["mg", 9, 6], ["mg", 9, 9], ["scouts", 9, 4], ["tank", 6, 7], ["mortar", 6, 8]],
     [["rifles", 7, 6], ["rifles", 7, 8], ["rifles", 8, 11], ["mg", 9, 6], ["mg", 9, 9], ["scouts", 9, 4], ["tank", 6, 7], ["mortar", 6, 8]],

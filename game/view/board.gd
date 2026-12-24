@@ -45,9 +45,9 @@ var large: bool = false  ## The map doesn't fit on the screen at the size to giv
 var movable: bool:  ## A finger moves the map: always on a large one, and on a normal one when zoomed in.
 	get:
 		return large or get_global_transform().get_scale().x > 1.001
-var owner_side: int = 1
-var zone: PackedInt32Array
-var place: String
+var places: Array[PackedInt32Array] = []  ## The hexes of each place.
+var names: PackedStringArray = []
+var owners: PackedInt32Array  ## The side that holds each place.
 
 var frames: Array[Dictionary] = []
 var story: Array[Dictionary] = []
@@ -67,10 +67,10 @@ var _sliding: bool = false
 var _may_order: bool = false  ## A finger that came down during the playback never gives an order.
 var _taken: Array[Rect2] = []  ## Where there is a label already.
 var _discs: PackedVector2Array  ## The units a label should not cover.
-var _name_at: Vector2
-var _name_free: bool = true
+var _names_at: PackedVector2Array  ## The middle of each place name.
+var _names_free: PackedByteArray  ## 1 for a name with a free spot.
 var _visited: Array = []  ## Every hex with a unit on it during the playback.
-var _name_for: Array = []  ## The hexes the place name was put clear of.
+var _name_for: Array = []  ## The hexes the place names were put clear of.
 var _smoke: Control  ## Under the units and orders.
 var _grid: Control  ## The hexes, over the smoke. Drawn once, because there are many.
 var _smoke_now: Dictionary = {}  ## Hex to how much smoke is there, 0 to 1.
@@ -412,9 +412,9 @@ func _draw() -> void:
 	for h in sites:
 		Ground.draw_bridge(self, at(h), 0.5)
 		draw_polyline(_closed(Ground.hex_shape(at(h), 3)), Look.ORDER, 3.0, true)
-	_flag()
-	_find_name_spot(tokens.values().map(func(t: Dictionary) -> int: return t.hex))
-	_place_name(false)
+	_flags()
+	_find_name_spots(tokens.values().map(func(t: Dictionary) -> int: return t.hex))
+	_place_names(false)
 	_arrows(arrows)
 	for s in shells:
 		_arc(at(s.from), at(s.to))
@@ -437,7 +437,7 @@ func _draw() -> void:
 			var v := Vector2.from_angle(-d * PI / 3)
 			var on: bool = d == tokens[selected].facing
 			draw_colored_polygon(PackedVector2Array([c + v * 53, c + v.rotated(0.3) * 38, c + v.rotated(-0.3) * 38]), Look.AMBER if on else Color(Look.ORDER, 0.85))
-	_place_name(true)
+	_place_names(true)
 	for id in ids:
 		_sign(at(tokens[id].hex), tokens[id])
 	for id in ids:
@@ -467,21 +467,29 @@ func _closed(p: PackedVector2Array) -> PackedVector2Array:
 	return p
 
 
-func _flag() -> void:
-	var c := Vector2.ZERO
-	for z in zone:
-		c += at(z) / zone.size()
-	var p := c + Vector2(25, -31)
-	draw_line(p, p + Vector2(0, 30), Color("1b1813"), 3.0, true)
-	draw_colored_polygon(PackedVector2Array([p, p + Vector2(21, 6), p + Vector2(0, 13)]), Look.MINE if owner_side == 0 else Look.FOE)
+func _flags() -> void:
+	for i in places.size():
+		var c := Vector2.ZERO
+		for z in places[i]:
+			c += at(z) / places[i].size()
+		var p := c + Vector2(25, -31)
+		draw_line(p, p + Vector2(0, 30), Color("1b1813"), 3.0, true)
+		draw_colored_polygon(PackedVector2Array([p, p + Vector2(21, 6), p + Vector2(0, 13)]), Look.MINE if owners[i] == 0 else Look.FOE)
 
 
-## Looks for a place next to the village where no unit stands. During the playback that is a place where
-## no unit comes, so the name stays put.
-func _find_name_spot(hexes: Array) -> void:
-	if hexes == _name_for:
+## Looks for a spot next to each village where no unit stands. During the playback that is a spot where
+## no unit comes, so the names stay put.
+func _find_name_spots(hexes: Array) -> void:
+	if hexes == _name_for and _names_at.size() == places.size():
 		return
 	_name_for = hexes
+	_names_at = []
+	_names_free = []
+	for i in places.size():
+		_find_name_spot(places[i], names[i], hexes)
+
+
+func _find_name_spot(zone: PackedInt32Array, place: String, hexes: Array) -> void:
 	var village := Rect2(at(zone[0]), Vector2.ZERO)
 	for h in map.count:
 		if h in zone or (map.kinds[h] == "v" and map.gap(h, zone[0]) <= 2):
@@ -490,28 +498,30 @@ func _find_name_spot(hexes: Array) -> void:
 	var half := Look.title.get_string_size(place.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x / 2 + 6
 	var up := village.size.y / 2 + 52
 	var side := village.size.x / 2 + 40 + half
-	_name_free = false
-	_name_at = c - Vector2(0, up)
+	_names_free.append(0)
+	_names_at.append(c - Vector2(0, up))
 	for v: Vector2 in [Vector2(0, -up), Vector2(0, up), Vector2(-side, -up / 2), Vector2(side, -up / 2), Vector2(-side, up / 2), Vector2(side, up / 2), Vector2(-side, 0), Vector2(side, 0), Vector2(-side, -up), Vector2(side, -up), Vector2(-side, up), Vector2(side, up)]:
 		var r := Rect2(c + v - Vector2(half, 14), Vector2(half * 2, 28))
 		# Above a unit is room for its own label.
 		if hexes.all(func(h: int) -> bool: return _clear_of(r, at(h), 34) and not r.intersects(Rect2(at(h) - Vector2(32, 64), Vector2(64, 64)))):
-			_name_at = c + v
-			_name_free = true
+			_names_at[-1] = c + v
+			_names_free[-1] = 1
 			return
 
 
-## free: draw it on top, when it has a free spot. Without one it is faint, and under the units.
-func _place_name(free: bool) -> void:
-	if free != _name_free:
-		return
+## free: draw those with a free spot, on top. The others are faint, and under the units.
+func _place_names(free: bool) -> void:
 	var alpha := 1.0 if free else 0.4
-	var from := _name_at + Vector2(-110, 7)
-	draw_string_outline(Look.title, from, place.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 220, 22, 6, Color("1d1a10", 0.7 * alpha))
-	draw_string(Look.title, from, place.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 220, 22, Color("f4ecd4", alpha))
-	if free:
-		var w := Look.title.get_string_size(place.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		_taken.append(Rect2(_name_at - Vector2(w / 2, 11), Vector2(w, 22)))
+	for i in places.size():
+		if free != (_names_free[i] == 1):
+			continue
+		var text := names[i].to_upper()
+		var from := _names_at[i] + Vector2(-110, 7)
+		draw_string_outline(Look.title, from, text, HORIZONTAL_ALIGNMENT_CENTER, 220, 22, 6, Color("1d1a10", 0.7 * alpha))
+		draw_string(Look.title, from, text, HORIZONTAL_ALIGNMENT_CENTER, 220, 22, Color("f4ecd4", alpha))
+		if free:
+			var w := Look.title.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+			_taken.append(Rect2(_names_at[i] - Vector2(w / 2, 11), Vector2(w, 22)))
 
 
 static func _clear_of(r: Rect2, p: Vector2, radius: float) -> bool:
@@ -656,9 +666,9 @@ func _draw_playback() -> void:
 	var was: Dictionary = frames[number - 1]
 	var now: Dictionary = frames[number]
 	var go := smoothstep(0.0, maxf(0.01, plays.walk), t)
-	_flag()
-	_find_name_spot(_visited)
-	_place_name(false)
+	_flags()
+	_find_name_spots(_visited)
+	_place_names(false)
 	_arrows(plan)
 	_clouds(smokes[number - 1], smokes[number], smoothstep(0.4, 0.9, part()))
 	var spots := {}
@@ -691,7 +701,7 @@ func _draw_playback() -> void:
 	for e: Dictionary in plays.events:
 		if e.has("length") and t >= e.start and t <= e.start + e.length:
 			_draw_event(e, (t - e.start) / e.length, spots, now)
-	_place_name(true)
+	_place_names(true)
 	for id: int in shown:
 		_sign(spots[id], shown[id])
 	for e: Dictionary in plays.events:
