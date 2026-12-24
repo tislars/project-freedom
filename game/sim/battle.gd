@@ -805,8 +805,19 @@ func look() -> void:
 func in_sight(side: int) -> PackedByteArray:
 	var all := PackedByteArray()
 	all.resize(map.count)
-	for h in map.count:
-		all[h] = 1 if _looks_at(side, h) else 0
+	for u in units:
+		if u.side != side or not u.alive:
+			continue
+		var open := sight(u, false)
+		var cover := sight(u, true)
+		# On a large map most hexes are too far away, so only look at the rows and columns within reach.
+		var far := maxi(open, cover)
+		var column := u.hex % map.width
+		var row := u.hex / map.width
+		for r in range(maxi(0, row - far), mini(map.height, row + far + 1)):
+			for h in range(r * map.width + maxi(0, column - far), r * map.width + mini(map.width, column + far + 1)):
+				if all[h] == 0 and map.gap(u.hex, h) <= (cover if _hides(h) else open) and map.clear(u.hex, h, smoke):
+					all[h] = 1
 	return all
 
 

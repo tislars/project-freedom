@@ -1,6 +1,8 @@
 extends SceneTree
 ## Plays a scripted battle through the real screen with real touches, and saves pictures to out/.
 
+const LARGE := "../tests/large"
+
 var main: Control
 var out := "res://../out/"
 
@@ -417,8 +419,205 @@ func _menu() -> void:
 	await shot("8-many")
 
 
+## Where the hexes are free of the panels, with the bar at the bottom.
+func free_of_panels(b: BattleScreen, h: int) -> bool:
+	var p := b.board.get_global_transform() * b.board.at(h)
+	if not Rect2(b.get_global_rect().position, b.size - Vector2(0, Lens.BAR)).has_point(p):
+		return false
+	return b.find_children("*", "PanelContainer", false, false).all(func(c: Control) -> bool: return not c.visible or not c.get_global_rect().has_point(p)) and not b._whole.get_parent().get_global_rect().has_point(p)
+
+
+func move_finger(p: Vector2) -> void:
+	var m := InputEventMouseMotion.new()
+	m.position = p
+	m.global_position = p
+	m.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(m)
+
+
+## Every step of a path goes to a neighbour.
+func unbroken(b: BattleScreen, from: int, path: PackedInt32Array) -> bool:
+	for h in path:
+		if b.battle.map.gap(from, h) != 1:
+			return false
+		from = h
+	return not path.is_empty()
+
+
+## A map that is larger than the screen, from a file that is not in the game.
+func _large() -> void:
+	# As sharp as the tablet, to see how large the pictures get.
+	root.size = Vector2i(3200, 2136)
+	main.open(LARGE, 0)
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	var sizes: Array = main._screen._ground.find_children("*", "SubViewport", true, false).map(func(v: SubViewport) -> Vector2i: return v.size)
+	check(sizes.size() == 3 and sizes.all(func(v: Vector2i) -> bool: return maxi(v.x, v.y) <= Ground.MOST_PIXELS), "no picture is larger than 4096: %s" % [sizes])
+	root.size = Vector2i(1600, 1068)
+	await process_frame
+	main.open(LARGE, 0)
+	var draws := 0
+	for i in 8:
+		await RenderingServer.frame_post_draw
+		draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	check(draws < 3000, "painting a large map stays light for a tablet: %d draw calls" % draws)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var map := b.battle.map
+	var mine := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 0)
+	check(mine.all(func(u: Unit) -> bool: return free_of_panels(b, u.hex)) and b.lens.zoom * Ground.W >= Look.TOUCH, "a large battle opens on your troops, with hexes for a finger")
+	await shot("10-large-open")
+	draws = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	check(draws < 1200, "planning on a large map: %d draw calls" % draws)
+	var land := b._ground._picture.get_texture().get_image()
+	var bare := 0
+	var hidden := 0
+	for h in map.count:
+		var p := (b.board.at(h) - b._ground._area.position) / b._ground._area.size * Vector2(land.get_size())
+		var c := land.get_pixelv(Vector2i(p))
+		bare += 1 if c.r + c.g + c.b < 0.05 else 0
+		b.lens._put(1.0, b.board.at(h), Vector2(800, 465))
+		hidden += 0 if free_of_panels(b, h) else 1
+	check(bare == 0 and hidden == 0, "every hex is painted and can be moved clear of the panels: %d bare, %d hidden" % [bare, hidden])
+	b.lens.show_place(Vector2.ZERO, 1.0)
+	await wait(0.1)
+	await shot("10-large-corner")
+	b.lens.show_place(b.lens.field.size, 1.0)
+	await wait(0.1)
+	await shot("10-large-corner-2")
+	await press(b._whole)
+	check(b.lens.zoom == b.lens.whole and range(map.count).all(func(h: int) -> bool: return Rect2(0, 0, 1600, 1068 - Lens.BAR).has_point(b.board.get_global_transform() * b.board.at(h))), "Whole map shows all of a large map")
+	await wait(0.1)
+	await shot("10-large-whole")
+	check(b._whole.visible and b._whole.text == "Your troops", "a button leads back to your troops")
+	var here := func(u: Unit) -> Vector2: return b.board.get_global_transform() * b.board.at(u.hex)
+	var tank := mine.filter(func(u: Unit) -> bool: return u.type.id == "tank")[0] as Unit
+	await swipe(here.call(tank), here.call(tank) + Vector2(200, 0))
+	check(b.orders.is_empty(), "on the whole of a large map a drag from an unselected unit gives no order")
+	var place := map.at(28, 5)
+	b._last_tap = -1000
+	for i in 2:
+		mouse(b.board.get_global_transform() * b.board.at(place), true)
+		mouse(b.board.get_global_transform() * b.board.at(place), false)
+	check(b.lens.zoom == 1.0 and free_of_panels(b, place), "a double tap on the whole of a large map goes to that place")
+	await _pull(b, tank)
+	await _follow(b)
+	await _large_end(b)
+
+
+## An arrow drawn to the edge of the screen pulls the map along.
+func _pull(b: BattleScreen, tank: Unit) -> void:
+	var field := b.lens.field
+	var here := func() -> Vector2: return b.board.get_global_transform() * b.board.at(tank.hex)
+	b._show_troops()
+	await tap(here.call())
+	# The unit itself close to the left edge.
+	b.lens._put(1.0, b.board.at(tank.hex), Vector2(50, 465))
+	var was := field.position
+	mouse(here.call(), true)
+	move_finger(here.call() + Vector2(60, 0))
+	move_finger(here.call() + Vector2(0, 5))
+	await wait(0.3)
+	check(field.position == was, "a unit close to the edge pulls nothing along by itself")
+	move_finger(here.call() + Vector2(-42, 0))
+	await wait(0.3)
+	check(field.position.x > was.x + 20, "it does once the finger goes closer to the edge")
+	mouse(Vector2(8, 465), false)
+	await process_frame
+	b.orders = {}
+	b._refresh()
+	# Along the road to the other end of the map, with a finger that stays still.
+	b.lens.show_place(Vector2(0, b.board.at(tank.hex).y), 1.0)
+	var start: Vector2 = here.call()
+	mouse(start, true)
+	for s in range(1, 11):
+		move_finger(start.lerp(Vector2(1580, start.y), s / 10.0))
+	var shot_taken := false
+	var broken := false
+	var time := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - time < 60000:
+		was = field.position
+		for i in 3:
+			await process_frame
+		broken = broken or not unbroken(b, tank.hex, b.orders[tank.id].path)
+		if not shot_taken and field.position.x < -300:
+			shot_taken = true
+			await shot("11-pull")
+		if field.position == was:
+			break
+	var path: PackedInt32Array = b.orders[tank.id].path
+	var tip := b.board.get_global_transform() * b.board.at(path[-1])
+	check(not broken and tip.distance_to(Vector2(1580, start.y)) < Ground.W, "the arrow follows a still finger while the map moves")
+	check(absf(field.position.x + field.size.x - 1600) < 1.5, "the map stops at its edge")
+	mouse(Vector2(1580, start.y), false)
+	await process_frame
+	path = b.orders[tank.id].path
+	var length := b.board.at(tank.hex).distance_to(b.board.at(path[-1]))
+	check(length > 1600, "an order longer than the screen: %d hexes, %d pixels" % [path.size(), length])
+	# Down, over the bar: the arrow ends above it.
+	b.orders = {}
+	b._refresh()
+	b._show_troops()
+	mouse(here.call(), true)
+	move_finger(here.call() + Vector2(0, 100))
+	move_finger(Vector2(here.call().x, 1000))
+	await wait(0.5)
+	tip = b.board.get_global_transform() * b.board.at(b.orders[tank.id].path[-1])
+	check(b.lens.field.position.y < 0 and tip.y < 1068 - Lens.BAR + 40, "an arrow over the bar pulls the map up and ends in view")
+	mouse(Vector2(here.call().x, 1000), false)
+	was = field.position
+	await wait(0.3)
+	check(field.position == was, "nothing moves after the finger lifts")
+	b.lens.show_place(b.board.at(path[path.size() / 2]), 1.0)
+
+
+## The view during the playback of a turn.
+func _follow(b: BattleScreen) -> void:
+	b.orders = AI.new().plan(b.battle.view(0), 0, 0)
+	b._refresh()
+	var before := b.lens.view().get_center()
+	for turn in 2:
+		b._execute()
+		await wait(1.5)
+		var part := b.board.get_global_transform() * b.board.action()
+		check(b.get_global_rect().grow(100).encloses(part) and b.lens.guided, "the playback shows all of the action, zoom %.2f" % b.lens.zoom)
+		if turn == 0:
+			await shot("12-large-watch")
+			var draws := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+			check(draws < 1200, "playback on a large map: %d draw calls" % draws)
+			b.board.clock = 99
+			await ready_to_plan(b)
+			await wait(1.0)
+			check(b.lens.view().get_center().distance_to(before) < 2 and b.lens.zoom == 1.0, "after the playback you are back where you were")
+			b.orders = AI.new().plan(b.battle.view(0), 0, 1)
+	b.lens.move(1.5, Vector2(800, 450), Vector2(800, 450))
+	var was := b.lens.view().get_center()
+	b.board.clock = 99
+	await ready_to_plan(b)
+	await wait(1.0)
+	check(b.lens.view().get_center().distance_to(was) < 2 and b.lens.zoom == 1.5, "who moves the map during the playback keeps that view")
+
+
+func _large_end(b: BattleScreen) -> void:
+	while b._state != "over":
+		if b._state == "plan":
+			b.orders = AI.new().plan(b.battle.view(0), 0, b.battle.turn)
+			b._execute()
+			b.board.clock = 99
+		await process_frame
+	await wait(0.2)
+	var panel := b._menu.get_global_rect()
+	check(b.lens.zoom == b.lens.whole and Array(b.battle.zone).all(func(z: int) -> bool: return not panel.has_point(b.board.get_global_transform() * b.board.at(z))), "a large battle ends on the whole map, with the objective in view")
+	await shot("12-large-end")
+
+
 func _tour() -> void:
 	await wait(0.5)
+	if "large" in OS.get_cmdline_user_args():
+		Weather.set_calm(true)
+		await _large()
+		quit()
+		return
 	if "menu" in OS.get_cmdline_user_args():
 		await _menu()
 		quit()

@@ -37,7 +37,7 @@ func _paint(id: String, sky: String) -> Image:
 	root.add_child(view)
 	ground.scale = Vector2.ONE * zoom
 	view.add_child(ground)
-	ground.build(Vector2(wide, 0), 1.0)
+	ground.build(Rect2(Ground.W / 4, 0, wide, view.size.y / zoom), 1.0)
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	var image := view.get_texture().get_image()
