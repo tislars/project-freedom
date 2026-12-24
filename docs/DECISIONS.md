@@ -225,3 +225,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** short recordings under CC0, with two or three variations of each, listed in `game/view/sounds/SOURCES.md` and cut by a script. One function, `Sound.heard`, decides what an event sounds like from what the player saw and the hearing rule for engines, and has tests. An unseen gun makes no sound, also when it hits you. Falling shells do, because the map shows them. Distant guns come at random moments and mean nothing. A deep drum marks a unit that breaks, is stormed or destroyed, and pushes the other sounds back.
 
 **Consequences:** less than 1 MB in the app. Every new weapon or engine needs a sound, or a test fails. Loudness was measured, but nobody has listened yet. The web build may not push sounds back.
+
+## ADR-025: The miniatures are built and photographed by Godot
+
+**Status:** Proposed, to be judged by Lars on the tablet. Carries out ADR-013
+
+**Context:** the units were still flat symbols. The mock-up built its 3D units with three.js in a browser, which would be a second set of tools to maintain.
+
+**Decision:** `game/tools/sprites.gd` builds the seven units from simple 3D shapes and photographs them, and `make sprites` runs it in the same Docker image as everything else. There are six directions, four poses (standing, moving, firing, pinned) and two uniforms, together 336 pictures in one atlas, `game/view/miniatures.png`. The shadow is part of each picture. A unit stands on a sand-coloured base with a rim in the colour of its side; strength, front and suppression stay as they were. A contact keeps its flat symbol: a pose or direction would tell more than the player knows (ADR-006).
+
+**Consequences:** the 3D models are not in the app, only their pictures. Changing a unit means changing code, not a drawing, and running `make sprites`. Light always falls from the north-west, also at night. A new unit type needs a function in that script, and a test fails while its pictures are missing.
