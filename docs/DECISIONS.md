@@ -445,20 +445,23 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 - A contact that disappears moves to `lost`, per side, and stays there until the unit is found again. A unit that a side saw fall is counted in `fallen` instead. A contact that was in sight when it fell now disappears at once, also when its hex is out of sight.
 - `most_enemies` uses only the map's data, the turn, the number that got out and `fallen`. In a supply battle it is always 10.
 - The AI puts the most dangerous lost enemy where it would do most harm within its reach: at someone's back, or else close to the objective. Only the plans that can still win are tested against it, and it can only lower their score, so the others need no test. The best plan then also gets a version with a rear guard and one with a scout that looks. Those keep the name of the plan, so they have the same codeword.
-- *Creep* is a plan of its own: a storm from behind within three turns, started so late that no known enemy sees the unit when the last turn begins.
+- *Creep* is the best other plan, in which one foot unit goes its own way: a storm from behind within four turns, started so late that no known enemy sees the unit when the last turn begins.
 - Mortars turn to what they shell from the start of the turn.
 
-**Measured:** 180 automatic games on Halden, Kestrel and Orrin in all conditions, with the same starts on main and with this change. Sixty games leave about 13 percentage points either way.
+**Measured:** 360 automatic games on five maps, in summer and rain, with the same starts on main (with cut off) and with this change. The totals differ by less than chance does.
 
-| Attacker won | Main | With this |
+| Player's side won, of 72 | Main | With this |
 | --- | --- | --- |
-| Halden | 24 of 60 | 28 of 60 |
-| Kestrel | 26 of 60 | 29 of 60 |
-| Orrin | 27 of 60 | 33 of 60 |
+| Halden | 28 | 34 |
+| Kestrel | 52 | 51 |
+| Orrin | 38 | 33 |
+| Ostrel | 41 | 42 |
+| Sorrel | 32 | 40 |
+| **All 360** | **191** | **200** |
 
-A plan takes 14% longer on average (138 ms against 122, 90 games each, one after the other), and 21% on Orrin. The AI set a rear guard 0.5 times per game and sent a scout to look as often, both sides together. This wasn't split by what it was guarding against.
+A plan takes 17 to 20% longer: 133 ms against 111 on Halden, 149 against 128 on Kestrel and 176 against 151 on Orrin (4 games per run, two runs each, in turns). Per game, both sides together, the AI set 0.8 rear guards and sent a scout to look 0.6 times.
 
-**What doesn't work yet:** the enemy chose to creep up about once in eight games, and never surprised anyone in these 180. One of 8 games on Ostrel had a surprise. On open ground somebody nearly always has a contact within 3 hexes of the unit that creeps. In a test on a small field it does work. If you surprise the enemy often and it never surprises you, a smaller distance than 3 is the first thing to try.
+**What doesn't work yet:** the enemy hardly ever surprises anyone. In these 360 games the AI chose to creep up 285 times, and 3 storms were a surprise, all by the player's side. Before cut off it was 7 in 180, one of them by the enemy. The storm itself works, but a creep of more than one turn is mostly noticed on the way or dropped for a better plan. These didn't help enough, in 120 to 180 games each before cut off: a higher value for the plan (6 surprises against 8), a distance of 2 or 1 instead of 3 (13 and 9 games with a surprise against 7), and letting the unit carry on whatever the others do (9 against 7). So for now a surprise is mostly something for the player.
 
 **Left out:** an enemy that shows a unit on purpose, and a stain around contacts that already left the map.
 
