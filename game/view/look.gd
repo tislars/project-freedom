@@ -11,6 +11,7 @@ const FOE := Color("982c20")
 const FOE_LIGHT := Color("f0b9a8")
 const ORDER := Color("e8f0f2")
 const AMBER := Color("e9a23b")
+const TOUCH := 62  ## Height of a button: 9 mm on the tablet.
 
 static var body: Font = load("res://view/fonts/barlow-condensed-latin-600-normal.woff2")
 static var plain: Font = load("res://view/fonts/barlow-condensed-latin-400-normal.woff2")

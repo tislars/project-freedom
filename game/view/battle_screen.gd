@@ -1134,6 +1134,14 @@ func _cell(row: HBoxContainer, width: int) -> VBoxContainer:
 	return v
 
 
+## The Android back button. It never leaves the battle by itself, because a swipe from the edge is a back too.
+func back() -> void:
+	if _state == "study":
+		_end_study()
+	else:
+		_on_menu()
+
+
 func _open_menu(head: String, text: String) -> VBoxContainer:
 	if _menu != null:
 		_menu.queue_free()
@@ -1163,32 +1171,6 @@ func _menu_button(box: VBoxContainer, text: String, does: Callable) -> void:
 	box.add_child(b)
 
 
-func _volume_row(box: VBoxContainer) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	box.add_child(row)
-	var steps := [0.0, 0.25, 0.5, 0.75, 1.0]
-	_volumes = []
-	for step: float in steps:
-		var b := Look.button("Mute sound" if step == 0 else "%d%%" % (step * 100), 22)
-		b.custom_minimum_size.y = 62
-		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		row.add_child(b)
-		_volumes.append(b)
-	var show := func() -> void:
-		for i in steps.size():
-			Look.paint(_volumes[i], Sound.muted if i == 0 else (steps[i] == Sound.volume and not Sound.muted))
-	for i in steps.size():
-		_volumes[i].pressed.connect(func() -> void:
-			if i == 0:
-				Sound.set_muted(not Sound.muted)
-			else:
-				Sound.set_volume(steps[i])
-				_sound.make("paper")
-			show.call())
-	show.call()
-
-
 func _on_menu() -> void:
 	if _state == "over":
 		_menu.show()
@@ -1203,8 +1185,8 @@ func _on_menu() -> void:
 		show_forecast = not show_forecast
 		if _state in ["plan", "wait"]:
 			_refresh())
-	_menu_button(box, "Effects: %s" % ("calm. Tap for full" if Weather.calm else "full. Tap for calm"), func() -> void: Weather.set_calm(not Weather.calm))
-	_volume_row(box)
+	_menu_button(box, Settings.effects_text(), func() -> void: Weather.set_calm(not Weather.calm))
+	_volumes = Settings.volume_row(box, func() -> void: _sound.make("paper"))
 	_menu_button(box, "Start this battle again", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Leave (you can continue later)", func() -> void: closed.emit())
 

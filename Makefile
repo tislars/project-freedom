@@ -8,7 +8,7 @@ DEBUG_KEYSTORE := -v $(KEYS_VOLUME):/keys:ro \
 	-e GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
 GODOT := $(RUN) godot --headless --path game
 
-.PHONY: help image import test balance tour sprites web apk
+.PHONY: help image import test balance tour sprites maps web apk
 
 help: ## List targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -33,6 +33,9 @@ tour: import ## Play the real screen with touches, pictures in out/tour-*.png
 
 sprites: import ## Render the 3D units again to game/view/miniatures.png
 	$(RUN) sh -c 'xvfb-run -a -s "-screen 0 640x480x24" godot --path game --rendering-driver opengl3 --audio-driver Dummy -s tools/sprites.gd -- $(ARGS)'
+
+maps: import ## Paint the pictures of the maps for the menu again, after a change to a map
+	$(RUN) sh -c 'xvfb-run -a -s "-screen 0 640x480x24" godot --path game --rendering-driver opengl3 --audio-driver Dummy -s tools/maps.gd'
 
 web: import ## Web build in out/web/
 	@rm -rf out/web && mkdir -p out/web

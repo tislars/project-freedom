@@ -71,6 +71,8 @@ The enemy must feel like someone with a plan (design, section 8). The three comm
 4. Objectives: Break through, Raid, Rescue and Delay, each with a map that fits it
 5. `make balance` compares plans, commanders and objectives, so no single one always wins
 
+After playing v0.6, Lars also asked for longer battles, large maps and a mode with supplies. Together with two locations, Break through and Delay they are in issue 78, in order. Raid and Rescue get an issue after those.
+
 **Gate:** Lars plays battles on several objectives. All of these must be true:
 
 - The enemy surprises him with something he could have seen coming, and the study view shows it.

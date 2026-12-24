@@ -286,6 +286,8 @@ This decides whether the game works. The computer must feel like someone with a 
 | Look closer | Pinch, then move the map with one finger. While zoomed in, only a drag from the selected unit gives an order. A double tap on the ground, or *Whole map*, goes back. You never need it to play |
 | Execute | Hold the button briefly, so it never happens by accident |
 
+**Start screen.** The first page has Continue, Battles, How to play and Settings. *Battles* shows a list, and of the chosen battle its picture, objective and conditions. Starting a battle asks first if that gives up a saved one. The back button of the tablet goes one page back, and in a battle opens its menu.
+
 Touch targets are at least 9 mm. Colour is never the only way to tell two sides apart.
 
 ## 10. Not in this game

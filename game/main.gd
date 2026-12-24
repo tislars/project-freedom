@@ -1,5 +1,5 @@
 extends Control
-## The start screen, and the way in and out of a battle.
+## The start screen with its pages, and the way in and out of a battle.
 
 const HELP := [
 	["Plan in secret", "Give orders to your units. The enemy has already made its plan. Then both happen at once, in six beats."],
@@ -7,22 +7,46 @@ const HELP := [
 	["Pin, then storm", "A pinned unit can't move. Drag your unit onto it to storm it. Never storm an enemy that isn't pinned."],
 	["Tap to ask", "Tap a unit to see who it is good against, and what the forecast says will happen to it."],
 ]
-
-const ORDER: Array[String] = ["millbrook", "halden", "kestrel", "orrin"]
+const LIGHT := Color("f1ead6")  ## Text on the table.
+const PRACTICE := "millbrook"
+const EDGE := 48
+const LIST_WIDTH := 440
+const ROW_HEIGHT := 104
 
 var _screen: Control
+var _page: String = "home"  ## home, battles, help or settings
+var _battles: Array = Battle.all()
+var _battle: String = ""  ## The battle chosen on the page with battles.
 var _weather: String = ""  ## The conditions to play in, "" for a surprise.
-var _choices: Dictionary = {}
-var _pictures: Dictionary = {}  ## Map id to the frame around its picture.
-var _maps: Dictionary = {}  ## Map id to BattleMap, kept because working one out takes a moment.
-var _painting: int = 0
+var _rows: Array[Button] = []  ## One per battle in the list.
+var _choices: Dictionary = {}  ## Condition id to its button.
+var _detail: VBoxContainer
+var _picture: TextureRect
+var _ask: Control  ## The question before a saved battle is given up.
 
 
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	RenderingServer.set_default_clear_color(Color("4d4f36"))
-	get_tree().set_auto_accept_quit(true)
+	get_tree().quit_on_go_back = false
 	home()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		back()
+
+
+## The Android back button: one step back, and out of the game only from the first page.
+func back() -> void:
+	if is_instance_valid(_ask):
+		_ask.queue_free()
+	elif _screen is BattleScreen:
+		(_screen as BattleScreen).back()
+	elif _page == "home":
+		get_tree().quit()
+	else:
+		home()
 
 
 func _swap(to: Control) -> void:
@@ -33,109 +57,287 @@ func _swap(to: Control) -> void:
 
 
 func open(id: String, seed_value: int, saved: Dictionary = {}) -> void:
+	_battle = id
 	var b := BattleScreen.new()
 	_swap(b)
-	b.closed.connect(home)
+	b.closed.connect(battles)
 	b.again.connect(func(map_id: String, s: int) -> void: open(map_id, s))
 	b.start(id, seed_value, saved)
 
 
+# --- Pages ---
+
+
 func home() -> void:
-	_pictures = {}
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override("separation", EDGE)
+	halves.size_flags_vertical = SIZE_EXPAND_FILL
+	_open_page("home").add_child(halves)
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 20)
+	page.alignment = BoxContainer.ALIGNMENT_CENTER
+	halves.add_child(page)
+	page.add_child(Look.label("Project Freedom", 74, Look.title, LIGHT))
+	var saved := BattleScreen.saved_game()
+	halves.add_child(_home_picture(saved))
+	if not saved.is_empty():
+		_home_button(page, _continue_text(saved), _continue, true)
+	elif BattleScreen.outdated_save():
+		var sorry := Look.label("The rules have changed since your last battle, so it can't be continued. Please start a new one.", 22, Look.plain, LIGHT)
+		sorry.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		page.add_child(sorry)
+	_home_button(page, "Battles", battles, saved.is_empty())
+	_home_button(page, "How to play", help)
+	_home_button(page, "Settings", settings)
+
+
+## The land of the saved battle, or of the first real one.
+func _home_picture(saved: Dictionary) -> Control:
+	var sheet := PanelContainer.new()
+	sheet.size_flags_horizontal = SIZE_EXPAND_FILL
+	sheet.size_flags_vertical = SIZE_SHRINK_CENTER
+	sheet.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 14))
+	var id: String = saved.get("map", "halden")
+	var can := Battle.choices(Battle.load_data(id))
+	var sky: String = can[posmod(int(saved.get("seed", 0)) / 100, can.size())]
+	var picture := TextureRect.new()
+	picture.texture = MapPicture.of(id, sky)
+	picture.custom_minimum_size.y = 590
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	sheet.add_child(picture)
+	return sheet
+
+
+func battles() -> void:
+	var page := _open_page("battles")
+	_head(page, "Battles")
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 24)
+	columns.size_flags_vertical = SIZE_EXPAND_FILL
+	page.add_child(columns)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.x = LIST_WIDTH
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = int(Board.SLOP)
+	columns.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 8)
+	scroll.add_child(list)
+	_rows = []
+	for id: String in _battles:
+		var row := _row(id)
+		_rows.append(row)
+		list.add_child(row)
+	var sheet := PanelContainer.new()
+	sheet.size_flags_horizontal = SIZE_EXPAND_FILL
+	sheet.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 18))
+	columns.add_child(sheet)
+	_detail = VBoxContainer.new()
+	_detail.add_theme_constant_override("separation", 12)
+	sheet.add_child(_detail)
+	var saved := BattleScreen.saved_game()
+	if _battle == "":
+		_battle = saved.get("map", _battles[0])
+	_show_battle(_battle)
+	scroll.ensure_control_visible.call_deferred(_rows[_battles.find(_battle)])
+
+
+func help() -> void:
+	var page := _open_page("help")
+	_head(page, "How to play")
+	for h: Array in HELP:
+		page.add_child(Look.label(h[0], 32, Look.title, LIGHT))
+		var text := Look.label(h[1], 26, Look.plain, Color("ddd6bf"))
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		page.add_child(text)
+	_home_button(page, "Practise with %s" % Battle.load_data(PRACTICE).name, func() -> void: play(PRACTICE), true)
+
+
+func settings() -> void:
+	var page := _open_page("settings")
+	_head(page, "Settings")
+	var sheet := PanelContainer.new()
+	sheet.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	sheet.custom_minimum_size.x = 760
+	sheet.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 28))
+	page.add_child(sheet)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	sheet.add_child(box)
+	box.add_child(Look.label("Sound", 28, Look.title))
+	Settings.volume_row(box)
+	box.add_child(Look.label("Weather, glow and flashes", 28, Look.title))
+	var effects := Look.button(Settings.effects_text(), 22)
+	effects.custom_minimum_size.y = Look.TOUCH
+	effects.pressed.connect(func() -> void:
+		Weather.set_calm(not Weather.calm)
+		effects.text = Settings.effects_text())
+	box.add_child(effects)
+
+
+## An empty page on the table, with room at the edges.
+func _open_page(title: String) -> VBoxContainer:
+	_page = title
 	var all := Control.new()
 	var table := ColorRect.new()
 	table.material = Ground._shader("table", {"noise": Ground.noise})
 	table.set_anchors_preset(PRESET_FULL_RECT)
 	table.resized.connect(func() -> void: (table.material as ShaderMaterial).set_shader_parameter("area", table.size))
 	all.add_child(table)
-	var page := MarginContainer.new()
-	all.add_child(page)
-	page.set_anchors_preset(PRESET_FULL_RECT)
+	var margin := MarginContainer.new()
 	for side: String in ["left", "right", "top", "bottom"]:
-		page.add_theme_constant_override("margin_" + side, 48)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 20)
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	page.add_child(v)
-	v.add_child(Look.label("Project Freedom", 58, Look.title, Color("f1ead6")))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	v.add_child(row)
-	for id: String in ORDER:
-		row.add_child(_card(id))
-	var sky := HBoxContainer.new()
-	sky.add_theme_constant_override("separation", 8)
-	sky.add_child(Look.label("Conditions  ", 24, Look.title, Color("f1ead6")))
-	for id: String in [""] + Conditions.all.map(func(c: Conditions) -> String: return c.id):
-		var b := Look.button("Surprise me" if id == "" else Conditions.named(id).name, 22)
-		b.custom_minimum_size = Vector2(0, 62)
-		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		_choices[id] = b
-		b.pressed.connect(_choose.bind(id))
-		sky.add_child(b)
-	v.add_child(sky)
-	var saved := BattleScreen.saved_game()
-	if not saved.is_empty():
-		var c := Look.button("Continue %s, turn %d" % [Battle.load_data(saved.map).name, saved.turns.size() + 1], 26)
-		c.custom_minimum_size.y = 72
-		Look.paint(c, true)
-		c.pressed.connect(func() -> void: open(saved.map, int(saved.seed), saved))
-		v.add_child(c)
-	elif BattleScreen.outdated_save():
-		v.add_child(Look.label("The rules have changed since your last battle, so it can't be continued. Please start a new one.", 22, Look.plain, Color("f1ead6")))
-	var help := HBoxContainer.new()
-	help.add_theme_constant_override("separation", 30)
-	v.add_child(help)
-	for h: Array in HELP:
-		var col := VBoxContainer.new()
-		col.size_flags_horizontal = SIZE_EXPAND_FILL
-		col.add_child(Look.label(h[0], 25, Look.title, Color("f1ead6")))
-		var t := Look.label(h[1], 20, Look.plain, Color("ddd6bf"))
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		col.add_child(t)
-		help.add_child(col)
+		margin.add_theme_constant_override("margin_" + side, EDGE)
+	all.add_child(margin)
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 20)
+	margin.add_child(page)
 	_swap(all)
 	all.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	page.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	return page
+
+
+func _head(page: VBoxContainer, title: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	var b := _on_table(Look.button("Back", 24))
+	b.custom_minimum_size = Vector2(130, Look.TOUCH)
+	b.pressed.connect(back)
+	row.add_child(b)
+	row.add_child(Look.label(title, 46, Look.title, LIGHT))
+	page.add_child(row)
+
+
+func _home_button(page: VBoxContainer, text: String, does: Callable, main_one: bool = false) -> void:
+	var b := Look.button(text, 28)
+	b.custom_minimum_size = Vector2(560, 84)
+	b.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	if main_one:
+		Look.paint(b, true)
+	else:
+		_on_table(b)
+	b.pressed.connect(does)
+	page.add_child(b)
+
+
+## Light text for a button that lies on the dark table.
+func _on_table(b: Button) -> Button:
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(state, LIGHT)
+	return b
+
+
+# --- The list of battles ---
+
+
+static func kind(d: Dictionary) -> String:
+	if d.get("enemy_waits", false):
+		return "Practice"
+	return "Attack" if int(d.attacker) == 0 else "Defend"
+
+
+func _row(id: String) -> Button:
+	var d := Battle.load_data(id)
+	var b := Look.button("%s\n%s, %d turns, %d units" % [d.name, kind(d), int(d.turns), (d.player[0] as Array).size()], 24)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size.y = ROW_HEIGHT
+	b.mouse_filter = MOUSE_FILTER_PASS  # So a drag that starts on a row scrolls the list.
+	b.pressed.connect(_show_battle.bind(id))
+	return b
+
+
+## The chosen battle: what it looks like, what to do, and in which conditions.
+func _show_battle(id: String) -> void:
+	_battle = id
+	for i in _rows.size():
+		Look.paint(_rows[i], _battles[i] == id)
+		_on_table(_rows[i])
+		for state: String in ["normal", "hover", "pressed"]:
+			(_rows[i].get_theme_stylebox(state) as StyleBoxFlat).content_margin_left = 20
+	for old in _detail.get_children():
+		old.queue_free()
+	var d := Battle.load_data(id)
+	_picture = TextureRect.new()
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_picture.size_flags_vertical = SIZE_EXPAND_FILL
+	_detail.add_child(_picture)
+	_detail.add_child(Look.label(d.name, 38, Look.title))
+	var brief := Look.label(d.brief, 24)
+	brief.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail.add_child(brief)
+	var sky := HBoxContainer.new()
+	sky.add_theme_constant_override("separation", 6)
+	_detail.add_child(sky)
+	_choices = {}
+	var can := Battle.choices(d)
+	for c: String in ([""] if can.size() > 1 else []) + can:
+		var b := Look.button("Surprise me" if c == "" else Conditions.named(c).name, 22)
+		b.custom_minimum_size.y = Look.TOUCH
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.pressed.connect(_choose.bind(c))
+		_choices[c] = b
+		sky.add_child(b)
+	var go := Look.button("Play", 28)
+	go.custom_minimum_size.y = 76
+	Look.paint(go, true)
+	go.pressed.connect(func() -> void: play(id))
+	_detail.add_child(go)
 	_choose(_weather)
 
 
 func _choose(id: String) -> void:
 	_weather = id
+	var can := Battle.choices(Battle.load_data(_battle))
 	for key: String in _choices:
-		Look.paint(_choices[key], key == id)
-		if key != id:
-			_choices[key].add_theme_color_override("font_color", Color("f1ead6"))
-	_paint_maps()
+		Look.paint(_choices[key], key == id or _choices.size() == 1)
+	_picture.texture = MapPicture.of(_battle, id if id in can else can[0])
 
 
-## Paints the maps in the chosen conditions, one per frame so the screen keeps responding.
-func _paint_maps() -> void:
-	_painting += 1
-	var job := _painting
-	for id: String in ORDER:
-		if not is_inside_tree():
-			return
-		await get_tree().process_frame
-		if job != _painting or not _pictures.has(id) or not is_instance_valid(_pictures[id]):
-			return
-		var frame: Control = _pictures[id]
-		var d := Battle.load_data(id)
-		if not _maps.has(id):
-			_maps[id] = BattleMap.new(d.rows)
-		var can := Battle.choices(d)
-		var ground := Ground.new()
-		ground.map = _maps[id]
-		ground.landmark = d.landmark
-		ground.look = Conditions.named(_weather if _weather in can else can[0]).look
-		ground.mouse_filter = MOUSE_FILTER_IGNORE
-		var wide: float = ground.map.width * Ground.W
-		var zoom := frame.size.x / wide
-		ground.scale = Vector2.ONE * zoom
-		for old in frame.get_children():
-			old.queue_free()
-		frame.add_child(ground)
-		ground.build(Vector2(wide, 0), zoom * get_window().size.y / 1068.0)
+# --- Starting ---
+
+
+## Starts a battle, but asks first when that would give up a saved one in which something was done.
+func play(id: String) -> void:
+	var saved := BattleScreen.saved_game()
+	if saved.is_empty() or (saved.turns.is_empty() and saved.draft.is_empty()):
+		open(id, _seed(id))
+		return
+	_ask = ColorRect.new()
+	(_ask as ColorRect).color = Color(0, 0, 0, 0.55)
+	add_child(_ask)
+	_ask.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var middle := CenterContainer.new()
+	_ask.add_child(middle)
+	middle.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var sheet := PanelContainer.new()
+	sheet.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 28))
+	middle.add_child(sheet)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size.x = 620
+	box.add_theme_constant_override("separation", 12)
+	sheet.add_child(box)
+	box.add_child(Look.label("You have a saved battle", 36, Look.title))
+	box.add_child(Look.label("Starting a new one gives it up.", 24))
+	for item: Array in [[_continue_text(saved), _continue], ["Give it up and play %s" % Battle.load_data(id).name, func() -> void: open(id, _seed(id))], ["Cancel", func() -> void: pass]]:
+		var b := Look.button(item[0], 24)
+		b.custom_minimum_size.y = 70
+		var does: Callable = item[1]
+		b.pressed.connect(func() -> void:
+			_ask.queue_free()
+			does.call())
+		box.add_child(b)
+
+
+func _continue_text(saved: Dictionary) -> String:
+	return "Continue %s, turn %d" % [Battle.load_data(saved.map).name, saved.turns.size() + 1]
+
+
+func _continue() -> void:
+	var saved := BattleScreen.saved_game()
+	open(saved.map, int(saved.seed), saved)
 
 
 ## A seed for this map with the chosen conditions. A map without them uses its own.
@@ -143,35 +345,3 @@ func _seed(id: String) -> int:
 	var can := Battle.choices(Battle.load_data(id))
 	var at := can.find(_weather)
 	return (at if at >= 0 else randi() % can.size()) * 100 + randi() % 100
-
-
-func _card(id: String) -> Control:
-	var d := Battle.load_data(id)
-	var p := PanelContainer.new()
-	p.size_flags_horizontal = SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 16))
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	p.add_child(v)
-	# The picture is a way in too.
-	var picture := Button.new()
-	picture.focus_mode = Control.FOCUS_NONE
-	picture.clip_contents = true
-	picture.custom_minimum_size.y = 221
-	for state: String in ["normal", "hover", "pressed"]:
-		picture.add_theme_stylebox_override(state, Look.box(Color("6d6a4c")))
-	picture.pressed.connect(func() -> void: open(id, _seed(id)))
-	v.add_child(picture)
-	_pictures[id] = picture
-	v.add_child(Look.label(d.name, 34, Look.title))
-	var t := Look.label("%s Your force: %d units." % [d.brief, (d.player[0] as Array).size()], 22)
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.custom_minimum_size.y = 118
-	t.size_flags_vertical = SIZE_EXPAND_FILL
-	v.add_child(t)
-	var b := Look.button("Play", 26)
-	b.custom_minimum_size.y = 64
-	Look.paint(b, true)
-	b.pressed.connect(func() -> void: open(id, _seed(id)))
-	v.add_child(b)
-	return p
