@@ -1278,7 +1278,7 @@ func _show_forecast() -> void:
 		if u.side == 0 and board.selected >= 0 and u.id != board.selected:
 			continue
 		if forecast.outcomes.has(u.id) and start.seen:
-			board.notes.append({"hex": u.hex if there else start.hex, "text": forecast.outcomes[u.id], "foe": (u.side == 0) != (u.out or forecast.outcomes[u.id] == "Bridge ready")})
+			board.notes.append({"hex": u.hex if there else start.hex, "text": forecast.outcomes[u.id], "foe": (u.side == 0) != (u.out or forecast.outcomes[u.id] == "Bridge ready" or (forecast.outcomes[u.id] as String).begins_with("Gets off"))})
 
 
 ## Shows only what matters for the selected unit now.

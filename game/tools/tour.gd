@@ -936,7 +936,7 @@ func _combined_arms() -> void:
 
 	b = await _halden()
 	b.battle.unit(7).hex = b.battle.map.at(9, 7)
-	b.battle.unit(5).hex = b.battle.map.at(11, 5)
+	b.battle.unit(5).hex = b.battle.map.at(11, 6)
 	b.battle.look()
 	b._refresh()
 	await tap(at(b, 9, 7))
@@ -946,7 +946,7 @@ func _combined_arms() -> void:
 	await press(b._beat_buttons[3])
 	check(b.orders[7].who == 10 and b.orders[7].start == 4, "on any beat")
 	await shot("16-guided")
-	await drag(b, [Vector2i(11, 5), Vector2i(10, 5)])
+	await drag(b, [Vector2i(11, 6), Vector2i(10, 6)])
 	await tap(at(b, 9, 7))
 	check(b._what.text.begins_with("Shells land"), "not when the scouts have to move: " + b._what.text)
 
@@ -959,8 +959,8 @@ func _combined_arms() -> void:
 	b._refresh()
 	await drag(b, [Vector2i(6, 7), Vector2i(9, 7), Vector2i(12, 7)])
 	check(b.orders[6].type == Order.ASSAULT and b.orders[6].path.size() == 6, "a path through an enemy on foot: a storm that goes on behind it")
+	check(b.forecast.after.unit(6).hex == b.battle.map.at(12, 7), "the forecast has the tank at the end of it")
 	await shot("16-overrun")
-	b.board.clock = 99
 	main.open("millbrook", 0)
 	await ready_to_plan(main._screen)
 
