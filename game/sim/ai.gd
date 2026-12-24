@@ -477,7 +477,7 @@ func _man_guns(busy: Dictionary) -> Dictionary:
 			if u.type.mans and not u.broken and not busy.has(u.id) and not orders.has(u.id) and time < best:
 				best = time
 				who = u
-		if who != null and not _foes.any(func(e: Unit) -> bool: return not e.broken and _v.map.gap(e.hex, h) * 6 / e.type.speed < best):
+		if who != null and not _foes.any(func(e: Unit) -> bool: return e.type.mans and not e.broken and _v.map.gap(e.hex, h) * 6 / e.type.speed < best):
 			orders[who.id] = Order.man(_facing_from(h)) if who.hex == h else _go(who, h, -1, false)
 	return orders
 
