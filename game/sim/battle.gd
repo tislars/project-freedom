@@ -182,7 +182,7 @@ func mark_places() -> void:
 	for r: Dictionary in data.get("reinforcements", []):
 		for a: Array in r.area:
 			doors[int(r.side)].append(map.at(int(a[0]), int(a[1])))
-	if data.has("supplies") or data.has("telegram"):
+	if data.has("supplies"):
 		for side in 2:
 			doors[side].append_array(entry(side).area)
 
