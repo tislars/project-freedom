@@ -68,10 +68,10 @@ The enemy must feel like someone with a plan (design, section 8). The three comm
 1. Study view: also show what the enemy knew, and say when and why it changed its plan
 2. Plan search: more kinds of plans, such as breakthrough and delay, tested against more guesses and further ahead than two turns, within 2 seconds on the tablet
 3. Feints, using only what the enemy knows about what you can see
-4. Objectives: Break through, Raid, Rescue and Delay, each with a map that fits it
+4. Objectives: Raid and Rescue, each with a map that fits it. Break through and Delay are in v0.7
 5. `make balance` compares plans, commanders and objectives, so no single one always wins
 
-After playing v0.6, Lars also asked for longer battles, large maps and a mode with supplies. Together with two locations, Break through and Delay they are in issue 78, in order. Raid and Rescue get an issue after those.
+After playing v0.6, Lars also asked for longer battles, large maps and a mode with supplies. Together with battles for several places, Break through and Delay they are in v0.7 (issue 78), and Lars still has to judge them on the tablet. Raid and Rescue get an issue after that.
 
 **Gate:** Lars plays battles on several objectives. All of these must be true:
 
