@@ -311,16 +311,25 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 **Consequences:** normal maps behave as before. While a large map moves, the land is a little less sharp (1.7 instead of 2 pixels). With action on both sides of the map, the playback shows it small. That view follows only from what the player sees, so it doesn't point at a hidden enemy. The tour plays *The Veldon crossings*, the first large battle.
 
-## ADR-035: The first large battle, and an attacker that marches
+## ADR-033: Units that arrive during the battle
 
 **Status:** Proposed, to be judged by Lars on the tablet
 
-**Context:** an attacking AI could wait for half the battle, also while it was still far away. It also counted a place it had taken as its own while an enemy stood in it, and could keep waiting there (ADR-031).
+**Context:** more turns alone made battles fade out: with 14 turns the firing dropped to a third of its peak. New units halfway keep it going. Both sides may know when and where help comes, but not what the enemy sends.
+
+**Decision:** a map lists `reinforcements`: side, turn, entry area, and units per starting setup. The battle makes those units at the start and keeps them in `coming`. At the end of each turn one function, `Battle._arrive`, brings in whatever is due, wherever there is room. Anything put in `coming` arrives that way. `Battle.expected` is the only source for the AI, the forecast and the screen: all of a side's own units, and of the enemy's just the turn and the area until they are due. Whether enemy units have to wait stays unknown. The ids of new units start at 100 for you and 200 for the enemy, so your own don't depend on what the enemy has. The forecast used to give enemy units their number, such as "4th rifles", which told how many there are, and now names only the type.
+
+**Consequences:** battles without reinforcements go exactly as before, so saved battles still work. The AI was not changed: in 90 automatic games of *The relief of Brannock* the attacker won 43, and the shots per turn in turns 9 to 13 stayed above 60% of the peak. It does not plan around the enemy's entry area, for example by waiting there. Units that are bought in secret can use `coming`, but `expected` then has to hide them completely.
+
+## ADR-035: The first large battle
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** an attacking AI counted a place it had taken as its own while an enemy stood in it, and could keep waiting there (ADR-031).
 
 **Decision:**
-- An attacker that still needs the objective doesn't consider waiting while fewer than four of its fighting units are within 8 hexes, as far as troops see, of a place it needs.
 - For an attacker, a place it took doesn't count while it knows of an unbroken enemy in it.
 - *The Veldon crossings* is 36 × 24, with 12 turns, ten units against eight, and three villages of which the attacker needs two. Roads along both sides of the river join them, so tanks and scouts can change sides of the battle in a turn or two.
 - Roads are drawn with `Triangles` too (ADR-028). Painting this map took 3,700 draw calls, over the limit of 3,000, and now takes 1,500.
 
-**Consequences:** the enemy in *Hold Kestrel* now comes at once, and wins 97 of 180 automatic games instead of 52 of 135. The other battles hardly change. In *The Veldon crossings* the attacking AI wins 63 of 135. It starts so close that the first rule rarely matters there. The AI doesn't feint on purpose: it goes for the places that score best.
+**Consequences:** a rule that never lets a far attacker wait was tried and left out. Units in *The Veldon crossings* start 8 to 10 hexes from a village, so it changed nothing there, while the careful enemy in *Hold Kestrel* became one that always rushes. A map with a longer march may need it. The AI doesn't feint on purpose: it goes for the places that score best.

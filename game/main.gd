@@ -242,7 +242,10 @@ static func kind(d: Dictionary) -> String:
 func _row(id: String) -> Button:
 	var d := Battle.load_data(id)
 	var large := ", large map" if (d.rows[0] as String).length() > NORMAL_WIDTH else ""
-	var b := Look.button("%s\n%s%s, %d turns, %d units" % [d.name, kind(d), large, int(d.turns), (d.player[0] as Array).size()], 24)
+	var later := 0
+	for r: Dictionary in d.get("reinforcements", []):
+		later += (r.units[0] as Array).size() if r.side == 0 else 0
+	var b := Look.button("%s\n%s%s, %d turns, %d units%s" % [d.name, kind(d), large, int(d.turns), (d.player[0] as Array).size(), ", %d later" % later if later > 0 else ""], 24)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = ROW_HEIGHT
 	b.mouse_filter = MOUSE_FILTER_PASS  # So a drag that starts on a row scrolls the list.

@@ -12,7 +12,7 @@ You study the map, work out what the enemy wants, and draw orders for your whole
 | --- | --- |
 | Platform | Android tablet, landscape, offline. Reference device: Xiaomi Pad 7 |
 | Players | One, against the computer |
-| Battle | About 8 turns, 10 to 15 minutes, on one screen. A large battle is on a map larger than the screen |
+| Battle | About 8 turns, 10 to 15 minutes, on one screen. A long one has 14 turns. A large one is on a map larger than the screen |
 | Run | 7 battles, 1 to 2 hours, can be stopped at any moment |
 | Setting | A fictional war with the technology of the 1920s to 1950s |
 | Look | A painted relief map with 3D miniatures: muted, serious, readable |
@@ -145,6 +145,17 @@ If two enemies enter the same free hex on the same beat, or try to swap places, 
 
 Speed is the number of open hexes per turn. A barrage counts cover, but adds 4 suppression and can break a unit. It hits friends too. Apart from smoke, mortars don't fire in any other way. Scouts move like vehicles but have no armour.
 
+### Reinforcements
+
+Some battles bring more units while they last. They are there at the start of a known turn, in a marked entry area, facing the objective and ready for orders.
+
+- Each takes the first free hex of the area. When every hex is taken, by friend or enemy, it waits for the next turn.
+- A side has at most 10 units on the map. Any more wait until there is room.
+- **No side has lost while units of its own are still to come,** also with none left on the map.
+- Both sides know the turn and the area of all reinforcements, but not which enemy units come. You do know your own.
+
+*The relief of Brannock* is a defence of 14 turns built on this: a small garrison, a second enemy column, and then your relief, which often has to take the village back.
+
 ### Example: taking a village
 
 Enemy rifles are dug in in a village and face west. Their protection is 2 + 1 = 3.
@@ -175,6 +186,7 @@ You always know the terrain, the objective and who holds each location. Enemy un
 - **Engines** of tanks and scouts are heard only while they move.
 - **A contact disappears** after 3 turns, or as soon as you can see that its hex is empty.
 - **Clues are never false.** They can be incomplete or out of date, and a contact shows how old it is.
+- **Enemy units have no number** while you play. "4th Rifles" would tell how many there are.
 - **The enemy lives by the same rules.** It sees only what its troops see, so you can hide, bluff and feint.
 
 ### Who beats whom
@@ -210,7 +222,7 @@ The forecast is exact if the enemy does what you assumed. It uses only what you 
 | Rescue | A cut-off unit reaches your lines, and joins you |
 | Delay | The enemy has not reached a line by the last turn |
 
-You take a location when only your side has unbroken units in it at the end of a turn. It stays yours until the enemy takes it in the same way, also when you all leave. That is enough in a Hold battle. In a Take battle you must be there alone at the end of each turn that counts, so taking the location on the last turn is too late, and the screen says so. A battle also ends when one side has no units left.
+You take a location when only your side has unbroken units in it at the end of a turn. It stays yours until the enemy takes it in the same way, also when you all leave. That is enough in a Hold battle. In a Take battle you must be there alone at the end of each turn that counts, so taking the location on the last turn is too late, and the screen says so. A battle also ends when one side has no units left and none on their way.
 
 **Several locations.** A battle can have more than one, and says how many the attacker needs: all of them, unless it says otherwise. In a Take battle the attacker must hold that many together, at the end of the same two turns in a row. In a Hold battle the attacker wins if that many are its own after the last turn. In every other case the defender wins, also when each side holds one, so a battle never ends in a draw. *The Ostrel road* has two villages, and asks whether you split your force or take them one after the other. *The Veldon crossings*, a large battle, has three villages far apart, and any two are enough: threaten one and strike at another.
 
@@ -259,7 +271,7 @@ The game saves after every order and every turn. Each run has one save, so an ex
 
 This decides whether the game works. The computer must feel like someone with a plan.
 
-- **It has intentions.** It chooses a recognisable plan, such as pin and flank, breakthrough, delay or feint, and sticks with it until the situation changes. It drops a plan when the target is destroyed or broken. It goes for the locations it still needs, and leaves a guard in each one it holds. An attacker without the objective cares more about getting there each turn in the second half. It never waits while fewer than four of its fighting units are within 8 hexes of a place it needs, and goes back for a place it took when it sees an enemy fighting for it there.
+- **It has intentions.** It chooses a recognisable plan, such as pin and flank, breakthrough, delay or feint, and sticks with it until the situation changes. It drops a plan when the target is destroyed or broken. It goes for the locations it still needs, and leaves a guard in each one it holds. An attacker without the objective cares more about getting there each turn in the second half. It goes back for a place it took when it sees an enemy fighting for it there.
 - **Its scouts keep out of the way.** While attacking, they watch from off the road and off the routes of others. A unit that was stuck behind a friend for a turn goes around it.
 - **It thinks ahead.** It plays its candidate plans against several plans you might make, and prefers one that holds up against most of them.
 - **It does not cheat.** No hidden information, and no view of your orders.

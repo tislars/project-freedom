@@ -79,23 +79,6 @@ func test_attacker_does_not_wait_when_time_runs_out() -> void:
 		yes(ai.name != "Hold", "plan: " + ai.name)
 
 
-func test_attacker_marches_while_it_is_far_away() -> void:
-	for column: int in [14, 6]:
-		var b := field({}, {"attacker": 1, "immediate": false, "places": [{"name": "Halden", "hexes": [[1, 5]]}]})
-		for r in 4:
-			put(b, 1, "rifles", column, 3 + r)
-		b.look()
-		var ai := AI.new()
-		ai.plan(b.view(1), 1, 0, "Hold")
-		same(ai._must_attack(), column == 14, "%d hexes away" % (column - 1))
-	for s in 3:
-		var b := Battle.create(Battle.load_data("veldon"), s)
-		for t in 3:
-			var ai := AI.new()
-			b.resolve(ai.plan(b.view(0), 0, s))
-			yes(not ai._far_off() or not ai.name in ["Hold", "Trap"], "seed %d, turn %d: %s" % [s, t + 1, ai.name])
-
-
 func test_attacker_goes_back_for_a_contested_place() -> void:
 	var b := field({}, {"immediate": true, "places": [{"name": "Ostrel", "hexes": [[8, 5], [8, 6]]}]})
 	for r in 4:

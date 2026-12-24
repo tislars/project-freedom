@@ -30,6 +30,7 @@ var aims: Array[Dictionary] = []  ## {from, to, strong}: who was told to fire at
 var smoke: Dictionary = {}  ## Hexes with smoke now.
 var bridges: PackedInt32Array  ## Built during the battle.
 var sites: PackedInt32Array  ## Where a bridge will be built.
+var entries: Array[Dictionary] = []  ## {hexes, side, text}: where units come in later.
 var plan: Array[Dictionary] = []  ## Arrows to show during the playback: what the enemy wanted.
 var lead: float = 0.0  ## Seconds to look at that plan before the first beat.
 var lights: Array = []  ## Flashes of this moment: [place, radius, colour].
@@ -412,6 +413,7 @@ func _draw() -> void:
 	for h in sites:
 		Ground.draw_bridge(self, at(h), 0.5)
 		draw_polyline(_closed(Ground.hex_shape(at(h), 3)), Look.ORDER, 3.0, true)
+	_entries()
 	_flags()
 	_find_name_spots(tokens.values().map(func(t: Dictionary) -> int: return t.hex))
 	_place_names(false)
@@ -438,6 +440,7 @@ func _draw() -> void:
 			var on: bool = d == tokens[selected].facing
 			draw_colored_polygon(PackedVector2Array([c + v * 53, c + v.rotated(0.3) * 38, c + v.rotated(-0.3) * 38]), Look.AMBER if on else Color(Look.ORDER, 0.85))
 	_place_names(true)
+	_entry_names()
 	for id in ids:
 		_sign(at(tokens[id].hex), tokens[id])
 	for id in ids:
@@ -465,6 +468,22 @@ func _arrows(list: Array[Dictionary]) -> void:
 func _closed(p: PackedVector2Array) -> PackedVector2Array:
 	p.append(p[0])
 	return p
+
+
+func _entries() -> void:
+	for e in entries:
+		var colour := Look.MINE_LIGHT if e.side == 0 else Look.FOE_LIGHT
+		for h: int in e.hexes:
+			draw_colored_polygon(Ground.hex_shape(at(h), 3), Color(colour, 0.25))
+			draw_polyline(_closed(Ground.hex_shape(at(h), 3)), Color(colour, 0.8), 2.0, true)
+
+
+func _entry_names() -> void:
+	for e in entries:
+		var middle := Vector2.ZERO
+		for h: int in e.hexes:
+			middle += at(h) / (e.hexes as PackedInt32Array).size()
+		_label(middle, [Vector2.ZERO, Vector2(0, 28), Vector2(0, -28)], e.text, Look.MINE if e.side == 0 else Look.FOE, Color("f3ecd6"), 16)
 
 
 func _flags() -> void:
@@ -666,6 +685,7 @@ func _draw_playback() -> void:
 	var was: Dictionary = frames[number - 1]
 	var now: Dictionary = frames[number]
 	var go := smoothstep(0.0, maxf(0.01, plays.walk), t)
+	_entries()
 	_flags()
 	_find_name_spots(_visited)
 	_place_names(false)
@@ -702,6 +722,7 @@ func _draw_playback() -> void:
 		if e.has("length") and t >= e.start and t <= e.start + e.length:
 			_draw_event(e, (t - e.start) / e.length, spots, now)
 	_place_names(true)
+	_entry_names()
 	for id: int in shown:
 		_sign(spots[id], shown[id])
 	for e: Dictionary in plays.events:

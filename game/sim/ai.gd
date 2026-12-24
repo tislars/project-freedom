@@ -7,8 +7,6 @@ const SOON := 2  ## Turns to look ahead.
 const PATIENCE := 8  ## How much better a new plan must be before the AI drops the old one.
 const WATCH := 4  ## How far from the objective attacking scouts stay.
 const BRIDGE_GAIN := 24  ## The movement points a new bridge must save.
-const FAR_OFF := 8  ## Beyond this many hexes, as far as troops see, waiting is no use to an attacker.
-const SPEARHEAD := 4  ## This many fighting units near the objective are enough to stop and think.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
 var name: String = ""  ## The plan it chose.
@@ -228,13 +226,9 @@ func _has_it() -> bool:
 	return range(_v.places.size()).filter(_mine).size() >= _v.need()
 
 
-## Waiting is no use to the side that still has to take the objective, while it is far away or once time is running out.
+## Time is running out for the side that still has to take the objective: waiting would lose the battle.
 func _must_attack() -> bool:
-	return _side == _v.attacker() and not _has_it() and (_far_off() or _v.turn > _v.last_turn() / 2)
-
-
-func _far_off() -> bool:
-	return _friends.filter(func(u: Unit) -> bool: return u.type.barrage == 0 and not _scouting(u) and _zone_gap(u.hex) <= FAR_OFF).size() < SPEARHEAD
+	return _side == _v.attacker() and not _has_it() and _v.turn > _v.last_turn() / 2
 
 
 ## Whoever holds a place always leaves someone in it: the foot unit that gets there first and guards no other place.

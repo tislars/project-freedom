@@ -10,6 +10,7 @@ const RECOVERY := 4
 const ASSAULT_LOSS := 4
 const AMBUSH_BONUS := 2
 const MEMORY := 3  ## Turns before an old contact is forgotten.
+const MOST_UNITS := 10  ## Per side on the map at once.
 
 var map: BattleMap
 var data: Dictionary
@@ -20,6 +21,7 @@ var places: Array[PackedInt32Array] = []  ## The hexes of each location that is 
 var owners := PackedInt32Array()  ## Who holds each place: the last side to stand there alone.
 var zone := PackedInt32Array()  ## The hexes of all places together.
 var units: Array[Unit] = []
+var coming: Array[Dictionary] = []  ## Units on their way: {side, turn, from, area, units}. Never changed, only replaced.
 var turn: int = 1
 var owner: int:  ## Who has what the battle is about: the attacker with all the places it needs, else the defender.
 	get:
@@ -65,13 +67,33 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 		var number := {}
 		var setups: Array = scenario.player if side == 0 else scenario.enemy
 		for e: Array in setups[posmod(seed_value, setups.size())]:
-			var n: int = number.get(e[0], 0) + 1
-			number[e[0]] = n
 			var u := b.add(side, UnitType.index(e[0]), b.map.at(int(e[1]), int(e[2])), 0 if side == 0 else 3)
 			u.dug_in = side == 1 and scenario.get("enemy_waits", false)
-			u.name = "%s %s" % [["1st", "2nd", "3rd", "4th", "5th"][n - 1], u.type.name]
+			_number(u, number)
+		var ids := 100 * (side + 1)  # Apart from the others, so they don't tell how many units the enemy has.
+		for r: Dictionary in scenario.get("reinforcements", []):
+			if int(r.side) != side:
+				continue
+			var group := {"side": side, "turn": int(r.turn), "from": r.from, "area": PackedInt32Array(), "units": [] as Array[Unit]}
+			for a: Array in r.area:
+				group.area.append(b.map.at(int(a[0]), int(a[1])))
+			for type: String in r.units[posmod(seed_value, (r.units as Array).size())]:
+				var u := _make(ids, side, UnitType.index(type))
+				_number(u, number)
+				group.units.append(u)
+				ids += 1
+			b.coming.append(group)
+	b.coming.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.turn * 2 + x.side < y.turn * 2 + y.side)
 	b.look()
 	return b
+
+
+## Names a unit after how many of its type this side has had. number: type to that count.
+static func _number(u: Unit, number: Dictionary) -> void:
+	var n: int = number.get(u.kind, 0) + 1
+	number[u.kind] = n
+	var end := "th" if n % 100 in [11, 12, 13] else ["th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th"][n % 10] as String
+	u.name = "%d%s %s" % [n, end, u.type.name]
 
 
 ## Marks the places from the data on the map. The defender holds them all at first.
@@ -86,15 +108,20 @@ func mark_places() -> void:
 
 
 func add(side: int, kind: int, hex: int, facing: int) -> Unit:
+	var u := _make(units.size(), side, kind)
+	u.hex = hex
+	u.facing = facing
+	units.append(u)
+	return u
+
+
+static func _make(id: int, side: int, kind: int) -> Unit:
 	var u := Unit.new()
-	u.id = units.size()
+	u.id = id
 	u.side = side
 	u.kind = kind
 	u.type = UnitType.all[kind]
 	u.name = u.type.name
-	u.hex = hex
-	u.facing = facing
-	units.append(u)
 	return u
 
 
@@ -107,6 +134,7 @@ func copy() -> Battle:
 	b.places = places
 	b.owners = owners.duplicate()
 	b.zone = zone
+	b.coming = coming
 	b.turn = turn
 	b.held = held
 	b.viewer = viewer
@@ -661,10 +689,6 @@ func _finish(stood: Dictionary) -> void:
 	for h: int in smoke.keys():
 		if smoke[h] <= turn:
 			smoke.erase(h)
-	var left := [0, 0]
-	for u in units:
-		if u.alive:
-			left[u.side] += 1
 	var enough := 0
 	for p in places.size():
 		var side := alone_in(p)
@@ -674,18 +698,62 @@ func _finish(stood: Dictionary) -> void:
 			owners[p] = side
 			_say("objective", {"place": p, "side": side})
 	held = held + 1 if enough >= need() else 0
-	# In a view, no enemies left only means none that this side knows of.
-	if viewer >= 0 and left[1 - viewer] == 0:
-		left[1 - viewer] = 1
-	if left[0] == 0 or left[1] == 0:
-		winner = 0 if left[0] > 0 else 1
+	if gone(0) or gone(1):
+		winner = 1 if gone(0) else 0
 	elif can_win_early() and held >= hold_turns():
 		winner = attacker()
 	elif turn >= last_turn():
 		winner = 1 - attacker() if can_win_early() else owner
 	turn += 1
+	if winner < 0:
+		_arrive()
 	if watching:
 		look()
+
+
+## Has this side no units left, and none on their way? In a view, no enemies only means none that are known.
+func gone(side: int) -> bool:
+	return viewer != 1 - side and not units.any(func(u: Unit) -> bool: return u.alive and u.side == side) and not coming.any(func(g: Dictionary) -> bool: return g.side == side)
+
+
+## Brings in every unit in `coming` whose turn it is, each on the first free hex of its area. Without a free hex,
+## or with the most units on the map already, it waits for the next turn.
+func _arrive() -> void:
+	var later: Array[Dictionary] = []
+	for group in coming:
+		if group.turn > turn:
+			later.append(group)
+			continue
+		var waiting: Array[Unit] = []
+		for new: Unit in group.units:
+			var free := Array(group.area).filter(func(h: int) -> bool: return unit_at(h) == null)
+			if free.is_empty() or units.reduce(func(n: int, u: Unit) -> int: return n + int(u.alive and u.side == group.side), 0) >= MOST_UNITS:
+				waiting.append(new)
+				continue
+			var u := new.copy()
+			u.hex = free[0]
+			var to := zone[0]
+			for z in zone:
+				if map.gap(u.hex, z) < map.gap(u.hex, to):
+					to = z
+			u.facing = map.toward(u.hex, to)
+			units.append(u)
+			_say("arrive", {"unit": u.id, "hex": u.hex})
+		if not waiting.is_empty():
+			later.append(group.merged({"units": waiting}, true))
+	coming = later
+
+
+## The units on their way that this side knows of: all of its own. Of the enemy's only the turn and the place,
+## and nothing any more once they are due.
+func expected(side: int) -> Array[Dictionary]:
+	var all: Array[Dictionary] = []
+	for group in coming:
+		if group.side == side:
+			all.append(group)
+		elif group.turn > turn:
+			all.append(group.merged({"units": [] as Array[Unit]}, true))
+	return all
 
 
 # --- What each side knows ---
@@ -771,6 +839,7 @@ func view(side: int) -> Battle:
 	b.places = places
 	b.owners = owners.duplicate()
 	b.zone = zone
+	b.coming = expected(side)
 	b.turn = turn
 	b.held = held
 	b.viewer = side
