@@ -424,16 +424,16 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 - When the AI holds, a gun without a known enemy in range lays a lane over the busiest hexes: the ways from your edge to each place, and those of the enemies it knows. Other guns get a lane in one extra draft of *Hold*. Lanes stay off hexes where its own soldiers and scouts are or will pass.
 - For units without armour, a hex in a known enemy lane costs the AI 12 more movement points.
 
-**Measured:** AI against AI, 120 games per map on each version, half in summer and half in fog, before the signal (ADR-044) was merged.
+**Measured:** AI against AI, 200 games per map on each version, half in summer and half in fog.
 
 | Defender won | Without lanes | With lanes |
 | --- | --- | --- |
-| Hold Kestrel | 71 of 120 | 69 of 120 |
-| Take Halden | 78 of 120 | 80 of 120 |
+| Hold Kestrel, summer and fog | 59 and 61 of 100 | 66 and 54 of 100 |
+| Take Halden, summer and fog | 43 and 83 of 100 | 41 and 82 of 100 |
 
-The limit in the issue was 10 points more for the defender, so the lane stays three hexes long. The largest shift in one kind of weather was Halden in fog, from 44 to 49 of 60 for the defender. A lane was fired in 114 of the 240 games, on 593 beats. The enemy's thinking time did not go up.
+The limit in the issue was 10 points more for the defender. Per map it stays the same (120 of 200) or drops a little (126 to 123), so the lane stays three hexes long. A gun fired along a lane in 153 of 200 games on Kestrel and 35 on Halden, but in only one on Halden in summer. The enemy's thinking time did not go up in an earlier run on one computer.
 
-**Consequences:** 120 games leave about 9 points either way for each number, and about 13 for a difference. The AI only uses lanes while holding, not to cover an attack. A person may place them better than the AI does.
+**Consequences:** 200 games leave about 10 points either way for a difference between two versions. The AI only uses lanes while holding, not to cover an attack. A person may place them better than the AI does.
 
 ## ADR-042: Codewords
 
