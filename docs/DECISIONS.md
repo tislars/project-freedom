@@ -358,7 +358,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 - In a supply battle the ids and numbers of all units are shuffled by the seed, so a "73rd Rifles" says nothing about how many there are.
 - A cache goes to an unbroken unit on its hex at every step of a beat. Two enemies who enter at once both stop, so nobody gets it.
 - Both sides start with eight units, so only two fit at first. Whoever spends everything on turn 1 has the rest waiting, and has chosen without knowing the enemy.
-- Tanks cost 22 instead of 18.
+- Tanks cost 22 instead of 18, and mortars 22 instead of 12. ADR-037 has the numbers.
 
 **Consequences:** battles without supplies go exactly as before, so saved battles still work. The screen can't buy yet (issue 77), and *The depots of Corvane* is not in the menu. Its three caches lie at about the same distance from both sides.
 
@@ -369,7 +369,25 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Context:** the AI looks two turns ahead, so it never went for a cache by itself, and it couldn't buy. Prices can only be judged against an AI that buys.
 
 **Decision:**
-- One rule decides what to buy, apart from the plan search: fill up to ten units, with tanks or else engineers while it has seen more enemy tanks than it has answers to, and otherwise what is short in a mix of four rifles, two machine guns and two tanks. What doesn't fit on the map is saved.
+- One rule decides what to buy, apart from the plan search: fill up to ten units, with tanks or else engineers while it has seen more enemy tanks than it has answers to, and otherwise what is short in a mix of four rifles, two machine guns, two tanks and a mortar. What doesn't fit on the map is saved.
 - Fetching a cache is an errand that is part of every plan, like building a bridge: the quickest unit goes, if it can be there within two and a half turns and no enemy in sight is closer.
 - One of its guesses about the opponent is that new tanks come in this turn. It always makes that guess, so it gives nothing away and needs no knowledge.
 - `simulate.gd` can let a side buy in a fixed way (`--buy0`, `--buy1`), to test the AI against it.
+
+**What was tried:** with six units each at the start, holding everything back until turn 5 won 7 of 60 games. With eight, tanks alone won 60 of 100 at a price of 20, and mortars alone 84 of 100 at 12. Hence both cost 22, and the AI keeps a mortar.
+
+**Result:** each fixed way of buying played 100 games against the AI in summer, half of them on each side, with starting seeds that weren't used for tuning.
+
+| Fixed way of buying | Won |
+| --- | --- |
+| Everything on turn 1: only tanks | 58 |
+| Everything on turn 1: mortars and engineers, mortars and tanks, only mortars | 52, 50, 49 |
+| Everything on turn 1: a mix, only rifles, tanks and engineers, only engineers | 42, 42, 40, 40 |
+| Everything on turn 1: only machine guns, only scouts | 29, 28 |
+| A mix: as many as fit, one each turn, only to replace losses | 55, 40, 27 |
+| Save until turn 3 or 5 and then spend it all on a mix, or until turn 3 on mortars | 43, 20, 38 |
+| Nothing | 9 |
+
+AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each side called in 3.7 units, two of them on turn 1, and fetched 1.5 of the 3 caches.
+
+**Consequences:** nothing stays above 60%, but tanks alone come close, and 100 games leave about 10 either way. Waiting while there is room on the map still loses, and so does buying nothing. What pays is filling the map at once and choosing the rest later. In the other conditions only a mix and mortars alone were tried, with 30 games each per condition: mortars won 21 of 30 at night, and 67 of 120 in all. A person may find a better way than these. The AI fetches caches but doesn't guard them, and has no buying habits per commander.

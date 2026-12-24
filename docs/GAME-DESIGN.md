@@ -162,7 +162,7 @@ In some battles both sides call in units themselves. These battles have 14 turns
 
 - **Both start with 40 supplies**, and both know that. Nothing adds to them except the caches.
 - **You buy while planning, in secret,** and pay at once. The units arrive at the end of that turn in your marked entry area, at most three turns of marching from the objective. The rules for reinforcements hold: when the area is full or you have 10 units on the map, they wait for room.
-- **Prices:** scouts 8, rifles 10, machine gun, mortars and engineers 12, tanks 22. The anti-tank gun is not for sale, because it would arrive too late.
+- **Prices:** scouts 8, rifles 10, machine gun and engineers 12, tanks and mortars 22. The anti-tank gun is not for sale, because it would arrive too late.
 - **A supply cache** holds 12. There are two or three, and both sides see them from the start. A cache goes at once to the first unit on its hex that isn't broken, also when that unit only passes through. If both sides want to enter on the same beat, both stop as always, and nobody gets it.
 - **You don't learn what the enemy buys** until you see or hear it, and never how much it has left. The forecast always warns that enemy reinforcements are possible.
 - A cache taken out of your sight stays on your map as you last saw it, until you see its hex.

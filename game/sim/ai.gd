@@ -9,7 +9,7 @@ const WATCH := 4  ## How far from the objective attacking scouts stay.
 const BRIDGE_GAIN := 24  ## The movement points a new bridge must save.
 const FETCH := 15  ## How long a cache may take to reach: a turn is 6.
 const LATE := 2  ## In the last turns new units would come too late.
-const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2}  ## The mix it calls in units for.
+const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
