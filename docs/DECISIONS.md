@@ -410,6 +410,31 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 **Measured** on a computer without a graphics card: painting Corvane takes 997 draw calls, planning 825 and playback 677 to 795. For *The Sorrel gap* painting takes 726 and planning 453, for *Delay at Tessel* 1,006 and 725. The slowest enemy plan in three automatic games in summer took 224 ms, against 145 in *Take Halden* and 347 in *The Veldon crossings*.
 
+## ADR-041: Fire lanes
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** a machine gun could only fire at an enemy that it sees, so in fog or at a road nobody has come down yet it did nothing. Issue #94 lets it fire at ground.
+
+**Decision:**
+- `Order.LANE` holds three connected hexes in `path` and the front in `facing`. The rules of where a lane can lie are in `fire_lane.gd`, the suppression per beat is `lane` in `units.json`.
+- Your own men are hit too, as the issue suggests. A pinned gun keeps its lane at full strength, because the issue names no exception.
+- The gun turns to its lane by itself, so laying one is a single drag.
+- A side knows an enemy lane from the moment it sees that gun fire along it. The lane is kept with the contact (`Sighting.lane`), so the forecast, the AI and the map use it. When the gun is out of sight, the player only sees dust where it hits their own units, and nothing is remembered.
+- When the AI holds, a gun without a known enemy in range lays a lane over the busiest hexes: the ways from your edge to each place, and those of the enemies it knows. Other guns get a lane in one extra draft of *Hold*. Lanes stay off hexes where its own soldiers and scouts are or will pass.
+- For units without armour, a hex in a known enemy lane costs the AI 12 more movement points.
+
+**Measured:** AI against AI, 120 games per map on each version, half in summer and half in fog, before the signal (ADR-044) was merged.
+
+| Defender won | Without lanes | With lanes |
+| --- | --- | --- |
+| Hold Kestrel | 71 of 120 | 69 of 120 |
+| Take Halden | 78 of 120 | 80 of 120 |
+
+The limit in the issue was 10 points more for the defender, so the lane stays three hexes long. The largest shift in one kind of weather was Halden in fog, from 44 to 49 of 60 for the defender. A lane was fired in 114 of the 240 games, on 593 beats. The enemy's thinking time did not go up.
+
+**Consequences:** 120 games leave about 9 points either way. The AI only uses lanes while holding, not to cover an attack. A person may place them better than the AI does.
+
 ## ADR-042: Codewords
 
 **Status:** Proposed, to be judged by Lars on the tablet
