@@ -17,7 +17,8 @@ const LOOK := 5  ## What it is worth to look for a lost enemy.
 const LOOK_FROM := 5  ## How far from where it was lost a scout does that.
 const SNEAK := 12  ## Extra movement points for a hex that a known enemy sees, on the way to its back.
 const FRONTAL := 10000  ## The same for the hexes in front of its target.
-const HOPE := 8  ## What a creep is worth that only ends after the turns it looks ahead.
+const HOPE := 8  ## What a creep is worth that has begun, or that only ends after the turns it looks ahead.
+const CREEP_TARGETS := 5
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
 var name: String = ""  ## The plan it chose.
@@ -72,7 +73,7 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	var scores := PackedInt32Array()
 	for d: Array in drafts:
 		results.append(PackedInt32Array(guesses.map(func(g: Dictionary) -> int: return _play(d[1], g))))
-		scores.append(_weigh(results[-1]) + _likes(d[0]) + (PATIENCE if d[0] == last_plan else 0) + (HOPE if d[0].begins_with("Creep") and _far_creep else 0))
+		scores.append(_weigh(results[-1]) + _likes(d[0]) + (PATIENCE if d[0] == last_plan else 0) + (HOPE if d[0].begins_with("Creep") and (_far_creep or d[0] == last_plan) else 0))
 	if _ghost != null:
 		_fear_the_lost(drafts, guesses, results, scores, last_plan)
 	var best := Array(scores).max() as int
@@ -537,7 +538,7 @@ func _creep_plan(targets: Array) -> Dictionary:
 	var who: Unit = null
 	var target: Unit = null
 	var how: Order = null
-	for e: Unit in targets.filter(func(x: Unit) -> bool: return x.fired and not x.pinned() and not x.broken).slice(0, 2):
+	for e: Unit in targets.filter(func(x: Unit) -> bool: return x.fired and not x.pinned() and not x.broken).slice(0, CREEP_TARGETS):
 		var extra := PackedInt32Array()
 		extra.resize(_v.map.count)
 		for h in _v.map.count:
@@ -572,7 +573,9 @@ func _sneak(u: Unit, way: PackedInt32Array, watched: PackedByteArray) -> Vector2
 	var costs := PackedInt32Array([0])
 	for h in way:
 		costs.append(costs[-1] + _v.map.foot_cost[h])
-	if costs[-1] <= turn and watched[u.hex] == 0:
+	# A friend that is seen close by puts them on their guard too.
+	var alert := func(h: int) -> bool: return watched[h] == 1 or _friends.any(func(f: Unit) -> bool: return f != u and watched[f.hex] == 1 and _v.map.gap(f.hex, h) <= Battle.WARY)
+	if costs[-1] <= turn and not alert.call(u.hex):
 		return Vector2i(1, 1)
 	for turns in [2, 3]:
 		for start in range(1, Battle.BEATS + 1):
@@ -580,7 +583,7 @@ func _sneak(u: Unit, way: PackedInt32Array, watched: PackedByteArray) -> Vector2
 			if done < 1 or done >= way.size() or costs[-1] - costs[done] > turn:
 				continue
 			var h := way[done - 1]
-			if watched[h] == 0 and (watched[u.hex] == 0 or _v.map.gap(h, u.hex) > Battle.WARY):
+			if not alert.call(h) and (watched[u.hex] == 0 or _v.map.gap(h, u.hex) > Battle.WARY):
 				return Vector2i(turns, start)
 	return Vector2i.ZERO
 
