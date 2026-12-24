@@ -74,6 +74,10 @@ var _watch_label: Label
 var _pause: Button
 var _menu: PanelContainer
 var _replay: Button
+var _supplies: Button  ## How many you have left. Opens the panel to call in units.
+var _shop: PanelContainer  ## That panel, while it is the open menu.
+var _shop_text: Label
+var _shop_rows: Dictionary = {}  ## Kind of unit to its [price, minus, count, plus].
 
 
 func start(id: String, new_seed: int, saved: Dictionary = {}) -> void:
@@ -108,14 +112,38 @@ func _run(all: Dictionary) -> void:
 	_frames = [_snapshot()]
 	board.smokes = [battle.smoke.duplicate()]
 	board.sights = [battle.in_sight(0)]
+	board.depots = [battle.cache_seen[0].keys()]
 	battle.after_beat = func() -> void:
 		_frames.append(_snapshot())
 		board.smokes.append(battle.smoke.duplicate())
 		board.sights.append(battle.in_sight(0))
+		board.depots.append(battle.cache_seen[0].keys())
 	battle.resolve(all)
 	battle.after_beat = Callable()
-	_story = battle.events.duplicate(true)
+	_story = _dressed(battle).filter(_witnessed)
 	_traces.add(battle, played, _frames, _story)
+
+
+## What happened, with what the board needs to show arrivals and caches in a supply battle.
+func _dressed(b: Battle) -> Array[Dictionary]:
+	var all := b.events.duplicate(true)
+	if b.data.has("supplies"):
+		for e in all:
+			if e.t == "arrive":
+				e.token = _token_of(b.unit(e.unit))
+			elif e.t == "cache":
+				e.side = b.unit(e.unit).side
+	return all
+
+
+## May the player know that this happened? An enemy that comes in or takes a cache does so in secret, unless its hex
+## was in sight just before, and the unit is in sight after.
+func _witnessed(e: Dictionary) -> bool:
+	if not e.t in ["arrive", "cache"] or battle.unit(e.unit).side == 0:
+		return true
+	var after: Dictionary = _snapshot() if e.t == "arrive" else _frames[e.beat]
+	var before: PackedByteArray = board.sights[-1 if e.t == "arrive" else e.beat - 1]
+	return before[e.hex] == 1 and after.has(e.unit) and after[e.unit].seen and not (e.t == "cache" and e.hex in board.depots[e.beat])
 
 
 # --- What a large map shows ---
@@ -205,7 +233,13 @@ func _plan() -> void:
 		_turn.text += "\nYou still need " + rest
 	if not battle.exits.is_empty():
 		_turn.text += "\n" + _out_text()
+	if _waiting() > 0:
+		_turn.text += "\nWaiting for room: %d of your units" % _waiting()
+	if battle.data.has("supplies") and battle.turn < battle.last_turn():
+		_turn.text += "\n" + Forecast.POSSIBLE
 	for g in battle.expected(0):
+		if g.has("secret"):
+			continue
 		if g.turn > battle.turn:
 			_turn.text += "\n%s help comes on turn %d, from %s" % ["Your" if g.side == 0 else "Enemy", g.turn, g.from]
 		else:
@@ -322,7 +356,7 @@ func _study() -> void:
 	var b := Battle.create(battle.data, seed_value)
 	for i in history.size():
 		var all := _orders_from(history[i])
-		var chapter := {"frames": [_truth(b)] as Array[Dictionary], "smokes": [b.smoke.duplicate()] as Array[Dictionary], "bridges": b.bridges.duplicate(), "owners": b.owners.duplicate()}
+		var chapter := {"frames": [_truth(b)] as Array[Dictionary], "smokes": [b.smoke.duplicate()] as Array[Dictionary], "bridges": b.bridges.duplicate(), "owners": b.owners.duplicate(), "depots": [b.caches.duplicate()]}
 		chapter.plan = plans[i] if i < plans.size() and plans[i] != "" else "stay"
 		var arrows: Array[Dictionary] = []
 		for u in b.units:
@@ -335,9 +369,10 @@ func _study() -> void:
 		b.after_beat = func() -> void:
 			chapter.frames.append(_truth(b))
 			chapter.smokes.append(b.smoke.duplicate())
+			chapter.depots.append(b.caches.duplicate())
 		b.resolve(all)
 		b.after_beat = Callable()
-		chapter.story = b.events.duplicate(true)
+		chapter.story = _dressed(b)
 		_chapters.append(chapter)
 	_open_chapter(0)
 
@@ -351,6 +386,7 @@ func _open_chapter(i: int) -> void:
 	_close.show()
 	board.smokes = c.smokes
 	board.sights = []
+	board.depots = c.depots
 	board.bridges = c.bridges
 	board.owners = c.owners
 	_turn.text = "Turn %d of %d" % [i + 1, battle.last_turn()]
@@ -386,6 +422,9 @@ func _play() -> void:
 	_state = "watch"
 	_bar.hide()
 	_hint.hide()
+	_supplies.hide()
+	if _shopping():
+		_menu.hide()
 	_watch.show()
 	_pause.text = "Pause"
 	pace = FramePace.new()
@@ -419,6 +458,8 @@ func _over() -> void:
 	for u in battle.units:
 		if u.alive:
 			board.tokens[u.id] = _token_of(u)
+	for h in battle.caches:
+		board.caches.append({"hex": h, "seen": true})
 	board.queue_redraw()
 	if board.large:
 		lens.reset()
@@ -441,20 +482,24 @@ func _over() -> void:
 	else:
 		why = "%s %s yours after the last turn." % [mine, "is" if battle.owners.count(0) == 1 else "are"] if won else "The enemy holds %s." % theirs
 	var box := _open_menu("Victory" if won else "Defeat", why + "\nTurns: %d. Units lost: %d of yours, %d of the enemy." % [battle.turn - 1, lost[0], lost[1]])
-	# At the side with the most room beside the places, so you see how it ended.
-	var columns := Array(battle.zone).map(func(z: int) -> int: return z % battle.map.width)
-	var left: bool = columns.min() > battle.map.width - 1 - columns.max()
-	_menu.anchor_left = 0.0 if left else 1.0
-	_menu.anchor_right = _menu.anchor_left
-	_menu.grow_horizontal = GROW_DIRECTION_END if left else GROW_DIRECTION_BEGIN
-	_menu.offset_left = 18.0 if left else -18.0
-	_menu.offset_right = _menu.offset_left
+	_put_menu_beside(battle.zone)  # So you see how it ended.
 	box.custom_minimum_size.x = 400
 	_menu_button(box, "Look at the field", func() -> void: pass)
 	_menu_button(box, "Study it with the enemy's plan", _study)
 	_menu_button(box, "Again, other starting positions", func() -> void: again.emit(map_id, seed_value / 100 * 100 + (seed_value % 100 + 1) % 99))
 	_menu_button(box, "Again, same enemy", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Choose another battle", func() -> void: closed.emit())
+
+
+## Moves the menu to the side with the most room beside these hexes.
+func _put_menu_beside(hexes: PackedInt32Array) -> void:
+	var columns := Array(hexes).map(func(z: int) -> int: return z % battle.map.width)
+	var left: bool = columns.min() > battle.map.width - 1 - columns.max()
+	_menu.anchor_left = 0.0 if left else 1.0
+	_menu.anchor_right = _menu.anchor_left
+	_menu.grow_horizontal = GROW_DIRECTION_END if left else GROW_DIRECTION_BEGIN
+	_menu.offset_left = 18.0 if left else -18.0
+	_menu.offset_right = _menu.offset_left
 
 
 func _save() -> void:
@@ -513,7 +558,23 @@ func _tell(expected: Array[Dictionary]) -> String:
 	for e in _story:
 		if e.t == "objective":
 			said.append("%s is %s" % [battle.place_name(e.place), "yours" if e.side == 0 else "lost"])
+	var called := _story.filter(func(e: Dictionary) -> bool: return e.t == "arrive" and e.has("token"))
+	var ours := called.filter(func(e: Dictionary) -> bool: return e.token.side == 0).size()
+	if ours > 0:
+		said.append("%d of your units came in from %s" % [ours, battle.entry(0).from])
+	for e: Dictionary in called:
+		if e.token.side == 1:
+			said.append("enemy %s came in" % UnitType.all[e.token.kind].name.to_lower())
+	var gone: Array = board.depots[0].filter(func(h: int) -> bool: return not battle.cache_seen[0].has(h))
+	for e in _story:
+		if e.t == "cache":
+			said.append("you took %d supplies" % int(battle.data.supplies.cache) if e.side == 0 else "the enemy took a supply cache")
+			gone.erase(e.hex)
+	if not gone.is_empty():
+		said.append("a supply cache is gone")
 	for g in expected:
+		if g.has("secret"):
+			continue
 		var came := (g.units as Array).filter(func(u: Unit) -> bool: return battle.unit(u.id) != null).size()
 		if came > 0:
 			said.append("%d of your units came in from %s" % [came, g.from])
@@ -534,6 +595,127 @@ func _tell(expected: Array[Dictionary]) -> String:
 			elif _frames.any(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen):
 				said.append("Enemy %s %s" % [u.type.name.to_lower(), "destroyed" if e.t == "destroyed" else "fled the field"])
 	return "Last turn: " + ", ".join(said) if not said.is_empty() else ""
+
+
+# --- Calling in units ---
+
+
+## The kinds of units chosen to come in this turn.
+func _called() -> PackedInt32Array:
+	return (orders[Battle.buyer(0)] as Order).path.duplicate() if orders.has(Battle.buyer(0)) else PackedInt32Array()
+
+
+## The supplies that are left after what was chosen this turn.
+func _left() -> int:
+	return Array(_called()).reduce(func(n: int, kind: int) -> int: return n - UnitType.all[kind].cost, battle.pool[0])
+
+
+## Your units that were paid for earlier, but have no room on the map yet.
+func _waiting() -> int:
+	return battle.expected(0).reduce(func(n: int, g: Dictionary) -> int: return n + ((g.units as Array).size() if g.has("secret") else 0), 0)
+
+
+## Chooses one more unit of this kind, or takes one back.
+func _call_in(kind: int, more: bool) -> void:
+	var kinds := _called()
+	if more:
+		kinds.append(kind)
+	else:
+		kinds.remove_at(kinds.rfind(kind))
+	if _state != "plan" or battle.buy_problem(0, kinds) != "":
+		return
+	if kinds.is_empty():
+		orders.erase(Battle.buyer(0))
+	else:
+		orders[Battle.buyer(0)] = Order.buy(kinds)
+	_sound.make("pencil")
+	_save()
+	_refresh()
+
+
+func _shopping() -> bool:
+	return is_instance_valid(_shop) and _shop == _menu and _menu.visible
+
+
+func _on_supplies() -> void:
+	if _shopping():
+		_menu.hide()
+		return
+	var box := _open_menu("Call in units", "")
+	_shop = _menu
+	_shop_text = box.get_child(1)
+	_shop_text.custom_minimum_size.y = 80
+	_put_menu_beside(battle.entry(0).area)
+	_shop_rows = {}
+	for kind in UnitType.all.size():
+		var type := UnitType.all[kind]
+		if type.cost == 0:
+			continue
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var icon := TextureRect.new()
+		icon.texture = Look.icons[kind]
+		icon.modulate = Look.INK
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = Vector2(46, 46)
+		icon.size_flags_vertical = SIZE_SHRINK_CENTER
+		row.add_child(icon)
+		var words := VBoxContainer.new()
+		words.add_theme_constant_override("separation", 0)
+		words.size_flags_horizontal = SIZE_EXPAND_FILL
+		var price := Look.label("", 21, Look.body)
+		words.add_child(price)
+		var role := Look.label(type.role, 18)
+		role.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		role.custom_minimum_size.x = 360
+		words.add_child(role)
+		row.add_child(words)
+		var minus := Look.button("\u2212", 30)
+		var plus := Look.button("+", 30)
+		for b: Button in [minus, plus]:
+			b.custom_minimum_size = Vector2(Look.TOUCH, Look.TOUCH)
+			b.size_flags_vertical = SIZE_SHRINK_CENTER
+			b.pressed.connect(_call_in.bind(kind, b == plus))
+		var count := Look.label("", 26, Look.body)
+		count.custom_minimum_size.x = 26
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		count.size_flags_vertical = SIZE_SHRINK_CENTER
+		for c: Control in [minus, count, plus]:
+			row.add_child(c)
+		box.add_child(row)
+		_shop_rows[kind] = [price, minus, count, plus]
+	_menu_button(box, "Done", func() -> void: pass)
+	_show_supplies()
+
+
+func _show_supplies() -> void:
+	var late := battle.turn >= battle.last_turn()
+	_supplies.visible = battle.data.has("supplies")
+	_supplies.disabled = late or _state != "plan"
+	if not _supplies.visible:
+		return
+	var left := _left()
+	_supplies.text = "Too late to call in units" if late else "Call in units: %d supplies" % left
+	if not _shopping():
+		return
+	var chosen := _called()
+	var there := battle.units.filter(func(u: Unit) -> bool: return u.side == 0 and u.alive).size() + _waiting()
+	var over := there + chosen.size() - Battle.MOST_UNITS
+	_shop_text.text = "You have %d supplies left. New units arrive in %s at the end of this turn.\n" % [left, battle.entry(0).from]
+	if over > 0:
+		_shop_text.text += "Only %d of your units fit on the map, so %d will wait for room." % [Battle.MOST_UNITS, mini(over, chosen.size() + _waiting())]
+	else:
+		_shop_text.text += "You have %d units. Beyond %d on the map, new ones wait for room." % [there, Battle.MOST_UNITS]
+	for kind: int in _shop_rows:
+		var row: Array = _shop_rows[kind]
+		var type := UnitType.all[kind]
+		var can := type.cost <= left
+		row[0].text = "%s: %d supplies" % [type.name, type.cost] + ("" if can else ". You can't afford it")
+		row[0].add_theme_color_override("font_color", Color(Look.INK, 1.0 if can else 0.6))
+		row[1].disabled = not kind in chosen
+		row[2].text = str(chosen.count(kind))
+		row[3].disabled = not can
 
 
 # --- Giving orders ---
@@ -756,6 +938,7 @@ func _refresh(full: bool = true) -> void:
 	board.shells = []
 	board.sites = []
 	board.entries = []
+	board.caches = []
 	board.bridges = battle.bridges
 	board.reach = {}
 	board.smoke = battle.smoke
@@ -764,7 +947,16 @@ func _refresh(full: bool = true) -> void:
 	board.turning = false
 	if _state == "over":
 		return
+	if battle.data.has("supplies"):
+		board.entries.append({"hexes": battle.entry(0).area, "side": 0, "text": "Waiting for room: %d" % _waiting() if _waiting() > 0 else "Your new units"})
+	for h: int in battle.cache_seen[0]:
+		var seen: int = battle.cache_seen[0][h]
+		board.caches.append({"hex": h, "seen": seen == battle.turn})
+		if seen < battle.turn:
+			board.notes.append({"hex": h, "text": _ago(seen)})
 	for g in battle.expected(0):
+		if g.has("secret"):
+			continue
 		board.entries.append({"hexes": g.area, "side": g.side, "text": "%s help, turn %d" % ["Your" if g.side == 0 else "Enemy", g.turn] if g.turn > battle.turn else "Waiting for room"})
 	if not battle.exits.is_empty():
 		board.entries.append({"hexes": battle.exits, "side": battle.attacker(), "text": "Your exit" if battle.attacker() == 0 else "Enemy exit"})
@@ -799,21 +991,27 @@ func _refresh(full: bool = true) -> void:
 	for id: int in board.tokens:
 		var t: Dictionary = board.tokens[id]
 		if t.side == 1 and not t.seen:
-			var ago: int = battle.turn - t.turn
-			board.notes.append({"hex": t.hex, "text": "Engine noise" if t.kind < 0 else ("Seen last turn" if ago <= 1 else "Seen %d turns ago" % ago)})
+			board.notes.append({"hex": t.hex, "text": "Engine noise" if t.kind < 0 else _ago(t.turn)})
 	if full and _state == "plan" and show_forecast:
 		forecast = Forecast.make(battle, 0, orders, assumed, read)
 		_show_forecast()
 	elif not show_forecast:
 		forecast = null
 	_show_bar()
+	_show_supplies()
 	board.queue_redraw()
+
+
+func _ago(turn: int) -> String:
+	return "Seen last turn" if battle.turn - turn <= 1 else "Seen %d turns ago" % (battle.turn - turn)
 
 
 func _show_forecast() -> void:
 	for u in forecast.after.units:
 		var start: Dictionary = board.tokens.get(u.id, {})
 		if start.is_empty():
+			if u.side == 0 and battle.data.has("supplies"):
+				board.ghosts.append(_token_of(u))
 			continue
 		var there := u.alive or u.out
 		if there and u.hex != start.hex and (u.side == 0 or assumed.has(u.id) or start.seen):
@@ -910,7 +1108,9 @@ func _show_bar() -> void:
 		if _report != "" and orders.is_empty():
 			_what.text = _report
 		if forecast != null:
-			var text := "; ".join(forecast.lines.slice(0, 3)) if not forecast.lines.is_empty() else "no big changes this turn"
+			# What is always possible has its own place on the screen.
+			var lines := Array(forecast.lines).filter(func(l: String) -> bool: return l != Forecast.POSSIBLE)
+			var text := "; ".join(lines.slice(0, 3)) if not lines.is_empty() else "no big changes this turn"
 			_said.text = "Forecast: " + text + (". Unclear contacts could change this" if forecast.unsure else "")
 	if forecast != null and forecast.reasons.has(id):
 		_said.text = forecast.reasons[id] + ("\n" + _said.text if u == null else "")
@@ -991,6 +1191,11 @@ func _light_reach(u: Unit) -> void:
 
 
 func _ground_text(h: int) -> String:
+	if battle.cache_seen[0].has(h):
+		var seen: int = battle.cache_seen[0][h]
+		return "Supply cache. Your first unit here gets %d supplies, if it isn't broken%s" % [int(battle.data.supplies.cache), "" if seen == battle.turn else ". %s, so it may be gone" % _ago(seen)]
+	if battle.data.has("supplies") and h in battle.entry(0).area:
+		return "Units you call in arrive here at the end of the turn" + (". Waiting for room: %d" % _waiting() if _waiting() > 0 else "")
 	for g in battle.expected(0):
 		if h in g.area:
 			var who := ", ".join((g.units as Array).map(func(u: Unit) -> String: return u.name))
@@ -1076,7 +1281,7 @@ func _build() -> void:
 	corner.grow_horizontal = GROW_DIRECTION_BEGIN
 	corner.position += Vector2(-18, 16)
 	corner.add_theme_constant_override("separation", 8)
-	for item: Array in [["Whole map", func() -> void:
+	for item: Array in [["Call in units", _on_supplies], ["Whole map", func() -> void:
 			if lens.zoom > lens.whole:
 				lens.reset()
 			else:
@@ -1092,6 +1297,8 @@ func _build() -> void:
 		corner.add_child(b)
 		if item[0] == "Watch again":
 			_replay = b
+		elif item[0] == "Call in units":
+			_supplies = b
 		elif item[0] == "Whole map":
 			_whole = b
 	add_child(corner)

@@ -32,12 +32,14 @@ var smoke: Dictionary = {}  ## Hexes with smoke now.
 var bridges: PackedInt32Array  ## Built during the battle.
 var sites: PackedInt32Array  ## Where a bridge will be built.
 var entries: Array[Dictionary] = []  ## {hexes, side, text}: where units come in later.
+var caches: Array[Dictionary] = []  ## {hex, seen}: supplies for whoever comes first.
 var plan: Array[Dictionary] = []  ## Arrows to show during the playback: what the enemy wanted.
 var lead: float = 0.0  ## Seconds to look at that plan before the first beat.
 var lights: Array = []  ## Flashes of this moment: [place, radius, colour].
 var sight: PackedByteArray  ## Per hex, 1 where the player sees the ground now. Empty: everywhere.
 var sights: Array[PackedByteArray] = []  ## The same for every frame of the playback.
 var smokes: Array[Dictionary] = []  ## Smoke for every frame of the playback.
+var depots: Array = []  ## The hexes with a supply cache for every frame of the playback, as far as the player knows.
 var selected: int = -1
 var turning: bool = false  ## Show the handles to turn the selected unit.
 var reach: Dictionary = {}  ## Hexes to light up.
@@ -321,10 +323,14 @@ func _schedule(n: int) -> Dictionary:
 			t = maxf(t, e.start + e.length)
 	# Units leave the map after everything else, at the end of the turn.
 	for e: Dictionary in b.events:
-		if e.t == "out" and now.has(e.unit) and now[e.unit].seen:
+		if (e.t == "out" and now.has(e.unit) and now[e.unit].seen) or e.has("token"):
 			e.start = maxf(t, b.settled)
-	if b.events.any(func(e: Dictionary) -> bool: return e.t == "out" and e.has("start")):
+		elif e.t == "cache" and e.has("side"):
+			e.start = b.walk
+	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["out", "arrive"] and e.has("start")):
 		t = maxf(t, b.settled) + LEAVING
+	elif b.events.any(func(e: Dictionary) -> bool: return e.t == "cache" and e.has("start")):
+		t = maxf(t, b.walk + LEAVING)
 	b.length = maxf(t, b.settled) + 0.15 if t > 0 else QUIET
 	b.settled = maxf(b.settled, b.length * 0.5)
 	return b
@@ -421,6 +427,8 @@ func _draw() -> void:
 		Ground.draw_bridge(self, at(h), 0.5)
 		draw_polyline(_closed(Ground.hex_shape(at(h), 3)), Look.ORDER, 3.0, true)
 	_entries()
+	for c in caches:
+		_crate(at(c.hex), c.seen)
 	_flags()
 	_find_name_spots(tokens.values().map(func(t: Dictionary) -> int: return t.hex))
 	_place_names(false)
@@ -483,6 +491,16 @@ func _entries() -> void:
 		for h: int in e.hexes:
 			draw_colored_polygon(Ground.hex_shape(at(h), 3), Color(colour, 0.25))
 			draw_polyline(_closed(Ground.hex_shape(at(h), 3)), Color(colour, 0.8), 2.0, true)
+
+
+func _crate(p: Vector2, seen: bool) -> void:
+	var alpha := 1.0 if seen else 0.6
+	draw_rect(Rect2(p - Vector2(20, 15), Vector2(40, 32)), Color("f3ecd6", alpha))
+	draw_rect(Rect2(p - Vector2(18, 13), Vector2(36, 28)), Color("2a2116", alpha))
+	for y: float in [-11.0, -2.0, 7.0]:
+		draw_rect(Rect2(p + Vector2(-16, y), Vector2(32, 7)), Color("a8803f", alpha))
+	for x: float in [-11.0, 7.0]:
+		draw_rect(Rect2(p + Vector2(x, -13), Vector2(4, 28)), Color("5b431f", alpha))
 
 
 func _entry_names() -> void:
@@ -693,6 +711,10 @@ func _draw_playback() -> void:
 	var now: Dictionary = frames[number]
 	var go := smoothstep(0.0, maxf(0.01, plays.walk), t)
 	_entries()
+	if not depots.is_empty():
+		for h: int in depots[number - 1]:
+			if h in depots[number] or t < plays.walk:
+				_crate(at(h), sights.is_empty() or sights[number - 1][h] == 1)
 	_flags()
 	_find_name_spots(_visited)
 	_place_names(false)
@@ -733,6 +755,11 @@ func _draw_playback() -> void:
 		_token(spots[id], token, 1.0 - leaving[id] if leaving.has(id) else (1.0 if was.has(id) else clampf(t * 3, 0.0, 1.0)))
 		if leaving.get(id, 0.0) < 1:
 			shown[id] = token
+	for e: Dictionary in plays.events:
+		if e.has("token") and t > e.start:
+			var come := smoothstep(0.0, 0.7, (t - e.start) / LEAVING)
+			_shadow(at(e.hex), come)
+			_token(at(e.hex) + Vector2((-1 if e.token.side == 0 else 1) * Ground.W * (1 - come), 0), e.token, come)
 	for e: Dictionary in plays.events:
 		if e.has("length") and t >= e.start and t <= e.start + e.length:
 			_draw_event(e, (t - e.start) / e.length, spots, now)
@@ -803,6 +830,10 @@ func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, 
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Stormed" if e.t == "stormed" else "Assault fails", Look.FOE if foe else Look.MINE, paper, 17)
 		"out":
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Got out", Look.FOE if frames[-1][e.unit].side == 1 else Look.MINE, paper, 17)
+		"cache":
+			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "You take the supplies" if e.side == 0 else "Enemy takes the supplies", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
+		"arrive":
+			_label(at(e.hex), [Vector2(0, -38), Vector2(0, 40)], "New", Look.MINE if e.token.side == 0 else Look.FOE, paper, 15)
 		"destroyed", "left":
 			var seen := [frames[e.beat - 1], frames[e.beat]].any(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen)
 			if seen and t < e.start + 1.2:

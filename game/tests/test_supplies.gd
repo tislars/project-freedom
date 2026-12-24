@@ -177,3 +177,56 @@ func test_a_saved_battle_goes_the_same_way() -> void:
 		ends.append(_all(b, 0) + _all(b, 1))
 	same(ends[1], ends[0], "from a save")
 	yes("Tanks" in ends[0], "with what was called in")
+
+
+## Plays a turn on a screen that isn't shown, and returns what it keeps of it.
+func _watched(b: Battle, orders: Dictionary) -> BattleScreen:
+	var screen := BattleScreen.new()
+	screen.battle = b
+	screen.board = Board.new()
+	screen.board.map = b.map
+	screen._traces = Traces.new()
+	screen._run(orders)
+	screen.board.play(screen._frames, screen._story)
+	return screen
+
+
+func _drop(screen: BattleScreen) -> void:
+	screen.board.free()
+	screen._traces.free()
+	screen.free()
+
+
+func test_the_screen_tells_only_what_the_player_saw() -> void:
+	var stories: Array[String] = []
+	for watched: bool in [false, true]:
+		for busy: bool in [false, true]:
+			# From the corner the player sees neither the cache nor the enemy's entry area, from the middle both.
+			var b := _field([["scouts", 7, 7] if watched else ["rifles", 0, 0]], [["rifles", 9, 9]])
+			var orders := {b.units[1].id: Order.along(way(b, [Vector2i(8, 9)]))} if busy else {}
+			if busy:
+				orders.merge(_call(1, [RIFLES]))
+			var screen := _watched(b, orders)
+			var told := screen._story.filter(func(e: Dictionary) -> bool: return e.t in ["cache", "arrive"]).map(func(e: Dictionary) -> String: return e.t)
+			same(told, ["cache", "arrive"] if watched and busy else [], "watched: %s, busy: %s" % [watched, busy])
+			if not watched:
+				stories.append(str([screen._tell([]), screen.board.depots, screen.board.length()]))
+			elif busy:
+				same(screen._tell([]), "Last turn: enemy rifles came in, the enemy took a supply cache", "the report")
+			_drop(screen)
+	same(stories[1], stories[0], "out of sight nothing changes: report, caches and length")
+
+
+func test_the_screen_tells_your_own() -> void:
+	var b := _field([["rifles", 7, 9]], [["rifles", 12, 2]])
+	var orders := _call(0, [RIFLES, RIFLES])
+	orders[b.units[0].id] = Order.along(way(b, [Vector2i(8, 9)]))
+	same(Forecast.make(b, 0, orders, {}, {}).lines[0], "2 new units arrive", "the forecast")
+	var screen := _watched(b, orders)
+	same(screen._tell([]), "Last turn: 2 of your units came in from the edge, you took 12 supplies", "the report")
+	_drop(screen)
+
+
+func test_the_forecast_says_who_waits() -> void:
+	var many: Array = range(9).map(func(c: int) -> Array: return ["rifles", c, 0])
+	same(Forecast.make(_field(many), 0, _call(0, [RIFLES, RIFLES]), {}, {}).lines[0], "1 new unit arrives, 1 waits for room", "the eleventh")

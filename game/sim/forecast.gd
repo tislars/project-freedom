@@ -2,6 +2,8 @@ class_name Forecast
 extends RefCounted
 ## Plays the coming turn with what one side knows. Exact if the enemy does what is assumed.
 
+const POSSIBLE := "Enemy reinforcements are possible"
+
 var before: Battle
 var after: Battle
 var outcomes: Dictionary = {}  ## Unit id to a short text, for units to which something happens.
@@ -34,7 +36,7 @@ static func make(battle: Battle, side: int, orders: Dictionary, assumed: Diction
 	f._tell(side)
 	# Whether or not the enemy called something in, which this side can't know.
 	if battle.data.has("supplies") and battle.turn < battle.last_turn():
-		f.lines.append("Enemy reinforcements are possible")
+		f.lines.append(POSSIBLE)
 	return f
 
 
@@ -151,6 +153,8 @@ func _tell(side: int) -> void:
 		for u in after.units:
 			if (u.side == side) == mine and text.has(u.id):
 				lines.append("%s%s: %s" % ["" if mine else "Enemy ", u.name if mine else _enemy_name(u), (text[u.id] as String).to_lower()])
+	if before.data.has("supplies"):
+		_tell_arrivals(side)
 	if after.out > before.out:
 		_tell_out(side)
 		return
@@ -172,6 +176,19 @@ func _tell(side: int) -> void:
 		return
 	var rival := _can_still_come(side, hexes)
 	lines.insert(0, what + " if the enemy does nothing new" + (". Their %s can still get there" % _enemy_name(rival) if rival != null else ""))
+
+
+## This side's own units that it called in.
+func _tell_arrivals(side: int) -> void:
+	var came := after.units.filter(func(u: Unit) -> bool: return u.side == side and before.unit(u.id) == null).size()
+	var waiting: int = after.expected(side).reduce(func(n: int, g: Dictionary) -> int: return n + (g.units as Array).size(), 0)
+	var said: PackedStringArray = []
+	if came > 0:
+		said.append("%d new unit%s" % [came, " arrives" if came == 1 else "s arrive"])
+	if waiting > 0:
+		said.append("%d wait%s for room" % [waiting, "s" if waiting == 1 else ""])
+	if not said.is_empty():
+		lines.insert(0, ", ".join(said))
 
 
 func _tell_out(side: int) -> void:
