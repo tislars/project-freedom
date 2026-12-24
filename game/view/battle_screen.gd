@@ -78,6 +78,10 @@ var _supplies: Button  ## How many you have left. Opens the panel to call in uni
 var _shop: PanelContainer  ## That panel, while it is the open menu.
 var _shop_text: Label
 var _shop_rows: Dictionary = {}  ## Kind of unit to its [price, minus, count, plus].
+var _codebook := Codebook.new()
+var _listened: Array[bool] = []  ## Per turn played: whether someone could overhear the enemy's word.
+var _strip: Button  ## The word on the radio. Opens the codebook.
+var _codes: PanelContainer  ## The codebook, while it is the open menu.
 
 
 func start(id: String, new_seed: int, saved: Dictionary = {}) -> void:
@@ -108,6 +112,7 @@ static func _orders_from(turn: Dictionary) -> Dictionary:
 ## Plays one turn by the rules, and keeps what the player saw of it.
 func _run(all: Dictionary) -> void:
 	var played := battle.turn
+	_listened.append(Codewords.listens(battle, 0))
 	_bridges_before = battle.bridges.duplicate()
 	_frames = [_snapshot()]
 	board.smokes = [battle.smoke.duplicate()]
@@ -282,7 +287,9 @@ func _process(delta: float) -> void:
 		_state = "plan"
 		board.planning = true
 		_sound.make("paper")
-		_sound.make("radio")
+		if _word_of(battle.turn) != "":
+			_codebook.hear(battle.commander.name, _word_of(battle.turn))
+			_sound.make("radio")
 		_save()
 		_refresh()
 	if _state == "plan":
@@ -391,6 +398,7 @@ func _open_chapter(i: int) -> void:
 	board.bridges = c.bridges
 	board.owners = c.owners
 	_turn.text = "Turn %d of %d" % [i + 1, battle.last_turn()]
+	_show_word()
 	board.plan = c.arrows
 	board.lead = 1.6
 	board.play(c.frames, c.story)
@@ -424,8 +432,9 @@ func _play() -> void:
 	_bar.hide()
 	_hint.hide()
 	_supplies.hide()
-	if _shopping():
+	if _shopping() or _reading():
 		_menu.hide()
+	_show_word()
 	_watch.show()
 	_pause.text = "Pause"
 	pace = FramePace.new()
@@ -455,6 +464,7 @@ func _over() -> void:
 	_bar.hide()
 	_hint.hide()
 	_watch.hide()
+	_strip.hide()
 	# Show where everything really was.
 	for u in battle.units:
 		if u.alive:
@@ -719,6 +729,98 @@ func _show_supplies() -> void:
 		row[3].disabled = not can
 
 
+# --- The enemy's radio ---
+
+
+## The enemy's word for its plan on this turn, or "" when nobody could hear it.
+func _word_of(turn: int) -> String:
+	var now := turn == battle.turn
+	if battle.data.get("enemy_waits", false) or not (Codewords.listens(battle, 0) if now else _listened[turn - 1]):
+		return ""
+	return Codewords.word(battle.commander, _plan_of(turn), turn, battle.last_turn(), seed_value)
+
+
+func _plan_of(turn: int) -> String:
+	if turn == battle.turn:
+		return enemy_plan
+	return plans[turn - 1] if turn <= plans.size() else ""
+
+
+## The turn on the screen: the one being played or studied, or else the one being planned.
+func _turn_shown() -> int:
+	return _chapter + 1 if _state == "study" else (battle.turn - 1 if _state == "watch" else battle.turn)
+
+
+## Shows the word of this turn with what the player pencilled in. Only studying tells what it really meant.
+func _show_word() -> void:
+	_strip.visible = not battle.data.get("enemy_waits", false)
+	_strip.disabled = _state == "wait"
+	var word := _word_of(_turn_shown()) if _state != "wait" else ""
+	_strip.text = "Radio: " + ("nothing heard" if word == "" else word)
+	if word == "":
+		return
+	var meaning: String = _codebook.of(battle.commander.name).get(word, "")
+	if _state == "study":
+		var lied := _turn_shown() == Codewords.lie(battle.commander, battle.last_turn(), seed_value)
+		_strip.text += ", a lie" if lied else ", which was: " + Codewords.kind(battle.commander, _plan_of(_turn_shown()))
+	elif meaning != "":
+		_strip.text += ", perhaps: " + meaning
+
+
+func _reading() -> bool:
+	return is_instance_valid(_codes) and _codes == _menu and _menu.visible
+
+
+func _on_strip() -> void:
+	if _reading():
+		_menu.hide()
+		return
+	if board.running:
+		_pause.pressed.emit()
+	_open_codebook()
+
+
+func _open_codebook() -> void:
+	var leader := battle.commander
+	var words := _codebook.of(leader.name)
+	var text := "When your scouts, or a unit on a hill, stand still for a whole turn, you overhear the enemy's word for its next plan. Only you can listen in. The enemy can't."
+	if leader.get("lies", false):
+		text += "\n%s lies once per battle." % leader.name
+	var heard := range(1, _turn_shown() + 1).filter(func(t: int) -> bool: return _word_of(t) != "").map(func(t: int) -> String: return "turn %d %s" % [t, _word_of(t)])
+	if not heard.is_empty():
+		text += "\n\nThis battle: %s." % ", ".join(heard)
+	text += "\n\n" + ("No words yet." if words.is_empty() else "Tap a word to pencil in what you think it means.")
+	var box := _open_menu("Codebook: " + leader.name, text)
+	_codes = _menu
+	_choices(box, words.keys(), func(word: String) -> String: return "%s: %s" % [word, words[word] if words[word] != "" else "?"], _ask_meaning)
+	_menu_button(box, "Done", func() -> void: pass)
+
+
+func _ask_meaning(word: String) -> void:
+	var box := _open_menu(word, "What do you think it means? Studying the battle afterwards shows the truth.")
+	_codes = _menu
+	_choices(box, battle.commander.words.keys() + [""], func(kind: String) -> String: return kind if kind != "" else "I don't know", func(kind: String) -> void:
+		_codebook.pencil(battle.commander.name, word, kind)
+		_sound.make("pencil")
+		_show_word()
+		_open_codebook())
+
+
+## A button for each of these, in two columns.
+func _choices(box: VBoxContainer, items: Array, name_of: Callable, chosen: Callable) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	for side: String in ["h", "v"]:
+		grid.add_theme_constant_override(side + "_separation", 8)
+	box.add_child(grid)
+	for item: String in items:
+		var b := Look.button(name_of.call(item), 22)
+		b.custom_minimum_size.y = Look.TOUCH
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.pressed.connect(chosen.bind(item))
+		grid.add_child(b)
+
+
 # --- Giving orders ---
 
 
@@ -950,6 +1052,7 @@ func _refresh(full: bool = true) -> void:
 	board.turning = false
 	if _state == "over":
 		return
+	_show_word()
 	if battle.data.has("supplies"):
 		board.entries.append({"hexes": battle.entry(0).area, "side": 0, "text": "Waiting for room: %d" % _waiting() if _waiting() > 0 else "Your new units"})
 	for h: int in battle.cache_seen[0]:
@@ -1301,7 +1404,7 @@ func _build() -> void:
 	corner.grow_horizontal = GROW_DIRECTION_BEGIN
 	corner.position += Vector2(-18, 16)
 	corner.add_theme_constant_override("separation", 8)
-	for item: Array in [["Call in units", _on_supplies], ["Whole map", func() -> void:
+	for item: Array in [["Radio", _on_strip], ["Call in units", _on_supplies], ["Whole map", func() -> void:
 			if lens.zoom > lens.whole:
 				lens.reset()
 			else:
@@ -1317,6 +1420,10 @@ func _build() -> void:
 		corner.add_child(b)
 		if item[0] == "Watch again":
 			_replay = b
+		elif item[0] == "Radio":
+			_strip = b
+			for s: String in ["normal", "hover", "pressed", "disabled"]:
+				b.add_theme_stylebox_override(s, Look.box(Look.PAPER.lightened(0.55), Look.LINE, 14))
 		elif item[0] == "Call in units":
 			_supplies = b
 		elif item[0] == "Whole map":
