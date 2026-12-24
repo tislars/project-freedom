@@ -351,3 +351,15 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 - Tanks cost 22 instead of 18.
 
 **Consequences:** battles without supplies go exactly as before, so saved battles still work. The screen can't buy yet (issue 77), and *The depots of Corvane* is not in the menu. Its three caches lie at about the same distance from both sides.
+
+## ADR-037: An enemy that uses its supplies
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** the AI looks two turns ahead, so it never went for a cache by itself, and it couldn't buy. Prices can only be judged against an AI that buys.
+
+**Decision:**
+- One rule decides what to buy, apart from the plan search: fill up to ten units, with tanks or else engineers while it has seen more enemy tanks than it has answers to, and otherwise what is short in a mix of four rifles, two machine guns and two tanks. What doesn't fit on the map is saved.
+- Fetching a cache is an errand that is part of every plan, like building a bridge: the quickest unit goes, if it can be there within two and a half turns and no enemy in sight is closer.
+- One of its guesses about the opponent is that new tanks come in this turn. It always makes that guess, so it gives nothing away and needs no knowledge.
+- `simulate.gd` can let a side buy in a fixed way (`--buy0`, `--buy1`), to test the AI against it.

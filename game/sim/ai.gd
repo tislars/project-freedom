@@ -7,6 +7,9 @@ const SOON := 2  ## Turns to look ahead.
 const PATIENCE := 8  ## How much better a new plan must be before the AI drops the old one.
 const WATCH := 4  ## How far from the objective attacking scouts stay.
 const BRIDGE_GAIN := 24  ## The movement points a new bridge must save.
+const FETCH := 15  ## How long a cache may take to reach: a turn is 6.
+const LATE := 2  ## In the last turns new units would come too late.
+const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2}  ## The mix it calls in units for.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
 var name: String = ""  ## The plan it chose.
@@ -79,7 +82,11 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	rng.seed = seed_value * 1000 + _v.turn
 	var pick := good[rng.randi_range(0, good.size() - 1)]
 	name = drafts[pick][0]
-	return drafts[pick][1]
+	var orders: Dictionary = drafts[pick][1]
+	var wanted := _wanted()
+	if not wanted.is_empty():
+		orders[Battle.buyer(_side)] = Order.buy(wanted)
+	return orders
 
 
 func _likes(plan_name: String) -> int:
@@ -143,7 +150,8 @@ func _keep_way_clear(orders: Dictionary) -> void:
 		orders[u.id] = _go(u, post, _facing_from(post), false)
 
 
-## What the opponent may do: stay, carry on in its direction, or come for the nearest place.
+## What the opponent may do: stay, carry on in its direction, or come for the nearest place. In a supply
+## battle new tanks may then come in too, whatever this side has seen.
 func _guesses() -> Array[Dictionary]:
 	var stay := {}
 	var on := {}
@@ -158,7 +166,10 @@ func _guesses() -> Array[Dictionary]:
 				to = p[0]
 		var way := BattleMap.route(flood[1], to)
 		come[e.id] = Order.along(way) if e.type.barrage == 0 and not way.is_empty() else Order.hold()
-	if _foes.is_empty():
+	if _v.pool[_side] >= 0:
+		_v.suppose(1 - _side, UnitType.TANK)
+		come[Battle.buyer(1 - _side)] = Order.buy(PackedInt32Array([UnitType.TANK]))
+	if come.is_empty():
 		return [stay]
 	return [stay, on, come]
 
@@ -204,6 +215,7 @@ func _drafts() -> Array:
 		list.append(["Advance", _advance_plan(false)])
 		list.append(["Advance fast", _advance_plan(true)])
 	var works := _bridge()
+	works.merge(_fetch(), true)
 	for d: Array in list:
 		_keep_way_clear(d[1])
 		d[1].merge(works, true)
@@ -403,6 +415,55 @@ func _bridge() -> Dictionary:
 		elif bank >= 0:
 			orders[u.id] = _go(u, bank, -1, false)
 	return orders
+
+
+## Sends the unit that can be there first to each cache, unless that takes too long or a known enemy is closer.
+func _fetch() -> Dictionary:
+	var orders := {}
+	for h in _v.caches:
+		var best := FETCH
+		var who: Unit = null
+		for u in _friends:
+			var time: int = _floods[u.id][0][h] / u.type.speed
+			if not u.broken and u.type.barrage == 0 and not orders.has(u.id) and time < best:
+				best = time
+				who = u
+		if who != null and not _foes.any(func(e: Unit) -> bool: return not e.broken and _v.map.gap(e.hex, h) * 6 / e.type.speed < best):
+			orders[who.id] = _go(who, h, -1, false)
+	return orders
+
+
+## The kinds of units to call in now: an answer to the tanks it has seen, else what it has least of for a balanced force.
+func _wanted() -> PackedInt32Array:
+	var list := PackedInt32Array()
+	if _v.pool[_side] < 0 or _v.turn > _v.last_turn() - LATE:
+		return list
+	var have := PackedInt32Array()
+	have.resize(UnitType.all.size())
+	var count := 0
+	for u in _friends:
+		have[u.kind] += 1
+		count += 1
+	for g in _v.coming:
+		for u: Unit in g.units:
+			have[u.kind] += 1
+			count += 1
+	var tanks := _foes.filter(func(e: Unit) -> bool: return e.kind == UnitType.TANK).size()
+	while count + list.size() < Battle.MOST_UNITS:
+		var kind := UnitType.RIFLES
+		if tanks > have[UnitType.TANK] + have[UnitType.ANTI_TANK] + have[UnitType.ENGINEERS]:
+			kind = UnitType.TANK if _v.buy_problem(_side, list + PackedInt32Array([UnitType.TANK])) == "" else UnitType.ENGINEERS
+		else:
+			for k: int in FORCE:
+				if have[k] * FORCE[kind] < have[kind] * FORCE[k]:
+					kind = k
+		if _v.buy_problem(_side, list + PackedInt32Array([kind])) != "":
+			kind = UnitType.RIFLES
+		if _v.buy_problem(_side, list + PackedInt32Array([kind])) != "":
+			break
+		have[kind] += 1
+		list.append(kind)
+	return list
 
 
 ## Some pin the target from the front, the others go around it. All-out sends everybody.

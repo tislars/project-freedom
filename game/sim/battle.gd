@@ -11,6 +11,7 @@ const ASSAULT_LOSS := 4
 const AMBUSH_BONUS := 2
 const MEMORY := 3  ## Turns before an old contact is forgotten.
 const MOST_UNITS := 10  ## Per side on the map at once.
+const GUESSED := -9  ## The id of a unit that the enemy may call in.
 
 var map: BattleMap
 var data: Dictionary
@@ -319,6 +320,12 @@ func buy_problem(side: int, kinds: PackedInt32Array) -> String:
 			return "You can't call in this unit"
 		sum += UnitType.all[kind].cost
 	return "Not enough supplies" if sum > pool[side] else ""
+
+
+## In a view: the enemy could call in one unit of this kind. A guess, because a view never says what the enemy has.
+func suppose(side: int, kind: int) -> void:
+	pool[side] = UnitType.all[kind].cost
+	_ids[side] = PackedInt32Array([GUESSED])
 
 
 ## Pays for new units and puts them on their way. They arrive at the end of this turn.

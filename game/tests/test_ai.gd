@@ -23,13 +23,16 @@ func test_ai_knows_only_its_view() -> void:
 
 
 func test_ai_orders_are_allowed() -> void:
-	for id: String in ["halden", "kestrel", "orrin", "veldon"]:
+	for id: String in ["halden", "kestrel", "orrin", "veldon", "corvane"]:
 		var b := Battle.create(Battle.load_data(id), 401 if id == "halden" else 1)
 		for t in 3:
 			var all := {}
 			for side in 2:
 				var orders := AI.new().plan(b.view(side), side, t, "", b.commander)
 				for u: int in orders:
+					if u == Battle.buyer(side):
+						same(b.buy_problem(side, (orders[u] as Order).path), "", "it can pay")
+						continue
 					same(b.problem(b.unit(u), orders[u]), "", "%s, turn %d, %s" % [id, t + 1, b.unit(u).name])
 					same(b.unit(u).side, side, "its own units")
 				all.merge(orders)
@@ -232,3 +235,58 @@ func test_ai_expects_the_enemy_at_the_nearest_place() -> void:
 	var ai := AI.new()
 	ai.plan(b.view(1), 1, 0)
 	same((ai._guesses()[2][foe.id] as Order).path[-1], b.map.at(8, 11), "where it goes")
+
+
+## An open field with supplies: side 1 plans, and a cache lies at (8, 9).
+func _supplies(player: Array, enemy: Array) -> Battle:
+	var entries: Array = [2, 13].map(func(c: int) -> Dictionary: return {"from": "the edge", "area": range(5).map(func(r: int) -> Array: return [c, 4 + r])})
+	return Battle.create({"rows": range(12).map(func(_r: int) -> String: return "................"), "attacker": 0, "turns": 14, "places": [{"name": "Halden", "hexes": [[10, 3]]}],
+		"player": [player], "enemy": [enemy], "supplies": {"start": 40, "cache": 12, "caches": [[8, 9]], "entries": entries}}, 0)
+
+
+func _called(b: Battle, side: int) -> Array:
+	var o: Order = AI.new().plan(b.view(side), side, 0).get(Battle.buyer(side))
+	return Array(o.path) if o != null else []
+
+
+func test_ai_fetches_a_cache() -> void:
+	var b := _supplies([["rifles", 0, 0]], [["rifles", 10, 3], ["scouts", 12, 5]])
+	for t in 2:
+		b.resolve(AI.new().plan(b.view(1), 1, t))
+	same(b.caches.size(), 0, "taken in two turns")
+	b = _supplies([["rifles", 7, 9]], [["rifles", 10, 3], ["scouts", 13, 9]])
+	yes(AI.new().plan(b.view(1), 1, 0)[b.units[1].id].path.find(b.map.at(8, 9)) < 0, "not when an enemy it sees is closer")
+
+
+func test_ai_calls_in_an_answer_to_tanks() -> void:
+	var tanks := [["tank", 5, 3], ["tank", 5, 5], ["tank", 5, 7]]
+	var b := _supplies(tanks, [["rifles", 10, 3], ["rifles", 10, 5]])
+	same(b.known[1].size(), 3, "in sight")
+	var kinds := _called(b, 1)
+	yes(kinds.any(func(k: int) -> bool: return k in [UnitType.TANK, UnitType.ENGINEERS]), "against tanks: %s" % [kinds])
+	yes(b.buy_problem(1, PackedInt32Array(kinds)) == "", "it can pay for them")
+	b.turn = 13
+	same(_called(b, 1), [], "too late to be of use")
+	b = _supplies([["rifles", 0, 0]], range(9).map(func(c: int) -> Array: return ["rifles", 6 + c, 0]))
+	same(_called(b, 1).size(), 1, "ten at most")
+
+
+func test_ai_does_not_know_what_the_enemy_calls_in() -> void:
+	var stories: Array[String] = []
+	for kinds: Array in [[], [UnitType.TANK, UnitType.TANK], [UnitType.SCOUTS]]:
+		var b := _supplies([["rifles", 0, 0]], [["rifles", 15, 3], ["scouts", 15, 5]])
+		b.resolve({Battle.buyer(0): Order.buy(PackedInt32Array(kinds))})
+		b.known[1].clear()
+		stories.append(_story(b, 1, 0))
+	same(stories[1], stories[0], "two tanks")
+	same(stories[2], stories[0], "scouts")
+
+
+func test_ai_expects_that_the_enemy_may_call_something_in() -> void:
+	var b := _supplies([["rifles", 0, 0]], [["rifles", 15, 3]])
+	var ai := AI.new()
+	ai.plan(b.view(1), 1, 0)
+	var guess: Dictionary = ai._guesses().back()
+	var after := ai._v.copy()
+	after.resolve(guess)
+	same(after.units.filter(func(u: Unit) -> bool: return u.side == 0).map(func(u: Unit) -> Array: return [u.id, u.kind, u.hex]), [[Battle.GUESSED, UnitType.TANK, b.map.at(2, 4)]], "tanks in its entry area")
