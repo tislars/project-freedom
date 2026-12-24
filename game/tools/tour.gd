@@ -348,8 +348,10 @@ func _menu() -> void:
 	await press(button(main, "Battles"))
 	check(main.find_children("*", "SubViewport", true, false).is_empty(), "the menu paints no land itself")
 	check(main._choices.size() == 1, "the practice battle has one kind of weather")
-	await press(main._rows[-1])
+	await press(main._rows[4])
 	await shot("8-two-places")
+	await press(main._rows[5])
+	await shot("8-reinforcements")
 	await press(main._rows[1])
 	await press(main._choices["night"])
 	check(main._picture.texture == MapPicture.of("halden", "night"), "the picture shows the chosen conditions")
@@ -585,7 +587,63 @@ func _tour() -> void:
 	check(Array(b.battle.zone).all(func(z: int) -> bool: return not panel.grow(33).has_point(b.board.get_global_transform() * b.board.at(z))), "the objective is in view behind the result")
 	await shot("7-end")
 	await _two_places()
+	await _reinforcements()
 	quit()
+
+
+## A long battle in which both sides get more units, played to the end by an AI through the same screen.
+func _reinforcements() -> void:
+	main.open("brannock", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var ours: Dictionary = b.battle.coming.filter(func(g: Dictionary) -> bool: return g.side == 0)[0]
+	var theirs: Dictionary = b.battle.coming.filter(func(g: Dictionary) -> bool: return g.side == 1)[0]
+	check(b._turn.text.contains("Enemy help comes on turn %d" % theirs.turn) and b._turn.text.contains("Your help comes on turn %d" % ours.turn), "the panel says when help comes: " + b._turn.text.replace("\n", ", "))
+	check(b.board.entries.size() == 2, "both entries are marked on the map")
+	await shot("10-help-comes")
+	for g: Dictionary in [theirs, ours]:
+		await wait(0.4)
+		await tap(b.board.get_global_transform() * b.board.at(g.area[0]))
+		check(b._what.text.begins_with("Your help comes in here" if g.side == 0 else "Enemy help comes in here"), "a tap on an entry explains it: " + b._what.text)
+	await shot("10-entry")
+	var plan := ""
+	while b._state != "over":
+		if b._state == "plan":
+			if b.battle.turn == theirs.turn:
+				check(b._report.contains("enemy help was due") and b.board.entries.size() == 1, "the enemy's arrival is announced: " + b._report)
+				check(theirs.units.all(func(u: Unit) -> bool: return not b.board.tokens.has(u.id) or b.battle.known[0].has(u.id)), "but not shown out of sight")
+				await shot("10-enemy-help")
+			if b.battle.turn == ours.turn:
+				check(b._report.contains("%d of your units came in" % ours.units.size()) and b.board.entries.is_empty(), "our arrival is announced: " + b._report)
+				check(ours.units.all(func(u: Unit) -> bool: return b.board.tokens.has(u.id)), "and the new units are on the map")
+				await shot("10-our-help")
+				var save := BattleScreen.saved_game()
+				var copy := BattleScreen.new()
+				main.add_child(copy)
+				copy.hide()
+				copy.start(save.map, int(save.seed), save)
+				var state := func(x: BattleScreen) -> Array: return x.battle.units.map(func(u: Unit) -> Array: return [u.id, u.name, u.hex, u.strength])
+				check(state.call(copy) == state.call(b), "a loaded save has the same units")
+				while copy._state == "wait":
+					await wait(0.05)
+				copy.queue_free()
+			var ai := AI.new()
+			b.orders = ai.plan(b.battle.view(0), 0, 7, plan)
+			plan = ai.name
+			b._execute()
+			if b.battle.turn == ours.turn + 2:
+				await wait(1.5)
+				await shot("10-later")
+			b.board.clock = 99
+		await process_frame
+	await wait(0.2)
+	await shot("10-end")
+	b._menu.hide()
+	b._study()
+	b._open_chapter(ours.turn - 1)
+	check(ours.units.all(func(u: Unit) -> bool: return b.board.frames[0].has(u.id)), "studying shows them from their first turn")
+	await wait(1.0)
+	await shot("10-study")
 
 
 ## A battle over two villages, played to the end by an AI through the same screen.

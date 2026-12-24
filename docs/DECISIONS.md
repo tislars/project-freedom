@@ -295,3 +295,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** a map lists its `places`, each with a name, a landmark and hexes. `need` says how many the attacker needs, all by default. The battle keeps an owner per place, and works out from those who has the objective. The AI goes for the places it lacks, keeps a guard in each it holds, and expects an enemy at the nearest one. A trial with two villages close together suggested the AI could stay as it was. With villages nine hexes apart the attacker then won 0 of 36 games, and 11 of 36 with the guards and the aims, with the same forces.
 
 **Consequences:** with one place everything goes exactly as before, so saved battles still work. In *The Ostrel road* the attacking AI wins about half of its games. When a village is contested for turns, an attacker that took it earlier may wait there too long, as it already did with one place. Places are only for holding: other marked ground, such as an exit, gets its own list in the map data.
+
+## ADR-033: Units that arrive during the battle
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** more turns alone made battles fade out: with 14 turns the firing dropped to a third of its peak. New units halfway keep it going. Both sides may know when and where help comes, but not what the enemy sends.
+
+**Decision:** a map lists `reinforcements`: side, turn, entry area, and units per starting setup. The battle makes those units at the start and keeps them in `coming`. At the end of each turn one function, `Battle._arrive`, brings in whatever is due, wherever there is room. Anything put in `coming` arrives that way. `Battle.expected` is the only source for the AI, the forecast and the screen: all of a side's own units, and of the enemy's just the turn and the area until they are due. Whether enemy units have to wait stays unknown. The ids of new units start at 100 for you and 200 for the enemy, so your own don't depend on what the enemy has. The forecast used to give enemy units their number, such as "4th rifles", which told how many there are, and now names only the type.
+
+**Consequences:** battles without reinforcements go exactly as before, so saved battles still work. The AI was not changed: in 90 automatic games of *The relief of Brannock* the attacker won 43, and the shots per turn in turns 9 to 13 stayed above 60% of the peak. It does not plan around the enemy's entry area, for example by waiting there. Units that are bought in secret can use `coming`, but `expected` then has to hide them completely.

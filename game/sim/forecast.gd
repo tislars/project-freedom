@@ -41,6 +41,11 @@ static func _list(names: PackedStringArray) -> String:
 	return ", ".join(names.slice(0, -1)) + " and " + names[names.size() - 1]
 
 
+## Without its number, which would tell how many there are.
+static func _enemy_name(u: Unit) -> String:
+	return u.name.to_lower() if u.name == "Engine noise" else u.type.name.to_lower()
+
+
 ## The last important thing that happens to a unit, and who did it.
 func _reason(u: Unit, side: int, loss: int) -> String:
 	var mine := u.side == side
@@ -123,6 +128,8 @@ func _tell(side: int) -> void:
 			"repelled":
 				text[id] = "Assault fails, beat %d" % e.beat
 	for u in after.units:
+		if before.unit(u.id) == null:
+			continue  # It has just arrived.
 		var loss := before.unit(u.id).strength - u.strength
 		if text.has(u.id):
 			outcomes[u.id] = text[u.id]
@@ -138,7 +145,7 @@ func _tell(side: int) -> void:
 	for mine in [false, true]:
 		for u in after.units:
 			if (u.side == side) == mine and text.has(u.id):
-				lines.append("%s%s: %s" % ["" if mine else "Enemy ", u.name if mine else u.name.to_lower(), (text[u.id] as String).to_lower()])
+				lines.append("%s%s: %s" % ["" if mine else "Enemy ", u.name if mine else _enemy_name(u), (text[u.id] as String).to_lower()])
 	var taken: PackedStringArray = []
 	var lost: PackedStringArray = []
 	var hexes := PackedInt32Array()
@@ -156,7 +163,7 @@ func _tell(side: int) -> void:
 		lines.insert(0, what + ", but too late to win")
 		return
 	var rival := _can_still_come(side, hexes)
-	lines.insert(0, what + " if the enemy does nothing new" + (". Their %s can still get there" % rival.name.to_lower() if rival != null else ""))
+	lines.insert(0, what + " if the enemy does nothing new" + (". Their %s can still get there" % _enemy_name(rival) if rival != null else ""))
 
 
 ## The enemy in sight that can be in one of these hexes soonest this turn, or null.
