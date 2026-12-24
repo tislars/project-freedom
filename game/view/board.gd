@@ -35,6 +35,7 @@ var bridges: PackedInt32Array  ## Built during the battle.
 var sites: PackedInt32Array  ## Where a bridge will be built.
 var entries: Array[Dictionary] = []  ## {hexes, side, text}: where units come in later.
 var caches: Array[Dictionary] = []  ## {hex, seen}: supplies for whoever comes first.
+var marks: Array[Dictionary] = []  ## {hex, state, text, side}: the side objectives of the telegram. state is ?, real or crossed.
 var plan: Array[Dictionary] = []  ## Arrows to show during the playback: what the enemy wanted.
 var lead: float = 0.0  ## Seconds to look at that plan before the first beat.
 var lights: Array = []  ## Flashes of this moment: [place, radius, colour].
@@ -331,11 +332,11 @@ func _schedule(n: int) -> Dictionary:
 		t = maxf(t, b.settled) + SIGNAL
 	# Units leave the map after everything else, at the end of the turn.
 	for e: Dictionary in b.events:
-		if (e.t == "out" and now.has(e.unit) and now[e.unit].seen) or e.has("token"):
+		if (e.t == "out" and now.has(e.unit) and now[e.unit].seen) or e.has("token") or e.t == "prize":
 			e.start = maxf(t, b.settled)
 		elif e.t == "cache" and e.has("side"):
 			e.start = b.walk
-	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["out", "arrive"] and e.has("start")):
+	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["out", "arrive", "prize"] and e.has("start")):
 		t = maxf(t, b.settled) + LEAVING
 	elif b.events.any(func(e: Dictionary) -> bool: return e.t == "cache" and e.has("start")):
 		t = maxf(t, b.walk + LEAVING)
@@ -438,6 +439,7 @@ func _draw() -> void:
 		Ground.draw_bridge(self, at(h), 0.5)
 		draw_polyline(_closed(Ground.hex_shape(at(h), 3)), Look.ORDER, 3.0, true)
 	_entries()
+	_pencil()
 	for c in caches:
 		_crate(at(c.hex), c.seen)
 	_flags()
@@ -472,6 +474,7 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([c + v * 53, c + v.rotated(0.3) * 38, c + v.rotated(-0.3) * 38]), Look.AMBER if on else Color(Look.ORDER, 0.85))
 	_place_names(true)
 	_entry_names()
+	_mark_names()
 	for id in ids:
 		_sign(at(tokens[id].hex), tokens[id])
 	for id in ids:
@@ -507,6 +510,33 @@ func _entries() -> void:
 		for h: int in e.hexes:
 			draw_colored_polygon(Ground.hex_shape(at(h), 3), Color(colour, 0.25))
 			draw_polyline(_closed(Ground.hex_shape(at(h), 3)), Color(colour, 0.8), 2.0, true)
+
+
+## The side objectives, drawn on the map by hand: a question mark, a ring around the real one, a cross through the others.
+func _pencil() -> void:
+	for m in marks:
+		var p := at(m.hex)
+		var line := Color("f4ecd4", 0.45 if m.state == "crossed" else 0.95)
+		var dark := Color("1d1a10", line.a * 0.7)
+		if m.state == "real":
+			var ring := Look.AMBER if m.side < 0 else (Look.MINE_LIGHT if m.side == 0 else Look.FOE_LIGHT)
+			draw_arc(p, 38, 0, TAU, 40, dark, 8.0, true)
+			draw_arc(p, 38, 0, TAU, 40, ring, 4.5, true)
+			draw_line(p + Vector2(-10, -14), p + Vector2(-10, 18), dark, 4.0, true)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-10, -16), p + Vector2(14, -8), p + Vector2(-10, 0)]), ring)
+			continue
+		draw_string_outline(Look.title, p + Vector2(-20, 14), "?", HORIZONTAL_ALIGNMENT_CENTER, 40, 42, 8, dark)
+		draw_string(Look.title, p + Vector2(-20, 14), "?", HORIZONTAL_ALIGNMENT_CENTER, 40, 42, line)
+		if m.state == "crossed":
+			for x: float in [-1.0, 1.0]:
+				draw_line(p + Vector2(-22 * x, -20), p + Vector2(22 * x, 20), Color("1d1a10", 0.6), 7.0, true)
+				draw_line(p + Vector2(-22 * x, -20), p + Vector2(22 * x, 20), Color("f4ecd4", 0.9), 3.5, true)
+
+
+func _mark_names() -> void:
+	for m in marks:
+		if m.text != "":
+			_label(at(m.hex), [Vector2(0, 40), Vector2(0, -44), Vector2(0, 58)], m.text, Look.PAPER, Look.INK, 16)
 
 
 func _crate(p: Vector2, seen: bool) -> void:
@@ -727,6 +757,7 @@ func _draw_playback() -> void:
 	var now: Dictionary = frames[number]
 	var go := smoothstep(0.0, maxf(0.01, plays.walk), t)
 	_entries()
+	_pencil()
 	if not depots.is_empty():
 		for h: int in depots[number - 1]:
 			if h in depots[number] or t < plays.walk:
@@ -754,7 +785,7 @@ func _draw_playback() -> void:
 	for e: Dictionary in plays.events:
 		if e.t == "out" and e.has("start") and t > e.start:
 			leaving[e.unit] = smoothstep(0.0, 0.7, (t - e.start) / LEAVING)
-			spots[e.unit] += Vector2((1 if now[e.unit].side == 0 else -1) * Ground.W * leaving[e.unit], 0)
+			spots[e.unit] += Vector2((1 if (now[e.unit].side == 0) != e.home else -1) * Ground.W * leaving[e.unit], 0)
 	for id: int in now:
 		_shadow(spots[id], 1.0 - leaving.get(id, 0.0))
 	for id: int in was:
@@ -850,6 +881,8 @@ func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, 
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Got out", Look.FOE if frames[-1][e.unit].side == 1 else Look.MINE, paper, 17)
 		"signal":
 			_label(at(e.hex), [Vector2(0, 42), Vector2(0, -52)], "Signal" if e.side == 0 else "Enemy signal", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
+		"prize":
+			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "You have it" if e.side == 0 else "The enemy has it", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
 		"cache":
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "You take the supplies" if e.side == 0 else "Enemy takes the supplies", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
 		"arrive":

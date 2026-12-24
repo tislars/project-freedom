@@ -1,7 +1,7 @@
 [
-  {"name": "Col. Varrick", "style": "Aggressive: attacks with everything and accepts losses", "worst": 1, "likes": {"All out": 6, "Storm": 8, "Advance": 4},
+  {"name": "Col. Varrick", "style": "Aggressive: attacks with everything and accepts losses", "worst": 1, "likes": {"All out": 6, "Storm": 8, "Advance": 4}, "prize": "always",
     "words": {"Hold": "LANTERN", "Trap": "COPPER", "Flank": "THIMBLE", "Storm": "ANVIL", "All out": "BARLEY", "Smoke": "PISTON", "Advance": "OTTER"}},
-  {"name": "Maj. Oslin", "style": "Cautious: spares units and avoids risks", "worst": 2, "likes": {"Hold": 10, "Flank": 8},
+  {"name": "Maj. Oslin", "style": "Cautious: spares units and avoids risks", "worst": 2, "likes": {"Hold": 10, "Flank": 8}, "prize": "safe",
     "words": {"Hold": "PEBBLE", "Trap": "CANDLE", "Flank": "HERON", "Storm": "WILLOW", "All out": "SPARROW", "Smoke": "ORCHARD", "Advance": "KETTLE"}},
   {"name": "Capt. Threll", "style": "Deceptive: hides in smoke and lies in ambush", "worst": 1, "likes": {"Smoke": 20, "Trap": 11}, "lies": true,
     "words": {"Hold": "MARBLE", "Trap": "VIOLIN", "Flank": "HARVEST", "Storm": "JUNIPER", "All out": "SATIN", "Smoke": "CHAPEL", "Advance": "FERRY"}}

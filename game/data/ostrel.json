@@ -1,6 +1,6 @@
 {
   "id": "ostrel", "name": "The Ostrel road",
-  "brief": "Take two villages, Ostrel and Wickmoor, and hold both together for two turns in a row. Split your force, or take them one after the other before the enemy comes back.",
+  "brief": "Take two villages, Ostrel and Wickmoor, and hold both together for two turns in a row. Split your force, or take them one after the other before the enemy comes back. On turn 4 a telegram tells which of three side objectives is real.",
   "turns": 12, "attacker": 0, "hold_turns": 2,
   "rows": [
     "ffff.....ffff.....ff.~..",
@@ -24,6 +24,18 @@
     {"name": "Ostrel", "landmark": "church", "hexes": [[13, 3], [14, 3], [14, 2]]},
     {"name": "Wickmoor", "landmark": "mill", "hexes": [[12, 12], [13, 12], [12, 11]]}
   ],
+  "telegram": {
+    "turn": 4,
+    "prizes": [
+      {"kind": "depot", "name": "depot", "hex": [16, 1], "unit": "rifles"},
+      {"kind": "friend", "name": "cut-off unit", "hex": [15, 13], "unit": "rifles", "strength": 5},
+      {"kind": "radio", "name": "radio post", "hex": [13, 7], "turns": 2}
+    ],
+    "entries": [
+      {"from": "the west", "area": [[5, 7], [4, 7], [5, 8], [5, 6], [4, 8]]},
+      {"from": "the east", "area": [[22, 8], [21, 8], [22, 9], [22, 7], [21, 7]]}
+    ]
+  },
   "player": [
     [["rifles", 8, 4], ["rifles", 8, 5], ["rifles", 8, 9], ["rifles", 7, 9], ["rifles", 8, 6], ["mg", 8, 2], ["mg", 8, 10], ["scouts", 9, 7], ["tank", 6, 7], ["mortar", 6, 6]],
     [["rifles", 8, 4], ["rifles", 8, 5], ["rifles", 8, 2], ["rifles", 8, 6], ["rifles", 8, 9], ["mg", 7, 4], ["mg", 8, 8], ["scouts", 9, 7], ["tank", 6, 6], ["mortar", 6, 5]],

@@ -14,6 +14,7 @@ var facing: int = 0
 var heading: int = -1
 var turn: int = 0  ## When this was last true.
 var seen: bool = false  ## In sight right now.
+var told: bool = false  ## Only known from the radio post, so this could be anything.
 
 
 func copy() -> Sighting:
@@ -30,4 +31,5 @@ func copy() -> Sighting:
 	s.heading = heading
 	s.turn = turn
 	s.seen = seen
+	s.told = told
 	return s
