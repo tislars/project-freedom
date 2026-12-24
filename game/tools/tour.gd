@@ -1480,6 +1480,7 @@ func _front() -> void:
 					await process_frame
 					FileAccess.open(Campaign.SAVE, FileAccess.WRITE).store_string(before)
 					main.front()
+					await process_frame
 					await press(button(main, "Continue, week"))
 					f = main._screen
 					await RenderingServer.frame_post_draw
