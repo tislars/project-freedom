@@ -218,7 +218,7 @@ func _plan() -> void:
 	_watch.hide()
 	_bar.show()
 	_turn.text = "Turn %d of %d" % [battle.turn, battle.last_turn()]
-	_turn.text += "\nYou know of %d of at most %d enemies" % [battle.known[0].size(), maxi(battle.known[0].size(), battle.most_enemies(0))]
+	_turn.text += "\nEnemies: you know of %d of at most %d" % [battle.known[0].size(), maxi(battle.known[0].size(), battle.most_enemies(0))]
 	var open := _names(func(p: int) -> bool: return battle.alone_in(p) != battle.attacker())
 	var lacking := battle.need() - battle.places.size() + open.size()
 	var rest := " or ".join(open) if lacking == 1 else Forecast._list(open)
@@ -1133,7 +1133,7 @@ func _mark_watched(path: PackedInt32Array) -> void:
 	var view := battle.view(0)
 	view.units = view.units.filter(func(u: Unit) -> bool: return u.side == 0 or board.tokens[u.id].seen)
 	var watched := view.in_sight(1)
-	board.eyes = PackedInt32Array(Array(path).filter(func(h: int) -> bool: return watched[h] == 1))
+	board.eyes = PackedInt32Array(Array(path).filter(func(h: int) -> bool: return watched[h] == 1 and board.token_at(h) < 0))
 
 
 ## The river hexes next to this unit.

@@ -420,7 +420,7 @@ func _draw() -> void:
 		_draw_playback()
 		return
 	for h in pale:
-		draw_colored_polygon(Ground.hex_shape(at(h)), Color("f6e3b4", 0.3))
+		draw_colored_polygon(Ground.hex_shape(at(h)), Color("fff0c0", 0.34))
 	for h: int in reach:
 		draw_colored_polygon(Ground.hex_shape(at(h)), Color("dfe7e8", 0.16))
 	for s in shells:

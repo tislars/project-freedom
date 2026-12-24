@@ -812,13 +812,15 @@ func _blind_side() -> void:
 	main.open("millbrook", 0)
 	var b: BattleScreen = main._screen
 	await ready_to_plan(b)
-	check(b._turn.text.contains("You know of 1 of at most 1 enemies"), "the panel counts the enemies: " + b._turn.text.replace("\n", ", "))
+	check(b._turn.text.contains("you know of 1 of at most 1"), "the panel counts the enemies: " + b._turn.text.replace("\n", ", "))
 	var foe := b.battle.unit(3)
 	var mine := b.battle.unit(1)
 	mine.hex = b.battle.map.at(15, 7)
 	mine.facing = 3
 	b.battle.known[1].clear()
 	b.battle.look()
+	for id: int in [0, 2]:  # Or they would pin it first.
+		b.orders[id] = Order.hold(3)
 	b._refresh()
 	check(not b.battle.known[1].has(mine.id), "nobody noticed the unit behind the enemy")
 	await tap(at(b, 12, 7))
@@ -845,6 +847,7 @@ func _blind_side() -> void:
 	await ready_to_plan(b)
 	var tank: Sighting = b.battle.known[0].values().filter(func(s: Sighting) -> bool: return s.kind == UnitType.TANK)[0]
 	var sizes: Array[int] = []
+	b.read = {}
 	for i in 2:
 		b.battle.turn += 1
 		tank.seen = false
