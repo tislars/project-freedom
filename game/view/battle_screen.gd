@@ -200,6 +200,11 @@ func _plan() -> void:
 		_turn.text += "\nLast chance to take " + rest
 	elif battle.can_win_early() and battle.places.size() > 1:
 		_turn.text += "\nYou still need " + rest
+	for g in battle.expected(0):
+		if g.turn > battle.turn:
+			_turn.text += "\n%s help comes on turn %d, from %s" % ["Your" if g.side == 0 else "Enemy", g.turn, g.from]
+		else:
+			_turn.text += "\nYour help from %s waits for room: %d" % [g.from, (g.units as Array).size()]
 	_weather.text = _conditions_text() + (_leader_text() if battle.turn == 1 else "")
 	_refresh()
 
@@ -269,8 +274,9 @@ func _execute() -> void:
 		turn[str(id)] = (all[id] as Order).to_dict()
 	history.append(turn)
 	plans.append(enemy_plan)
+	var expected := battle.expected(0)
 	_run(all)
-	_report = _tell()
+	_report = _tell(expected)
 	orders = {}
 	assumed = {}
 	aiming = ""
@@ -414,14 +420,14 @@ func _over() -> void:
 	var mine := Forecast._list(_names(func(p: int) -> bool: return battle.owners[p] == 0))
 	var theirs := Forecast._list(_names(func(p: int) -> bool: return battle.owners[p] == 1))
 	var why: String
-	if battle.units.all(func(u: Unit) -> bool: return not u.alive or u.side == battle.winner):
+	if battle.gone(1 - battle.winner):
 		why = "Nothing is left of the other side." if won else "None of your units are left."
 	elif battle.attacker() == 0 and not won and battle.owner == 0:
 		why = "Time ran out before you had held %s long enough." % mine
 	elif battle.attacker() == 0:
 		why = "%s %s yours." % [mine, "is" if battle.owners.count(0) == 1 else "are"] if won else "Time ran out, and the enemy still holds %s." % theirs
 	else:
-		why = "%s held to the last turn." % mine if won else "The enemy holds %s." % theirs
+		why = "%s %s yours after the last turn." % [mine, "is" if battle.owners.count(0) == 1 else "are"] if won else "The enemy holds %s." % theirs
 	var box := _open_menu("Victory" if won else "Defeat", why + "\nTurns: %d. Units lost: %d of yours, %d of the enemy." % [battle.turn - 1, lost[0], lost[1]])
 	# At the side with the most room beside the places, so you see how it ended.
 	var columns := Array(battle.zone).map(func(z: int) -> int: return z % battle.map.width)
@@ -489,12 +495,18 @@ func _snapshot() -> Dictionary:
 	return all
 
 
-## The most important things that happened, for the start of the next turn.
-func _tell() -> String:
+## The most important things that happened, for the start of the next turn. expected: who was on the way before.
+func _tell(expected: Array[Dictionary]) -> String:
 	var said: PackedStringArray = []
 	for e in _story:
 		if e.t == "objective":
 			said.append("%s is %s" % [battle.place_name(e.place), "yours" if e.side == 0 else "lost"])
+	for g in expected:
+		var came := (g.units as Array).filter(func(u: Unit) -> bool: return battle.unit(u.id) != null).size()
+		if came > 0:
+			said.append("%d of your units came in from %s" % [came, g.from])
+		elif g.side == 1 and g.turn == battle.turn:
+			said.append("enemy help was due from " + g.from)
 	for e in _story:
 		if e.t == "destroyed" or e.t == "left":
 			var u := battle.unit(e.unit)
@@ -724,6 +736,7 @@ func _refresh(full: bool = true) -> void:
 	board.notes = []
 	board.shells = []
 	board.sites = []
+	board.entries = []
 	board.bridges = battle.bridges
 	board.reach = {}
 	board.smoke = battle.smoke
@@ -732,6 +745,11 @@ func _refresh(full: bool = true) -> void:
 	board.turning = false
 	if _state == "over":
 		return
+	for g in battle.expected(0):
+		board.entries.append({"hexes": g.area, "side": g.side, "text": "%s help, turn %d" % ["Your" if g.side == 0 else "Enemy", g.turn] if g.turn > battle.turn else "Waiting for room"})
+	for e in _story:
+		if e.t == "arrive" and battle.unit(e.unit).side == 0:
+			board.notes.append({"hex": e.hex, "text": "New", "below": false})
 	for u in battle.units:
 		if u.side != 0 or not u.alive or u.broken:
 			continue
@@ -951,6 +969,11 @@ func _light_reach(u: Unit) -> void:
 
 
 func _ground_text(h: int) -> String:
+	for g in battle.expected(0):
+		if h in g.area:
+			var who := ", ".join((g.units as Array).map(func(u: Unit) -> String: return u.name))
+			var when := "comes in here on turn %d" % g.turn if g.turn > battle.turn else "waits for room here"
+			return "Your help %s: %s" % [when, who] if g.side == 0 else "Enemy help %s. You don't know which units" % when
 	var t: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://data/terrain.json")) as Dictionary)[battle.map.kinds[h]]
 	if battle.map.kinds[h] == "~":
 		return "Frozen river. Soldiers can cross it, slowly. Vehicles can't" if battle.conditions.ice else "River. Can only be crossed at a bridge"

@@ -310,3 +310,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 - The picture of the land is at most 4096 pixels wide, and the part in view is painted again at full sharpness once the map is still.
 
 **Consequences:** normal maps behave as before. While a large map moves, the land is a little less sharp (1.7 instead of 2 pixels). With action on both sides of the map, the playback shows it small. That view follows only from what the player sees, so it doesn't point at a hidden enemy. The tour uses a map in `game/tests/`, which is not in the app.
+
+## ADR-033: Units that arrive during the battle
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** more turns alone made battles fade out: with 14 turns the firing dropped to a third of its peak. New units halfway keep it going. Both sides may know when and where help comes, but not what the enemy sends.
+
+**Decision:** a map lists `reinforcements`: side, turn, entry area, and units per starting setup. The battle makes those units at the start and keeps them in `coming`. At the end of each turn one function, `Battle._arrive`, brings in whatever is due, wherever there is room. Anything put in `coming` arrives that way. `Battle.expected` is the only source for the AI, the forecast and the screen: all of a side's own units, and of the enemy's just the turn and the area until they are due. Whether enemy units have to wait stays unknown. The ids of new units start at 100 for you and 200 for the enemy, so your own don't depend on what the enemy has. The forecast used to give enemy units their number, such as "4th rifles", which told how many there are, and now names only the type.
+
+**Consequences:** battles without reinforcements go exactly as before, so saved battles still work. The AI was not changed: in 90 automatic games of *The relief of Brannock* the attacker won 43, and the shots per turn in turns 9 to 13 stayed above 60% of the peak. It does not plan around the enemy's entry area, for example by waiting there. Units that are bought in secret can use `coming`, but `expected` then has to hide them completely.
