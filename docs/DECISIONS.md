@@ -409,3 +409,24 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 **Consequences:** a new secret event only has to be added to that one filter. The tour plays the same turn twice, once with an enemy that calls in units, and fails if any text, unit, sound or length on the screen differs. It does so for one turn in fog. A third mode needs a name and a rule in `main.gd`.
 
 **Measured** on a computer without a graphics card: painting Corvane takes 997 draw calls, planning 825 and playback 677 to 795. For *The Sorrel gap* painting takes 726 and planning 453, for *Delay at Tessel* 1,006 and 725. The slowest enemy plan in three automatic games in summer took 224 ms, against 145 in *Take Halden* and 347 in *The Veldon crossings*.
+
+## ADR-042: Codewords
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** the enemy already makes a recognisable plan before you give orders, but you only learn its name when you study the battle. Its word for the plan, without the meaning, gives you something to work out over many battles (issue 97).
+
+**Decision:**
+- The words are data: each commander in `data/commanders.json` has one for every kind of plan. The kind is the start of the name that the AI gives its plan. A test looks for plan names in `ai.gd` and in real drafts, and fails when a commander has no word for one.
+- `Codewords` works out from the battle and its seed who can listen, which word is said, and on which turn Capt. Threll lies. So nothing new is in the battle or its save, and a continued battle says the same. No rule, no AI and no forecast uses it.
+- Standing still means that the unit neither moved, was pushed back nor came in during the last turn. A unit that is held up by a friend also stood still.
+- The lie is the word for another kind of plan, on a turn that the seed picks from the second to the last. You may miss it.
+- The codebook is a file of its own, `user://codebook.json`: per commander the words you heard and what you pencilled in. A file that can't be read completely is kept beside it under another name, and what can be read stays in use.
+- You pencil in one of the kinds of plan, by tapping. The strip shows it with "perhaps". Only studying shows the truth, and only for the words that you heard.
+- The radio crackles only when you hear a word, and no longer at every enemy plan.
+
+**Measured:** 36 automatic games in summer on Halden, Kestrel and Orrin. The player's side, an AI that doesn't try to listen, could hear a word on 119 of 294 turns. It heard 1.8 kinds of plan per battle, and 55 of the 119 words were a repeat within that battle. In the nine battles against Capt. Threll the lie always came before the end, and was heard in four.
+
+**Left out:** typing your own meaning, how often you heard a word, the codebooks of other commanders during a battle, and a codebook on the start screen.
+
+**Consequences:** a new kind of plan needs a word per commander, or the test fails. A word must never change once it is released, or it breaks the codebooks of players. Whether this is fun or homework can't be measured: play three battles, and then say what each word meant.

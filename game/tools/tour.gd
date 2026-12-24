@@ -635,6 +635,7 @@ func _tour() -> void:
 		await _menu()
 		await _exits("sorrel", 1)
 		await _exits("tessel", 1)
+		await _codewords()
 		quit()
 		return
 	if "conditions" in OS.get_cmdline_user_args():
@@ -1145,6 +1146,89 @@ func _supplies() -> void:
 		b._open_chapter(i)
 		_halfway_out(b)
 		await shot("13-study")
+
+
+## Listening to the enemy's radio, pencilling in a word, and reading the truth afterwards.
+func _codewords() -> void:
+	DirAccess.remove_absolute("user://codebook.json")
+	Weather.set_calm(true)
+	main.open("millbrook", 0)
+	await ready_to_plan(main._screen)
+	check(not main._screen._strip.visible, "no radio in the practice battle")
+	main.open("halden", 6)
+	var b: BattleScreen = main._screen
+	var who: String = b.battle.commander.name
+	await ready_to_plan(b)
+	check(who == "Capt. Threll" and b._strip.text == "Radio: nothing heard", "nobody listened before the first turn")
+	await press(b._strip)
+	check(b._reading() and button(b._codes, "Done") != null, "the strip opens the codebook")
+	await shot("14-empty")
+	await press(b._strip)
+	check(not b._reading(), "and closes it")
+	b._execute()  # Without orders, so the scouts stand still.
+	check(b._strip.text == "Radio: nothing heard", "the playback of a turn doesn't tell the next word")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	var word := b._word_of(2)
+	check(word in b.battle.commander.words.values() and b._strip.text == "Radio: " + word, "scouts that stood still hear a word: " + b._strip.text)
+	check(not _readable(b).contains("%s: %s" % [word, Codewords.kind(b.battle.commander, b.enemy_plan)]), "the screen doesn't say what it means")
+	await shot("14-heard")
+	await press(b._strip)
+	await shot("14-codebook")
+	await press(button(b._codes, word))
+	var small := b._codes.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.size.y < Look.TOUCH or x.size.x < Look.TOUCH)
+	check(small.is_empty(), "every meaning has a button for a finger")
+	await shot("14-meaning")
+	await press(button(b._codes, "Advance"))
+	check(button(b._codes, word + ": Advance") != null and b._strip.text == "Radio: %s, perhaps: Advance" % word, "a meaning is pencilled in: " + b._strip.text)
+	await shot("14-pencilled")
+	await press(button(b._codes, "Done"))
+	var save := BattleScreen.saved_game()
+	main.open(save.map, int(save.seed), save)
+	b = main._screen
+	await ready_to_plan(b)
+	check(b._strip.text == "Radio: %s, perhaps: Advance" % word, "a continued battle has the same word and the same pencil")
+	var scouts := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 0 and u.kind == UnitType.SCOUTS)
+	check(not scouts.is_empty(), "there are scouts to send")
+	for u: Unit in scouts:
+		for h in b.battle.map.near.slice(u.hex * 6, u.hex * 6 + 6):
+			if h >= 0 and b.battle.map.step_cost(u.hex, h, u.type.foot) > 0 and b.battle.unit_at(h) == null:
+				b.give(u, Order.along(PackedInt32Array([h])))
+				break
+	b._execute()
+	b.board.clock = 0.5
+	check(b._strip.text.begins_with("Radio: " + word), "the word stays while its turn plays")
+	await press(b._strip)
+	check(b._reading() and not b.board.running, "opening the codebook pauses the turn")
+	await shot("14-paused")
+	await press(b._strip)
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b._strip.text == ("Radio: nothing heard" if not Codewords.listens(b.battle, 0) else "Radio: " + b._word_of(3)), "after scouting: " + b._strip.text)
+	while b._state != "over":
+		if b._state == "plan":
+			b._execute()
+			b.board.clock = 99
+		await process_frame
+	await wait(0.2)
+	check(not b._strip.visible, "no strip beside the result")
+	var lie := Codewords.lie(b.battle.commander, b.battle.last_turn(), 6)
+	b._menu.hide()
+	b._study()
+	var heard := 0
+	for i in b._chapters.size():
+		b._open_chapter(i)
+		if b._word_of(i + 1) != "":
+			heard += 1
+			check(b._strip.text.ends_with(", a lie" if i + 1 == lie else ", which was: " + Codewords.kind(b.battle.commander, b.plans[i])), "turn %d: %s (%s)" % [i + 1, b._strip.text, b.plans[i]])
+			await shot("14-study-%d" % (i + 1))
+	check(heard > 1, "studying tells the truth about %d words" % heard)
+	await press(b._strip)
+	check(b._reading() and b._state == "study", "the codebook opens while studying")
+	await shot("14-study-codebook")
+	await press(button(b._codes, "Done"))
+	await press(b._close)
+	check(b._state == "over" and b._menu.visible, "and the result comes back")
 
 
 ## Stops the playback where units are on their way out.
