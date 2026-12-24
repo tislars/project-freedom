@@ -143,11 +143,13 @@ func _dressed(b: Battle) -> Array[Dictionary]:
 	return all
 
 
-## May the player know that this happened? An enemy that comes in or takes a cache does so in secret, unless its hex
-## was in sight just before, and the unit is in sight after. Who waited for a signal is a secret too.
+## May the player know that this happened? An enemy that surrenders must be in sight. One that comes in or takes a
+## cache does so in secret, unless its hex was in sight just before, and the unit is in sight after.
 func _witnessed(e: Dictionary) -> bool:
+	if e.t == "surrender":
+		return _frames[-1].has(e.unit) and _frames[-1][e.unit].seen
 	if e.t in ["starts", "waited"]:
-		return battle.unit(e.unit).side == 0
+		return battle.unit(e.unit).side == 0  # Who waited for a signal is a secret too.
 	if not e.t in ["arrive", "cache"] or battle.unit(e.unit).side == 0:
 		return true
 	var after: Dictionary = _snapshot() if e.t == "arrive" else _frames[e.beat]
@@ -552,7 +554,7 @@ static func _saved() -> Dictionary:
 
 
 func _token_of(u: Unit) -> Dictionary:
-	return {"side": u.side, "kind": u.kind, "hex": u.hex, "facing": u.facing, "strength": u.strength, "suppression": u.suppression, "state": u.state_name(), "dug": u.dug_in, "seen": true}
+	return {"side": u.side, "kind": u.kind, "hex": u.hex, "facing": u.facing, "strength": u.strength, "suppression": u.suppression, "state": u.state_name(), "dug": u.dug_in, "cut": u.cut > 0, "seen": true}
 
 
 func _snapshot() -> Dictionary:
@@ -563,7 +565,7 @@ func _snapshot() -> Dictionary:
 	for id: int in battle.known[0]:
 		var s: Sighting = battle.known[0][id]
 		var state := "Broken" if s.broken else ("Pinned" if s.suppression >= Unit.PINNED else "Steady")
-		all[id] = {"side": 1, "kind": s.kind, "hex": s.hex, "facing": s.facing, "strength": s.strength, "suppression": s.suppression, "state": state, "dug": s.dug_in, "seen": s.seen, "turn": s.turn}
+		all[id] = {"side": 1, "kind": s.kind, "hex": s.hex, "facing": s.facing, "strength": s.strength, "suppression": s.suppression, "state": state, "dug": s.dug_in, "cut": s.cut > 0, "seen": s.seen, "turn": s.turn}
 	return all
 
 
@@ -613,6 +615,13 @@ func _tell(expected: Array[Dictionary]) -> String:
 				said.append("%s %s" % [u.name, "lost" if e.t == "destroyed" else "fled the field"])
 			elif _frames.any(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen):
 				said.append("Enemy %s %s" % [u.type.name.to_lower(), "destroyed" if e.t == "destroyed" else "fled the field"])
+	for e in _story:
+		if e.t == "surrender":
+			var u := battle.unit(e.unit)
+			said.append("%s surrendered" % u.name if u.side == 0 else "enemy %s surrendered" % u.type.name.to_lower())
+	var cut := battle.units.filter(func(u: Unit) -> bool: return u.side == 0 and u.alive and u.cut == 1)
+	if not cut.is_empty():
+		said.append("%d of your units %s cut off" % [cut.size(), "is" if cut.size() == 1 else "are"])
 	return "Last turn: " + ", ".join(said) if not said.is_empty() else ""
 
 
@@ -1099,6 +1108,8 @@ func _refresh(full: bool = true) -> void:
 	board.signals = []
 	board.sites = []
 	board.entries = []
+	board.way_home = []
+	board.shut = []
 	board.caches = []
 	board.bridges = battle.bridges
 	board.reach = {}
@@ -1127,6 +1138,9 @@ func _refresh(full: bool = true) -> void:
 	for e in _story:
 		if e.t == "arrive" and battle.unit(e.unit).side == 0:
 			board.notes.append({"hex": e.hex, "text": "New", "below": false})
+	for u in battle.units:
+		if u.side == 0 and u.alive and u.cut > 0 and not u.shut in board.shut:
+			board.shut.append(u.shut)
 	for u in battle.units:
 		if u.side != 0 or not u.alive or u.broken:
 			continue
@@ -1247,9 +1261,14 @@ func _show_bar() -> void:
 		return
 	if u != null:
 		_name.text = u.name
-		_info.text = "%s%s. Strength %d of 10\nRange %d, protection %d in front" % [u.state_name(), ", dug in" if u.dug_in else "", u.strength, u.type.range_max, battle._shelter(u)]
+		_info.text = "%s%s%s. Strength %d of 10\nRange %d, protection %d in front" % [u.state_name(), ", dug in" if u.dug_in else "", ", cut off" if u.cut > 0 else "", u.strength, u.type.range_max, battle._shelter(u)]
 		_what.text = _order_text(u, o)
 		_said.text = u.type.role
+		if u.cut > 0:
+			_said.text = "Cut off: fire from the front can break it too. If it is broken when a turn ends, and still cut off, it surrenders"
+		else:
+			var seen := battle.view(0)
+			board.way_home = WayHome.route(seen, seen.unit(u.id))
 		var aim := _aim_of(u)
 		if board.tokens.has(aim) and board.tokens[aim].seen:
 			_said.text = "Fires at the enemy %s first when it can. Tap that enemy again to let go" % UnitType.all[board.tokens[aim].kind].name.to_lower()
@@ -1274,7 +1293,7 @@ func _show_bar() -> void:
 		var t: Dictionary = board.tokens[id]
 		_name.text = "Unknown vehicle" if t.kind < 0 else "Enemy " + UnitType.all[t.kind].name.to_lower()
 		if t.seen:
-			_info.text = "%s%s. Strength %d of 10\nRange %d" % [t.state, ", dug in" if t.dug else "", t.strength, UnitType.all[t.kind].range_max]
+			_info.text = "%s%s%s. Strength %d of 10\nRange %d" % [t.state, ", dug in" if t.dug else "", ", cut off" if t.cut else "", t.strength, UnitType.all[t.kind].range_max]
 			_match_ups(battle.view(0).unit(id), false)
 		else:
 			_info.text = "Not in sight now"
@@ -1292,7 +1311,7 @@ func _show_bar() -> void:
 			var r: Dictionary = read[id]
 			_what.text = "Your scouts can tell: %s%s" % [Order.NAMES[r.type].to_lower(), " to the " + ["east", "north-east", "north-west", "west", "south-west", "south-east"][r.dir] if r.dir >= 0 else ""]
 		if t.kind >= 0:
-			_said.text = UnitType.all[t.kind].beat
+			_said.text = "Cut off: fire from the front can break it. If it is broken when a turn ends, and still cut off, it surrenders" if t.cut else UnitType.all[t.kind].beat
 	else:
 		_name.text = "Your orders"
 		var idle := battle.units.filter(func(x: Unit) -> bool: return x.side == 0 and x.alive and not orders.has(x.id) and not x.walking() and not x.broken).size()

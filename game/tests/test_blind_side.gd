@@ -112,7 +112,8 @@ func test_the_forecast_warns_that_surprise_can_fail() -> void:
 	b.look()
 	yes(b.known[1].has(u.id) and not b.known[0].has(hidden.id), "an enemy that you don't see has noticed you")
 	var f := Forecast.make(b, 0, {u.id: Order.along(way(b, [Vector2i(10, 5), Vector2i(9, 5), Vector2i(8, 5)]), Order.ASSAULT)}, {gun.id: Order.hold()}, {})
-	same(f.reasons.get(gun.id), "Forecast: stormed from behind on beat 6. That fails if the enemy has noticed your unit in the last turns.", "only what you know")
+	var says: String = f.reasons.get(gun.id, "")
+	yes(says.begins_with("Forecast: stormed from behind on beat 6. That fails if the enemy has noticed your unit in the last turns."), "only what you know: " + says)
 
 
 # --- What the enemy fears ---

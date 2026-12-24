@@ -25,6 +25,7 @@ var sight: int
 var sight_cover: int
 var blind: int  ## How far it sees a quiet enemy outside its front.
 var blind_cover: int
+var watch: int  ## How far in front it closes the way home of enemies, in hexes.
 var foot: bool
 var vehicle: bool
 var engine: bool
@@ -53,6 +54,7 @@ static func _load() -> Array[UnitType]:
 		t.sight_cover = int(d.sight_cover)
 		t.blind = int(d.blind)
 		t.blind_cover = int(d.blind_cover)
+		t.watch = int(d.get("watch", 0))
 		t.foot = d.foot
 		t.vehicle = d.vehicle
 		t.engine = d.engine
