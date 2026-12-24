@@ -6,7 +6,7 @@ signal closed
 signal again(map_id: String, seed_value: int)
 
 const SAVE := "user://battle.json"
-const VERSION := 4  ## Goes up when a rule changes: replaying an old save would give another battle.
+const VERSION := 5  ## Goes up when a rule or a map changes: replaying an old save would give another battle.
 
 var battle: Battle
 var map_id: String

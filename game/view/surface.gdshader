@@ -1,13 +1,11 @@
 shader_type canvas_item;
 // Lights the painted ground: daylight or night, cloud shadows, lamps and fire, and everything that moves on
-// water, ice and puddles.
+// water and ice.
 
 uniform sampler2D lamps : filter_linear, repeat_disable; // Light of windows, fire and shots.
 uniform sampler2D noise : filter_linear, repeat_enable;
 uniform sampler2D swell : filter_linear, repeat_enable; // The same without small bumps.
-uniform sampler2D kinds : filter_linear, repeat_disable; // One pixel per hex: hill, forest, village.
 uniform sampler2D flow : filter_linear, repeat_disable; // Along the river, across it, and stirred by a bridge.
-uniform vec2 cells;
 uniform vec2 origin;
 uniform vec2 area;
 uniform vec3 ambient : source_color;
@@ -16,7 +14,6 @@ uniform float sun_glint;
 uniform float clouds;
 uniform float wind;
 uniform float rain;
-uniform float wet;
 uniform float ice;
 uniform float fog;
 uniform float flash; // Lightning, 0 to 1.
@@ -68,21 +65,11 @@ void fragment() {
 		shade -= clouds * 0.62 * smoothstep(0.47, 0.66, cloud);
 	}
 
-	vec3 kind = vec3(0.0);
-	if (wet > 0.0) {
-		kind = texture(kinds, vec2(p.x / 65.3 - 0.25, p.y / 56.55 - 0.17) / cells).rgb;
-	}
-	float puddle = 0.0;
-	if (wet > 0.0 && calm < 0.5) {
-		puddle = wet * (1.0 - water) * (1.0 - smoothstep(0.02, 0.3, kind.r + kind.g + kind.b)) * smoothstep(0.74, 0.77, texture(swell, p / 820.0).r + 0.12 * (n(p / 300.0) - 0.5));
-	}
-	float mirror = max(water, puddle * 0.75);
-
 	vec3 light = ambient * shade + vec3(0.55, 0.6, 0.7) * flash;
 	vec3 glow = texture(lamps, UV).rgb;
 	vec3 col = ground.rgb * (light + glow * 2.2);
 
-	if (mirror > 0.01) {
+	if (water > 0.01) {
 		// Ripples are long along the current, and slide downstream.
 		vec3 way = texture(flow, UV).rgb;
 		float w1 = n(vec2(way.g / 62.0, (way.r - t * 15.0) / 210.0));
@@ -90,7 +77,7 @@ void fragment() {
 		vec2 wave = (vec2(w1, w2) - 0.5) * (1.0 - ice);
 		float sheen = smoothstep(0.3, 0.75, n((p + drift * 0.6) / 900.0 + wave * 0.1));
 		vec3 image = sky * ambient * mix(0.45, 0.8, sheen) + vec3(0.4, 0.45, 0.55) * flash;
-		vec3 river = mix(ground.rgb * light, image, (0.3 + 0.45 * wave.x) * smoothstep(0.3, 0.8, 1.0 - ground.a) + puddle * 0.5);
+		vec3 river = mix(ground.rgb * light, image, (0.3 + 0.45 * wave.x) * smoothstep(0.3, 0.8, 1.0 - ground.a));
 		river *= 1.0 + 0.3 * wave.y;
 		river = mix(river, vec3(dot(river, vec3(0.3, 0.6, 0.1))), 0.3);
 		// Behind a bridge the water breaks into foam.
@@ -109,7 +96,7 @@ void fragment() {
 		vec3 frozen = mix(vec3(0.55, 0.64, 0.70), vec3(0.68, 0.75, 0.79), texture(swell, p / 160.0 + 0.4).r) + 0.07 * crack;
 		frozen = mix(frozen, vec3(0.84, 0.87, 0.90), smoothstep(0.4, 0.75, texture(swell, p / 230.0 + 0.2).r));
 		river = mix(river, frozen * light + glow * 0.8 + sheen * 0.05, ice);
-		col = mix(col, river, mirror);
+		col = mix(col, river, water);
 	}
 	vec2 rough = vec2(n(p / 260.0), n(p / 260.0 + 0.5)) - 0.5;
 	vec2 seen = texture(sight, (p + rough * 34.0) / field).rg;

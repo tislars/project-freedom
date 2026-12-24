@@ -9,14 +9,14 @@ const SIGHT_PIXELS := 4  ## Per hex, in the picture of what the player sees.
 const FLOW_CELL := 8.0  ## Field pixels per pixel of the picture of the current.
 const LAMP_SCALE := 0.25  ## Light is soft, so its picture can be small.
 const SEASONS := {
-	"spring": {"a": "879160", "b": "9a9868", "c": "7b8a58", "hedge": "56603a", "wood": "46532f", "hill": "a39c6c", "tree": ["4d5c32", "66743f"], "top": ["7b8a4c", "90995c"]},
-	"summer": {"a": "868a5c", "b": "9d9465", "c": "b0a06a", "hedge": "565c38", "wood": "434d2d", "hill": "aa9f70", "tree": ["48522f", "5d6238"], "top": ["717648", "83814f"]},
-	"autumn": {"a": "857d56", "b": "94845a", "c": "75674a", "hedge": "57512f", "wood": "4b4128", "hill": "978a62", "tree": ["6a4e2a", "7d6a34"], "top": ["9c6b35", "a48a45"]},
-	"winter": {"a": "8a8871", "b": "979078", "c": "7d7864", "hedge": "4f4f42", "wood": "4b4f47", "hill": "a19b86", "tree": ["323c35", "3f4a40"], "top": ["b9c2c8", "d5dbe0"]},
+	"spring": {"a": "838d63", "b": "97966b", "c": "887a62", "hedge": "56603a", "wood": "46532f", "hill": "a39c6c", "tree": ["4d5c32", "66743f"], "top": ["7b8a4c", "90995c"]},
+	"summer": {"a": "87895f", "b": "a59868", "c": "8d7d5d", "hedge": "565c38", "wood": "434d2d", "hill": "aa9f70", "tree": ["48522f", "5d6238"], "top": ["717648", "83814f"]},
+	"autumn": {"a": "7f7a57", "b": "988759", "c": "74634a", "hedge": "57512f", "wood": "4b4128", "hill": "978a62", "tree": ["6a4e2a", "7d6a34"], "top": ["9c6b35", "a48a45"]},
+	"winter": {"a": "8a8871", "b": "979078", "c": "777059", "hedge": "4f4f42", "wood": "4b4f47", "hill": "a19b86", "tree": ["323c35", "3f4a40"], "top": ["b9c2c8", "d5dbe0"]},
 }
 
-static var noise: ImageTexture = _noise(5, true)
-static var swell: ImageTexture = _noise(1, false)  ## Without small bumps.
+static var noise: ImageTexture = _noise(5, 0.02)
+static var swell: ImageTexture = _noise(1, 0.03)  ## Without small bumps.
 static var glow: GradientTexture2D = _glow()
 
 var map: BattleMap
@@ -44,10 +44,10 @@ var _roads: Array[PackedVector2Array] = []
 var _used: Dictionary = {}  ## Cells of 16 pixels with a road, river or house on them.
 
 
-static func _noise(octaves: int, fine: bool) -> ImageTexture:
+static func _noise(octaves: int, frequency: float) -> ImageTexture:
 	var f := FastNoiseLite.new()
 	f.seed = 7
-	f.frequency = 0.02 if fine else 0.03
+	f.frequency = frequency
 	f.fractal_octaves = octaves
 	var image := f.get_seamless_image(256, 256)
 	return ImageTexture.create_from_image(image)
@@ -107,10 +107,11 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 	var base := ColorRect.new()
 	base.position = _area.position
 	base.size = _area.size
-	var kinds := Image.create_empty(map.width, map.height, false, Image.FORMAT_RGB8)
+	var kinds := Image.create_empty(map.width, map.height, false, Image.FORMAT_RGBA8)
 	for h in map.count:
 		var k := map.kinds[h]
-		kinds.set_pixel(h % map.width, h / map.width, Color(1.0 if k == "h" else 0.0, 1.0 if k == "f" else 0.0, 1.0 if k == "v" else 0.0))
+		var around := Array(map.near.slice(h * 6, h * 6 + 6)).filter(func(n: int) -> bool: return n < 0 or map.kinds[n] == "h").size()
+		kinds.set_pixel(h % map.width, h / map.width, Color(1.0 if k == "h" else 0.0, 1.0 if k == "f" else 0.0, 1.0 if k == "v" else 0.0, 0.5 + around / 12.0 if k == "h" else 0.0))
 	var kind_map := ImageTexture.create_from_image(kinds)
 	base.material = _shader("terrain", {
 		"kinds": kind_map, "noise": noise, "cells": Vector2(map.width, map.height), "origin": _area.position, "area": _area.size,
@@ -150,9 +151,9 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 	shown.size = _area.size
 	shown.mouse_filter = MOUSE_FILTER_IGNORE
 	_surface = _shader("surface", {
-		"lamps": (lamps.get_parent() as SubViewport).get_texture(), "flow": _flow(stream), "noise": noise, "swell": swell, "kinds": kind_map, "cells": Vector2(map.width, map.height), "origin": _area.position, "area": _area.size,
+		"lamps": (lamps.get_parent() as SubViewport).get_texture(), "flow": _flow(stream), "noise": noise, "swell": swell, "origin": _area.position, "area": _area.size,
 		"ambient": Color(look.ambient), "sky": Color(look.sky), "sun_glint": look.sun, "clouds": look.clouds, "wind": look.wind,
-		"wet": look.get("wet", 0.0), "ice": look.get("snow", 0.0)})
+		"ice": look.get("snow", 0.0)})
 	shown.material = _surface
 	add_child(shown)
 	if zone.is_empty():
@@ -396,7 +397,7 @@ func _draw_decor(on: Control, colours: Dictionary) -> void:
 	var white: bool = look.get("snow", 0.0) > 0
 	var wet: float = look.get("wet", 0.0)
 	var dirt := Color("a9a79c") if white else Color("c3b48c").lerp(Color("8d7c5c"), wet * 0.8)
-	for step: Array in [[15, Color("5f573f", 0.35)], [12.5, Color("5f573f", 0.7)], [9, dirt], [2, dirt.darkened(0.16)]]:
+	for step: Array in [[15, Color("5f573f", 0.35)], [12.5, Color("5f573f", 0.7)], [9, dirt], [5.5, dirt.lerp(Color(look.sky), wet * 0.4)], [2, dirt.darkened(0.16)]]:
 		for line in _roads:
 			on.draw_polyline(line, step[1], step[0], true)
 	for line in _roads:
