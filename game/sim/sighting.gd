@@ -12,6 +12,7 @@ var broken: bool = false
 var dug_in: bool = false
 var facing: int = 0
 var heading: int = -1
+var on: int = -1  ## The tank it rode on when it was last seen, by unit id.
 var turn: int = 0  ## When this was last true.
 var seen: bool = false  ## In sight right now.
 
@@ -28,6 +29,7 @@ func copy() -> Sighting:
 	s.dug_in = dug_in
 	s.facing = facing
 	s.heading = heading
+	s.on = on
 	s.turn = turn
 	s.seen = seen
 	return s

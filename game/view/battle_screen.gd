@@ -427,6 +427,7 @@ func _truth(b: Battle) -> Dictionary:
 	for u in b.units:
 		if u.alive:
 			all[u.id] = _token_of(u)
+	_load_tanks(all)
 	return all
 
 
@@ -472,6 +473,7 @@ func _over() -> void:
 	for u in battle.units:
 		if u.alive:
 			board.tokens[u.id] = _token_of(u)
+	_load_tanks(board.tokens)
 	for h in battle.caches:
 		board.caches.append({"hex": h, "seen": true})
 	board.queue_redraw()
@@ -551,7 +553,7 @@ static func _saved() -> Dictionary:
 
 
 func _token_of(u: Unit) -> Dictionary:
-	return {"side": u.side, "kind": u.kind, "hex": u.hex, "facing": u.facing, "strength": u.strength, "suppression": u.suppression, "state": u.state_name(), "dug": u.dug_in, "seen": true}
+	return {"side": u.side, "kind": u.kind, "hex": u.hex, "facing": u.facing, "strength": u.strength, "suppression": u.suppression, "state": u.state_name(), "dug": u.dug_in, "seen": true, "on": u.on}
 
 
 func _snapshot() -> Dictionary:
@@ -562,8 +564,16 @@ func _snapshot() -> Dictionary:
 	for id: int in battle.known[0]:
 		var s: Sighting = battle.known[0][id]
 		var state := "Broken" if s.broken else ("Pinned" if s.suppression >= Unit.PINNED else "Steady")
-		all[id] = {"side": 1, "kind": s.kind, "hex": s.hex, "facing": s.facing, "strength": s.strength, "suppression": s.suppression, "state": state, "dug": s.dug_in, "seen": s.seen, "turn": s.turn}
+		all[id] = {"side": 1, "kind": s.kind, "hex": s.hex, "facing": s.facing, "strength": s.strength, "suppression": s.suppression, "state": state, "dug": s.dug_in, "seen": s.seen, "turn": s.turn, "on": battle.tank_of(0, id)}
+	_load_tanks(all)
 	return all
+
+
+## Gives each tank the kind of unit that rides on it, to show there.
+static func _load_tanks(all: Dictionary) -> void:
+	for id: int in all:
+		if all.has(all[id].on):
+			all[all[id].on].rider = all[id].kind
 
 
 ## The most important things that happened, for the start of the next turn. expected: who was on the way before.
@@ -862,7 +872,7 @@ func _aim_of(u: Unit) -> int:
 
 ## Could this unit fire at that enemy from where its order leaves it?
 func _can_aim(u: Unit, id: int) -> bool:
-	if u.broken or u.type.barrage > 0 or not board.tokens.has(id) or board.tokens[id].side == 0 or not board.tokens[id].seen:
+	if u.broken or u.type.barrage > 0 or order_of(u).type == Order.RIDE or not board.tokens.has(id) or board.tokens[id].side == 0 or not board.tokens[id].seen:
 		return false
 	var foe := UnitType.all[board.tokens[id].kind]
 	if (u.type.hard if foe.vehicle else u.type.soft) == 0:
@@ -899,7 +909,7 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 		match wish:
 			"smoke": give(u, Order.shell(h, 1, Order.SMOKE))
 			"bridge": give(u, Order.bridge(h))
-			_: give(u, Order.shell(h, 2))
+			_: give(u, _shells_at(h))
 		return
 	# The handles around a unit that holds.
 	if u != null and board.turning:
@@ -911,6 +921,13 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 			give(u, Order.ambush(o.reach, d) if o.type == Order.AMBUSH else Order.hold(d))
 			return
 	var id := board.token_at(h)
+	if u != null and id < 0 and order_of(u).type == Order.RIDE and _choose_way_off(u, h):
+		return
+	# A second tap on a tank selects who rides on it.
+	if id >= 0 and id == board.selected and board.tokens[id].has("rider"):
+		for x: int in board.tokens:
+			if board.tokens[x].on == id:
+				id = x
 	# The first tap on an enemy makes it the target. A second one lets go of it, and selects it.
 	var again_tapped := u != null and id >= 0 and _aim_of(u) == id
 	if again_tapped or (u != null and _can_aim(u, id)):
@@ -924,6 +941,38 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 	_refresh()
 	if id < 0:
 		_what.text = _ground_text(h)
+
+
+## Shells on this hex, or on the enemy there if scouts can guide them.
+func _shells_at(h: int, beat: int = 2) -> Order:
+	var id := board.token_at(h)
+	if id >= 0 and board.tokens[id].side == 1 and board.tokens[id].seen and battle.guide(0, battle.unit(id), orders) != null:
+		return Order.guided(id, h, beat)
+	return Order.shell(h, beat)
+
+
+## Lets riders get off as close as possible to this hex, when their tank is closest to it. False when it never comes near.
+func _choose_way_off(u: Unit, h: int) -> bool:
+	var tank := battle.unit(order_of(u).who)
+	var places := battle.ahead(tank, order_of(tank), true)
+	var best := 2
+	var beat := 0
+	for n in range(1 if u.on >= 0 else 2, Battle.BEATS + 1):
+		var far := battle.map.gap(places[n - 1], h)
+		if far < best:
+			best = far
+			beat = n
+	if beat > 0:
+		give(u, Order.ride(tank.id, beat, h))
+	return beat > 0
+
+
+## A tank of yours beside this unit that it can climb on, or -1.
+func _tank_beside(u: Unit) -> int:
+	for x in battle.units:
+		if battle.problem(u, Order.ride(x.id), orders) == "":
+			return x.id
+	return -1
 
 
 ## First who gives the signal, then what for: an enemy, a place, or the end of its own path.
@@ -978,7 +1027,17 @@ func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
 	if way.is_empty():
 		return
 	var end := board.token_at(way[way.size() - 1])
+	if mine != null and end >= 0 and battle.map.gap(from, way[-1]) == 1 and battle.problem(mine, Order.ride(end), orders) == "":
+		if done:
+			give(mine, Order.ride(end))
+		else:
+			orders[id] = Order.ride(end)
+			_refresh(false)
+		return
 	var storms: bool = end >= 0 and board.tokens[end].side != board.tokens[id].side
+	if mine != null and mine.type.vehicle:
+		# Tanks can roll on over an enemy on foot, so their path may go on behind it.
+		storms = storms or Array(way).any(func(h: int) -> bool: return _on_foot(board.token_at(h)))
 	var kind := Order.ASSAULT if storms else Order.MOVE
 	var beat := 1
 	if mine != null and order_of(mine).moves():
@@ -997,6 +1056,11 @@ func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
 		_sound.make("pencil")
 		_save()
 	_refresh(done)
+
+
+## Is this an enemy in sight that a tank could overrun?
+func _on_foot(id: int) -> bool:
+	return id >= 0 and board.tokens[id].side == 1 and board.tokens[id].seen and UnitType.all[board.tokens[id].kind].foot
 
 
 ## Does this path end further from the nearest enemy in sight?
@@ -1041,6 +1105,9 @@ func _on_order(kind: int) -> void:
 	var now := order_of(u)
 	aiming = ""
 	match kind:
+		Order.RIDE:
+			if now.type != Order.RIDE:
+				give(u, Order.ride(_tank_beside(u)))
 		Order.HOLD:
 			give(u, Order.hold(u.facing if now.facing < 0 else now.facing))
 		Order.AMBUSH:
@@ -1070,8 +1137,8 @@ func _on_beat(n: int) -> void:
 	if now.type == Order.AMBUSH:
 		if n <= u.type.range_max:
 			give(u, Order.ambush(n, now.facing if now.facing >= 0 else u.facing))
-	elif now.shells():
-		give(u, Order.shell(now.target, n, now.type))
+	elif now.shells() or now.type == Order.RIDE:
+		give(u, now.on_beat(n))
 	elif now.moves():
 		give(u, Order.along(now.path, now.type, n))
 
@@ -1134,9 +1201,14 @@ func _refresh(full: bool = true) -> void:
 			board.arrows.append({"path": way, "colour": Look.AMBER if o.type == Order.ASSAULT else Look.ORDER, "width": 11.0 if u.id == board.selected else 7.0, "dashed": o.waits()})
 		elif o.shells():
 			board.shells.append({"from": u.hex, "to": o.target, "beat": o.start, "smoke": o.type == Order.SMOKE})
-			board.notes.append({"hex": o.target, "text": ("Smoke" if o.type == Order.SMOKE else "Shells") + (", on signal" if o.waits() else ", beat %d" % o.start), "below": false})
+			board.notes.append({"hex": o.target, "text": ("Smoke" if o.type == Order.SMOKE else ("Guided shells" if _guided(o) else "Shells")) + (", on signal" if o.waits() else ", beat %d" % o.start), "below": false})
 		elif o.type == Order.BRIDGE:
 			board.sites.append(o.target)
+		elif o.type == Order.RIDE:
+			var tank: Dictionary = board.tokens[o.who]
+			tank.rider = u.kind
+			if u.on < 0:
+				board.arrows.append({"path": PackedInt32Array([u.hex, tank.hex]), "colour": Look.ORDER, "width": 11.0 if u.id == board.selected else 7.0, "dashed": false})
 		elif o.facing >= 0:
 			board.tokens[u.id].facing = o.facing
 		if o.waits() and battle.unit(o.signaller).alive:
@@ -1182,6 +1254,12 @@ func _signal_line(u: Unit, o: Order) -> Dictionary:
 	return {"line": line, "hexes": hexes}
 
 
+## Will scouts guide these shells, as the orders are now?
+func _guided(o: Order) -> bool:
+	var e := battle.unit(o.who) if o.type == Order.BARRAGE and o.who >= 0 else null
+	return e != null and board.tokens.has(o.who) and board.tokens[o.who].seen and battle.guide(0, e, orders) != null
+
+
 func _ago(turn: int) -> String:
 	return "Seen last turn" if battle.turn - turn <= 1 else "Seen %d turns ago" % (battle.turn - turn)
 
@@ -1194,7 +1272,7 @@ func _show_forecast() -> void:
 				board.ghosts.append(_token_of(u))
 			continue
 		var there := u.alive or u.out
-		if there and u.hex != start.hex and (u.side == 0 or assumed.has(u.id) or start.seen):
+		if there and u.on < 0 and u.hex != start.hex and (u.side == 0 or assumed.has(u.id) or start.seen):
 			board.ghosts.append(_token_of(u))
 		# With a unit selected, the other units on your side stay quiet.
 		if u.side == 0 and board.selected >= 0 and u.id != board.selected:
@@ -1224,6 +1302,10 @@ func _show_bar() -> void:
 				useful = [Order.HOLD, Order.BARRAGE, Order.SMOKE]
 			if u.type.builds and not _banks(u).is_empty():
 				useful = [Order.HOLD, Order.AMBUSH, Order.BRIDGE]
+			if u.on >= 0:
+				useful = [Order.RIDE]
+			elif o.type == Order.RIDE or _tank_beside(u) >= 0:
+				useful.append(Order.RIDE)
 	for kind: int in _order_buttons:
 		var b: Button = _order_buttons[kind]
 		b.visible = kind in useful
@@ -1250,8 +1332,10 @@ func _show_bar() -> void:
 		var aim := _aim_of(u)
 		if board.tokens.has(aim) and board.tokens[aim].seen:
 			_said.text = "Fires at the enemy %s first when it can. Tap that enemy again to let go" % UnitType.all[board.tokens[aim].kind].name.to_lower()
+		if board.tokens[id].has("rider"):
+			_what.text = "Carries %s, so it leaves from beat 2. A hit throws them off. " % UnitType.all[board.tokens[id].rider].name.to_lower() + _what.text
 		_match_ups(u, true)
-		board.turning = not on_the_way and not o.shells() and o.type != Order.BRIDGE and not u.broken
+		board.turning = not on_the_way and not o.shells() and o.type != Order.BRIDGE and o.type != Order.RIDE and not u.broken
 		_show_beats(u, o)
 		if board.turning and aiming == "":
 			_light_reach(u)
@@ -1270,6 +1354,8 @@ func _show_bar() -> void:
 		_name.text = "Unknown vehicle" if t.kind < 0 else "Enemy " + UnitType.all[t.kind].name.to_lower()
 		if t.seen:
 			_info.text = "%s%s. Strength %d of 10\nRange %d" % [t.state, ", dug in" if t.dug else "", t.strength, UnitType.all[t.kind].range_max]
+			if t.has("rider"):
+				_info.text += ", carries " + UnitType.all[t.rider].name.to_lower()
 			_match_ups(battle.view(0).unit(id), false)
 		else:
 			_info.text = "Not in sight now"
@@ -1351,20 +1437,27 @@ func _order_text(u: Unit, o: Order) -> String:
 		Order.SMOKE:
 			return "Smoke blocks the view of both sides, until the end of next turn. It does no harm"
 		Order.ASSAULT:
-			return "Storms the enemy. This only works if that unit is pinned or broken by then"
+			return "Storms the enemy. This only works if that unit is pinned or broken by then" + (". In the open, tanks roll on over broken soldiers" if u.type.vehicle else "")
+		Order.RIDE:
+			return "Rides on %s. Tap the ground next to its way to choose where they get off" % battle.unit(o.who).name
 		Order.BRIDGE:
 			return "Builds a bridge. It is ready at the end of the turn, if they are not pinned then"
+	if _guided(o):
+		return "Your scouts guide the shells: they follow this enemy up to 1 hex, as long as the scouts hold still and see it"
 	return "Shells land on the chosen beat and hit seven hexes, friends too"
 
 
 func _show_beats(u: Unit, o: Order) -> void:
 	var timed := (o.moves() and not o.path.is_empty()) or o.shells()
-	_beats.visible = (timed or o.type == Order.AMBUSH) and aiming == "" and not u.broken
-	_beat_label.text = "Land on beat" if o.shells() else ("Start on beat" if timed else "Fire within (hexes)")
+	var rides := o.type == Order.RIDE
+	_beats.visible = (timed or rides or o.type == Order.AMBUSH) and aiming == "" and not u.broken
+	_beat_label.text = "Land on beat" if o.shells() else ("Start on beat" if timed else ("Get off on beat" if rides else "Fire within (hexes)"))
 	for i in 6:
 		var b := _beat_buttons[i]
 		b.visible = timed or i < u.type.range_max
-		var on := i + 1 == o.start if timed else i + 1 == o.reach
+		if rides:
+			b.visible = i > 0 or u.on >= 0
+		var on := i + 1 == o.start if timed or rides else i + 1 == o.reach
 		Look.paint(b, on or (o.moves() and i + 1 >= o.start))
 		if timed and o.moves() and i + 1 > o.start:
 			Look.paint(b, true, Look.MINE.lightened(0.25))
@@ -1576,7 +1669,7 @@ func _build_bar() -> void:
 	line.add_theme_constant_override("separation", 6)
 	main.add_child(line)
 	_buttons = line
-	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE]:
+	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE, Order.RIDE]:
 		var b := Look.button(Order.NAMES[kind], 21)
 		b.custom_minimum_size = Vector2(130, 62)
 		b.pressed.connect(_on_order.bind(kind))

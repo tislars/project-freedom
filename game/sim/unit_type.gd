@@ -28,6 +28,7 @@ var vehicle: bool
 var engine: bool
 var barrage: int
 var builds: bool  ## Can make bridges.
+var rides: bool  ## Can climb on a tank.
 var worth: int
 var cost: int  ## In supplies, 0 when it is not for sale.
 var role: String  ## What it is good for, in one line.
@@ -54,6 +55,7 @@ static func _load() -> Array[UnitType]:
 		t.engine = d.engine
 		t.barrage = int(d.get("barrage", 0))
 		t.builds = d.get("builds", false)
+		t.rides = d.get("rides", false)
 		t.worth = int(d.worth)
 		t.cost = int(d.get("cost", 0))
 		t.role = d.role

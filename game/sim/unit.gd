@@ -30,6 +30,9 @@ var moved: bool = false  ## Entered a hex on this beat.
 var arrived: bool = false  ## Reached the end of its path this turn.
 var heading: int = -1  ## The way it last moved this turn, -1 if it stood still.
 
+var on: int = -1  ## The tank it rides on, by unit id. It is then on the hex of that tank.
+var rode: int = -1  ## The tank it was on this turn. It does nothing else in that turn.
+
 
 func pinned() -> bool:
 	return suppression >= PINNED
@@ -71,4 +74,6 @@ func copy() -> Unit:
 	u.moved = moved
 	u.arrived = arrived
 	u.heading = heading
+	u.on = on
+	u.rode = rode
 	return u
