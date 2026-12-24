@@ -337,10 +337,9 @@ func test_the_enemy_rides_in_an_attack() -> void:
 	put(b, 0, "mortar", 1, 11)
 	b.look()
 	var ai := AI.new()
-	ai.plan(b.view(1), 1, 0)
-	var drafts := ai._drafts()
-	yes(drafts.any(func(d: Array) -> bool: return d[0].begins_with("Advance") and d[1][rifles.id].type == Order.RIDE), "in its advance")
-	yes(not drafts.any(func(d: Array) -> bool: return d[0] == "Hold" and d[1][rifles.id].type == Order.RIDE), "not to hold")
+	b.turn = 5
+	var orders := ai.plan(b.view(1), 1, 0)
+	same((orders[rifles.id] as Order).type, Order.RIDE, "with the plan " + ai.name)
 
 
 func test_the_enemy_gets_off_before_a_known_gun() -> void:
@@ -354,8 +353,7 @@ func test_the_enemy_gets_off_before_a_known_gun() -> void:
 	var ai := AI.new()
 	ai.plan(known, 1, 0)
 	var orders := {tank.id: Order.along(way(b, range(13, 3, -1).map(func(c: int) -> Vector2i: return Vector2i(c, 5)))), rifles.id: Order.along(way(b, [Vector2i(14, 5), Vector2i(13, 5), Vector2i(12, 5), Vector2i(11, 5), Vector2i(10, 5), Vector2i(9, 5), Vector2i(8, 5), Vector2i(7, 5)]))}
-	ai._ride(orders)
-	var ride: Order = orders[rifles.id]
+	var ride: Order = ai._ride(orders)[rifles.id]
 	same(ride.type, Order.RIDE, "it still rides")
 	var there := b.ahead(tank, orders[tank.id], true)[ride.start - 1]
 	yes(b.map.gap(there, gun.hex) > gun.type.range_max, "out of range: beat %d" % ride.start)

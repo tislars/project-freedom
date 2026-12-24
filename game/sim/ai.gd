@@ -11,6 +11,7 @@ const FETCH := 15  ## How long a cache may take to reach: a turn is 6.
 const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
 const RIDE_GAIN := 2  ## The hexes that riding on a tank must save this turn.
+const RIDE_WORTH := 1  ## How much better a plan must be with riders.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
 const CUT := 12  ## What it is worth that a unit is cut off.
 const EAGER := 10  ## Closing a bag pays off later than it looks ahead.
@@ -62,24 +63,13 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	if last_plan != "" and _friends.any(func(u: Unit) -> bool: return u.walking()):
 		drafts.append([last_plan, _detours()])  # Carry on with the orders already given.
 	var guesses := _guesses()
+	var plain := PackedInt32Array()  # Without what the commander likes.
 	var scores := PackedInt32Array()
 	var best := -(1 << 30)
 	for d: Array in drafts:
-		var total := 0
-		var worst := 1 << 30
-		for g: Dictionary in guesses:
-			var b := _v.copy()
-			var all: Dictionary = (d[1] as Dictionary).merged(g)
-			for t in SOON:
-				b.resolve(all if t == 0 else {})
-				thought += 1
-				if b.winner >= 0:
-					break
-			var s := _score(b)
-			total += s
-			worst = mini(worst, s)
-		var fear := int(_leader.get("worst", 1))
-		var score := (total / guesses.size() * (4 - fear) + worst * fear) / 4 + _likes(d[0]) + (PATIENCE if d[0] == last_plan else 0) + (EAGER if d[0] == BAG else 0)
+		var score := _try(d[1], guesses)
+		plain.append(score)
+		score += _likes(d[0]) + (PATIENCE if d[0] == last_plan else 0) + (EAGER if d[0] == BAG else 0)
 		scores.append(score)
 		best = maxi(best, score)
 	var good: Array[int] = []
@@ -91,10 +81,35 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	var pick := good[rng.randi_range(0, good.size() - 1)]
 	name = drafts[pick][0]
 	var orders: Dictionary = drafts[pick][1]
+	if not name in ["Hold", "Trap"]:
+		var ride := _ride(orders)
+		if not ride.is_empty():
+			ride = orders.merged(ride, true)
+			if _try(ride, guesses) >= plain[pick] + RIDE_WORTH:
+				orders = ride
 	var wanted := _wanted()
 	if not wanted.is_empty():
 		orders[Battle.buyer(_side)] = Order.buy(wanted)
 	return orders
+
+
+## How well these orders hold up against what the opponent may do.
+func _try(orders: Dictionary, guesses: Array[Dictionary]) -> int:
+	var total := 0
+	var worst := 1 << 30
+	for g in guesses:
+		var b := _v.copy()
+		var all := orders.merged(g)
+		for t in SOON:
+			b.resolve(all if t == 0 else {})
+			thought += 1
+			if b.winner >= 0:
+				break
+		var s := _score(b)
+		total += s
+		worst = mini(worst, s)
+	var fear := int(_leader.get("worst", 1))
+	return (total / guesses.size() * (4 - fear) + worst * fear) / 4
 
 
 func _likes(plan_name: String) -> int:
@@ -242,8 +257,6 @@ func _drafts() -> Array:
 		for p in _v.places.size():
 			if _v.owners[p] == _side:
 				_keep_garrison(d[1], _v.places[p], guards)
-		if not d[0] in ["Hold", "Trap"]:
-			_ride(d[1])
 	return list
 
 
@@ -316,8 +329,9 @@ func _threat(foes: Array[Unit]) -> PackedInt32Array:
 
 
 ## Rifles and engineers with a long way to go climb on a tank beside them, if that takes them closer this turn. They
-## get off before it comes in front of a known enemy.
-func _ride(orders: Dictionary) -> void:
+## get off before it comes in front of a known enemy. Gives only the orders that change.
+func _ride(orders: Dictionary) -> Dictionary:
+	var rides := {}
 	for tank in _friends:
 		var o: Order = orders.get(tank.id, tank.order)
 		if not tank.type.vehicle or not o.moves() or o.type == Order.ASSAULT or o.path.is_empty():
@@ -340,8 +354,9 @@ func _ride(orders: Dictionary) -> void:
 					best = gain
 					who = u
 					ride = Order.ride(tank.id, beat, to)
-		if who != null and _v.problem(who, ride, orders) == "":
-			orders[who.id] = ride
+		if who != null and not rides.has(who.id) and _v.problem(who, ride, orders) == "":
+			rides[who.id] = ride
+	return rides
 
 
 # --- Kinds of plans ---
