@@ -1,7 +1,7 @@
 class_name Village
 extends RefCounted
 ## Lays out the villages of a map, and draws their buildings. The streets connect the roads to a square,
-## houses line the streets, and each place has one landmark, named in the map data.
+## houses line the streets, and each village has the landmark of the nearest place in the map data.
 
 const STREET := 6.5  ## Half the width of a street.
 const LANDMARKS := {"church": Vector2(50, 32), "mill": Vector2(34, 34), "tower": Vector2(36, 36), "manor": Vector2(48, 38)}
@@ -71,7 +71,7 @@ func _spread(a: int, all: Dictionary) -> int:
 
 
 ## Puts the buildings along these roads.
-func settle(roads: Array[PackedVector2Array], landmark: String) -> void:
+func settle(roads: Array[PackedVector2Array], places: Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var walks: Array[PackedVector2Array] = []
@@ -86,9 +86,16 @@ func settle(roads: Array[PackedVector2Array], landmark: String) -> void:
 		walk.append(line[-1])
 		walks.append(walk)
 		_road.append_array(walk)
-	if landmark != "":
-		for s in squares:
-			_place_landmark(s, landmark)
+	for s in squares:
+		var shape := ""
+		var near := BattleMap.FAR
+		for p: Dictionary in places:
+			var away := _map.gap(s, _map.at(int(p.hexes[0][0]), int(p.hexes[0][1])))
+			if away < near:
+				near = away
+				shape = p.landmark
+		if shape != "":
+			_place_landmark(s, shape)
 	for walk in walks:
 		for side: float in [-1.0, 1.0]:
 			for i in range(1, walk.size() - 1):

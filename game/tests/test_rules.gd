@@ -229,7 +229,6 @@ func test_take_and_hold() -> void:
 	b.resolve({a.id: Order.along(way(b, [Vector2i(15, 0)]))})
 	same(b.winner, 0, "taken")
 	var h := field({}, {"attacker": 1, "turns": 1, "immediate": false})
-	h.owner = 0
 	put(h, 0, "rifles", 1, 1)
 	put(h, 1, "rifles", 1, 11)
 	h.resolve({})
@@ -263,6 +262,65 @@ func test_taking_it_on_the_last_turn_is_too_late() -> void:
 	put(b, 1, "rifles", 1, 11)
 	b.resolve({})
 	same(b.winner, 1, "winner")
+
+
+const PLACES := {"hold_turns": 2, "places": [{"name": "Ostrel", "hexes": [[15, 0]]}, {"name": "Wickmoor", "hexes": [[15, 8]]}]}
+
+
+func test_one_of_two_places_is_not_enough() -> void:
+	var b := field({}, PLACES)
+	put(b, 0, "rifles", 15, 0)
+	put(b, 1, "rifles", 1, 11)
+	b.resolve({})
+	same(b.events.filter(func(e: Dictionary) -> bool: return e.t == "objective").map(func(e: Dictionary) -> Array: return [e.place, e.side]), [[0, 0]], "the event names the place")
+	same([Array(b.owners), b.owner, b.held], [[0, 1], 1, 0], "one each: the defender still has it")
+	same([Array(b.copy().owners), Array(b.view(0).owners)], [[0, 1], [0, 1]], "a copy and a view know")
+	for t in 7:
+		b.resolve({})
+	same(b.winner, 1, "the defender wins when time runs out")
+
+
+func test_both_places_must_be_held_in_the_same_turns() -> void:
+	var b := field({}, PLACES)
+	put(b, 0, "rifles", 15, 0)
+	var second := put(b, 0, "rifles", 14, 8)
+	put(b, 1, "rifles", 1, 11)
+	b.resolve({})
+	b.resolve({second.id: Order.along(way(b, [Vector2i(15, 8)]))})
+	same([Array(b.owners), b.owner, b.held, b.winner], [[0, 0], 0, 1, -1], "both for one turn")
+	b.resolve({})
+	same(b.winner, 0, "both for two turns")
+
+
+func test_a_place_everyone_left_keeps_its_owner() -> void:
+	var b := field({}, PLACES)
+	var first := put(b, 0, "rifles", 15, 0)
+	put(b, 0, "rifles", 15, 8)
+	put(b, 1, "rifles", 1, 11)
+	b.resolve({})
+	b.resolve({first.id: Order.along(way(b, [Vector2i(14, 0)]))})
+	same([Array(b.owners), b.owner, b.alone_in(0)], [[0, 0], 0, -1], "still theirs")
+	same([b.held, b.winner], [0, -1], "but nobody stands there, so the count starts again")
+
+
+func test_one_of_two_places_can_be_enough() -> void:
+	var b := field({}, PLACES.merged({"need": 1}))
+	put(b, 0, "rifles", 15, 8)
+	put(b, 1, "rifles", 1, 11)
+	b.resolve({})
+	same([Array(b.owners), b.owner, b.held], [[1, 0], 0, 1], "one is what it needs")
+	b.resolve({})
+	same(b.winner, 0, "won")
+
+
+func test_the_defender_of_two_places_loses_only_when_both_fall() -> void:
+	for taken: int in [1, 2]:
+		var b := field({}, PLACES.merged({"attacker": 1, "turns": 1, "immediate": false}, true))
+		put(b, 0, "rifles", 1, 11)
+		for i in taken:
+			put(b, 1, "rifles", 15, i * 8)
+		b.resolve({})
+		same(b.winner, taken - 1, "%d taken" % taken)
 
 
 func test_a_follower_does_not_stop_an_assault() -> void:
