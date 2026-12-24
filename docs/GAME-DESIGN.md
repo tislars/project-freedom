@@ -98,6 +98,14 @@ Orders can cover several turns, and units keep following them. You only adjust w
 
 Any order can start on a later beat. Timing connects the plan: the mortars land on beat 2, the infantry moves in on beat 4.
 
+**A move, a storm or shells can also wait for a signal** instead of a beat: "go when the machine gun has pinned them."
+
+- Another of your units gives it, when it reaches the end of its path, when it sees that an enemy you chose is pinned or broken, or when it sees an enemy enter an area you chose, from outside. An area is a hex and its six neighbours.
+- The game checks after beats 1 to 5. The waiting units start on the next beat, and shells land on it.
+- At most two units of a side wait at once, and they don't fire until the signal comes. If it doesn't come this turn, they stay, hold and are not dug in for it.
+- A signal is a light in the sky. Both sides see it, and who fired it, also when that unit was hidden. Nobody sees who waited for it. A broken unit gives none.
+- Each side has two signals per battle. One light is one signal, also when two units wait for it. One that never goes up isn't used.
+
 ### Fire
 
 - Every unit has 10 **strength**. At 0 it is destroyed, for good.
@@ -244,7 +252,7 @@ From the side it is always better. Tap an enemy to see the same words at your ow
 
 While planning, you can play your plan forward against what you know. By default, enemy units continue what they appear to be doing. You can also **draw an arrow for an enemy unit** to test an idea: "what if those tanks come through the forest?"
 
-It also warns when a unit gets stuck behind a friend. When you would take the objective, it names the location, and says that this holds only if the enemy does nothing new, and which enemy in sight can still get there. It does the same for units that get out over an exit, yours or the enemy's.
+It also warns when a unit gets stuck behind a friend. When you would take the objective, it names the location, and says that this holds only if the enemy does nothing new, and which enemy in sight can still get there. It does the same for units that get out over an exit, yours or the enemy's. It says on which beat a signal comes, or how many units will wait in vain.
 
 The forecast is exact if the enemy does what you assumed. It uses only what you know, and it warns when unknown contacts could change the result. This is meant to be the signature feature: thinking ahead as in chess, but with the rules worked out for you.
 
@@ -315,7 +323,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It thinks ahead.** It plays its candidate plans against several plans you might make, and prefers one that holds up against most of them.
 - **It does not cheat.** No hidden information, and no view of your orders.
 - **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke and ambushes. They play by the same rules, but prefer other plans.
-- **It combines.** It can pin a unit and storm it in the same turn, and its engineers build a bridge where that saves a long way around.
+- **It combines.** It can pin a unit and storm it in the same turn, on a fixed beat or on a signal, whichever holds up best, and its engineers build a bridge where that saves a long way around.
 - **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires over the hexes where most of your routes probably pass, but never where its own troops are or will pass. Its soldiers walk around a lane it has seen.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
 - **It can be understood.** After a battle you can study it turn by turn, with every unit and the enemy's plan visible. You should be able to say "I could have seen that".
@@ -338,6 +346,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | See what will happen, and why | Tap a unit that has a forecast |
 | Lay a fire lane | Tap a machine gun, then *Fire lane*, and drag over three of the lit hexes |
 | Set the timing | Slide along the six beats at the bottom |
+| Wait for a signal | Tap the light after beat 6, then the unit that gives it. Then tap an enemy (when it is pinned), a place (when an enemy comes there), or that unit again (at the end of its path) |
 | Test the enemy's move | Drag from an enemy unit |
 | Look closer | Pinch, then move the map with one finger. While zoomed in, only a drag from the selected unit gives an order. A double tap on the ground, or *Whole map*, goes back. In a normal battle you never need it to play |
 | Find your way on a large map | It opens at your troops, and one finger moves it. *Whole map* shows all of it; from there *Your troops*, or a double tap on a place, goes back in. Only a drag from the selected unit gives an order. Hold the arrow near the edge of the screen, and the map moves along |

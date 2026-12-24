@@ -24,6 +24,7 @@ func _init() -> void:
 		var time := 0
 		var storms := 0
 		var lanes := 0  # Beats on which a gun fired along its lane.
+		var signals := [0, 0]
 		var shots := PackedInt32Array()  # Volleys and barrages, turn by turn.
 		while b.winner < 0:
 			var orders := {}
@@ -46,6 +47,8 @@ func _init() -> void:
 			for e in b.events:
 				if e.t == "cache":
 					took[b.unit(e.unit).side] += 1
+				elif e.t == "signal":
+					signals[e.side] += 1
 			storms += b.events.filter(func(e: Dictionary) -> bool: return e.t == "stormed").size()
 			lanes += b.events.filter(func(e: Dictionary) -> bool: return e.t == "lane").size()
 			shots.append(b.events.filter(func(e: Dictionary) -> bool: return e.t in ["fire", "barrage"]).size())
@@ -55,8 +58,8 @@ func _init() -> void:
 			if u.alive:
 				left[u.side] += 1
 				strength[u.side] += u.strength
-		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms storms=%d bridges=%d lanes=%d shots=%s" % [
-			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, storms, b.bridges.size(), lanes, ",".join(Array(shots).map(str))])
+		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms storms=%d bridges=%d signals=%d-%d lanes=%d shots=%s" % [
+			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, storms, b.bridges.size(), signals[0], signals[1], lanes, ",".join(Array(shots).map(str))])
 		if data.has("supplies"):
 			print("  buy=%s/%s bought=%d-%d first=%d-%d caches=%d-%d left=%d-%d" % ([opt.buy0, opt.buy1] + bought + first + took + Array(b.pool)))
 		if opt.show != "":

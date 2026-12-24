@@ -18,6 +18,7 @@ const SHOT := 0.9  ## One volley, from the muzzle to the target. It hits at LAND
 const LANDS := 0.25
 const APART := 0.26  ## Between volleys at the same target.
 const SHELLING := 1.2
+const SIGNAL := 1.3  ## A light goes up.
 const LEAVING := 1.4  ## Units go out over an exit.
 const PAUSE := 0.55  ## After an important moment.
 
@@ -28,6 +29,7 @@ var arrows: Array[Dictionary] = []  ## {path, colour, width, dashed}
 var ghosts: Array[Dictionary] = []
 var notes: Array[Dictionary] = []  ## {hex, text, foe, below}
 var shells: Array[Dictionary] = []  ## {from, to, beat, smoke}
+var signals: Array[Dictionary] = []  ## {line, hexes}: who waits for whose signal and for what, and the area it is about.
 var aims: Array[Dictionary] = []  ## {from, to, strong}: who was told to fire at whom.
 var lanes: Array[Dictionary] = []  ## {from, path, side}: the fire lanes the player knows of.
 var laning: bool = false  ## A finger over the lit hexes lays a fire lane.
@@ -361,6 +363,12 @@ func _schedule(n: int) -> Dictionary:
 	for e: Dictionary in b.events:
 		if e.has("length"):
 			t = maxf(t, e.start + e.length)
+	for e: Dictionary in b.events:
+		if e.t == "signal":
+			e.start = maxf(t, b.settled)
+			e.length = SIGNAL
+	if b.events.any(func(e: Dictionary) -> bool: return e.t == "signal"):
+		t = maxf(t, b.settled) + SIGNAL
 	# Units leave the map after everything else, at the end of the turn.
 	for e: Dictionary in b.events:
 		if (e.t == "out" and now.has(e.unit) and now[e.unit].seen) or e.has("token"):
@@ -436,8 +444,8 @@ func action() -> Rect2:
 					hexes[h] = true
 				if now.has(e.unit) and now[e.unit].seen:
 					hexes[e.from] = true
-			if e.beat == n and e.t in ["fire", "barrage", "smoke"]:
-				hexes[e.to] = true
+			if e.beat == n and e.t in ["fire", "barrage", "smoke", "signal"]:
+				hexes[e.get("to", e.get("hex", -1))] = true
 				if e.t == "fire" and now.has(e.unit) and now[e.unit].seen:
 					hexes[e.from] = true
 	if hexes.is_empty():
@@ -472,6 +480,9 @@ func _draw() -> void:
 		_lane(l.path, Look.FOE_LIGHT if l.side == 1 else Look.AMBER, l.from)
 	if laning and _dragging:
 		_lane(_path, Look.AMBER)
+	for s in signals:
+		for h: int in s.hexes:
+			draw_colored_polygon(Ground.hex_shape(at(h), 2), Color(Look.FLARE, 0.3))
 	for h in sites:
 		Ground.draw_bridge(self, at(h), 0.5)
 		draw_polyline(_closed(Ground.hex_shape(at(h), 3)), Look.ORDER, 3.0, true)
@@ -495,6 +506,11 @@ func _draw() -> void:
 	ids.sort_custom(func(a: int, b: int) -> bool: return tokens[a].hex < tokens[b].hex)
 	for id: int in ids:
 		_token(at(tokens[id].hex), tokens[id], 1.0)
+	for s in signals:
+		for i in range(1, s.line.size()):
+			draw_dashed_line(at(s.line[i - 1]), at(s.line[i]), Color(0, 0, 0, 0.45), 5.0, 10.0, true, true)
+			draw_dashed_line(at(s.line[i - 1]), at(s.line[i]), Look.FLARE, 2.5, 10.0, true, true)
+		Look.flare(self, at(s.line[1]) + Vector2(25, -25), 1.0)
 	for a in aims:
 		_aim(at(a.from), at(a.to), 1.0 if a.strong else 0.4)
 	if turning and tokens.has(selected):
@@ -876,6 +892,8 @@ func _draw_event(e: Dictionary, part: float, spots: Dictionary, now: Dictionary)
 				lights += Effects.volley(self, UnitType.MG, at(e.from), at(way[i]).lerp(at(way[i + 1]), x - i), part, e.unit * 7 + e.beat)
 		"barrage":
 			lights += Effects.barrage(self, map, e.to, part)
+		"signal":
+			lights += Effects.flare(self, spots.get(e.unit, at(e.hex)), part)
 
 
 ## What an event says, over all units. t: the seconds since the beat began.
@@ -899,6 +917,8 @@ func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, 
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Stormed" if e.t == "stormed" else "Assault fails", Look.FOE if foe else Look.MINE, paper, 17)
 		"out":
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Got out", Look.FOE if frames[-1][e.unit].side == 1 else Look.MINE, paper, 17)
+		"signal":
+			_label(at(e.hex), [Vector2(0, 42), Vector2(0, -52)], "Signal" if e.side == 0 else "Enemy signal", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
 		"cache":
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "You take the supplies" if e.side == 0 else "Enemy takes the supplies", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
 		"arrive":
