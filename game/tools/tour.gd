@@ -354,6 +354,10 @@ func _menu() -> void:
 	await shot("8-two-places")
 	await press(main._rows[5])
 	await shot("8-reinforcements")
+	for id: String in ["sorrel", "tessel"]:
+		await press(main._rows[main._battles.find(id)])
+		check(main._rows[main._battles.find(id)].text.contains("Break through" if id == "sorrel" else "Delay"), "the list names the objective: " + id)
+		await shot("11-%s-menu" % id)
 	await press(main._rows[1])
 	await press(main._choices["night"])
 	check(main._picture.texture == MapPicture.of("halden", "night"), "the picture shows the chosen conditions")
@@ -620,6 +624,8 @@ func _tour() -> void:
 		return
 	if "menu" in OS.get_cmdline_user_args():
 		await _menu()
+		await _exits("sorrel", 1)
+		await _exits("tessel", 1)
 		quit()
 		return
 	if "conditions" in OS.get_cmdline_user_args():
@@ -882,3 +888,65 @@ func _two_places() -> void:
 	check(b.board.owners.count(0) == 1, "studying shows who held which place")
 	await wait(1.0)
 	await shot("7-two-places-study")
+
+
+## A battle over an exit, played to the end by an AI through the same screen.
+func _exits(id: String, seed_value: int) -> void:
+	Weather.set_calm(true)
+	main.open(id, seed_value)
+	var draws := 0
+	for i in 8:
+		await RenderingServer.frame_post_draw
+		draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	check(draws < 3000, "painting %s: %d draw calls" % [id, draws])
+	var b: BattleScreen = main._screen
+	var mine := b.battle.attacker() == 0
+	await ready_to_plan(b)
+	await wait(0.2)
+	print("planning %s: %d draw calls" % [id, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+	check(b._turn.text.ends_with("Your units out: 0. 3 more to win" if mine else "Enemy units out: 0. 3 more and you lose"), "the panel counts: " + b._turn.text.replace("\n", ", "))
+	check(b.board.entries.size() == 1 and b.board.entries[0].hexes == b.battle.exits, "the exit is marked")
+	await tap(b.board.get_global_transform() * b.board.at(b.battle.exits[0]))
+	check(b._what.text.contains("exit. Units here"), "a tap on it explains it: " + b._what.text)
+	await shot("11-%s" % id)
+	var plan := ""
+	var told := false
+	while b._state != "over":
+		if b._state == "plan":
+			var ai := AI.new()
+			b.orders = ai.plan(b.battle.view(0), 0, 7, plan)
+			plan = ai.name
+			b._refresh()
+			if not told and b.forecast.outcomes.values().any(func(t: String) -> bool: return t.begins_with("Gets out")):
+				told = true
+				check(b._said.text.contains("out"), "the forecast says it: " + b._said.text)
+				await shot("11-%s-forecast" % id)
+			var before := b.battle.out
+			b._execute()
+			if b.battle.out > before:
+				_halfway_out(b)
+				await shot("11-%s-leaves-%d" % [id, b.battle.out])
+				var gone := b.battle.units.filter(func(u: Unit) -> bool: return u.out)
+				check(b._report.contains("got out") and gone.all(func(u: Unit) -> bool: return not b._snapshot().has(u.id) or u.side == 1), "the report: " + b._report)
+			b.board.clock = 99
+		await process_frame
+	await wait(0.2)
+	check(b.battle.out > 0, "%d units got out" % b.battle.out)
+	var lost := [0, 1].map(func(side: int) -> int: return b.battle.units.filter(func(u: Unit) -> bool: return u.side == side and not u.alive and not u.out).size())
+	var text := " ".join(b._menu.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+	check(text.contains("Units lost: %d of yours, %d of the enemy" % lost) and text.contains("got out"), "the result: " + text.replace("\n", " "))
+	var panel := b._menu.get_global_rect()
+	check(Array(b.battle.zone).all(func(z: int) -> bool: return not panel.grow(33).has_point(b.board.get_global_transform() * b.board.at(z))), "the exit is in view behind the result")
+	await shot("11-%s-end" % id)
+	b._menu.hide()
+	b._study()
+	b._open_chapter(b._chapters.find_custom(func(c: Dictionary) -> bool: return c.story.any(func(e: Dictionary) -> bool: return e.t == "out")))
+	_halfway_out(b)
+	await shot("11-%s-study" % id)
+
+
+## Stops the playback where units are on their way out.
+func _halfway_out(b: BattleScreen) -> void:
+	b.board.running = false
+	b.board.clock = maxf(0.0, b.board.length() - 1.6)
+	b.board.queue_redraw()

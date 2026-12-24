@@ -196,10 +196,12 @@ func _plan() -> void:
 		_turn.text += "\nHold %s %s" % ["it" if battle.need() == 1 else "them", "one more turn" if battle.hold_turns() - battle.held == 1 else "%d more turns" % (battle.hold_turns() - battle.held)]
 	elif battle.can_win_early() and not battle.in_time():
 		_turn.text += "\nToo late to take " + rest
-	elif battle.can_win_early() and battle.turn + battle.hold_turns() - 1 == battle.last_turn():
+	elif battle.exits.is_empty() and battle.can_win_early() and battle.turn + battle.hold_turns() - 1 == battle.last_turn():
 		_turn.text += "\nLast chance to take " + rest
 	elif battle.can_win_early() and battle.places.size() > 1:
 		_turn.text += "\nYou still need " + rest
+	if not battle.exits.is_empty():
+		_turn.text += "\n" + _out_text()
 	for g in battle.expected(0):
 		if g.turn > battle.turn:
 			_turn.text += "\n%s help comes on turn %d, from %s" % ["Your" if g.side == 0 else "Enemy", g.turn, g.from]
@@ -207,6 +209,11 @@ func _plan() -> void:
 			_turn.text += "\nYour help from %s waits for room: %d" % [g.from, (g.units as Array).size()]
 	_weather.text = _conditions_text() + (_leader_text() if battle.turn == 1 else "")
 	_refresh()
+
+
+## How many units have left over the exit, and how many it takes.
+func _out_text() -> String:
+	return "%s out: %d. %d more %s" % ["Your units" if battle.attacker() == 0 else "Enemy units", battle.out, battle.need() - battle.out, "to win" if battle.attacker() == 0 else "and you lose"]
 
 
 ## The names of these places.
@@ -415,12 +422,14 @@ func _over() -> void:
 	var won := battle.winner == 0
 	var lost := [0, 0]
 	for u in battle.units:
-		if not u.alive:
+		if not u.alive and not u.out:
 			lost[u.side] += 1
 	var mine := Forecast._list(_names(func(p: int) -> bool: return battle.owners[p] == 0))
 	var theirs := Forecast._list(_names(func(p: int) -> bool: return battle.owners[p] == 1))
 	var why: String
-	if battle.gone(1 - battle.winner):
+	if not battle.exits.is_empty() and not battle.gone(1 - battle.attacker()):
+		why = ("%d of your units got out. You needed %d." if battle.attacker() == 0 else "%d enemy units got out. They needed %d.") % [battle.out, battle.need()]
+	elif battle.gone(1 - battle.winner):
 		why = "Nothing is left of the other side." if won else "None of your units are left."
 	elif battle.attacker() == 0 and not won and battle.owner == 0:
 		why = "Time ran out before you had held %s long enough." % mine
@@ -507,6 +516,13 @@ func _tell(expected: Array[Dictionary]) -> String:
 			said.append("%d of your units came in from %s" % [came, g.from])
 		elif g.side == 1 and g.turn == battle.turn:
 			said.append("enemy help was due from " + g.from)
+	for e in _story:
+		if e.t == "out":
+			var u := battle.unit(e.unit)
+			if u.side == 0:
+				said.append(u.name + " got out")
+			else:
+				said.append("enemy %s got out" % u.type.name.to_lower() if _frames[-1].has(e.unit) and _frames[-1][e.unit].seen else "an enemy unit got out unseen")
 	for e in _story:
 		if e.t == "destroyed" or e.t == "left":
 			var u := battle.unit(e.unit)
@@ -747,6 +763,8 @@ func _refresh(full: bool = true) -> void:
 		return
 	for g in battle.expected(0):
 		board.entries.append({"hexes": g.area, "side": g.side, "text": "%s help, turn %d" % ["Your" if g.side == 0 else "Enemy", g.turn] if g.turn > battle.turn else "Waiting for room"})
+	if not battle.exits.is_empty():
+		board.entries.append({"hexes": battle.exits, "side": battle.attacker(), "text": "Your exit" if battle.attacker() == 0 else "Enemy exit"})
 	for e in _story:
 		if e.t == "arrive" and battle.unit(e.unit).side == 0:
 			board.notes.append({"hex": e.hex, "text": "New", "below": false})
@@ -794,13 +812,14 @@ func _show_forecast() -> void:
 		var start: Dictionary = board.tokens.get(u.id, {})
 		if start.is_empty():
 			continue
-		if u.alive and u.hex != start.hex and (u.side == 0 or assumed.has(u.id) or start.seen):
+		var there := u.alive or u.out
+		if there and u.hex != start.hex and (u.side == 0 or assumed.has(u.id) or start.seen):
 			board.ghosts.append(_token_of(u))
 		# With a unit selected, the other units on your side stay quiet.
 		if u.side == 0 and board.selected >= 0 and u.id != board.selected:
 			continue
 		if forecast.outcomes.has(u.id) and start.seen:
-			board.notes.append({"hex": u.hex if u.alive else start.hex, "text": forecast.outcomes[u.id], "foe": u.side == 0 and forecast.outcomes[u.id] != "Bridge ready"})
+			board.notes.append({"hex": u.hex if there else start.hex, "text": forecast.outcomes[u.id], "foe": (u.side == 0) != (u.out or forecast.outcomes[u.id] == "Bridge ready")})
 
 
 ## Shows only what matters for the selected unit now.
@@ -974,6 +993,8 @@ func _ground_text(h: int) -> String:
 			var who := ", ".join((g.units as Array).map(func(u: Unit) -> String: return u.name))
 			var when := "comes in here on turn %d" % g.turn if g.turn > battle.turn else "waits for room here"
 			return "Your help %s: %s" % [when, who] if g.side == 0 else "Enemy help %s. You don't know which units" % when
+	if h in battle.exits:
+		return "%s exit. Units here at the end of a turn leave the map and count, but not scouts or broken units" % ("Your" if battle.attacker() == 0 else "Enemy")
 	var t: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://data/terrain.json")) as Dictionary)[battle.map.kinds[h]]
 	if battle.map.kinds[h] == "~":
 		return "Frozen river. Soldiers can cross it, slowly. Vehicles can't" if battle.conditions.ice else "River. Can only be crossed at a bridge"

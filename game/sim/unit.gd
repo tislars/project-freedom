@@ -19,6 +19,7 @@ var suppression: int = 0
 var broken: bool = false
 var dug_in: bool = false
 var alive: bool = true  ## False when destroyed or gone from the map.
+var out: bool = false  ## Left over an exit, so not lost.
 var order: Order = Order.new()
 var aim: int = -1  ## The enemy it fires at first, until it gets another order.
 var step: int = 0  ## How far along the order's path.
@@ -59,6 +60,7 @@ func copy() -> Unit:
 	u.broken = broken
 	u.dug_in = dug_in
 	u.alive = alive
+	u.out = out
 	u.order = order
 	u.aim = aim
 	u.step = step

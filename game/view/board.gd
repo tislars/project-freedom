@@ -17,6 +17,7 @@ const SHOT := 0.9  ## One volley, from the muzzle to the target. It hits at LAND
 const LANDS := 0.25
 const APART := 0.26  ## Between volleys at the same target.
 const SHELLING := 1.2
+const LEAVING := 1.4  ## Units go out over an exit.
 const PAUSE := 0.55  ## After an important moment.
 
 var map: BattleMap
@@ -318,6 +319,12 @@ func _schedule(n: int) -> Dictionary:
 	for e: Dictionary in b.events:
 		if e.has("length"):
 			t = maxf(t, e.start + e.length)
+	# Units leave the map after everything else, at the end of the turn.
+	for e: Dictionary in b.events:
+		if e.t == "out" and now.has(e.unit) and now[e.unit].seen:
+			e.start = maxf(t, b.settled)
+	if b.events.any(func(e: Dictionary) -> bool: return e.t == "out" and e.has("start")):
+		t = maxf(t, b.settled) + LEAVING
 	b.length = maxf(t, b.settled) + 0.15 if t > 0 else QUIET
 	b.settled = maxf(b.settled, b.length * 0.5)
 	return b
@@ -705,8 +712,13 @@ func _draw_playback() -> void:
 		if now[id].seen and was.has(id) and was[id].seen and UnitType.all[now[id].kind].engine:
 			Effects.trail(self, way, go, Color(look.dust))
 		spots[id] = way[i].lerp(way[i + 1], x - i) if way.size() > 1 else way[0]
+	var leaving := {}  # Id to how far it is, 0 to 1.
+	for e: Dictionary in plays.events:
+		if e.t == "out" and e.has("start") and t > e.start:
+			leaving[e.unit] = smoothstep(0.0, 0.7, (t - e.start) / LEAVING)
+			spots[e.unit] += Vector2((1 if now[e.unit].side == 0 else -1) * Ground.W * leaving[e.unit], 0)
 	for id: int in now:
-		_shadow(spots[id], 1.0)
+		_shadow(spots[id], 1.0 - leaving.get(id, 0.0))
 	for id: int in was:
 		if not now.has(id):
 			spots[id] = at(was[id].hex)
@@ -716,8 +728,11 @@ func _draw_playback() -> void:
 		if go < 0.5 and was.has(id):
 			token.facing = was[id].facing
 		token.pose = _pose(id, token, plays, t)
-		_token(spots[id], token, 1.0 if was.has(id) else clampf(t * 3, 0.0, 1.0))
-		shown[id] = token
+		if leaving.has(id):
+			token.pose = "move"
+		_token(spots[id], token, 1.0 - leaving[id] if leaving.has(id) else (1.0 if was.has(id) else clampf(t * 3, 0.0, 1.0)))
+		if leaving.get(id, 0.0) < 1:
+			shown[id] = token
 	for e: Dictionary in plays.events:
 		if e.has("length") and t >= e.start and t <= e.start + e.length:
 			_draw_event(e, (t - e.start) / e.length, spots, now)
@@ -786,6 +801,8 @@ func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, 
 		"stormed", "repelled":
 			var foe: bool = frames[e.beat - 1].get(e.unit, frames[e.beat].get(e.unit, {"side": 0})).side == 1
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Stormed" if e.t == "stormed" else "Assault fails", Look.FOE if foe else Look.MINE, paper, 17)
+		"out":
+			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Got out", Look.FOE if frames[-1][e.unit].side == 1 else Look.MINE, paper, 17)
 		"destroyed", "left":
 			var seen := [frames[e.beat - 1], frames[e.beat]].any(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen)
 			if seen and t < e.start + 1.2:
