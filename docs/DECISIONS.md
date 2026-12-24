@@ -431,6 +431,47 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 **Consequences:** a new kind of plan needs a word per commander, or the test fails. A word must never change once it is released, or it breaks the codebooks of players. Whether this is fun or homework can't be measured: play three battles, and then say what each word meant.
 
+## ADR-043: The rules of the long front, as a trial
+
+**Status:** Proposed. A trial of the rules without a screen: whether this replaces the run of seven battles is for Lars to decide
+
+**Context:** issue 109 proposes a campaign of six regions and five weeks, and asks for 100 automatic campaigns before anything is drawn. It has to change if more than half of the battles are worse than 2 against 1, or if most campaigns are decided by week 3.
+
+**Decision:**
+- `Front` holds the campaign, without nodes and apart from `Battle`. `march` moves both sides at once and lists the battles in `fights`, `settle` takes the result of one, and after the last one the week ends by itself. It can be saved between two battles.
+- `Front.view` gives a side its own columns, the enemy's in regions next to it, who holds each region, and how many units each side has. `FrontAI` only gets that view. Whoever holds the radio post plans last, because it hears where one enemy column goes.
+- The map, armies and numbers are in `data/front.json`.
+- In `Battle.create` a unit in a scenario can bring its own name and strength, and the scenario can name the commander. `Front.scenario` makes such a scenario from a region, so a battle can still be replayed from data, seed and orders.
+
+**What the issue left open:**
+- Columns that meet on a road fight in the region the smaller group was leaving. That group is stopped and defends. With equal numbers the seed decides.
+- In a region that nobody holds, the larger side has to take it.
+- "Far fewer" is less than half. A defender then delays, but one without a way back breaks out, and so does an attacker. Who breaks out saves itself and leaves the region.
+- Units that left the map, or came too late for the battle, are not lost.
+- The railway replaces losses: one unit a week at the railhead, never above ten, and only while it is linked to it.
+- A side has also lost with less than a third of the units of the other, counting those on their way.
+- With as many regions each, more units decide, then more strength, then the enemy wins.
+
+**What was tried,** computer against computer, with real battles:
+
+| Variant | Campaigns | Decided by week 3 | Battles worse than 2 to 1 | Won by side 0 |
+| --- | --- | --- | --- | --- |
+| As in the issue: ten units at once, taking the railhead wins | 40 | 32 | 10% | 21 |
+| Railhead held for two weeks | 40 | 24 | 10% | 28 |
+| Three units in reserve until week 3, and two weeks | 104 | 38 | 8% | 33 |
+| The same, with equal ground at Ostrel | 100 | 40 | 13% | 50 |
+| The same, but taking the railhead wins at once | 40 | 24 | 15% | 17 |
+
+The fourth is what was kept, and its 100 campaigns are on seeds that weren't used for tuning. So the issue's own rules fail the trial, and these two changes pass it:
+- **A side has to hold the enemy's railhead at the end of two weeks in a row,** as a place in a battle. In week 5 once is enough.
+- **Three of the ten units come to the railhead in week 3.**
+
+At Ostrel only one of the two villages counts, and both sides start at the same distance. Before that, attacking it from the west won 18% of the battles and from the east 46%.
+
+**Consequences:** the trial passes, but not by much: 40 of 100 leaves about 10 either way. The side ahead after week 3 still won 90 of 100 campaigns, so a comeback is rare even when the campaign goes on. A campaign has 5.5 battles, and a battle costs the winner about 30% of its strength and the loser 60 to 90%, which is why a lead grows. 29 campaigns reached week 5, 53 ended at a railhead and 32 because one side had too few units left. Between equal sides an attack on Corvane by the enemy wins more often (45 of 58) than one by the player (35 of 76), which has not been looked into. All of this is computer against computer. The battle AI has no plan of its own for delaying or breaking out.
+
+`FrontAI` estimates battles with the odds in `front.json`, taken from real battles of these trials. When the rules of a battle change, they need another look, with `make campaigns` and `REAL=1`.
+
 ## ADR-044: The signal
 
 **Status:** Proposed, to be judged by Lars on the tablet

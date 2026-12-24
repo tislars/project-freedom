@@ -64,7 +64,9 @@ static func choices(scenario: Dictionary) -> Array:
 
 
 ## The seed decides everything that differs between battles on a map: the hundreds the conditions, the rest
-## the starting positions and the enemy commander.
+## the starting positions and the enemy commander. A scenario can fix the commander itself, and give a unit in
+## `player`, `enemy` or `reinforcements` its own name and strength: [type, column, row, name, strength] or
+## [type, name, strength].
 static func create(scenario: Dictionary, seed_value: int) -> Battle:
 	var b := Battle.new()
 	b.data = scenario
@@ -72,7 +74,7 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 	b.conditions = Conditions.named(weather[posmod(seed_value / 100, weather.size())])
 	b.map = BattleMap.new(scenario.rows, b.conditions)
 	var leaders: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
-	b.commander = leaders[posmod(seed_value / 3, leaders.size())]
+	b.commander = leaders[posmod(int(scenario.get("commander", seed_value / 3)), leaders.size())]
 	b.mark_places()
 	for side in 2:
 		var number := {}
@@ -81,6 +83,7 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 			var u := b.add(side, UnitType.index(e[0]), b.map.at(int(e[1]), int(e[2])), 0 if side == 0 else 3)
 			u.dug_in = side == 1 and scenario.get("enemy_waits", false)
 			_number(u, number)
+			_enrol(u, e.slice(3))
 		var ids := 100 * (side + 1)  # Apart from the others, so they don't tell how many units the enemy has.
 		for r: Dictionary in scenario.get("reinforcements", []):
 			if int(r.side) != side:
@@ -88,9 +91,11 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 			var group := {"side": side, "turn": int(r.turn), "from": r.from, "area": PackedInt32Array(), "units": [] as Array[Unit]}
 			for a: Array in r.area:
 				group.area.append(b.map.at(int(a[0]), int(a[1])))
-			for type: String in r.units[posmod(seed_value, (r.units as Array).size())]:
-				var u := _make(ids, side, UnitType.index(type))
+			for e: Variant in r.units[posmod(seed_value, (r.units as Array).size())]:
+				var entry: Array = e if e is Array else [e]
+				var u := _make(ids, side, UnitType.index(entry[0]))
 				_number(u, number)
+				_enrol(u, entry.slice(1))
 				group.units.append(u)
 				ids += 1
 			b.coming.append(group)
@@ -99,6 +104,13 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 	b.coming.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.turn * 2 + x.side < y.turn * 2 + y.side)
 	b.look()
 	return b
+
+
+## Gives a unit from outside this battle its own [name, strength].
+static func _enrol(u: Unit, own: Array) -> void:
+	if not own.is_empty():
+		u.name = own[0]
+		u.strength = int(own[1])
 
 
 ## Names a unit after how many of its type this side has had. number: type to that count.
