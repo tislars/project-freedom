@@ -1,19 +1,22 @@
 extends SceneTree
 ## Plays battles between two AIs and prints one line per battle. -- --map=halden --weather=rain --from=0 --games=6
 ## In a supply battle --buy0=... and --buy1=... let a side call in units in a fixed way instead of by the AI's choice.
+## --force=0 plays with chosen forces: the enemy takes a list of its commander, and the player one of all nine lists in
+## turn. Another number shifts who meets whom.
 
 const MIX: Array[String] = ["tank", "rifles", "mg", "rifles"]
 
 
 func _init() -> void:
-	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "buy0": "", "buy1": ""}
+	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "buy0": "", "buy1": "", "force": ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		opt[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	var data := Battle.load_data(opt.map)
 	var weather := maxi(0, Battle.choices(data).find(opt.weather)) * 100
 	for g in range(int(opt.from), int(opt.from) + int(opt.games)):
-		var b := Battle.create(data, weather + g)
+		var b := Battle.create(data, weather + g) if opt.force == "" else _with_force(data, weather + g, g + g / 9 + weather / 100 + int(opt.force))
+		var forces := [_list(b, 0), _list(b, 1)] if opt.force != "" else []
 		var last := ["", ""]
 		var bought := [0, 0]
 		var first := [0, 0]  # Units called in on turn 1.
@@ -58,11 +61,39 @@ func _init() -> void:
 				strength[u.side] += u.strength
 		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms storms=%d bridges=%d signals=%d-%d shots=%s" % [
 			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, storms, b.bridges.size(), signals[0], signals[1], ",".join(Array(shots).map(str))])
+		if not forces.is_empty():
+			print("  force %s %s won=%d" % (forces + [b.winner]))
 		if data.has("supplies"):
 			print("  buy=%s/%s bought=%d-%d first=%d-%d caches=%d-%d left=%d-%d" % ([opt.buy0, opt.buy1] + bought + first + took + Array(b.pool)))
 		if opt.show != "":
 			print("  0: %s\n  1: %s" % plans)
 	quit()
+
+
+## The nine lists of all commanders: name to types.
+func _lists() -> Dictionary:
+	var all := {}
+	for who: String in Force.rules.lists:
+		for i in 3:
+			all["%s-%d" % [who.split(" ")[1], i + 1]] = Force.rules.lists[who][i]
+	return all
+
+
+func _with_force(data: Dictionary, seed_value: int, n: int) -> Battle:
+	return Force.battle(data, seed_value, Force.placed(data, 0, _lists().values()[n % 9]))
+
+
+## The name of the list that this side brought.
+func _list(b: Battle, side: int) -> String:
+	var kinds := b.units.filter(func(u: Unit) -> bool: return u.side == side).map(func(u: Unit) -> int: return u.kind)
+	kinds.sort()
+	var lists := _lists()
+	for name: String in lists:
+		var these: Array = lists[name].map(UnitType.index)
+		these.sort()
+		if these == kinds:
+			return name
+	return "unknown"
 
 
 ## The units a fixed way of buying calls in this turn: the kinds before the @ in turn, or mix. After the @: the turn from
