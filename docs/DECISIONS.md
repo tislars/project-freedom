@@ -226,6 +226,16 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 **Consequences:** the picture can't disagree with the rules, and a test compares them in every condition. Enemies who fire can still show up on grey ground. Planning a hidden route is now a matter of looking, which changes how planning feels.
 
+## ADR-026: One mood of colour per condition
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** issue 49: colours were set per part of the map, so they didn't always match. The proposal was a colour table (LUT) as the last step.
+
+**Decision:** the shader that lights the ground ends with three numbers per condition: a tint for the shadows, a tint for the bright parts and how strong colours are. Light paper grain goes over it. Lamps and fire keep their own colour, and units, orders and labels are drawn later, so blue and red never change.
+
+**Consequences:** a new mood is a line of data, with no image or extra pass. The tour checks in every condition that units stand out from the ground.
+
 ## ADR-027: Recorded sounds, and only what the player may hear
 
 **Status:** Proposed, to be judged by Lars by ear on the tablet
