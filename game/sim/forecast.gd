@@ -125,6 +125,8 @@ func _tell(side: int) -> void:
 				text[e.target] = "Pushed back, beat %d" % e.beat
 			"bridge":
 				text[id] = "Bridge ready"
+			"out":
+				text[id] = "Gets out"
 			"repelled":
 				text[id] = "Assault fails, beat %d" % e.beat
 	for u in after.units:
@@ -136,9 +138,9 @@ func _tell(side: int) -> void:
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
-			var built: bool = text.get(u.id) == "Bridge ready"
-			reasons[u.id] = "Forecast: " + ("the bridge is ready at the end of this turn." if built else _reason(u, side, loss))
-			if built and loss > 0:
+			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts."}.get(outcomes[u.id], "")
+			reasons[u.id] = "Forecast: " + (done if done != "" else _reason(u, side, loss))
+			if done != "" and loss > 0:
 				outcomes[u.id] += ", -%d" % loss
 				reasons[u.id] += " But it " + _reason(u, side, loss)
 	_tell_blocked(side)
@@ -146,6 +148,9 @@ func _tell(side: int) -> void:
 		for u in after.units:
 			if (u.side == side) == mine and text.has(u.id):
 				lines.append("%s%s: %s" % ["" if mine else "Enemy ", u.name if mine else _enemy_name(u), (text[u.id] as String).to_lower()])
+	if after.out > before.out:
+		_tell_out(side)
+		return
 	var taken: PackedStringArray = []
 	var lost: PackedStringArray = []
 	var hexes := PackedInt32Array()
@@ -163,6 +168,17 @@ func _tell(side: int) -> void:
 		lines.insert(0, what + ", but too late to win")
 		return
 	var rival := _can_still_come(side, hexes)
+	lines.insert(0, what + " if the enemy does nothing new" + (". Their %s can still get there" % _enemy_name(rival) if rival != null else ""))
+
+
+func _tell_out(side: int) -> void:
+	var n := after.out - before.out
+	var hexes := PackedInt32Array(after.units.filter(func(u: Unit) -> bool: return u.out).map(func(u: Unit) -> int: return u.hex))
+	var mine := side == after.attacker()
+	var what := ("%d of your units" % n if mine else "%d enemy unit%s" % [n, "" if n == 1 else "s"]) + (" gets out" if n == 1 else " get out")
+	if after.winner >= 0:
+		what += ", and you %s" % ("win" if after.winner == side else "lose")
+	var rival := _can_still_come(side, hexes) if mine else null
 	lines.insert(0, what + " if the enemy does nothing new" + (". Their %s can still get there" % _enemy_name(rival) if rival != null else ""))
 
 

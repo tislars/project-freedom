@@ -87,15 +87,14 @@ func settle(roads: Array[PackedVector2Array], places: Array) -> void:
 		walks.append(walk)
 		_road.append_array(walk)
 	for s in squares:
-		var shape := ""
+		var shape := "church"
 		var near := BattleMap.FAR
 		for p: Dictionary in places:
 			var away := _map.gap(s, _map.at(int(p.hexes[0][0]), int(p.hexes[0][1])))
 			if away < near:
 				near = away
 				shape = p.landmark
-		if shape != "":
-			_place_landmark(s, shape)
+		_place_landmark(s, shape)
 	for walk in walks:
 		for side: float in [-1.0, 1.0]:
 			for i in range(1, walk.size() - 1):

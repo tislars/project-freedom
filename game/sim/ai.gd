@@ -7,6 +7,7 @@ const SOON := 2  ## Turns to look ahead.
 const PATIENCE := 8  ## How much better a new plan must be before the AI drops the old one.
 const WATCH := 4  ## How far from the objective attacking scouts stay.
 const BRIDGE_GAIN := 24  ## The movement points a new bridge must save.
+const OUT := 40  ## What it is worth to get a unit out, over keeping it.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
 var name: String = ""  ## The plan it chose.
@@ -37,7 +38,7 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		else:
 			_foes.append(u)
 	_aims = _v.zone
-	if not _has_it():
+	if not _has_it() and _v.exits.is_empty():
 		_aims = PackedInt32Array()
 		for p in _v.places.size():
 			if not _mine(p):
@@ -143,7 +144,7 @@ func _keep_way_clear(orders: Dictionary) -> void:
 		orders[u.id] = _go(u, post, _facing_from(post), false)
 
 
-## What the opponent may do: stay, carry on in its direction, or come for the nearest place.
+## What the opponent may do: stay, carry on in its direction, or come for the nearest place or exit.
 func _guesses() -> Array[Dictionary]:
 	var stay := {}
 	var on := {}
@@ -156,6 +157,9 @@ func _guesses() -> Array[Dictionary]:
 		for p in _v.places:
 			if flood[0][p[0]] < flood[0][to]:
 				to = p[0]
+		for h in _v.exits:
+			if flood[0][h] < flood[0][to]:
+				to = h
 		var way := BattleMap.route(flood[1], to)
 		come[e.id] = Order.along(way) if e.type.barrage == 0 and not way.is_empty() else Order.hold()
 	if _foes.is_empty():
@@ -333,7 +337,7 @@ func _advance_plan(fast: bool) -> Dictionary:
 		if u.kind == UnitType.ANTI_TANK:
 			orders[u.id] = Order.hold(_facing_from(u.hex))
 			continue
-		var spot := _nearest_free(u, WATCH if _scouting(u) else (0 if u.kind == UnitType.RIFLES or fast else 2))
+		var spot := _nearest_free(u, WATCH if _scouting(u) else (0 if u.kind == UnitType.RIFLES or fast or not _v.exits.is_empty() else 2))
 		_taken[spot] = true
 		orders[u.id] = _go(u, spot, -1, false, fast and u.type.foot)
 	return orders
@@ -454,9 +458,10 @@ func _flank_plan(target: Unit, swing: int, all_out: bool) -> Dictionary:
 	return orders
 
 
-## Scouts of an attack look at the objective from a distance, until the last turns need everyone.
+## Scouts of an attack look at the objective from a distance, until the last turns need everyone. At an exit they
+## would only be in the way.
 func _scouting(u: Unit) -> bool:
-	return u.kind == UnitType.SCOUTS and _side == _v.attacker() and _v.turn < _v.last_turn() - 1
+	return u.kind == UnitType.SCOUTS and _side == _v.attacker() and (_v.turn < _v.last_turn() - 1 or not _v.exits.is_empty())
 
 
 ## Swaps the shells in this plan for smoke right in front of the target. False when no mortars can.
@@ -584,6 +589,10 @@ func _score(b: Battle) -> int:
 		var v := 0
 		if u.alive:
 			v = u.type.worth * (4 + u.strength) / 4 - (10 if u.broken else (3 if u.pinned() else 0)) + (2 if u.dug_in else 0)
+		elif u.out:
+			v = u.type.worth * 4 + OUT
+			if u.side == _side:
+				gaps.append(0)
 		elif u.strength > 0:
 			v = u.type.worth
 		s += v if u.side == _side else -v

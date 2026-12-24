@@ -321,6 +321,16 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 **Consequences:** battles without reinforcements go exactly as before, so saved battles still work. The AI was not changed: in 90 automatic games of *The relief of Brannock* the attacker won 43, and the shots per turn in turns 9 to 13 stayed above 60% of the peak. It does not plan around the enemy's entry area, for example by waiting there. Units that are bought in secret can use `coming`, but `expected` then has to hide them completely.
 
+## ADR-034: Units that leave over an exit
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** Break through and Delay are about units that get away, not about ground to hold. Until now a unit that was no longer on the map counted as lost everywhere: for the AI, in the reports and in the result.
+
+**Decision:** a map can list `exits`, hexes at the far edge of the attacker, instead of `places`. `need` then says how many units must get out. `Battle._leave` takes them off the map at the end of a turn, before anyone checks whether a side has units left. Such a unit is no longer `alive` but is `out`, and the battle counts them in `Battle.out`. That number is in the view of both sides. Whoever sees the unit at that moment loses the contact, the others keep what they had. The event names the unit, so the screen has to check whether the player saw it: an unseen one gets no picture, no sound and no extra time, and the report only says that a unit got out unseen. For the AI a unit out is worth more than one on the map, and it expects an attacking enemy at the nearest exit.
+
+**Consequences:** battles without exits go exactly as before, so saved battles still work. The AI has no plan of its own for these objectives: it advances to the exit or fights near it, and doesn't deliberately split up or fall back step by step. An attacker with too few units left to win has to play on until the last turn. A battle has places or exits, not both.
+
 ## ADR-035: The first large battle
 
 **Status:** Proposed, to be judged by Lars on the tablet

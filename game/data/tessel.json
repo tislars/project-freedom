@@ -1,0 +1,36 @@
+{
+  "id": "tessel", "name": "Delay at Tessel",
+  "brief": "A strong enemy column wants to pass to the west. Don't let three of its units get out over the western edge within 10 turns. Scouts don't count. The river has two bridges.",
+  "turns": 10, "attacker": 1,
+  "rows": [
+    "ffff...f..~.ffff....ffff",
+    "ffff.fff.~ffffff.hhhffff",
+    "ffffffff.~.........hffff",
+    ".....ff==b==v=====......",
+    "...=====..~.v.....======",
+    "..=......~.......f=.....",
+    "..=...h...~.hh..fff=..ff",
+    "==.fffhh.~.hhh..ff.=.ff.",
+    "..=fffhh.~....ffff.=..f.",
+    ".=......~.........=.....",
+    "..====vvb===============",
+    "......v.~...............",
+    "...ff....~..............",
+    "..fffff.~..ffff...ffff..",
+    "ffffffff~..fffff..ffffff",
+    "fff....~..fff.....ffffff"
+  ],
+  "places": [],
+  "need": 3,
+  "exits": [[0, 5], [0, 6], [0, 7], [0, 8], [0, 9], [0, 10]],
+  "player": [
+    [["rifles", 12, 3], ["rifles", 7, 10], ["mg", 8, 4], ["scouts", 15, 7], ["tank", 5, 8], ["mortar", 3, 9]],
+    [["rifles", 8, 3], ["rifles", 13, 7], ["mg", 7, 10], ["scouts", 15, 10], ["atgun", 6, 4], ["mortar", 3, 6]],
+    [["rifles", 12, 4], ["rifles", 11, 10], ["mg", 7, 4], ["mg", 7, 10], ["scouts", 15, 7], ["tank", 4, 4]]
+  ],
+  "enemy": [
+    [["rifles", 19, 4], ["rifles", 19, 10], ["rifles", 20, 3], ["rifles", 20, 9], ["rifles", 19, 6], ["mg", 20, 5], ["mg", 20, 11], ["scouts", 18, 8], ["tank", 21, 4], ["mortar", 22, 8]],
+    [["rifles", 19, 4], ["rifles", 19, 3], ["rifles", 20, 5], ["rifles", 20, 10], ["rifles", 19, 5], ["mg", 20, 3], ["mg", 20, 4], ["scouts", 18, 9], ["tank", 21, 4], ["mortar", 22, 5]],
+    [["rifles", 19, 10], ["rifles", 19, 11], ["rifles", 20, 9], ["rifles", 20, 4], ["rifles", 19, 9], ["mg", 20, 11], ["mg", 20, 12], ["scouts", 18, 5], ["tank", 21, 10], ["mortar", 22, 9]]
+  ]
+}
