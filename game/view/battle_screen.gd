@@ -11,6 +11,7 @@ const VERSION := 6  ## Goes up when a rule or a map changes: replaying an old sa
 var battle: Battle
 var map_id: String
 var seed_value: int
+var force: Array = []  ## The units that the player chose, as in Force. Empty in a battle with fixed units.
 var show_forecast: bool = true
 
 var board: Board
@@ -89,7 +90,7 @@ var _codes: PanelContainer  ## The codebook, while it is the open menu.
 func start(id: String, new_seed: int, saved: Dictionary = {}) -> void:
 	map_id = id
 	seed_value = new_seed
-	battle = Battle.create(Battle.load_data(id), new_seed)
+	battle = _new_battle()
 	_build()
 	for turn: Dictionary in saved.get("turns", []):
 		_run(_orders_from(turn))
@@ -102,6 +103,12 @@ func start(id: String, new_seed: int, saved: Dictionary = {}) -> void:
 		_show_troops()
 	_think()
 	_plan()
+
+
+## The battle as it begins.
+func _new_battle() -> Battle:
+	var data := Battle.load_data(map_id)
+	return Battle.create(data, seed_value) if force.is_empty() else Force.battle(data, seed_value, force)
 
 
 static func _orders_from(turn: Dictionary) -> Dictionary:
@@ -364,7 +371,7 @@ func _light() -> void:
 ## Plays the whole battle again with everything visible, and the enemy's orders as arrows.
 func _study() -> void:
 	_chapters = []
-	var b := Battle.create(battle.data, seed_value)
+	var b := _new_battle()
 	for i in history.size():
 		var all := _orders_from(history[i])
 		var chapter := {"frames": [_truth(b)] as Array[Dictionary], "smokes": [b.smoke.duplicate()] as Array[Dictionary], "bridges": b.bridges.duplicate(), "owners": b.owners.duplicate(), "depots": [b.caches.duplicate()]}
@@ -500,7 +507,7 @@ func _over() -> void:
 	box.custom_minimum_size.x = 400
 	_menu_button(box, "Look at the field", func() -> void: pass)
 	_menu_button(box, "Study it with the enemy's plan", _study)
-	_menu_button(box, "Again, other starting positions", func() -> void: again.emit(map_id, seed_value / 100 * 100 + (seed_value % 100 + 1) % 99))
+	_menu_button(box, "Again, other starting positions" if force.is_empty() else "Again, another enemy force", func() -> void: again.emit(map_id, seed_value / 100 * 100 + (seed_value % 100 + 1) % 99))
 	_menu_button(box, "Again, same enemy", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Choose another battle", func() -> void: closed.emit())
 
@@ -520,7 +527,10 @@ func _save() -> void:
 	var draft := {}
 	for id: int in orders:
 		draft[str(id)] = (orders[id] as Order).to_dict()
-	var text := JSON.stringify({"version": VERSION, "map": map_id, "seed": seed_value, "plan": enemy_plan if _state == "watch" else _plan_before, "turns": history, "plans": plans, "draft": draft})
+	var all := {"version": VERSION, "map": map_id, "seed": seed_value, "plan": enemy_plan if _state == "watch" else _plan_before, "turns": history, "plans": plans, "draft": draft}
+	if not force.is_empty():
+		all.force = force
+	var text := JSON.stringify(all)
 	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE)
 	if f == null:
 		return
@@ -1696,7 +1706,7 @@ func _on_menu() -> void:
 		_menu.hide()
 		return
 	var slowest: int = thinking.max() if not thinking.is_empty() else 0
-	var box := _open_menu(battle.data.name, "%s\n%s%s\n\nThe battle is saved after every order.\nThe enemy's longest thinking time: %d ms.\n%s" % [battle.data.brief, _conditions_text(), _leader_text(), slowest, pace.text()])
+	var box := _open_menu(battle.data.name, "%s\n%s%s\n\nThe battle is saved after every order.\nThe enemy's longest thinking time: %d ms.\n%s" % [battle.data.brief, _conditions_text(), _leader_text() + _lists_text(), slowest, pace.text()])
 	_menu_button(box, "Back to the battle", func() -> void: pass)
 	_menu_button(box, "Turn the forecast %s" % ("off" if show_forecast else "on"), func() -> void:
 		show_forecast = not show_forecast
@@ -1719,6 +1729,11 @@ func _leader_text() -> String:
 	if battle.data.get("enemy_waits", false):
 		return ""
 	return "\nEnemy commander: %s. %s" % [battle.commander.name, battle.commander.style]
+
+
+## The lists that the enemy could choose from, in a battle for which both sides chose.
+func _lists_text() -> String:
+	return "" if force.is_empty() else "\nBrings one of these:\n" + "\n".join((battle.data.enemy as Array).map(Force.text))
 
 
 func _exit_tree() -> void:

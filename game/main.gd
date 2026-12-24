@@ -13,13 +13,14 @@ const PRACTICE := "millbrook"
 const EDGE := 48
 const LIST_WIDTH := 440
 const ROW_HEIGHT := 104
-const MODES: Array[String] = ["Battle", "Supply battle"]
+const MODES: Array[String] = ["Battle", "Supply battle", "Choose your force"]
 const NORMAL_WIDTH := 24  ## In hexes. A wider map is called large in the list.
 
 var _screen: Control
 var _page: String = "home"  ## home, battles, help or settings
 var _battles: Array = Battle.all()
 var _battle: String = ""  ## The battle chosen on the page with battles.
+var _kind: String = ""  ## The chosen one of MODES.
 var _weather: String = ""  ## The conditions to play in, "" for a surprise.
 var _shown: Array = []  ## The battles of the chosen mode.
 var _rows: Array[Button] = []  ## One per battle in the list.
@@ -47,6 +48,8 @@ func back() -> void:
 		_ask.queue_free()
 	elif _screen is BattleScreen:
 		(_screen as BattleScreen).back()
+	elif _screen is ForceScreen:
+		(_screen as ForceScreen).back()
 	elif _page == "home":
 		get_tree().quit()
 	else:
@@ -60,13 +63,28 @@ func _swap(to: Control) -> void:
 	add_child(to)
 
 
-func open(id: String, seed_value: int, saved: Dictionary = {}) -> void:
+func open(id: String, seed_value: int, saved: Dictionary = {}, force: Array = []) -> void:
 	_battle = id
 	var b := BattleScreen.new()
+	b.force = saved.get("force", force)
+	_kind = MODES[2] if not b.force.is_empty() else _modes(id)[0]
 	_swap(b)
 	b.closed.connect(battles)
-	b.again.connect(func(map_id: String, s: int) -> void: open(map_id, s))
+	b.again.connect(func(map_id: String, s: int) -> void:
+		if b.force.is_empty():
+			open(map_id, s)
+		else:
+			choose_force(map_id, s, b.force))
 	b.start(id, seed_value, saved)
+
+
+## The page before a battle with your own choice of units. first: the units to begin with.
+func choose_force(id: String, seed_value: int, first: Array = []) -> void:
+	var f := ForceScreen.new()
+	_swap(f)
+	f.closed.connect(battles)
+	f.chosen.connect(func(force: Array) -> void: play(id, func() -> void: open(id, seed_value, {}, force)))
+	f.start(id, seed_value, first)
 
 
 # --- Pages ---
@@ -117,9 +135,13 @@ func battles() -> void:
 	var page := _open_page("battles")
 	_head(page, "Battles")
 	if _battle == "":
-		_battle = BattleScreen.saved_game().get("map", _battles[0])
-	var mode := _mode(_battle)
-	_shown = _battles.filter(func(id: String) -> bool: return _mode(id) == mode)
+		var saved := BattleScreen.saved_game()
+		_battle = saved.get("map", _battles[0])
+		_kind = MODES[2] if saved.has("force") else ""
+	if not _kind in _modes(_battle):
+		_kind = _modes(_battle)[0]
+	var mode := _kind
+	_shown = _battles.filter(func(id: String) -> bool: return mode in _modes(id))
 	var modes := HBoxContainer.new()
 	modes.add_theme_constant_override("separation", 8)
 	page.add_child(modes)
@@ -130,7 +152,9 @@ func battles() -> void:
 		_on_table(b)
 		b.pressed.connect(func() -> void:
 			if m != mode:
-				_battle = _battles.filter(func(id: String) -> bool: return _mode(id) == m)[0]
+				_kind = m
+				if not m in _modes(_battle):
+					_battle = _battles.filter(func(id: String) -> bool: return m in _modes(id))[0]
 				battles())
 		modes.add_child(b)
 	var columns := HBoxContainer.new()
@@ -250,8 +274,13 @@ func _on_table(b: Button) -> Button:
 # --- The list of battles ---
 
 
-static func _mode(id: String) -> String:
-	return MODES[1] if Battle.load_data(id).has("supplies") else MODES[0]
+## The modes in which this battle can be played.
+static func _modes(id: String) -> Array[String]:
+	var d := Battle.load_data(id)
+	var all: Array[String] = [MODES[1] if d.has("supplies") else MODES[0]]
+	if d.has("force"):
+		all.append(MODES[2])
+	return all
 
 
 static func kind(d: Dictionary) -> String:
@@ -268,7 +297,8 @@ func _row(id: String) -> Button:
 	var later := 0
 	for r: Dictionary in d.get("reinforcements", []):
 		later += (r.units[0] as Array).size() if r.side == 0 else 0
-	var b := Look.button("%s\n%s%s, %d turns, %d units%s" % [d.name, kind(d), large, int(d.turns), (d.player[0] as Array).size(), ", %d later" % later if later > 0 else ""], 24)
+	var units := str((d.player[0] as Array).size()) if _kind != MODES[2] else "%d to %d" % [Force.rules.least, Force.rules.most]
+	var b := Look.button("%s\n%s%s, %d turns, %s units%s" % [d.name, kind(d), large, int(d.turns), units, ", %d later" % later if later > 0 else ""], 24)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = ROW_HEIGHT
 	b.mouse_filter = MOUSE_FILTER_PASS  # So a drag that starts on a row scrolls the list.
@@ -308,10 +338,15 @@ func _show_battle(id: String) -> void:
 		b.pressed.connect(_choose.bind(c))
 		_choices[c] = b
 		sky.add_child(b)
-	var go := Look.button("Play", 28)
+	var own := _kind == MODES[2]
+	var go := Look.button("Choose your units" if own else "Play", 28)
 	go.custom_minimum_size.y = 76
 	Look.paint(go, true)
-	go.pressed.connect(func() -> void: play(id))
+	go.pressed.connect(func() -> void:
+		if own:
+			choose_force(id, _seed(id))
+		else:
+			play(id))
 	_detail.add_child(go)
 	_choose(_weather)
 
@@ -328,10 +363,10 @@ func _choose(id: String) -> void:
 
 
 ## Starts a battle, but asks first when that would give up a saved one in which something was done.
-func play(id: String) -> void:
+func play(id: String, start: Callable = func() -> void: open(id, _seed(id))) -> void:
 	var saved := BattleScreen.saved_game()
-	if saved.is_empty() or (saved.turns.is_empty() and saved.draft.is_empty()):
-		open(id, _seed(id))
+	if saved.is_empty() or (saved.turns.is_empty() and saved.draft.is_empty() and not saved.has("force")):
+		start.call()
 		return
 	_ask = ColorRect.new()
 	(_ask as ColorRect).color = Color(0, 0, 0, 0.55)
@@ -349,7 +384,7 @@ func play(id: String) -> void:
 	sheet.add_child(box)
 	box.add_child(Look.label("You have a saved battle", 36, Look.title))
 	box.add_child(Look.label("Starting a new one gives it up.", 24))
-	for item: Array in [[_continue_text(saved), _continue], ["Give it up and play %s" % Battle.load_data(id).name, func() -> void: open(id, _seed(id))], ["Cancel", func() -> void: pass]]:
+	for item: Array in [[_continue_text(saved), _continue], ["Give it up and play %s" % Battle.load_data(id).name, start], ["Cancel", func() -> void: pass]]:
 		var b := Look.button(item[0], 24)
 		b.custom_minimum_size.y = 70
 		var does: Callable = item[1]
