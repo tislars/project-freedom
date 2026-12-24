@@ -11,6 +11,8 @@ const ASSAULT_LOSS := 4
 const AMBUSH_BONUS := 2
 const MEMORY := 3  ## Turns before an old contact is forgotten.
 const MOST_UNITS := 10  ## Per side on the map at once.
+const SIGNALS := 2  ## Per side in a battle.
+const MOST_WAITING := 2  ## Units per side that can wait for a signal at once.
 const GUESSED := -9  ## The id of a unit that the enemy may call in.
 
 var map: BattleMap
@@ -30,6 +32,8 @@ var pool := PackedInt32Array([-1, -1])  ## Supplies per side. -1 without supplie
 var caches := PackedInt32Array()  ## The hexes with supplies for whoever comes first. In a view, as that side last saw them.
 var cache_seen: Array[Dictionary] = [{}, {}]  ## Per side: hex to the turn it last saw the cache there.
 var _ids: Array[PackedInt32Array] = [[], []]  ## Per side in a supply battle: the ids for its next units. Never changed, only replaced.
+var signals := PackedInt32Array([SIGNALS, SIGNALS])  ## Left per side. Both sides know, because both see each one.
+var _lights := PackedInt32Array()  ## The ids of the units that fired a signal on this beat.
 var turn: int = 1
 var owner: int:  ## Who has what the battle is about: the attacker with all the places it needs, else the defender.
 	get:
@@ -194,6 +198,7 @@ func copy() -> Battle:
 	b.caches = caches.duplicate()
 	b.cache_seen = [cache_seen[0].duplicate(), cache_seen[1].duplicate()]
 	b._ids = _ids.duplicate()
+	b.signals = signals.duplicate()
 	b.turn = turn
 	b.held = held
 	b.viewer = viewer
@@ -267,13 +272,13 @@ func in_time() -> bool:
 # --- Orders ---
 
 
-## Why this unit can't carry out this order, or "" when it can.
-func problem(u: Unit, o: Order) -> String:
+## Why this unit can't carry out this order, or "" when it can. orders: what the others are told this turn.
+func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 	if not u.alive:
 		return "This unit is gone"
 	if u.broken:
 		return "Broken units do not listen to orders"
-	if o.start < 1 or o.start > BEATS:
+	if o.start < 1 or (o.start > BEATS) != o.waits():
 		return "There is no such beat"
 	if o.shells():
 		if u.type.barrage == 0:
@@ -296,6 +301,28 @@ func problem(u: Unit, o: Order) -> String:
 			if h < 0 or h >= map.count or map.gap(from, h) != 1 or map.step_cost(from, h, u.type.foot) == 0:
 				return "There is no way through"
 			from = h
+	return _signal_problem(u, o, orders) if o.waits() else ""
+
+
+func _signal_problem(u: Unit, o: Order, orders: Dictionary) -> String:
+	var s := unit(o.signaller)
+	if not o.moves() and not o.shells():
+		return "Only a move or shells can wait for a signal"
+	if s == null or s == u or s.side != u.side or not s.alive:
+		return "Another of your units has to give the signal"
+	if s.broken:
+		return "A broken unit gives no signal"
+	if signals[u.side] == 0:
+		return "You have no signals left in this battle"
+	var others: Array[Order] = []
+	for x in units:
+		var theirs: Order = orders.get(x.id, x.order)
+		if x != u and x.alive and x.side == u.side and theirs.waits():
+			others.append(theirs)
+	if others.size() >= MOST_WAITING:
+		return "%d units wait for a signal already" % MOST_WAITING
+	if signals[u.side] == 1 and others.any(func(x: Order) -> bool: return not x.waits_like(o)):
+		return "You have one signal left, and another unit waits for a different one"
 	return ""
 
 
@@ -387,6 +414,7 @@ func resolve(orders: Dictionary) -> void:
 		if orders.has(u.id):
 			give(u, orders[u.id])
 		u.fired = false
+		u.arrived = false
 		u.heading = -1
 		stood[u.id] = u.hex
 	for b in range(1, BEATS + 1):
@@ -396,11 +424,48 @@ func resolve(orders: Dictionary) -> void:
 			_volley()
 		else:
 			_land_shells([])
+		_signal(stood)
 		if watching:
 			look()
 		if after_beat.is_valid():
 			after_beat.call()
 	_finish(stood)
+
+
+## After beats 1 to 5: whoever sees what a friend waits for fires a signal, and the friend starts on the next beat.
+func _signal(stood: Dictionary) -> void:
+	_lights.clear()
+	if beat == BEATS:
+		return
+	var up: Array[Order] = []
+	for u in units:
+		var o := u.order
+		if not u.alive or not o.waits():
+			continue
+		if not up.any(o.waits_like):
+			var s := unit(o.signaller)
+			if signals[u.side] == 0 or not _gives_signal(s, o, stood):
+				continue
+			signals[u.side] -= 1
+			up.append(o)
+			_lights.append(s.id)
+			_say("signal", {"unit": s.id, "side": s.side, "hex": s.hex})
+		u.order = o.on_beat(beat + 1)
+		_say("starts", {"unit": u.id})
+
+
+## Does this unit now see or do what the order waits for?
+func _gives_signal(s: Unit, o: Order, stood: Dictionary) -> bool:
+	if s == null or not s.alive or s.broken:
+		return false
+	match o.signal_for:
+		Order.ARRIVED:
+			return s.arrived
+		Order.PINNED:
+			var e := unit(o.signal_at)
+			return e != null and e.alive and (e.pinned() or e.broken) and can_see(s, e)
+	return units.any(func(e: Unit) -> bool:
+		return e.side != s.side and e.alive and map.gap(e.hex, o.signal_at) <= 1 and map.gap(stood[e.id], o.signal_at) > 1 and can_see(s, e))
 
 
 func _say(what: String, more: Dictionary) -> void:
@@ -528,6 +593,7 @@ func _enter(i: int, to: int) -> void:
 		return
 	u.step += 1
 	if not u.walking():
+		u.arrived = true
 		_stop(u)
 
 
@@ -685,7 +751,7 @@ func _volley() -> void:
 	var hits: Array = []  # [target, damage, suppression, from the front]
 	var shooters: Array[Unit] = []
 	for u in units:
-		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE:
+		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.order.waits() or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE:
 			continue
 		if u.walking() and beat >= u.order.start and not u.pinned():
 			continue
@@ -807,7 +873,10 @@ func _finish(stood: Dictionary) -> void:
 		u.suppression = maxi(0, u.suppression - RECOVERY)
 		if u.broken and u.suppression < Unit.PINNED:
 			u.broken = false
-		if u.order.shells():
+		if u.order.waits():
+			u.order = Order.hold()
+			_say("waited", {"unit": u.id})
+		elif u.order.shells():
 			u.order = Order.hold()
 		elif u.walking() and (u.order.type == Order.RUSH or u.order.start > 1 or u.step > 0):
 			u.order = Order.along(u.rest_of_path(), Order.MOVE if u.order.type == Order.RUSH else u.order.type)
@@ -937,9 +1006,9 @@ func look() -> void:
 		for e in units:
 			if e.side == side:
 				continue
-			var seen := false
+			var seen := e.id in _lights and e.alive
 			var heard := false
-			if e.alive:
+			if e.alive and not seen:
 				for u in units:
 					if u.side == side and u.alive:
 						if can_see(u, e):
@@ -1024,6 +1093,7 @@ func view(side: int) -> Battle:
 	b.caches = PackedInt32Array(cache_seen[side].keys())
 	b.cache_seen[side] = cache_seen[side].duplicate()
 	b._ids[side] = _ids[side]
+	b.signals = signals.duplicate()
 	b.turn = turn
 	b.held = held
 	b.viewer = side

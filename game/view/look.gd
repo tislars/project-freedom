@@ -11,6 +11,7 @@ const FOE := Color("982c20")
 const FOE_LIGHT := Color("f0b9a8")
 const ORDER := Color("e8f0f2")
 const AMBER := Color("e9a23b")
+const FLARE := Color("c9f7a6")  ## The light of a signal, in nobody's colour.
 const TOUCH := 62  ## Height of a button: 9 mm on the tablet.
 
 static var body: Font = load("res://view/fonts/barlow-condensed-latin-600-normal.woff2")
@@ -70,6 +71,15 @@ static func tag(on: CanvasItem, at: Vector2, text: String, fill: Color = Color("
 	var w := body.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 14
 	on.draw_rect(Rect2(at.x - w / 2, at.y - size * 0.68, w, size * 1.36), fill)
 	on.draw_string(body, Vector2(at.x - w / 2 + 7, at.y + size * 0.34), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+
+
+## The sign of a signal: a light with rays.
+static func flare(on: CanvasItem, p: Vector2, size: float) -> void:
+	for ink: Array in [[Color("1b1813"), 5.0], [FLARE, 2.0]]:
+		for i in 8:
+			var v := Vector2.from_angle(i * TAU / 8) * size
+			on.draw_line(p + v * 6, p + v * (12 if i % 2 == 0 else 9), ink[0], ink[1] * size * 0.8, true)
+		on.draw_circle(p, (5.5 if ink[1] > 2 else 4.0) * size, ink[0], true, -1, true)
 
 
 ## A smooth line through these points.

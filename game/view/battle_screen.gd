@@ -22,7 +22,8 @@ var read: Dictionary = {}
 var forecast: Forecast
 var plans: Array = []  ## The names of the enemy's plans, turn by turn.
 var history: Array = []  ## The orders of both sides, turn by turn. Together with the seed, this is the save.
-var aiming: String = ""  ## "barrage", "smoke" or "bridge" while waiting for a target.
+var aiming: String = ""  ## "barrage", "smoke", "bridge" or "signal" while waiting for a target.
+var _signaller: int = -1  ## While aiming a signal: who gives it, or -1 while that is still the question.
 var enemy_plan: String = ""
 var _plan_before: String = ""  ## What the enemy was doing when it made this plan. A reload must start from the same.
 var thinking: Array[int] = []  ## Milliseconds per enemy plan.
@@ -66,6 +67,7 @@ var _beat_label: Label
 var _hint: PanelContainer
 var _hint_text: Label
 var _beat_buttons: Array[Button] = []
+var _flare: Button  ## Starts an order on a signal.
 var _said: Label
 var _go: Button
 var _go_fill: ColorRect
@@ -146,6 +148,8 @@ func _dressed(b: Battle) -> Array[Dictionary]:
 func _witnessed(e: Dictionary) -> bool:
 	if e.t == "surrender":
 		return _frames[-1].has(e.unit) and _frames[-1][e.unit].seen
+	if e.t in ["starts", "waited"]:
+		return battle.unit(e.unit).side == 0  # Who waited for a signal is a secret too.
 	if not e.t in ["arrive", "cache"] or battle.unit(e.unit).side == 0:
 		return true
 	var after: Dictionary = _snapshot() if e.t == "arrive" else _frames[e.beat]
@@ -570,6 +574,10 @@ func _tell(expected: Array[Dictionary]) -> String:
 	for e in _story:
 		if e.t == "objective":
 			said.append("%s is %s" % [battle.place_name(e.place), "yours" if e.side == 0 else "lost"])
+		elif e.t == "waited":
+			said.append("no signal came for " + battle.unit(e.unit).name)
+		elif e.t == "signal" and e.side == 1:
+			said.append("the enemy fired a signal")
 	var called := _story.filter(func(e: Dictionary) -> bool: return e.t == "arrive" and e.has("token"))
 	var ours := called.filter(func(e: Dictionary) -> bool: return e.token.side == 0).size()
 	if ours > 0:
@@ -845,7 +853,7 @@ func order_of(u: Unit) -> Order:
 
 
 func give(u: Unit, o: Order) -> void:
-	var no := battle.problem(u, o)
+	var no := battle.problem(u, o, orders)
 	if no != "":
 		_refresh()
 		_said.text = no
@@ -891,6 +899,9 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 			lens.show_place(board.at(h) + offset, 1.0)
 			return
 	var u := _chosen()
+	if u != null and aiming == "signal":
+		_choose_signal(u, h)
+		return
 	if u != null and aiming != "":
 		var wish := aiming
 		aiming = ""
@@ -922,6 +933,37 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 	_refresh()
 	if id < 0:
 		_what.text = _ground_text(h)
+
+
+## First who gives the signal, then what for: an enemy, a place, or the end of its own path.
+func _choose_signal(u: Unit, h: int) -> void:
+	var id := board.token_at(h)
+	if _signaller < 0:
+		if id >= 0 and id != u.id and board.tokens[id].side == 0:
+			_signaller = id
+			_refresh()
+			return
+		aiming = ""
+		_refresh()
+		_said.text = "Only another of your units can give the signal"
+		return
+	var path := _path_of(_signaller)
+	if id == _signaller and path.is_empty():
+		_said.text = "That unit has no path to finish. Tap an enemy or a place, or let it move first"
+		return
+	aiming = ""
+	if id == _signaller or (not path.is_empty() and h == path[-1]):
+		give(u, order_of(u).on_signal(_signaller, Order.ARRIVED))
+	elif id >= 0 and board.tokens[id].side == 1:
+		give(u, order_of(u).on_signal(_signaller, Order.PINNED, id))
+	else:
+		give(u, order_of(u).on_signal(_signaller, Order.ENTERED, h))
+
+
+## The hexes this unit of yours is told to enter, if it moves.
+func _path_of(id: int) -> PackedInt32Array:
+	var o := order_of(battle.unit(id))
+	return o.path if o.moves() else PackedInt32Array()
 
 
 func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
@@ -956,6 +998,7 @@ func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
 			kind = Order.FALL_BACK
 	var o := Order.along(way, kind, beat)
 	if mine != null:
+		o = _timed_like(o, order_of(mine))
 		orders[id] = o.aimed_at(_aim_of(mine))
 	else:
 		assumed[id] = o
@@ -995,6 +1038,11 @@ func _join(from: int, path: PackedInt32Array, foot: bool) -> PackedInt32Array:
 	return way
 
 
+## This order, still waiting for the signal that the old one waited for.
+static func _timed_like(o: Order, old: Order) -> Order:
+	return o.on_signal(old.signaller, old.signal_for, old.signal_at) if old.waits() else o
+
+
 func _on_order(kind: int) -> void:
 	var u := _chosen()
 	if u == null:
@@ -1008,7 +1056,7 @@ func _on_order(kind: int) -> void:
 			give(u, Order.ambush(u.type.range_max, u.facing if now.facing < 0 else now.facing))
 		Order.MOVE, Order.RUSH, Order.FALL_BACK:
 			if now.moves():
-				give(u, Order.along(now.path, kind, now.start))
+				give(u, _timed_like(Order.along(now.path, kind, now.start), now))
 		Order.BARRAGE:
 			aiming = "barrage"
 			_refresh()
@@ -1037,6 +1085,15 @@ func _on_beat(n: int) -> void:
 		give(u, Order.along(now.path, now.type, n))
 
 
+func _on_flare() -> void:
+	if battle.signals[0] == 0:
+		_said.text = "You have no signals left in this battle"
+		return
+	aiming = "signal"
+	_signaller = -1
+	_refresh()
+
+
 # --- Showing it all ---
 
 
@@ -1047,6 +1104,7 @@ func _refresh(full: bool = true) -> void:
 	board.ghosts = []
 	board.notes = []
 	board.shells = []
+	board.signals = []
 	board.sites = []
 	board.entries = []
 	board.way_home = []
@@ -1087,14 +1145,18 @@ func _refresh(full: bool = true) -> void:
 		if o.moves() and not o.path.is_empty():
 			var way := PackedInt32Array([u.hex])
 			way.append_array(o.path)
-			board.arrows.append({"path": way, "colour": Look.AMBER if o.type == Order.ASSAULT else Look.ORDER, "width": 11.0 if u.id == board.selected else 7.0, "dashed": false})
+			board.arrows.append({"path": way, "colour": Look.AMBER if o.type == Order.ASSAULT else Look.ORDER, "width": 11.0 if u.id == board.selected else 7.0, "dashed": o.waits()})
 		elif o.shells():
 			board.shells.append({"from": u.hex, "to": o.target, "beat": o.start, "smoke": o.type == Order.SMOKE})
-			board.notes.append({"hex": o.target, "text": "%s, beat %d" % ["Smoke" if o.type == Order.SMOKE else "Shells", o.start], "below": false})
+			board.notes.append({"hex": o.target, "text": ("Smoke" if o.type == Order.SMOKE else "Shells") + (", on signal" if o.waits() else ", beat %d" % o.start), "below": false})
 		elif o.type == Order.BRIDGE:
 			board.sites.append(o.target)
 		elif o.facing >= 0:
 			board.tokens[u.id].facing = o.facing
+		if o.waits() and battle.unit(o.signaller).alive:
+			board.signals.append(_signal_line(u, o))
+		elif aiming == "signal" and _signaller >= 0 and u.id == board.selected:
+			board.signals.append({"line": [u.hex, battle.unit(_signaller).hex], "hexes": PackedInt32Array()})
 		var aim := _aim_of(u)
 		if board.tokens.has(aim) and board.tokens[aim].seen:
 			board.aims.append({"from": o.path[-1] if o.moves() and not o.path.is_empty() else u.hex, "to": board.tokens[aim].hex, "strong": u.id == board.selected})
@@ -1117,6 +1179,21 @@ func _refresh(full: bool = true) -> void:
 	_show_bar()
 	_show_supplies()
 	board.queue_redraw()
+
+
+## From the unit that waits, past the one that gives the signal, to what that one looks out for.
+func _signal_line(u: Unit, o: Order) -> Dictionary:
+	var line := [u.hex, battle.unit(o.signaller).hex]
+	var hexes := PackedInt32Array()
+	var path := _path_of(o.signaller)
+	if o.signal_for == Order.ARRIVED and not path.is_empty():
+		line.append(path[-1])
+	elif o.signal_for == Order.PINNED and board.tokens.has(o.signal_at):
+		line.append(board.tokens[o.signal_at].hex)
+	elif o.signal_for == Order.ENTERED:
+		line.append(o.signal_at)
+		hexes = PackedInt32Array(range(battle.map.count).filter(func(h: int) -> bool: return battle.map.gap(h, o.signal_at) <= 1))
+	return {"line": line, "hexes": hexes}
 
 
 func _ago(turn: int) -> String:
@@ -1201,8 +1278,9 @@ func _show_bar() -> void:
 			_what.text = {
 				"barrage": "Tap where the shells should land. They hit seven hexes, friends too",
 				"smoke": "Tap where the smoke should come. It hides seven hexes until the end of next turn",
-				"bridge": "Tap the river next to this unit. The bridge is ready at the end of the turn, unless they are pinned"}[aiming]
-			for h in _banks(u) if aiming == "bridge" else PackedInt32Array(range(battle.map.count)):
+				"bridge": "Tap the river next to this unit. The bridge is ready at the end of the turn, unless they are pinned",
+				"signal": "Tap the unit that gives the signal. Until then %s waits and doesn't fire" % u.name if _signaller < 0 else "When does %s fire the signal? Tap one of these:" % battle.unit(maxi(0, _signaller)).name}[aiming]
+			for h in PackedInt32Array() if aiming == "signal" else _banks(u) if aiming == "bridge" else PackedInt32Array(range(battle.map.count)):
 				var d := battle.map.gap(u.hex, h)
 				if d >= u.type.min_range and d <= u.type.range_max:
 					board.reach[h] = true
@@ -1236,6 +1314,9 @@ func _show_bar() -> void:
 			_said.text = "Forecast: " + text + (". Unclear contacts could change this" if forecast.unsure else "")
 	if forecast != null and forecast.reasons.has(id):
 		_said.text = forecast.reasons[id] + ("\n" + _said.text if u == null else "")
+	if aiming == "signal" and u != null:
+		var left := battle.signals[0]
+		_said.text = "Both sides see the light, and who fired it. You have %d signal%s left in this battle" % [left, "" if left == 1 else "s"] if _signaller < 0 else "An enemy: when it is pinned. The ground: when an enemy comes there. The unit itself: at the end of its path"
 
 
 ## The river hexes next to this unit.
@@ -1268,6 +1349,13 @@ func _order_text(u: Unit, o: Order) -> String:
 		return "Broken: falls back on its own until it recovers"
 	if u.pinned() and o.moves():
 		return "Pinned: can't move this turn"
+	if o.waits():
+		var when := "at the end of its path"
+		if o.signal_for == Order.PINNED:
+			when = "at the moment it sees the enemy %s pinned" % UnitType.all[board.tokens[o.signal_at].kind].name.to_lower() if board.tokens.has(o.signal_at) and board.tokens[o.signal_at].kind >= 0 else "at the moment it sees that enemy pinned"
+		elif o.signal_for == Order.ENTERED:
+			when = "when an enemy comes into the marked area"
+		return "Waits for a signal from %s, %s. Doesn't fire before that" % [battle.unit(o.signaller).name, when]
 	match o.type:
 		Order.HOLD:
 			return "Holds and fires at enemies in front. Drag to move, tap an arrow to turn, or an enemy to aim at it"
@@ -1299,6 +1387,8 @@ func _show_beats(u: Unit, o: Order) -> void:
 		Look.paint(b, on or (o.moves() and i + 1 >= o.start))
 		if timed and o.moves() and i + 1 > o.start:
 			Look.paint(b, true, Look.MINE.lightened(0.25))
+	_flare.visible = timed
+	Look.paint(_flare, o.waits())
 
 
 ## The hexes this unit can fire at from where it stands.
@@ -1507,7 +1597,7 @@ func _build_bar() -> void:
 	_buttons = line
 	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE]:
 		var b := Look.button(Order.NAMES[kind], 21)
-		b.custom_minimum_size = Vector2(140, 62)
+		b.custom_minimum_size = Vector2(130, 62)
 		b.pressed.connect(_on_order.bind(kind))
 		line.add_child(b)
 		_order_buttons[kind] = b
@@ -1526,6 +1616,11 @@ func _build_bar() -> void:
 		b.pressed.connect(_on_beat.bind(i + 1))
 		_beats.add_child(b)
 		_beat_buttons.append(b)
+	_flare = Look.button("")
+	_flare.custom_minimum_size = Vector2(62, 62)
+	_flare.pressed.connect(_on_flare)
+	_flare.draw.connect(func() -> void: Look.flare(_flare, _flare.size / 2, 1.5))
+	_beats.add_child(_flare)
 	line.add_child(_beats)
 
 	_go = Look.button("Execute", 27, Look.title)

@@ -219,6 +219,9 @@ func _drafts() -> Array:
 		var storm := _storm_plan(targets[i])
 		if not storm.is_empty():
 			list.append(["Storm " + targets[i].name, storm])
+			var careful := _on_signal(targets[i], storm)
+			if not careful.is_empty():
+				list.append(["Storm %s on a signal" % targets[i].name, careful])
 	if not targets.is_empty():
 		var hidden := _flank_plan(targets[0], 1, false)
 		if _smoke_order(targets[0], hidden):
@@ -481,6 +484,27 @@ func _reopen_plan() -> Dictionary:
 	for u: Unit in near.slice(0, 2):
 		orders[u.id] = _go(u, at, -1, false)
 	return orders
+
+
+## The same storm, but it waits until the nearest friend that sees the target gives the signal that it is pinned.
+## Empty when nobody can, or when the target is pinned already.
+func _on_signal(target: Unit, storm: Dictionary) -> Dictionary:
+	if target.pinned():
+		return {}
+	var signaller: Unit = null
+	for u in _friends:
+		if not u.broken and (storm.get(u.id, u.order) as Order).type != Order.ASSAULT and _v.can_see(u, target):
+			if signaller == null or _v.map.gap(u.hex, target.hex) < _v.map.gap(signaller.hex, target.hex):
+				signaller = u
+	if signaller == null:
+		return {}
+	var orders := storm.duplicate()
+	for u in _friends:
+		var o: Order = storm.get(u.id)
+		if o != null and o.type == Order.ASSAULT:
+			orders[u.id] = o.on_signal(signaller.id, Order.PINNED, target.id)
+			return orders if _v.problem(u, orders[u.id]) == "" else {}
+	return {}
 
 
 ## Engineers of an attack build a bridge where that saves soldiers a long way around.

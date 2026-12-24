@@ -191,6 +191,17 @@ static func blast(on: CanvasItem, p: Vector2, part: float, size: float, salt: in
 	return [[p, 125.0 * size, Color(1.0, 0.6, 0.25, fire)]]
 
 
+## A signal: a light that goes up from here, hangs in the sky and goes out.
+static func flare(on: CanvasItem, p: Vector2, part: float) -> Array:
+	var up := minf(1.0, part / 0.3)
+	var at := p - Vector2(0, 95 * (1 - (1 - up) * (1 - up)))
+	var bright := 1.0 if part < 0.75 else (1 - part) / 0.25
+	on.draw_line(p, at, Color(0.85, 0.85, 0.8, 0.5 * bright), 3.0, true)
+	_glow(on, at, 16 + 30 * up, Color(Look.FLARE, 0.8 * bright))
+	on.draw_circle(at, 6, Color(Color.WHITE, bright), true, -1, true)
+	return [] if Weather.calm else [[at, 170.0 * up, Color(Look.FLARE, bright)]]
+
+
 ## Dust behind a vehicle that is at this part of its way.
 static func trail(on: CanvasItem, way: PackedVector2Array, part: float, colour: Color) -> void:
 	if Weather.calm or way.size() < 2:

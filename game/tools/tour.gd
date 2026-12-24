@@ -802,10 +802,91 @@ func _tour() -> void:
 	check(b.get_global_rect().encloses(panel), "the result fits on the screen")
 	check(Array(b.battle.zone).all(func(z: int) -> bool: return not panel.grow(33).has_point(b.board.get_global_transform() * b.board.at(z))), "the objective is in view behind the result")
 	await shot("7-end")
+	await _signals()
 	await _two_places()
 	await _reinforcements()
 	await _cut_off()
 	quit()
+
+
+## A storm that waits until the machine gun has pinned the enemy, and a signal of the enemy.
+func _signals() -> void:
+	main.open("millbrook", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	await drag(b, [Vector2i(9, 9), Vector2i(8, 9), Vector2i(7, 9)])
+	check(b._order_buttons[Order.FALL_BACK].visible and b._flare.get_global_rect().end.x <= b._go.get_global_rect().position.x and b.get_global_rect().encloses(b._bar.get_global_rect()), "four orders, six beats and the signal fit in the bar")
+	check(b._flare.size.x >= Look.TOUCH and b._flare.size.y >= Look.TOUCH, "the signal button is large enough for a finger")
+	await shot("15-bar")
+	await drag(b, [Vector2i(9, 9), Vector2i(10, 8), Vector2i(12, 7)])
+	await press(b._flare)
+	await shot("15-who")
+	await tap(at(b, 9, 7))
+	await shot("15-what")
+	await tap(at(b, 9, 7))
+	check(b.aiming == "signal" and b._said.text.begins_with("That unit has no path"), "a unit that stays has no end of its path")
+	await tap(at(b, 12, 7))
+	var o: Order = b.orders[1]
+	check(o.waits() and o.type == Order.ASSAULT and o.signal_for == Order.PINNED and o.signal_at == 3, "flare, signaller, enemy: a storm on the signal")
+	check("Signal on beat 4" in b.forecast.lines and b._said.text.contains("signal on beat 4"), "the forecast says when: " + b._said.text)
+	await shot("15-pinned")
+	var saved := Order.from_dict(BattleScreen.saved_game().draft["1"])
+	check(saved.waits_like(o) and saved.waits(), "the signal is in the save")
+	await drag(b, [Vector2i(9, 9), Vector2i(10, 9), Vector2i(11, 8)])
+	check(b.orders[1].waits(), "a new path keeps the signal")
+	await press(b._order_buttons[Order.RUSH])
+	check(b.orders[1].waits() and b.orders[1].type == Order.RUSH, "another kind of move too")
+	await press(b._beat_buttons[2])
+	check(not b.orders[1].waits() and b.orders[1].start == 3, "a beat replaces it")
+	await press(b._flare)
+	await tap(at(b, 9, 5))
+	await tap(at(b, 14, 9))
+	check(b.orders[1].signal_for == Order.ENTERED and b.orders[1].signal_at == b.battle.map.at(14, 9), "a tap on the ground: when an enemy comes there")
+	check("No signal: 1 unit will wait" in b.forecast.lines, "the forecast says that it doesn't come")
+	await shot("15-area")
+	await drag(b, [Vector2i(9, 5), Vector2i(10, 5)])
+	await tap(at(b, 9, 9))
+	await press(b._flare)
+	await tap(at(b, 9, 5))
+	await tap(at(b, 9, 5))
+	check(b.orders[1].signal_for == Order.ARRIVED, "a second tap on the signaller: at the end of its path")
+	await shot("15-arrived")
+	await drag(b, [Vector2i(9, 9), Vector2i(10, 8), Vector2i(12, 7)])
+	await press(b._flare)
+	await tap(at(b, 9, 7))
+	await tap(at(b, 12, 7))
+	await execute(b)
+	check(b._story.any(func(e: Dictionary) -> bool: return e.t == "signal"), "the light goes up")
+	await _shot_of_signal(b, "15-light")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.battle.signals[0] == 1, "one signal left")
+	main.open("halden", 0)
+	b = main._screen
+	await ready_to_plan(b)
+	var foes := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1 and u.type.foot and u.type.barrage == 0)
+	b.enemy_orders = {}
+	for u: Unit in foes.slice(0, 2):
+		for h in b.battle.map.near.slice(u.hex * 6, u.hex * 6 + 6):
+			if h >= 0 and b.battle.map.step_cost(u.hex, h, true) > 0 and b.battle.unit_at(h) == null:
+				b.enemy_orders[u.id] = Order.along(PackedInt32Array([h]))
+	b.enemy_orders[foes[1].id] = b.enemy_orders[foes[1].id].on_signal(foes[0].id, Order.ARRIVED)
+	await execute(b)
+	check(b._story.any(func(e: Dictionary) -> bool: return e.t == "signal" and e.unit == foes[0].id) and not b._story.any(func(e: Dictionary) -> bool: return e.t == "starts"), "you see who fired the enemy's signal, not who waited for it")
+	await _shot_of_signal(b, "15-enemy-light")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.board.tokens.has(foes[0].id) and b._what.text.contains("the enemy fired a signal"), "and it is on your map: " + b._what.text)
+	await shot("15-enemy-after")
+
+
+func _shot_of_signal(b: BattleScreen, name: String) -> void:
+	var e: Dictionary = b._story.filter(func(x: Dictionary) -> bool: return x.t == "signal")[0]
+	b.board.running = false
+	b.board.clock = Sound.when(b.board, e) + Board.SIGNAL * 0.5 * b.board._beats[e.beat - 1].pace
+	b.board.queue_redraw()
+	await shot(name)
+	b.board.running = true
 
 
 ## A long battle in which both sides get more units, played to the end by an AI through the same screen.
