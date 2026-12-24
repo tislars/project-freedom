@@ -433,7 +433,7 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 The limit in the issue was 10 points more for the defender, so the lane stays three hexes long. The largest shift in one kind of weather was Halden in fog, from 44 to 49 of 60 for the defender. A lane was fired in 114 of the 240 games, on 593 beats. The enemy's thinking time did not go up.
 
-**Consequences:** 120 games leave about 9 points either way. The AI only uses lanes while holding, not to cover an attack. A person may place them better than the AI does.
+**Consequences:** 120 games leave about 9 points either way for each number, and about 13 for a difference. The AI only uses lanes while holding, not to cover an attack. A person may place them better than the AI does.
 
 ## ADR-042: Codewords
 
