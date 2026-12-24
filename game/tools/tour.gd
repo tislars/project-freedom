@@ -1124,6 +1124,10 @@ func _secrets() -> void:
 		b.board.clock = 99
 		b.board.running = true
 		await ready_to_plan(b)
+		# With more units the enemy may choose another plan, and the radio and your scouts may tell that by the rules.
+		b.enemy_plan = twins[0].enemy_plan
+		b.read = twins[0].read
+		b._refresh()
 		b._on_supplies()
 		texts[i].append(_readable(b))
 	var foes := twins.map(func(b: BattleScreen) -> int: return b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1 and u.alive).size())
