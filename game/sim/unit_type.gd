@@ -27,6 +27,7 @@ var foot: bool
 var vehicle: bool
 var engine: bool
 var barrage: int
+var lane: int  ## The suppression its fire lane adds on a beat, 0 when it can't lay one.
 var builds: bool  ## Can make bridges.
 var worth: int
 var cost: int  ## In supplies, 0 when it is not for sale.
@@ -53,6 +54,7 @@ static func _load() -> Array[UnitType]:
 		t.vehicle = d.vehicle
 		t.engine = d.engine
 		t.barrage = int(d.get("barrage", 0))
+		t.lane = int(d.get("lane", 0))
 		t.builds = d.get("builds", false)
 		t.worth = int(d.worth)
 		t.cost = int(d.get("cost", 0))

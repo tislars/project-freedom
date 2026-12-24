@@ -11,6 +11,7 @@ const FETCH := 15  ## How long a cache may take to reach: a turn is 6.
 const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
+const LANE_FEAR := 12  ## The extra movement points a hex in a known fire lane counts for: two open hexes.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
 var name: String = ""  ## The plan it chose.
@@ -19,7 +20,9 @@ var _v: Battle
 var _side: int
 var _taken: Dictionary
 var _floods: Dictionary = {}
+var _ways: Dictionary = {}  ## Enemy id to its way to the nearest place or exit.
 var _danger: PackedInt32Array
+var _raked: PackedInt32Array  ## The same for units without armour: known fire lanes are worse for them.
 var _target: Unit
 var _friends: Array[Unit]
 var _foes: Array[Unit]
@@ -47,8 +50,9 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 			if not _mine(p):
 				_aims.append_array(_v.places[p])
 	_danger = _threat(_foes)
+	_raked = _with_lanes()
 	for u in _friends:
-		_floods[u.id] = _v.map.flood(u.hex, u.type.foot, _around_friends(u) if _stuck(u) else _danger)
+		_floods[u.id] = _v.map.flood(u.hex, u.type.foot, _around_friends(u) if _stuck(u) else _risk(u))
 	var drafts := _drafts()
 	if _is_over(last_plan):
 		last_plan = ""
@@ -100,7 +104,7 @@ func _likes(plan_name: String) -> int:
 
 ## A plan to drop: waiting while time runs out, or going for a unit that is gone or broken.
 func _is_over(last_plan: String) -> bool:
-	if last_plan == "Hold" or last_plan == "Trap":
+	if last_plan.begins_with("Hold") or last_plan == "Trap":
 		return _must_attack()
 	if last_plan == "" or last_plan.begins_with("Advance"):
 		return false
@@ -114,7 +118,7 @@ func _stuck(u: Unit) -> bool:
 
 ## The usual extra costs, and more for hexes where a friend stands still.
 func _around_friends(u: Unit) -> PackedInt32Array:
-	var cost := _danger.duplicate()
+	var cost := _risk(u).duplicate()
 	for f in _friends:
 		if f != u and (not f.walking() or _stuck(f)):
 			cost[f.hex] += 30
@@ -158,17 +162,9 @@ func _guesses() -> Array[Dictionary]:
 	var on := {}
 	var come := {}
 	for e in _foes:
-		stay[e.id] = Order.hold()
+		stay[e.id] = e.order if e.order.type == Order.LANE else Order.hold()
 		on[e.id] = carry_on(_v, e)
-		var flood := _v.map.flood(e.hex, e.type.foot)
-		var to := _v.zone[0]
-		for p in _v.places:
-			if flood[0][p[0]] < flood[0][to]:
-				to = p[0]
-		for h in _v.exits:
-			if flood[0][h] < flood[0][to]:
-				to = h
-		var way := BattleMap.route(flood[1], to)
+		var way := _come(e)
 		come[e.id] = Order.along(way) if e.type.barrage == 0 and not way.is_empty() else Order.hold()
 	if _v.pool[_side] >= 0:
 		_v.suppose(1 - _side, UnitType.TANK)
@@ -178,9 +174,27 @@ func _guesses() -> Array[Dictionary]:
 	return [stay, on, come]
 
 
+## The way of this enemy to the nearest place or exit.
+func _come(e: Unit) -> PackedInt32Array:
+	if _ways.has(e.id):
+		return _ways[e.id]
+	var flood := _v.map.flood(e.hex, e.type.foot)
+	var to := _v.zone[0]
+	for p in _v.places:
+		if flood[0][p[0]] < flood[0][to]:
+			to = p[0]
+	for h in _v.exits:
+		if flood[0][h] < flood[0][to]:
+			to = h
+	_ways[e.id] = BattleMap.route(flood[1], to)
+	return _ways[e.id]
+
+
 ## A known enemy goes on as it was: straight ahead if it moved, otherwise it stays.
 static func carry_on(b: Battle, u: Unit, dir: int = -1) -> Order:
 	if dir < 0:
+		if u.order.type == Order.LANE:
+			return u.order
 		dir = u.heading
 	if dir < 0 or u.broken:
 		return Order.hold()
@@ -227,6 +241,10 @@ func _drafts() -> Array:
 		for p in _v.places.size():
 			if _v.owners[p] == _side:
 				_keep_garrison(d[1], _v.places[p], guards)
+	if list[0][0] == "Hold":
+		var lanes := _lay_lanes(list[0][1])
+		if not lanes.is_empty():
+			list.append(["Hold with fire lanes", lanes])
 	return list
 
 
@@ -298,6 +316,20 @@ func _threat(foes: Array[Unit]) -> PackedInt32Array:
 	return cost
 
 
+## The extra costs for this unit.
+func _risk(u: Unit) -> PackedInt32Array:
+	return _danger if u.type.vehicle else _raked
+
+
+func _with_lanes() -> PackedInt32Array:
+	var cost := _danger.duplicate()
+	for e in _foes:
+		if e.order.type == Order.LANE:
+			for h in e.order.path:
+				cost[h] += LANE_FEAR
+	return cost
+
+
 # --- Kinds of plans ---
 
 
@@ -353,6 +385,61 @@ func _advance_plan(fast: bool) -> Dictionary:
 		_taken[spot] = true
 		orders[u.id] = _go(u, spot, -1, false, fast and u.type.foot)
 	return orders
+
+
+## The same orders, but machine guns that stay where they are fire along the likely routes of the opponent. Empty
+## when none of them can.
+func _lay_lanes(plan_orders: Dictionary) -> Dictionary:
+	var orders := plan_orders.duplicate()
+	var traffic := PackedInt32Array()
+	var shut := {}
+	for f in _friends:
+		var o: Order = orders.get(f.id, f.order)
+		if f.type.vehicle:
+			continue
+		shut[f.hex] = true
+		if o.moves():
+			for h in o.path:
+				shut[h] = true
+	var found := false
+	for u in _friends:
+		if u.type.lane == 0 or u.broken or (orders.get(u.id, u.order) as Order).moves():
+			continue
+		if traffic.is_empty():
+			traffic = _traffic()
+		var lane := FireLane.best(_v, u, traffic, shut)
+		if lane != null:
+			orders[u.id] = lane
+			found = true
+	return orders if found else {}
+
+
+## Per hex, how many routes of the opponent probably pass: from its own edge to each place or exit, and from every
+## enemy this side knows of.
+func _traffic() -> PackedInt32Array:
+	var count := PackedInt32Array()
+	count.resize(_v.map.count)
+	var goals := _v.exits.duplicate()
+	for p in _v.places:
+		goals.append(p[0])
+	var edge := _v.map.home[(1 - _side) * 2 + 1]
+	for goal in goals:
+		var h := goal
+		while h >= 0:
+			count[h] += 1
+			var next := -1
+			for d in 6:
+				var to := _v.map.near[h * 6 + d]
+				if to >= 0 and edge[to] < edge[h if next < 0 else next]:
+					next = to
+			h = next
+	for e in _foes:
+		if e.broken or e.type.vehicle or e.type.barrage > 0:
+			continue
+		var way := _come(e)
+		for h in way:
+			count[h] += 1
+	return count
 
 
 ## Everyone takes cover and waits in silence until the enemy is close.

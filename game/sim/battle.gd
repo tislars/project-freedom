@@ -274,6 +274,8 @@ func problem(u: Unit, o: Order) -> String:
 		var d := map.gap(u.hex, o.target)
 		if d < u.type.min_range or d > u.type.range_max:
 			return "Out of range"
+	if o.type == Order.LANE:
+		return FireLane.problem(map, u, o)
 	if o.type == Order.AMBUSH and u.type.barrage > 0:
 		return "Mortars can't set an ambush"
 	if o.type == Order.BRIDGE:
@@ -384,7 +386,7 @@ func resolve(orders: Dictionary) -> void:
 		beat = b
 		_move()
 		if b % 2 == 0:
-			_volley()
+			_volley(stood)
 		else:
 			_land_shells([])
 		if watching:
@@ -670,11 +672,11 @@ func match_up(u: Unit, e: Unit) -> String:
 	return "Pins" if pressure(u, e, power) * BEATS / 2 >= Unit.PINNED else "Weak"
 
 
-func _volley() -> void:
+func _volley(stood: Dictionary) -> void:
 	var hits: Array = []  # [target, damage, suppression, from the front]
 	var shooters: Array[Unit] = []
 	for u in units:
-		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE:
+		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE or u.order.type == Order.LANE:
 			continue
 		if u.walking() and beat >= u.order.start and not u.pinned():
 			continue
@@ -689,10 +691,32 @@ func _volley() -> void:
 		shooters.append(u)
 		hits.append([e, maxi(0, power - guard), pressure(u, e, power) * (1 if front else 2), front])
 		_say("fire", {"unit": u.id, "target": e.id, "from": u.hex, "to": e.hex, "damage": maxi(0, power - guard), "flank": not front})
+	_rake(stood, hits, shooters)
 	for u in shooters:
 		u.fired = true
 		u.sprung = true
 	_land_shells(hits)
+
+
+## Fire lanes hit every unit without armour in them who changed hex this turn, or has nothing to hide behind.
+## A unit in two lanes is hit once. stood: where each unit began the turn.
+func _rake(stood: Dictionary, hits: Array, shooters: Array[Unit]) -> void:
+	var struck := {}
+	for u in units:
+		if not u.alive or u.broken or u.order.type != Order.LANE:
+			continue
+		shooters.append(u)
+		var caught := PackedInt32Array()
+		for e in units:
+			if not e.alive or e.type.vehicle or not e.hex in u.order.path:
+				continue
+			if e.heading < 0 and e.hex == stood[e.id] and _shelter(e) > 0:
+				continue
+			caught.append(e.id)
+			if not struck.has(e.id):
+				struck[e.id] = true
+				hits.append([e, 0, u.type.lane + (FireLane.FRESH if e.moved else 0), true])
+		_say("lane", {"unit": u.id, "from": u.hex, "path": u.order.path, "hits": caught})
 
 
 ## The enemy this unit fires at: the one it was told to, then one that isn't broken, then the nearest, then
@@ -924,6 +948,7 @@ func look() -> void:
 					s.dug_in = e.dug_in
 					s.facing = e.facing
 					s.heading = e.heading
+					s.lane = e.order.path if e.order.type == Order.LANE and e.fired else PackedInt32Array()
 			elif book.has(e.id):
 				var s: Sighting = book[e.id]
 				s.seen = false
@@ -1008,6 +1033,8 @@ func view(side: int) -> Battle:
 		u.dug_in = s.dug_in
 		u.fired = s.seen
 		u.heading = s.heading
+		if not s.lane.is_empty():
+			u.order = Order.lane(s.lane, s.facing)
 		if b.unit_at(s.hex) == null:
 			b.units.append(u)
 	return b

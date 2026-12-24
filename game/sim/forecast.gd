@@ -29,7 +29,7 @@ static func make(battle: Battle, side: int, orders: Dictionary, assumed: Diction
 			all[e.id] = assumed[e.id]
 		elif read.has(e.id):
 			var dir: int = read[e.id].dir
-			all[e.id] = AI.carry_on(f.after, e, dir) if dir >= 0 else Order.hold()
+			all[e.id] = AI.carry_on(f.after, e, dir) if dir >= 0 else (e.order if read[e.id].type == Order.LANE else Order.hold())
 		else:
 			all[e.id] = AI.carry_on(f.after, e)
 	f.after.resolve(all)
@@ -64,6 +64,8 @@ func _reason(u: Unit, side: int, loss: int) -> String:
 	var flank := false
 	for e in after.events:
 		var hit: bool = e.t == "fire" and e.target == u.id
+		if e.t == "lane":
+			hit = u.id in e.hits
 		if e.t == "barrage":
 			hit = after.map.gap(e.to, u.hex) <= 1
 		if hit and e.beat <= until:
