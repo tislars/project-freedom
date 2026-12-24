@@ -63,6 +63,8 @@ Included: rifles, machine guns, scouts, tanks, mortars and the anti-tank gun, an
 
 **Next, after phase 3.**
 
+After v0.7 Lars asked for bigger ideas for the game itself. They are in [IDEAS.md](IDEAS.md) and in the issues labelled `idea`. None is part of a phase until he picks it.
+
 The enemy must feel like someone with a plan (design, section 8). The three commanders and studying a battle afterwards are already in v0.5. What remains, in this order, because the study view is how we judge everything after it:
 
 1. Study view: also show what the enemy knew, and say when and why it changed its plan
