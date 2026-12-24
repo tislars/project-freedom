@@ -123,6 +123,7 @@ func _tell_blocked(side: int) -> void:
 
 func _tell(side: int) -> void:
 	var text := {}
+	var waiting := 0
 	for e in after.events:
 		var id: int = e.get("unit", -1)
 		match e.t:
@@ -138,6 +139,13 @@ func _tell(side: int) -> void:
 				text[id] = "Gets out"
 			"repelled":
 				text[id] = "Assault fails, beat %d" % e.beat
+			"signal":
+				lines.append("Signal on beat %d" % e.beat)
+			"waited":
+				waiting += 1
+				text.get_or_add(id, "No signal")
+	if waiting > 0:
+		lines.append("No signal: %d unit%s will wait" % [waiting, "" if waiting == 1 else "s"])
 	for u in after.units:
 		if before.unit(u.id) == null:
 			continue  # It has just arrived.
@@ -147,11 +155,15 @@ func _tell(side: int) -> void:
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
-			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts."}.get(outcomes[u.id], "")
+			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire."}.get(outcomes[u.id], "")
 			reasons[u.id] = "Forecast: " + (done if done != "" else _reason(u, side, loss))
 			if done != "" and loss > 0:
 				outcomes[u.id] += ", -%d" % loss
 				reasons[u.id] += " But it " + _reason(u, side, loss)
+	for e in after.events:
+		if e.t == "starts":
+			var more: String = reasons.get(e.unit, "").trim_prefix("Forecast: ")
+			reasons[e.unit] = "Forecast: signal on beat %d, so it starts on beat %d. %s" % [e.beat, e.beat + 1, more.left(1).to_upper() + more.substr(1)]
 	_tell_blocked(side)
 	for mine in [false, true]:
 		for u in after.units:

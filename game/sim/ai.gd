@@ -19,6 +19,7 @@ const SNEAK := 12  ## Extra movement points for a hex that a known enemy sees, o
 const FRONTAL := 10000  ## The same for the hexes in front of its target.
 const HOPE := 8  ## What a creep is worth that has begun, or that only ends after the turns it looks ahead.
 const CREEP_TARGETS := 5
+const CREEP_TURNS := 4
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
 var name: String = ""  ## The plan it chose.
@@ -73,7 +74,13 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	var scores := PackedInt32Array()
 	for d: Array in drafts:
 		results.append(PackedInt32Array(guesses.map(func(g: Dictionary) -> int: return _play(d[1], g))))
-		scores.append(_weigh(results[-1]) + _likes(d[0]) + (PATIENCE if d[0] == last_plan else 0) + (HOPE if d[0].begins_with("Creep") and (_far_creep or d[0] == last_plan) else 0))
+		scores.append(_weigh(results[-1]) + _likes(d[0]) + (PATIENCE if d[0] == last_plan else 0) + (HOPE if d[0].begins_with("Creep") and d[0] == last_plan else 0))
+	var creep := _creep()
+	if not creep.is_empty():
+		# One unit of the best plan goes its own way.
+		drafts.append(["Creep up on " + _target.name, (drafts[Array(scores).find(Array(scores).max())][1] as Dictionary).merged(creep, true)])
+		results.append(PackedInt32Array(guesses.map(func(g: Dictionary) -> int: return _play(drafts[-1][1], g))))
+		scores.append(_weigh(results[-1]) + _likes(drafts[-1][0]) + (PATIENCE if drafts[-1][0] == last_plan else 0) + (HOPE if _far_creep or drafts[-1][0] == last_plan else 0))
 	if _ghost != null:
 		_fear_the_lost(drafts, guesses, results, scores, last_plan)
 	var best := Array(scores).max() as int
@@ -350,13 +357,13 @@ func _drafts() -> Array:
 		var storm := _storm_plan(targets[i])
 		if not storm.is_empty():
 			list.append(["Storm " + targets[i].name, storm])
+			var careful := _on_signal(targets[i], storm)
+			if not careful.is_empty():
+				list.append(["Storm %s on a signal" % targets[i].name, careful])
 	if not targets.is_empty():
 		var hidden := _flank_plan(targets[0], 1, false)
 		if _smoke_order(targets[0], hidden):
 			list.append(["Smoke and flank " + targets[0].name, hidden])
-	var creep := _creep_plan(targets)
-	if not creep.is_empty():
-		list.append(["Creep up on " + _target.name, creep])
 	if _side == _v.attacker() or not _has_it():
 		list.append(["Advance", _advance_plan(false)])
 		list.append(["Advance fast", _advance_plan(true)])
@@ -530,15 +537,17 @@ func _storm_plan(target: Unit) -> Dictionary:
 	return orders
 
 
-## The others keep a steady enemy busy, and a foot unit storms it from behind, within three turns. It keeps out of
-## sight as far as it can, and starts so late that nobody sees it when the last turn begins. Empty when nobody can.
-func _creep_plan(targets: Array) -> Dictionary:
+## One foot unit storms a steady enemy from behind, within a few turns. It keeps out of sight as far as it can, and
+## starts so late that nobody sees it when the last turn begins. Empty when nobody can.
+func _creep() -> Dictionary:
 	var watched := _v.in_sight(1 - _side)
-	var least := 4
+	var least := CREEP_TURNS + 1
 	var who: Unit = null
 	var target: Unit = null
 	var how: Order = null
-	for e: Unit in targets.filter(func(x: Unit) -> bool: return x.fired and not x.pinned() and not x.broken).slice(0, CREEP_TARGETS):
+	var targets := _foes.filter(func(e: Unit) -> bool: return e.fired and not e.pinned() and not e.broken and e.kind != UnitType.SCOUTS)
+	targets.sort_custom(func(a: Unit, b: Unit) -> bool: return _priority(a) < _priority(b))
+	for e: Unit in targets.slice(0, CREEP_TARGETS):
 		var extra := PackedInt32Array()
 		extra.resize(_v.map.count)
 		for h in _v.map.count:
@@ -561,10 +570,9 @@ func _creep_plan(targets: Array) -> Dictionary:
 				how = Order.along(way, Order.ASSAULT, when.y)
 	if who == null:
 		return {}
-	var orders := _flank_plan(target, 1, false)
-	orders[who.id] = how
+	_target = target
 	_far_creep = least > SOON
-	return orders
+	return {who.id: how}
 
 
 ## In how many turns this unit can storm along this way without being noticed, and the beat to start on. Zero when it can't.
@@ -577,7 +585,7 @@ func _sneak(u: Unit, way: PackedInt32Array, watched: PackedByteArray) -> Vector2
 	var alert := func(h: int) -> bool: return watched[h] == 1 or _friends.any(func(f: Unit) -> bool: return f != u and watched[f.hex] == 1 and _v.map.gap(f.hex, h) <= Battle.WARY)
 	if costs[-1] <= turn and not alert.call(u.hex):
 		return Vector2i(1, 1)
-	for turns in [2, 3]:
+	for turns in range(2, CREEP_TURNS + 1):
 		for start in range(1, Battle.BEATS + 1):
 			var done := costs.bsearch((Battle.BEATS * (turns - 1) + 1 - start) * u.type.speed, false) - 1
 			if done < 1 or done >= way.size() or costs[-1] - costs[done] > turn:
@@ -586,6 +594,27 @@ func _sneak(u: Unit, way: PackedInt32Array, watched: PackedByteArray) -> Vector2
 			if not alert.call(h) and (watched[u.hex] == 0 or _v.map.gap(h, u.hex) > Battle.WARY):
 				return Vector2i(turns, start)
 	return Vector2i.ZERO
+
+
+## The same storm, but it waits until the nearest friend that sees the target gives the signal that it is pinned.
+## Empty when nobody can, or when the target is pinned already.
+func _on_signal(target: Unit, storm: Dictionary) -> Dictionary:
+	if target.pinned():
+		return {}
+	var signaller: Unit = null
+	for u in _friends:
+		if not u.broken and (storm.get(u.id, u.order) as Order).type != Order.ASSAULT and _v.can_see(u, target):
+			if signaller == null or _v.map.gap(u.hex, target.hex) < _v.map.gap(signaller.hex, target.hex):
+				signaller = u
+	if signaller == null:
+		return {}
+	var orders := storm.duplicate()
+	for u in _friends:
+		var o: Order = storm.get(u.id)
+		if o != null and o.type == Order.ASSAULT:
+			orders[u.id] = o.on_signal(signaller.id, Order.PINNED, target.id)
+			return orders if _v.problem(u, orders[u.id]) == "" else {}
+	return {}
 
 
 ## Engineers of an attack build a bridge where that saves soldiers a long way around.

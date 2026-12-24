@@ -225,7 +225,7 @@ func test_the_ai_creeps() -> void:
 	b.look()
 	var ai := AI.new()
 	ai.plan(b.view(0), 0, 0)
-	var creep := ai._creep_plan([b.view(0).unit(gun.id)])
+	var creep := ai._creep()
 	yes(creep.has(u.id) and creep[u.id].type == Order.ASSAULT, "from behind")
 	b.resolve(creep)
 	if gun.strength == 10:

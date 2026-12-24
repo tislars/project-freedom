@@ -460,3 +460,25 @@ A plan takes 14% longer on average (138 ms against 122, 90 games each, one after
 **Left out:** typing your own meaning, how often you heard a word, the codebooks of other commanders during a battle, and a codebook on the start screen.
 
 **Consequences:** a new kind of plan needs a word per commander, or the test fails. A word must never change once it is released, or it breaks the codebooks of players. Whether this is fun or homework can't be measured: play three battles, and then say what each word meant.
+
+## ADR-044: The signal
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** a plan is a chain of beats, and one weak link breaks it: a storm on beat 6 costs 4 strength if the machine gun didn't pin the defenders by then. With a signal, an order waits for something to happen instead of a beat (issue 93). ADR-016 dropped another kind of signals, which read the enemy's orders. Scouts still do that.
+
+**Decision:**
+- An order that waits is an ordinary order with three more fields: who gives the signal, what for, and at which enemy or place. So the save, the draft, the forecast and studying a battle work as before. Its start is beat 7, which only a signal can move forward.
+- Only orders with a start can wait: moves, storms, shells and smoke.
+- The battle checks after beats 1 to 5 what the signaller itself sees at that moment, by the normal rules of sight. A friend who sees it doesn't count. An enemy must come into the area from outside during this turn.
+- "At most two units wait" and "two signals per battle" count per side. One light can start both units, and costs one signal. Two different signals can't be planned with one left.
+- When no signal comes, the unit stays, holds from then on, and gets no digging in for that turn.
+- Whoever fires a signal is seen by the other side on that beat, also in cover or fog, and stays a contact after that. How many signals a side has left is no secret, because both see each one.
+- Who waited, and who started, are events that the screen hides for the enemy's units.
+- The enemy tries its storm a second time, waiting until the nearest friend that sees the target signals that it is pinned. It only uses this signal, and only when a storm plan exists.
+
+**Measured:** 135 automatic games on Halden, Kestrel and Orrin in all conditions, against the same games before this change: the player's side won 20 of 45 on Halden (17 before), 24 on Kestrel (25) and 22 on Orrin (21). In 1,102 turns the two sides fired 25 signals. Of the 297 storm plans they chose, 68 waited for one. So for the AI it is no habit. Choosing a plan takes 6 to 7% more played turns.
+
+**Left out:** two orders for one unit ("if he comes this way, go there, otherwise stay"), an ambush or a turn that waits for a signal, and an enemy that signals from the end of a path or an area.
+
+**Consequences:** the check on the limit is in `Battle._signal_problem()` and the payment in `Battle._signal()`, one place each, for the shared command points of issue 98. Automatic games can't say whether a person will use it every turn. That is what to look at in three battles: if you do, it is too cheap.
