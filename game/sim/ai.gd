@@ -474,7 +474,7 @@ func _man_guns(busy: Dictionary) -> Dictionary:
 		var who: Unit = null
 		for u in _friends:
 			var time: int = _floods[u.id][0][h] / u.type.speed
-			if u.type.mans and not u.broken and not busy.has(u.id) and not orders.has(u.id) and time < best:
+			if u.type.mans and not u.broken and (u.hex == h or not u.pinned()) and not busy.has(u.id) and not orders.has(u.id) and time < best:
 				best = time
 				who = u
 		if who != null and not _foes.any(func(e: Unit) -> bool: return e.type.mans and not e.broken and _v.map.gap(e.hex, h) * 6 / e.type.speed < best):

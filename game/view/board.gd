@@ -443,7 +443,7 @@ func _draw() -> void:
 	for c in caches:
 		_crate(at(c.hex), c.seen)
 	for h: int in guns:
-		_empty_gun(h, guns[h], tokens.values().any(func(t: Dictionary) -> bool: return t.hex == h))
+		Miniatures.draw_empty(self, at(h), guns[h].kind, guns[h].facing, 1.0)
 	_flags()
 	_find_name_spots(tokens.values().map(func(t: Dictionary) -> int: return t.hex))
 	_place_names(false)
@@ -478,6 +478,8 @@ func _draw() -> void:
 	_entry_names()
 	for id in ids:
 		_sign(at(tokens[id].hex), tokens[id])
+		if guns.has(tokens[id].hex):
+			_gun_below(at(tokens[id].hex), guns[tokens[id].hex].kind)
 	for id in ids:
 		var word: String = tokens[id].get("word", "")
 		if word != "":
@@ -523,9 +525,10 @@ func _crate(p: Vector2, seen: bool) -> void:
 		draw_rect(Rect2(p + Vector2(x, -13), Vector2(4, 28)), Color("5b431f", alpha))
 
 
-## Without a base, because it is nobody's. Under a unit it sticks out.
-func _empty_gun(h: int, gun: Dictionary, under: bool) -> void:
-	Miniatures.draw_empty(self, at(h) + (Vector2(-22, 22) if under else Vector2.ZERO), gun.kind, gun.facing, 1.0)
+## A mark on a unit that covers an empty gun.
+func _gun_below(p: Vector2, kind: int) -> void:
+	draw_circle(p + Vector2(-25, 22), 14, Color("1b1813"), true, -1, true)
+	draw_texture_rect(Look.icons[kind], Rect2(p + Vector2(-37, 10), Vector2(24, 24)), false)
 
 
 func _entry_names() -> void:
@@ -749,10 +752,10 @@ func _draw_playback() -> void:
 		for h: int in lie:
 			var crew := was.keys().filter(func(id: int) -> bool: return was[id].hex == h)
 			if (empties[number - 1].has(h) or crew.is_empty() or t >= plays.done.get(crew[0], 0.0)) and not manned.keys().any(func(id: int) -> bool: return now[id].hex == h):
-				_empty_gun(h, lie[h], now.values().any(func(u: Dictionary) -> bool: return u.hex == h))
+				Miniatures.draw_empty(self, at(h), lie[h].kind, lie[h].facing, 1.0)
 		for h: int in empties[number - 1]:
 			if not lie.has(h) and t < plays.settled:
-				_empty_gun(h, empties[number - 1][h], false)
+				Miniatures.draw_empty(self, at(h), empties[number - 1][h].kind, empties[number - 1][h].facing, 1.0)
 	_flags()
 	_find_name_spots(_visited)
 	_place_names(false)
