@@ -25,8 +25,8 @@
     "turn": 4,
     "prizes": [
       {"kind": "depot", "name": "depot", "hex": [11, 2], "unit": "rifles"},
-      {"kind": "friend", "name": "lost patrol", "hex": [14, 12], "unit": "rifles", "strength": 5},
-      {"kind": "radio", "name": "radio post", "hex": [16, 1], "turns": 2}
+      {"kind": "friend", "name": "stranded tank", "hex": [13, 10], "unit": "tank", "strength": 5},
+      {"kind": "radio", "name": "radio post", "hex": [16, 3], "turns": 2}
     ],
     "entries": [
       {"from": "the west", "area": [[5, 7], [5, 6], [5, 8], [4, 7], [4, 8]]},
