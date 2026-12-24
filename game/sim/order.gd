@@ -6,6 +6,8 @@ enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY
 
 const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in"]
 
+enum { ARRIVED, PINNED, ENTERED }  ## What a signal is given for.
+
 var type: int = HOLD
 var path := PackedInt32Array()  ## The hexes to enter, without the one the unit is on. For BUY, the kinds of units.
 var start: int = 1  ## The beat it starts on. For shells, the beat they land.
@@ -13,6 +15,9 @@ var facing: int = -1  ## For hold and ambush. -1 keeps the current one.
 var target: int = -1  ## The hex shells land on, or where the bridge comes.
 var reach: int = 0  ## The distance at which an ambush opens fire.
 var aim: int = -1  ## The enemy to fire at first whenever it can, by unit id. -1 leaves it to the unit.
+var signaller: int = -1  ## The friend whose signal it waits for, by unit id. It then starts on the beat after that.
+var signal_for: int = ARRIVED  ## At the end of its path, or when it sees this enemy pinned or broken, or one that enters an area.
+var signal_at: int = -1  ## That enemy by unit id, or the middle of that area.
 
 
 static func hold(face: int = -1) -> Order:
@@ -67,6 +72,33 @@ func shells() -> bool:
 	return type == BARRAGE or type == SMOKE
 
 
+func waits() -> bool:
+	return signaller >= 0
+
+
+## The same order, to start on a signal instead of a beat.
+func on_signal(who: int, what: int, where: int = -1) -> Order:
+	var o := from_dict(to_dict())
+	o.start = Battle.BEATS + 1
+	o.signaller = who
+	o.signal_for = what
+	o.signal_at = where
+	return o
+
+
+## The same order, to start on this beat.
+func on_beat(beat: int) -> Order:
+	var o := from_dict(to_dict())
+	o.start = beat
+	o.signaller = -1
+	return o
+
+
+## Do both orders wait for the same signal?
+func waits_like(o: Order) -> bool:
+	return signaller == o.signaller and signal_for == o.signal_for and signal_at == o.signal_at
+
+
 func aimed_at(enemy: int) -> Order:
 	var o := from_dict(to_dict())
 	o.aim = enemy
@@ -74,7 +106,7 @@ func aimed_at(enemy: int) -> Order:
 
 
 func to_dict() -> Dictionary:
-	return {"type": type, "path": Array(path), "start": start, "facing": facing, "target": target, "reach": reach, "aim": aim}
+	return {"type": type, "path": Array(path), "start": start, "facing": facing, "target": target, "reach": reach, "aim": aim, "signaller": signaller, "signal_for": signal_for, "signal_at": signal_at}
 
 
 static func from_dict(d: Dictionary) -> Order:
@@ -87,4 +119,7 @@ static func from_dict(d: Dictionary) -> Order:
 	o.target = int(d.target)
 	o.reach = int(d.reach)
 	o.aim = int(d.aim)
+	o.signaller = int(d.get("signaller", -1))
+	o.signal_for = int(d.get("signal_for", ARRIVED))
+	o.signal_at = int(d.get("signal_at", -1))
 	return o
