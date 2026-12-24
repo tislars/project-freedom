@@ -337,7 +337,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It combines.** It can pin a unit and storm it in the same turn, on a fixed beat or on a signal, whichever holds up best, and its engineers build a bridge where that saves a long way around.
 - **It cuts off, and gets out.** When one unit can close the way home of two or more enemies within two turns, it considers *Close the bag*: that unit goes there and the others keep the enemy busy. When its own units are cut off, it considers *Reopen the way*.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
-- **It minds the charge.** Maj. Oslin sends one unit on foot over a bridge that can have it, and keeps the others at a distance until half of the battle is over. The others just drive.
+- **It minds the charge.** Maj. Oslin keeps his tanks and scouts away from a bridge that can have it, until his soldiers have pulled it out or half of the battle is over. The others just drive.
 - **It can be understood.** After a battle you can study it turn by turn, with every unit and the enemy's plan visible. You should be able to say "I could have seen that".
 
 ## 9. Look, sound and controls

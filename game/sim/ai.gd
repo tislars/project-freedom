@@ -822,24 +822,18 @@ func _busiest_bridge() -> int:
 	return place
 
 
-## A careful attacker sends one unit on foot over a bridge that can have the charge, and the rest waits at a distance.
+## A careful attacker keeps its vehicles at a distance from a bridge that can have the charge, until its soldiers have
+## looked under it or half of the battle is over.
 func _soldiers_first(orders: Dictionary) -> void:
 	if _v.charge == null or not _v.charge.live or _side != _v.attacker() or not _leader.get("careful", false) or _must_attack():
 		return
 	for h in _v.charge.suspects():
-		var first: Unit = null
-		for u in _friends:
-			if u.type.foot and not u.broken and (first == null or _floods[u.id][0][h] < _floods[first.id][0][h]):
-				first = u
 		for u in _friends:
 			var o: Order = orders.get(u.id)
-			if u == first or o == null or not o.moves() or not h in o.path:
+			if u.type.foot or o == null or not o.moves() or not h in o.path:
 				continue
-			var way := o.path
-			for i in way.size():
-				if _v.map.gap(way[i], h) <= 1:
-					orders[u.id] = Order.along(way.slice(0, i), o.type, o.start) if i > 0 else Order.hold()
-					break
+			var near := Array(o.path).find_custom(func(x: int) -> bool: return _v.map.gap(x, h) <= 1)
+			orders[u.id] = Order.along(o.path.slice(0, near), o.type, o.start) if near > 0 else Order.hold()
 
 
 # --- Judging ---

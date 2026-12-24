@@ -515,3 +515,25 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 **Left out:** two orders for one unit ("if he comes this way, go there, otherwise stay"), an ambush or a turn that waits for a signal, and an enemy that signals from the end of a path or an area.
 
 **Consequences:** the check on the limit is in `Battle._signal_problem()` and the payment in `Battle._signal()`, one place each, for the shared command points of issue 98. Automatic games can't say whether a person will use it every turn. That is what to look at in three battles: if you do, it is too cheap.
+
+## ADR-050: The long fuse
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** one charge under a bridge, and a clock that can't be stopped once it runs (issue 101). It is tried on *Delay at Tessel* only.
+
+**Decision:**
+- A map with `charge` in its data has one, and lists the bridges it can be under. `Charge` holds where it is, its clock and what the attacker has looked at.
+- Choosing the bridge and setting the clock are one order of a side, under a key of its own (`Battle.fuser`), as with buying (ADR-036). So the save, the draft, the forecast and the study view need no new format. Its start is the beat, 1 to 12, or 0 for not yet. Until the defender chooses, the charge is under the first bridge.
+- The attacker's view says that there is a charge, and where only after one of its units on foot stood next to it. It never says that a clock runs. The defender's view doesn't say that it was found.
+- The blast counts at the same moment as the fire of its beat, so before anyone can pull the charge out on that beat.
+- The wreck makes a new map, as a new bridge does. Vehicles and soldiers no longer reach the same places then, so a tank behind a wreck can be cut off while soldiers beside it aren't.
+- As a defender the AI plays its plan against its guesses and counts who stands on and around the bridge on each of twelve beats. It sets the clock for the best beat of this turn, if that is good enough and next turn isn't better. It takes what it can get when the charge would be pulled out this turn.
+- `careful` in `data/commanders.json` makes the vehicles of Maj. Oslin wait for his soldiers at a bridge that can have the charge.
+- While you set the clock, the map shows where everyone would be on that beat. The bar has twelve beats, and you slide along them.
+
+**Measured:** MEASURED
+
+**Left out:** engineers who place charges, and engineers of the AI who repair the bridge: no map with a charge has engineers. The screen for a player who attacks a bridge with a charge, because no map has that.
+
+**Consequences:** setting the clock for next turn is never better than waiting a turn and setting it then, with more knowledge. The rule allows both, as the issue asks. If you never use the second half of the bar, the clock should need at least six beats. On *Delay at Tessel* the exit is on the far side of the river, so a blast behind tanks doesn't cut them off there. That needs a map where the enemy has to stay.
