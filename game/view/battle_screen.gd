@@ -1169,6 +1169,10 @@ static func _when_text(beat: int) -> String:
 	return "beat %d" % beat if beat <= Battle.BEATS else "next turn, beat %d" % (beat - Battle.BEATS)
 
 
+static func _moment_text(beat: int) -> String:
+	return ("on " if beat <= Battle.BEATS else "") + _when_text(beat)
+
+
 ## The mark on the bridge. While you set the clock, everyone stands where they would be at that moment.
 func _show_charge() -> void:
 	_charge.visible = _can_blow()
@@ -1178,7 +1182,7 @@ func _show_charge() -> void:
 		return
 	var o := _fuse_order()
 	_charge.text = "Charge: " + ("not set" if o.start == 0 else _when_text(o.start))
-	board.charge = {"hex": o.target, "text": "Your charge" if o.start == 0 else "Goes off " + _when_text(o.start)}
+	board.charge = {"hex": o.target, "text": "Your charge" if o.start == 0 else "Goes off " + _moment_text(o.start)}
 	if aiming != "charge":
 		return
 	if battle.turn == 1:
@@ -1213,8 +1217,8 @@ func _show_fuse_bar() -> void:
 	var o := _fuse_order()
 	var runs := battle.charge.clock > 0
 	_name.text = "Your charge"
-	_info.text = "Under the %s\nThe enemy doesn't know where" % _bridge_name(o.target)
-	_what.text = "It goes off %s. Nothing can stop the clock" % _when_text(o.start) if runs else "Choose the beat it goes off. That is final once you execute"
+	_info.text = "Under the %s\nThe enemy may look for it" % _bridge_name(o.target)
+	_what.text = "It goes off %s. Nothing can stop the clock" % _moment_text(o.start) if runs else "Choose the beat it goes off. That is final once you execute"
 	if not runs and battle.turn == 1:
 		_what.text = "Tap a bridge to choose where it is, now or never. Then choose the beat it goes off, now or on a later turn"
 	_said.text = "Whoever is on the bridge loses %d strength and breaks. The hexes around it get %d suppression, friends too" % [Charge.LOSS, Charge.SHOCK] if _then == null else _caught()
