@@ -5,7 +5,7 @@ extends RefCounted
 ## Everything is in whole numbers and in a fixed order, so the same orders always give the same turn.
 
 const BEATS := 6
-const FRONT_CAP := 11  ## Fire from the front can pin, but not break.
+const FRONT_CAP := 11  ## Fire from the front can pin, but not break, unless the unit is cut off.
 const RECOVERY := 4
 const ASSAULT_LOSS := 4
 const AMBUSH_BONUS := 2
@@ -25,6 +25,7 @@ var owners := PackedInt32Array()  ## Who holds each place: the last side to stan
 var exits := PackedInt32Array()  ## Where units of the attacker leave the map, in a battle about that instead of places.
 var out: int = 0  ## How many have left that way. Both sides know this number.
 var zone := PackedInt32Array()  ## The hexes that the battle is about: all places together, or the exits.
+var doors: Array[PackedInt32Array] = [[], []]  ## Per side: its entry areas and exits, which are a way home like its edge.
 var units: Array[Unit] = []
 var coming: Array[Dictionary] = []  ## Units on their way: {side, turn, from, area, units}. Never changed, only replaced.
 var pool := PackedInt32Array([-1, -1])  ## Supplies per side. -1 without supplies, and for the enemy's in a view.
@@ -165,6 +166,13 @@ func mark_places() -> void:
 	for e: Array in data.get("exits", []):
 		exits.append(map.at(int(e[0]), int(e[1])))
 	zone.append_array(exits)
+	doors[attacker()].append_array(exits)
+	for r: Dictionary in data.get("reinforcements", []):
+		for a: Array in r.area:
+			doors[int(r.side)].append(map.at(int(a[0]), int(a[1])))
+	if data.has("supplies"):
+		for side in 2:
+			doors[side].append_array(entry(side).area)
 
 
 func add(side: int, kind: int, hex: int, facing: int) -> Unit:
@@ -196,6 +204,7 @@ func copy() -> Battle:
 	b.exits = exits
 	b.out = out
 	b.zone = zone
+	b.doors = doors
 	b.coming = coming
 	b.pool = pool.duplicate()
 	b.caches = caches.duplicate()
@@ -739,6 +748,8 @@ func pressure(u: Unit, e: Unit, power: int) -> int:
 ## What u does to e in one turn of fire from the front, in a word. The side is always better.
 func match_up(u: Unit, e: Unit) -> String:
 	var power := u.type.hard if e.type.vehicle else u.type.soft
+	if e.cut > 0 and not e.broken and power > 0 and u.type.barrage == 0 and e.suppression + pressure(u, e, power) * BEATS / 2 >= Unit.BROKEN:
+		return "Breaks"
 	if power > _shelter(e):
 		return "Hurts"
 	if u.type.barrage > 0:
@@ -839,7 +850,7 @@ func _land_shells(hits: Array) -> void:
 		if other.has(u.id):
 			u.suppression += front.get(u.id, 0) + other[u.id]
 		else:
-			u.suppression = maxi(u.suppression, mini(FRONT_CAP, u.suppression + front.get(u.id, 0)))
+			u.suppression = maxi(u.suppression, mini(Unit.MOST_SUPPRESSION if u.cut > 0 else FRONT_CAP, u.suppression + front.get(u.id, 0)))
 		u.suppression = mini(u.suppression, Unit.MOST_SUPPRESSION)
 		if u.suppression >= Unit.BROKEN and not u.broken:
 			u.broken = true
@@ -856,9 +867,12 @@ func _land_shells(hits: Array) -> void:
 
 
 func _finish(stood: Dictionary) -> void:
+	var rushing := {}
 	for u in units:
 		if not u.alive:
 			continue
+		if u.order.type == Order.RUSH:
+			rushing[u.id] = true
 		var waits := u.order.type == Order.HOLD or u.order.type == Order.AMBUSH
 		if u.type.foot and waits and u.hex == stood[u.id] and u.heading < 0 and not u.broken and not conditions.no_digging:
 			u.dug_in = true
@@ -892,6 +906,8 @@ func _finish(stood: Dictionary) -> void:
 			_say("objective", {"place": p, "side": side})
 	held = held + 1 if enough >= need() else 0
 	_leave()
+	var shut: Array[PackedByteArray] = [WayHome.closed(self, 0, rushing), WayHome.closed(self, 1, rushing)]
+	_check_ways_home(shut)
 	if not exits.is_empty() and (out >= need() or gone(attacker())):
 		winner = attacker() if out >= need() else 1 - attacker()
 	elif gone(0) or gone(1):
@@ -905,6 +921,31 @@ func _finish(stood: Dictionary) -> void:
 		_arrive()
 	if watching:
 		look()
+		for side in 2:
+			_judge_ways_home(side, shut[1 - side])
+
+
+## Which units are cut off now. A broken one that already was surrenders, but not on the last turn.
+func _check_ways_home(shut: Array[PackedByteArray]) -> void:
+	for side in 2:
+		var found := WayHome.cut_off(self, side, shut[side])
+		for u in units:
+			if u.side != side or not u.alive:
+				continue
+			u.shut = found.get(u.id, -1)
+			u.cut = u.cut + 1 if found.has(u.id) else 0
+			if u.cut >= 2 and u.broken and turn < last_turn():
+				u.alive = false
+				u.strength = 0
+				_say("surrender", {"unit": u.id, "hex": u.hex})
+
+
+## What this side can tell about the enemies it knows of. shut: where its own units close their way.
+func _judge_ways_home(side: int, shut: PackedByteArray) -> void:
+	var found := WayHome.cut_off(view(side), 1 - side, shut)
+	for id: int in known[side]:
+		var s: Sighting = known[side][id]
+		s.cut = s.cut + 1 if found.has(id) else 0
 
 
 ## The attacker's unbroken units on an exit leave the map. Scouts stay, or they would simply race through.
@@ -1058,6 +1099,7 @@ func view(side: int) -> Battle:
 	b.exits = exits
 	b.out = out
 	b.zone = zone
+	b.doors = doors
 	b.coming = expected(side)
 	b.pool[side] = pool[side]
 	b.caches = PackedInt32Array(cache_seen[side].keys())
@@ -1088,6 +1130,7 @@ func view(side: int) -> Battle:
 		u.suppression = s.suppression
 		u.broken = s.broken
 		u.dug_in = s.dug_in
+		u.cut = s.cut
 		u.fired = s.seen
 		u.heading = s.heading
 		if b.unit_at(s.hex) == null:
