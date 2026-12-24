@@ -72,6 +72,10 @@ func _ready() -> void:
 	add_child(_smoke)
 
 
+func _init() -> void:
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
 func at(h: int) -> Vector2:
 	return Ground.centre(h, map.width)
 
@@ -453,15 +457,27 @@ func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 ## A light rim around a dark one: one of the two stands out on any ground.
 func _base(p: Vector2, t: Dictionary, alpha: float) -> void:
 	var foe: bool = t.side == 1
-	draw_circle(p, 29.0, Color(Look.FOE_LIGHT if foe else Look.MINE_LIGHT, alpha), true, -1, true)
-	draw_circle(p, 27, Color(0.05, 0.05, 0.045, alpha), true, -1, true)
-	draw_circle(p, 25, Color(Look.FOE if foe else Look.MINE, alpha), true, -1, true)
+	draw_circle(p, 29.6, Color((Look.FOE_LIGHT if foe else Look.MINE_LIGHT).lightened(0.5), alpha), true, -1, true)
+	draw_circle(p, 26.5, Color(0.05, 0.05, 0.045, alpha), true, -1, true)
+	draw_circle(p, 24.5, Color(Look.FOE if foe else Look.MINE, alpha), true, -1, true)
+
+
+## What a unit is doing at this moment of the beat.
+func _pose(id: int, t: Dictionary, plays: Dictionary, time: float) -> String:
+	for e: Dictionary in plays.events:
+		if e.get("unit", -1) != id:
+			continue
+		if e.t == "move" and time < plays.walk:
+			return "move"
+		if e.has("length") and time >= e.start and time <= e.start + e.length:
+			return "fire"
+	# Under fire it ducks.
+	return "stand" if t.state == "Steady" and t.get("duck", 0.0) < 0.3 else "pinned"
 
 
 func _figure(p: Vector2, t: Dictionary, alpha: float) -> void:
-	# Under fire it ducks.
-	var duck: float = 9 * t.get("duck", 0.0)
-	draw_texture_rect(Look.icons[t.kind], Rect2(p - Vector2(21, 23 - duck), Vector2(42, 42 - duck)), false, Color(1, 1, 1, alpha))
+	draw_circle(p, 20, Color("cbbf98", alpha), true, -1, true)
+	Miniatures.draw(self, p, t.kind, t.side, t.get("pose", "stand" if t.state == "Steady" else "pinned"), t.facing, alpha)
 
 
 func _status(p: Vector2, t: Dictionary, alpha: float) -> void:
@@ -472,8 +488,8 @@ func _status(p: Vector2, t: Dictionary, alpha: float) -> void:
 		draw_arc(p, 22, a, a - PI * 0.055, 4, Color(light, alpha * (1.0 if i < t.strength else 0.2)), 4.0, true)
 	# The front.
 	var f: float = -t.facing * PI / 3
-	draw_arc(p, 33, f - 0.98, f + 0.98, 18, Color(0.05, 0.05, 0.045, 0.75 * alpha), 8.0, true)
-	draw_arc(p, 33, f - 0.94, f + 0.94, 18, Color(light, alpha), 4.0, true)
+	draw_arc(p, 33.75, f - 0.98, f + 0.98, 18, Color(0.05, 0.05, 0.045, 0.75 * alpha), 6.5, true)
+	draw_arc(p, 33.5, f - 0.94, f + 0.94, 18, Color(light, alpha), 4.0, true)
 	if t.dug:
 		draw_arc(p, 38, f - 0.94, f + 0.94, 18, Color("e2cf9a", alpha), 3.0, true)
 	# Suppression above.
@@ -544,6 +560,7 @@ func _draw_playback() -> void:
 		var token := _struck(id, was.get(id, now[id]), now[id], plays, t)
 		if go < 0.5 and was.has(id):
 			token.facing = was[id].facing
+		token.pose = _pose(id, token, plays, t)
 		_token(spots[id], token, 1.0 if was.has(id) else clampf(t * 3, 0.0, 1.0))
 		shown[id] = token
 	for e: Dictionary in plays.events:

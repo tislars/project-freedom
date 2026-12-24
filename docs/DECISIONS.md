@@ -226,6 +226,16 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 **Consequences:** the picture can't disagree with the rules, and a test compares them in every condition. Enemies who fire can still show up on grey ground. Planning a hidden route is now a matter of looking, which changes how planning feels.
 
+## ADR-025: The miniatures are built and photographed by Godot
+
+**Status:** Proposed, to be judged by Lars on the tablet. Carries out ADR-013
+
+**Context:** the units were still flat symbols. The mock-up built its 3D units with three.js in a browser, which would be a second set of tools to maintain.
+
+**Decision:** `game/tools/sprites.gd` builds the seven units from simple 3D shapes and photographs them, and `make sprites` runs it in the same Docker image as everything else. There are six directions, four poses (standing, moving, firing, pinned) and two uniforms, together 336 pictures in one atlas, `game/view/miniatures.png`. The shadow is part of each picture. A unit stands on a sand-coloured base with a rim in the colour of its side; strength, front and suppression stay as they were. A contact keeps its flat symbol: a pose or direction would tell more than the player knows (ADR-006).
+
+**Consequences:** the 3D models are not in the app, only their pictures. Changing a unit means changing code, not a drawing, and running `make sprites`. Light always falls from the north-west, also at night. A new unit type needs a function in that script, and a test fails while its pictures are missing. The atlas is almost full (4096 is the limit), so an eighth type means slightly smaller pictures.
+
 ## ADR-026: One mood of colour per condition
 
 **Status:** Proposed, to be judged by Lars on the tablet
