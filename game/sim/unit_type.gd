@@ -29,6 +29,7 @@ var engine: bool
 var barrage: int
 var builds: bool  ## Can make bridges.
 var worth: int
+var cost: int  ## In supplies, 0 when it is not for sale.
 var role: String  ## What it is good for, in one line.
 var beat: String  ## How to fight it, in one line.
 
@@ -54,6 +55,7 @@ static func _load() -> Array[UnitType]:
 		t.barrage = int(d.get("barrage", 0))
 		t.builds = d.get("builds", false)
 		t.worth = int(d.worth)
+		t.cost = int(d.get("cost", 0))
 		t.role = d.role
 		t.beat = d.beat
 		list.append(t)

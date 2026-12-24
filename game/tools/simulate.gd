@@ -1,9 +1,12 @@
 extends SceneTree
 ## Plays battles between two AIs and prints one line per battle. -- --map=halden --weather=rain --from=0 --games=6
+## In a supply battle --buy0=... and --buy1=... let a side call in units in a fixed way instead of by the AI's choice.
+
+const MIX: Array[String] = ["tank", "rifles", "mg", "rifles"]
 
 
 func _init() -> void:
-	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer"}
+	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "buy0": "", "buy1": ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		opt[kv[0]] = kv[1] if kv.size() > 1 else "1"
@@ -12,6 +15,9 @@ func _init() -> void:
 	for g in range(int(opt.from), int(opt.from) + int(opt.games)):
 		var b := Battle.create(data, weather + g)
 		var last := ["", ""]
+		var bought := [0, 0]
+		var first := [0, 0]  # Units called in on turn 1.
+		var took := [0, 0]
 		var plans := ["", ""]
 		var worst := 0
 		var turns := 0
@@ -28,8 +34,17 @@ func _init() -> void:
 				time += Time.get_ticks_msec() - t
 				turns += ai.thought
 				last[side] = ai.name
+				if opt["buy%d" % side] != "":
+					orders[Battle.buyer(side)] = Order.buy(_fixed(opt["buy%d" % side], b, side, bought[side]))
+				if orders.has(Battle.buyer(side)):
+					bought[side] += (orders[Battle.buyer(side)] as Order).path.size()
+					if b.turn == 1:
+						first[side] = bought[side]
 				plans[side] += ai.name + "; "
 			b.resolve(orders)
+			for e in b.events:
+				if e.t == "cache":
+					took[b.unit(e.unit).side] += 1
 			storms += b.events.filter(func(e: Dictionary) -> bool: return e.t == "stormed").size()
 			shots.append(b.events.filter(func(e: Dictionary) -> bool: return e.t in ["fire", "barrage"]).size())
 		var left := [0, 0]
@@ -40,6 +55,28 @@ func _init() -> void:
 				strength[u.side] += u.strength
 		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms storms=%d bridges=%d shots=%s" % [
 			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, storms, b.bridges.size(), ",".join(Array(shots).map(str))])
+		if data.has("supplies"):
+			print("  buy=%s/%s bought=%d-%d first=%d-%d caches=%d-%d left=%d-%d" % ([opt.buy0, opt.buy1] + bought + first + took + Array(b.pool)))
 		if opt.show != "":
 			print("  0: %s\n  1: %s" % plans)
 	quit()
+
+
+## The units a fixed way of buying calls in this turn: the kinds before the @ in turn, or mix. After the @: the turn from
+## which it spends everything at once, "room" for as many as fit on the map, "each" for one a turn, or "loss" to replace.
+static func _fixed(rule: String, b: Battle, side: int, bought: int) -> PackedInt32Array:
+	var list := PackedInt32Array()
+	var kinds: Array = MIX if rule.begins_with("mix") else Array(rule.get_slice("@", 0).split("+"))
+	var when := rule.get_slice("@", 1)
+	var have := b.units.filter(func(u: Unit) -> bool: return u.side == side and u.alive).size()
+	for g in b.expected(side):
+		have += (g.units as Array).size() if g.side == side else 0
+	var most: int = {"room": Battle.MOST_UNITS, "each": have + 1, "loss": ((b.data.player if side == 0 else b.data.enemy)[0] as Array).size()}.get(when, 99 if b.turn >= int(when) else 0)
+	while rule != "none" and have + list.size() < most:
+		var next := list + PackedInt32Array([UnitType.index(kinds[(bought + list.size()) % kinds.size()])])
+		if b.buy_problem(side, next) != "" and kinds.size() > 1:
+			next = list + PackedInt32Array([UnitType.RIFLES])
+		if b.buy_problem(side, next) != "":
+			break
+		list = next
+	return list

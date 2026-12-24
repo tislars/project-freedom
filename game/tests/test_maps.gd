@@ -1,8 +1,10 @@
 extends TestSuite
 
+const SUPPLY := ["corvane"]  ## Supply battles, which are not in the menu.
+
 
 func test_maps_are_sound() -> void:
-	for id: String in Battle.all():
+	for id: String in Battle.all() + SUPPLY:
 		var d := Battle.load_data(id)
 		for row: String in d.rows:
 			same(row.length(), (d.rows[0] as String).length(), id + " row length")
@@ -26,7 +28,7 @@ func test_maps_are_sound() -> void:
 
 
 func test_roads_only_end_at_an_edge_village_or_bridge() -> void:
-	for id: String in Battle.all():
+	for id: String in Battle.all() + SUPPLY:
 		var m := BattleMap.new(Battle.load_data(id).rows)
 		for h in m.count:
 			if m.kinds[h] != "=" or h % m.width in [0, m.width - 1] or h / m.width in [0, m.height - 1]:
@@ -72,3 +74,22 @@ func test_the_practice_hints_win() -> void:
 
 func _to(b: Battle, id: int, hex: int) -> Order:
 	return Order.along(BattleMap.route(b.map.flood(b.units[id].hex, true)[1], hex))
+
+
+func test_supply_battles_are_fair_and_have_room() -> void:
+	for id: String in SUPPLY:
+		var d := Battle.load_data(id)
+		for s in (d.enemy as Array).size():
+			var b := Battle.create(d, s)
+			var used := b.units.map(func(u: Unit) -> int: return u.hex)
+			yes(b.caches.size() in [2, 3], id + ": two or three caches")
+			for side in 2:
+				yes(b.units.filter(func(u: Unit) -> bool: return u.side == side).size() < Battle.MOST_UNITS, id + ": room to call something in")
+				var area: PackedInt32Array = b.entry(side).area
+				yes(area.size() >= 5, id + ": the size of the entry area")
+				for h in area:
+					yes(not used.has(h) and not b.map.edge(side, h) and not h in b.caches, "%s: column %d, row %d is free and not at the edge" % [id, h % b.map.width, h / b.map.width])
+					used.append(h)
+					var cost: PackedInt32Array = b.map.flood(h, true)[0]
+					yes(Array(b.zone).any(func(z: int) -> bool: return cost[z] <= 3 * Battle.BEATS * UnitType.all[UnitType.RIFLES].speed), id + ": three turns to the place at most")
+					yes(Array(b.caches).all(func(c: int) -> bool: return b.map.flood(h, false)[0][c] < BattleMap.FAR), id + ": a way to the caches")

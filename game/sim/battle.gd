@@ -11,6 +11,7 @@ const ASSAULT_LOSS := 4
 const AMBUSH_BONUS := 2
 const MEMORY := 3  ## Turns before an old contact is forgotten.
 const MOST_UNITS := 10  ## Per side on the map at once.
+const GUESSED := -9  ## The id of a unit that the enemy may call in.
 
 var map: BattleMap
 var data: Dictionary
@@ -24,6 +25,10 @@ var out: int = 0  ## How many have left that way. Both sides know this number.
 var zone := PackedInt32Array()  ## The hexes that the battle is about: all places together, or the exits.
 var units: Array[Unit] = []
 var coming: Array[Dictionary] = []  ## Units on their way: {side, turn, from, area, units}. Never changed, only replaced.
+var pool := PackedInt32Array([-1, -1])  ## Supplies per side. -1 without supplies, and for the enemy's in a view.
+var caches := PackedInt32Array()  ## The hexes with supplies for whoever comes first. In a view, as that side last saw them.
+var cache_seen: Array[Dictionary] = [{}, {}]  ## Per side: hex to the turn it last saw the cache there.
+var _ids: Array[PackedInt32Array] = [[], []]  ## Per side in a supply battle: the ids for its next units. Never changed, only replaced.
 var turn: int = 1
 var owner: int:  ## Who has what the battle is about: the attacker with all the places it needs, else the defender.
 	get:
@@ -85,6 +90,8 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 				group.units.append(u)
 				ids += 1
 			b.coming.append(group)
+	if scenario.has("supplies"):
+		b._stock(seed_value)
 	b.coming.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.turn * 2 + x.side < y.turn * 2 + y.side)
 	b.look()
 	return b
@@ -94,8 +101,40 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 static func _number(u: Unit, number: Dictionary) -> void:
 	var n: int = number.get(u.kind, 0) + 1
 	number[u.kind] = n
+	_name(u, n)
+
+
+static func _name(u: Unit, n: int) -> void:
 	var end := "th" if n % 100 in [11, 12, 13] else ["th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th"][n % 10] as String
 	u.name = "%d%s %s" % [n, end, u.type.name]
+
+
+## Gives both sides their supplies, and shows both the caches. The ids and numbers of units are in an order that
+## follows from the seed, so they don't tell the enemy how many there are.
+func _stock(seed_value: int) -> void:
+	pool.fill(int(data.supplies.start))
+	for c: Array in data.supplies.caches:
+		caches.append(map.at(int(c[0]), int(c[1])))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	for side in 2:
+		var ids := PackedInt32Array(range(1000 * (side + 1), 1000 * (side + 1) + 99))
+		for i in range(ids.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var id := ids[i]
+			ids[i] = ids[j]
+			ids[j] = id
+		_ids[side] = ids
+		for h in caches:
+			cache_seen[side][h] = turn
+	for u in units:
+		_enlist(u)
+
+
+func _enlist(u: Unit) -> void:
+	u.id = _ids[u.side][0]
+	_ids[u.side] = _ids[u.side].slice(1)
+	_name(u, u.id % 1000 + 1)
 
 
 ## Marks the places and exits from the data on the map. The defender holds all places at first.
@@ -142,6 +181,10 @@ func copy() -> Battle:
 	b.out = out
 	b.zone = zone
 	b.coming = coming
+	b.pool = pool.duplicate()
+	b.caches = caches.duplicate()
+	b.cache_seen = [cache_seen[0].duplicate(), cache_seen[1].duplicate()]
+	b._ids = _ids.duplicate()
 	b.turn = turn
 	b.held = held
 	b.viewer = viewer
@@ -262,12 +305,72 @@ func give(u: Unit, o: Order) -> void:
 		u.facing = o.facing
 
 
+# --- Supplies ---
+
+
+## The key in a turn's orders under which this side calls in units.
+static func buyer(side: int) -> int:
+	return -1 - side
+
+
+## Where the units that this side calls in arrive: {from, area}.
+func entry(side: int) -> Dictionary:
+	var e: Dictionary = data.supplies.entries[side]
+	return {"from": e.from, "area": PackedInt32Array(e.area.map(func(a: Array) -> int: return map.at(int(a[0]), int(a[1]))))}
+
+
+## Why this side can't call in these kinds of units together, or "" when it can.
+func buy_problem(side: int, kinds: PackedInt32Array) -> String:
+	var sum := 0
+	for kind in kinds:
+		if kind < 0 or kind >= UnitType.all.size() or UnitType.all[kind].cost == 0:
+			return "You can't call in this unit"
+		sum += UnitType.all[kind].cost
+	return "Not enough supplies" if sum > pool[side] else ""
+
+
+## In a view: the enemy could call in one unit of this kind. A guess, because a view never says what the enemy has.
+func suppose(side: int, kind: int) -> void:
+	pool[side] = UnitType.all[kind].cost
+	_ids[side] = PackedInt32Array([GUESSED])
+
+
+## Pays for new units and puts them on their way. They arrive at the end of this turn.
+func _buy(side: int, o: Order) -> void:
+	if o == null or o.path.is_empty() or buy_problem(side, o.path) != "":
+		return
+	var group := entry(side)
+	group.merge({"side": side, "turn": turn + 1, "units": [] as Array[Unit], "secret": true})
+	for kind in o.path:
+		var u := _make(0, side, kind)
+		_enlist(u)
+		pool[side] -= u.type.cost
+		group.units.append(u)
+	coming = coming.duplicate()
+	coming.append(group)
+
+
+## A cache goes to the first unit on its hex that isn't broken.
+func _collect() -> void:
+	for h in caches.duplicate():
+		var u := unit_at(h)
+		if u == null or u.broken:
+			continue
+		caches.remove_at(caches.find(h))
+		cache_seen[u.side].erase(h)
+		if pool[u.side] >= 0:
+			pool[u.side] += int(data.supplies.cache)
+		_say("cache", {"unit": u.id, "hex": h})
+
+
 # --- A turn ---
 
 
 ## Plays one turn. orders is unit id to Order; units without one carry on with what they were doing.
 func resolve(orders: Dictionary) -> void:
 	events.clear()
+	for side in 2:
+		_buy(side, orders.get(buyer(side)))
 	var stood := {}
 	for u in units:
 		if not u.alive:
@@ -312,7 +415,9 @@ func _move() -> void:
 			elif not u.pinned() and u.walking() and beat >= u.order.start:
 				u.points += _pace(u)
 	for again in 2:
-		if not _step():
+		var went := _step()
+		_collect()
+		if not went:
 			break
 
 
@@ -770,13 +875,13 @@ func _arrive() -> void:
 
 
 ## The units on their way that this side knows of: all of its own. Of the enemy's only the turn and the place,
-## and nothing any more once they are due.
+## and nothing any more once they are due. Units that the enemy calls in with supplies stay secret.
 func expected(side: int) -> Array[Dictionary]:
 	var all: Array[Dictionary] = []
 	for group in coming:
 		if group.side == side:
 			all.append(group)
-		elif group.turn > turn:
+		elif group.turn > turn and not group.get("secret", false):
 			all.append(group.merged({"units": [] as Array[Unit]}, true))
 	return all
 
@@ -824,6 +929,12 @@ func look() -> void:
 				s.seen = false
 				if turn - s.turn > MEMORY or _looks_at(side, s.hex) or (not e.alive and not e.out and _looks_at(side, e.hex)):
 					book.erase(e.id)
+		for h: int in cache_seen[side].keys():
+			if _looks_at(side, h):
+				if h in caches:
+					cache_seen[side][h] = turn
+				else:
+					cache_seen[side].erase(h)
 
 
 ## Per hex, 1 where this side would see a quiet enemy. It follows only from its own units and the ground.
@@ -867,6 +978,10 @@ func view(side: int) -> Battle:
 	b.out = out
 	b.zone = zone
 	b.coming = expected(side)
+	b.pool[side] = pool[side]
+	b.caches = PackedInt32Array(cache_seen[side].keys())
+	b.cache_seen[side] = cache_seen[side].duplicate()
+	b._ids[side] = _ids[side]
 	b.turn = turn
 	b.held = held
 	b.viewer = side
