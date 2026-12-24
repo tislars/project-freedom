@@ -285,3 +285,18 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** a first page, and a page with a list of battles and one chosen battle. The list is data (`data/battles.json`). `make maps` paints a picture per map and condition with the game's own code, and the menu only shows those. There is still one saved battle, and the game asks before giving it up. A choice of game mode comes above the list once there is a second mode.
 
 **Consequences:** each battle adds about 0.5 MB for five conditions. After a change to a map a test fails until `make maps` has run. A change in how land is painted goes unnoticed by that test.
+
+## ADR-032: Maps larger than the screen
+
+**Status:** Proposed, to be judged by Lars on the tablet. Panning in large battles is accepted
+
+**Context:** the whole of a 36 × 24 map fits on the screen with hexes of 6.4 mm, too small to give orders comfortably. A map counts as large when it doesn't fit above the bar with hexes of 9.5 mm, the size on a normal map.
+
+**Decision:**
+- `Lens` works out which zoom shows the whole map. A large battle opens at the normal size, at your troops.
+- On a large map only the selected unit takes a drag, also with the whole map in view. This is the rule of ADR-029, and prevents orders given by accident on small hexes.
+- An arrow within 12 mm of the edge pulls the map along, at six hexes per second at most. It has to come closer to the edge than where it started.
+- During the playback the view moves once, to everything the player sees happen in that turn. Units all move at the same time and volleys follow each other quickly, so a camera that follows them would never be calm.
+- The picture of the land is at most 4096 pixels wide, and the part in view is painted again at full sharpness once the map is still.
+
+**Consequences:** normal maps behave as before. While a large map moves, the land is a little less sharp (1.7 instead of 2 pixels). With action on both sides of the map, the playback shows it small. That view follows only from what the player sees, so it doesn't point at a hidden enemy. The tour uses a map in `game/tests/`, which is not in the app.

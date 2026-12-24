@@ -45,6 +45,7 @@ var _before: Array = []  ## Orders and guesses when the finger came down.
 var _last_tap: int = -1000
 var _last_hex: int = -1
 var _whole: Button
+var _view_before: Array = []  ## The place and zoom to go back to after the playback of a turn on a large map.
 var _ground: Ground
 var _sky: Weather
 var _sound: Sound
@@ -87,6 +88,8 @@ func start(id: String, new_seed: int, saved: Dictionary = {}) -> void:
 	plans = saved.get("plans", [])
 	for key: String in saved.get("draft", {}):
 		orders[int(key)] = Order.from_dict(saved.draft[key])
+	if board.large:
+		_show_troops()
 	_think()
 	_plan()
 
@@ -113,6 +116,33 @@ func _run(all: Dictionary) -> void:
 	battle.after_beat = Callable()
 	_story = battle.events.duplicate(true)
 	_traces.add(battle, played, _frames, _story)
+
+
+# --- What a large map shows ---
+
+
+## Your units, at the size to give orders on.
+func _show_troops() -> void:
+	var places := battle.units.filter(func(u: Unit) -> bool: return u.side == 0 and u.alive).map(func(u: Unit) -> Vector2: return board.at(u.hex))
+	if places.is_empty():
+		places = [board.at(battle.zone[0])]
+	var part := Rect2(places[0], Vector2.ZERO)
+	for p: Vector2 in places:
+		part = part.expand(p)
+	lens.show_place(part.get_center(), 1.0)
+
+
+## Shows a large map from as close as possible with all of the action in view, and then leaves it there: a camera
+## that follows each shot would never be calm.
+func _show_action() -> void:
+	if not board.large:
+		return
+	if not lens.guided:
+		_view_before = [lens.view().get_center(), lens.zoom]
+	var part := board.action()
+	if part.has_area() and (lens.zoom < 1 or not lens.view().encloses(part)):
+		lens.show_place(part.get_center(), minf(1.0, lens.fit(part.size)), Lens.GLIDE)
+	lens.guided = true
 
 
 # --- Phases ---
@@ -186,7 +216,8 @@ func _on_two_fingers() -> void:
 
 func _process(delta: float) -> void:
 	board.blocked = lens.busy
-	_whole.visible = lens.zoom > 1
+	_whole.visible = lens.zoom > lens.whole or board.large
+	_whole.text = "Whole map" if lens.zoom > lens.whole else "Your troops"
 	if _state == "wait" and (_task < 0 or WorkerThreadPool.is_task_completed(_task)):
 		_thought()
 		_state = "plan"
@@ -241,6 +272,7 @@ func _execute() -> void:
 	else:
 		DirAccess.remove_absolute(SAVE)
 	_play()
+	_show_action()
 
 
 ## Passes the light of this moment to the ground, and the time to the traces.
@@ -289,6 +321,7 @@ func _study() -> void:
 func _open_chapter(i: int) -> void:
 	_chapter = i
 	var c := _chapters[i]
+	var follow := _state != "study" or lens.guided
 	_play()
 	_state = "study"
 	_close.show()
@@ -300,6 +333,8 @@ func _open_chapter(i: int) -> void:
 	board.plan = c.arrows
 	board.lead = 1.6
 	board.play(c.frames, c.story)
+	if follow:
+		_show_action()
 	_sound.follow(board, battle, c.frames, c.story)
 
 
@@ -341,8 +376,11 @@ func _after() -> void:
 	board.owner_side = battle.owner
 	if battle.winner >= 0:
 		_over()
-	else:
-		_plan()
+		return
+	# Back to where the player was planning, unless they moved the map themselves.
+	if lens.guided:
+		lens.show_place(_view_before[0], _view_before[1], Lens.GLIDE)
+	_plan()
 
 
 func _over() -> void:
@@ -357,6 +395,8 @@ func _over() -> void:
 		if u.alive:
 			board.tokens[u.id] = _token_of(u)
 	board.queue_redraw()
+	if board.large:
+		lens.reset()
 	var won := battle.winner == 0
 	var lost := [0, 0]
 	for u in battle.units:
@@ -505,13 +545,18 @@ func _can_aim(u: Unit, id: int) -> bool:
 
 
 func _on_tapped(h: int, offset: Vector2) -> void:
-	# A double tap on the ground shows the whole map again. On a unit, both taps keep their own meaning.
+	# A double tap on the ground shows the whole map, and on the whole of a large map it goes to that place.
+	# On a unit, both taps keep their own meaning.
 	var quick := Time.get_ticks_msec() - _last_tap < 350 and _last_hex >= 0 and battle.map.gap(h, _last_hex) <= 1
 	_last_tap = Time.get_ticks_msec()
 	_last_hex = h
-	if quick and lens.zoom > 1 and aiming == "" and board.token_at(h) < 0:
-		lens.reset()
-		return
+	if quick and aiming == "" and board.token_at(h) < 0:
+		if lens.zoom > lens.whole:
+			lens.reset()
+			return
+		if board.large:
+			lens.show_place(board.at(h) + offset, 1.0)
+			return
 	var u := _chosen()
 	if u != null and aiming != "":
 		var wish := aiming
@@ -911,9 +956,10 @@ func _build() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var field := Control.new()
 	field.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
-	field.offset_left = 0
-	field.position += Vector2(-battle.map.width * Ground.W / 2 - Ground.W / 4, 0)
+	field.size = Vector2((battle.map.width + 0.5) * Ground.W, battle.map.height * Ground.W * 0.87 + 20)
+	field.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(field)
+	lens = Lens.new(field)
 	_ground = Ground.new()
 	_ground.map = battle.map
 	_ground.landmark = battle.data.landmark
@@ -921,18 +967,19 @@ func _build() -> void:
 	_ground.look = battle.conditions.look.duplicate()
 	_ground.mouse_filter = MOUSE_FILTER_IGNORE
 	field.add_child(_ground)
-	_ground.build(get_viewport_rect().size)
+	_ground.build(lens.land().grow_side(SIDE_TOP, Lens.HEAD) if lens.whole < 1 else lens.land())
 	_traces = Traces.new()
 	_traces.ground = _ground
 	_traces.mouse_filter = MOUSE_FILTER_IGNORE
-	_traces.size = get_viewport_rect().size
+	_traces.size = lens.land().size
 	field.add_child(_traces)
 	board = Board.new()
 	board.map = battle.map
 	board.look = battle.conditions.look
 	board.zone = battle.zone
 	board.place = battle.data.place
-	board.size = Vector2((battle.map.width + 0.5) * Ground.W, battle.map.height * Ground.W * 0.87 + 20)
+	board.size = field.size
+	board.large = lens.whole < 1
 	board.tapped.connect(_on_tapped)
 	board.drawn.connect(_on_drawn)
 	board.slid.connect(func(from: Vector2, to: Vector2, done: bool) -> void:
@@ -940,7 +987,6 @@ func _build() -> void:
 		if done:
 			lens.rest())
 	field.add_child(board)
-	lens = Lens.new(field)
 	lens.took_over.connect(_on_two_fingers)
 	lens.settled.connect(_ground.look_closer)
 	add_child(lens)
@@ -973,9 +1019,14 @@ func _build() -> void:
 	corner.grow_horizontal = GROW_DIRECTION_BEGIN
 	corner.position += Vector2(-18, 16)
 	corner.add_theme_constant_override("separation", 8)
-	for item: Array in [["Whole map", func() -> void: lens.reset()], ["Watch again", func() -> void:
+	for item: Array in [["Whole map", func() -> void:
+			if lens.zoom > lens.whole:
+				lens.reset()
+			else:
+				_show_troops()], ["Watch again", func() -> void:
 			if _state == "plan" and not _frames.is_empty():
-				_play()], ["Menu", _on_menu]]:
+				_play()
+				_show_action()], ["Menu", _on_menu]]:
 		var b := Look.button(item[0], 20)
 		b.custom_minimum_size = Vector2(0, 62)
 		for s: String in ["normal", "hover", "pressed", "disabled"]:
@@ -1041,7 +1092,7 @@ func _build_bar() -> void:
 	_bar.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	_bar.offset_left = 18
 	_bar.offset_right = -18
-	_bar.offset_top = -138
+	_bar.offset_top = -Lens.BAR
 	_bar.offset_bottom = -5
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 0)

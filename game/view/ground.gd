@@ -7,6 +7,7 @@ const W := 65.3  ## Width of a hex.
 const TOP := 5.0
 const SIGHT_PIXELS := 4  ## Per hex, in the picture of what the player sees.
 const FLOW_CELL := 8.0  ## Field pixels per pixel of the picture of the current.
+const MOST_PIXELS := 4096  ## A picture that is wider or higher doesn't fit on every graphics chip.
 const LAMP_SCALE := 0.25  ## Light is soft, so its picture can be small.
 const SEASONS := {
 	"spring": {"a": "838d63", "b": "97966b", "c": "887a62", "hedge": "56603a", "wood": "46532f", "hill": "a39c6c", "tree": ["4d5c32", "66743f"], "top": ["7b8a4c", "90995c"]},
@@ -32,6 +33,8 @@ var _area: Rect2
 var _surface: ShaderMaterial
 var _picture: SubViewport
 var _close: SubViewport  ## A second look at the same picture, made when the player first zooms in.
+var _built: int  ## The number of frames drawn before the land was painted.
+var _later: Rect2  ## The part to look closer at in the next frame.
 var _lamps: Control
 var _sight_hexes: PackedInt32Array  ## The hex under each pixel of the sight picture.
 var _sight_picture: ImageTexture
@@ -89,11 +92,10 @@ static func hex_at(p: Vector2, map: BattleMap) -> int:
 	return found
 
 
-## Paints the land. screen: the size of the whole screen in field pixels, so wide screens have no empty edges.
+## Paints the land. part: all that can come into view, in field pixels, so no screen has empty edges.
 ## sharp: picture pixels per field pixel, 0 to follow the screen.
-func build(screen: Vector2, sharp: float = 0.0) -> void:
-	var width := maxf(screen.x, map.width * W) + 80
-	_area = Rect2(((map.width + 0.5) * W - width) / 2, -10, width, maxf(screen.y, 1068) + 20)
+func build(part: Rect2, sharp: float = 0.0) -> void:
+	_area = part.grow_individual(40, 10, 40, 10)
 	var angle := deg_to_rad(look.sun_angle)
 	_sun = Vector3(cos(angle), sin(angle), 1.15).normalized()
 	var colours: Dictionary = SEASONS[look.season]
@@ -102,6 +104,7 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 
 	if sharp == 0:
 		sharp = clampf(get_window().size.y / 1068.0, 1.0, 2.0)
+	sharp = minf(sharp, (MOST_PIXELS - 1) / maxf(_area.size.x, _area.size.y))
 	var picture := _canvas(_area.size * sharp, sharp)
 	var base := ColorRect.new()
 	base.position = _area.position
@@ -130,6 +133,7 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 	decor.draw.connect(_draw_decor.bind(decor, colours))
 	_picture = picture.get_parent()
 	_picture.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_built = Engine.get_frames_drawn()
 
 	var lamps := _canvas(_area.size * LAMP_SCALE, LAMP_SCALE)
 	var black := ColorRect.new()
@@ -171,6 +175,10 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 func look_closer(part: Rect2) -> void:
 	if not part.has_area():
 		_surface.set_shader_parameter("close_at", Vector2(2, 2))
+		return
+	# Never in one frame with the whole picture: that is a lot at once for a tablet.
+	_later = part if Engine.get_frames_drawn() == _built else Rect2()
+	if _later.has_area():
 		return
 	if _close == null:
 		_close = SubViewport.new()
@@ -235,6 +243,8 @@ func _show_sight(now: PackedByteArray) -> void:
 
 
 func _process(delta: float) -> void:
+	if _later.has_area():
+		look_closer(_later)
 	var now := sight
 	if now.is_empty():
 		now = PackedByteArray()
@@ -501,9 +511,9 @@ func _curves(letters: String) -> Array[PackedVector2Array]:
 				continue
 			var row := h / map.width
 			if d == 1 and row == 0:
-				links[h].append(at + Vector2(0, -80))
+				links[h].append(at + Vector2(0, _area.position.y - 70))
 			elif d == 5 and row == map.height - 1:
-				links[h].append(at + Vector2(0, 200))
+				links[h].append(at + Vector2(0, maxf(200, _area.end.y + 10 - at.y)))
 			elif letters[0] == "=" and (d == 0 or d == 3):
 				links[h].append(at + Vector2(600 if d == 0 else -600, 0))
 	var lines: Array[PackedVector2Array] = []

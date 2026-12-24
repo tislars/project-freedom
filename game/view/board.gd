@@ -8,6 +8,8 @@ signal drawn(from: int, path: PackedInt32Array, done: bool)
 signal slid(from: Vector2, to: Vector2, done: bool)  ## One finger moves the map, in places on the screen.
 
 const SLOP := 16.0  ## Screen pixels, 2.4 mm: a finger that moves less is a tap.
+const EDGE := 80.0  ## Screen pixels: an arrow this close to the edge pulls a large map along.
+const PULL := 420.0  ## Screen pixels per second at most, about six hexes.
 const LONGEST := 12.0  ## Seconds a turn may take at most.
 const QUIET := 0.35  ## A beat in which nothing happens.
 const WALK := 0.8
@@ -39,9 +41,10 @@ var turning: bool = false  ## Show the handles to turn the selected unit.
 var reach: Dictionary = {}  ## Hexes to light up.
 var planning: bool = true
 var blocked: bool = false  ## Two fingers are moving the map.
-var movable: bool:  ## Zoomed in, so there is something to move.
+var large: bool = false  ## The map doesn't fit on the screen at the size to give orders on.
+var movable: bool:  ## A finger moves the map: always on a large one, and on a normal one when zoomed in.
 	get:
-		return get_global_transform().get_scale().x > 1.001
+		return large or get_global_transform().get_scale().x > 1.001
 var owner_side: int = 1
 var zone: PackedInt32Array
 var place: String
@@ -57,6 +60,9 @@ var _path: PackedInt32Array
 var _dragging: bool = false
 var _down: bool = false
 var _down_at: Vector2  ## On the screen.
+var _finger: Vector2  ## On the screen, while it draws an arrow.
+var _nearest: Vector4  ## Per edge of the screen, how close an arrow has to come to pull the map along.
+var _pulled: bool = false
 var _sliding: bool = false
 var _may_order: bool = false  ## A finger that came down during the playback never gives an order.
 var _taken: Array[Rect2] = []  ## Where there is a label already.
@@ -66,6 +72,7 @@ var _name_free: bool = true
 var _visited: Array = []  ## Every hex with a unit on it during the playback.
 var _name_for: Array = []  ## The hexes the place name was put clear of.
 var _smoke: Control  ## Under the units and orders.
+var _grid: Control  ## The hexes, over the smoke. Drawn once, because there are many.
 var _smoke_now: Dictionary = {}  ## Hex to how much smoke is there, 0 to 1.
 
 
@@ -79,6 +86,16 @@ func _ready() -> void:
 	_smoke.material = Ground._shader("smoke", {"billows": Effects.billows, "light": light, "wind": Vector2(1.0, 0.35) * look.wind})
 	_smoke.draw.connect(func() -> void: Effects.smoke(_smoke, map, _smoke_now))
 	add_child(_smoke)
+	_grid = Control.new()
+	_grid.show_behind_parent = true
+	_grid.size = size
+	_grid.mouse_filter = MOUSE_FILTER_IGNORE
+	_grid.draw.connect(func() -> void:
+		var lines := Triangles.new()
+		for h in map.count:
+			lines.outline(Ground.hex_shape(at(h)), at(h), 0.0, Color("f4ecd4", 0.13))
+		lines.draw(_grid))
+	add_child(_grid)
 
 
 func _init() -> void:
@@ -113,11 +130,15 @@ func _gui_input(e: InputEvent) -> void:
 			_press_at = e.position
 			_path = PackedInt32Array()
 			_dragging = false
+			_pulled = false
+			_nearest = _to_edges(place) - Vector4.ONE * SLOP * 1.5
 		elif _down:
 			if _sliding:
 				slid.emit(_down_at, place, true)
 			elif _dragging:
 				drawn.emit(_press, _path, true)
+				if _pulled:
+					slid.emit(place, place, true)
 			elif _press >= 0 and _may_order and planning:
 				tapped.emit(_press, e.position - at(_press))
 			_down = false
@@ -135,23 +156,60 @@ func _gui_input(e: InputEvent) -> void:
 			return
 		if not _may_order or _press < 0:
 			return
-		var h := Ground.hex_at(e.position, map)
-		if h < 0 or (not _dragging and (h == _press or e.position.distance_to(_press_at) < 24)):
-			return
-		if token_at(_press) < 0:
-			return
-		_dragging = true
-		var last := _path[_path.size() - 1] if not _path.is_empty() else _press
-		if h == last:
-			return
-		# Going back over the path shortens it.
-		if h == _press:
-			_path = PackedInt32Array()
-		elif h in _path:
-			_path = _path.slice(0, _path.find(h) + 1)
-		else:
-			_path.append(h)
-		drawn.emit(_press, _path, false)
+		_finger = get_global_transform() * (e.position as Vector2)
+		_draw_to(_tip())
+
+
+## How far a place on the screen is from each edge: left, top, right, and the bar at the bottom.
+func _to_edges(p: Vector2) -> Vector4:
+	var room := get_viewport_rect().size - Vector2(0, Lens.BAR)
+	return Vector4(p.x, p.y, room.x - p.x, room.y - p.y)
+
+
+## Where on the map the finger draws. On a large map an arrow never ends out of view under the bar.
+func _tip() -> Vector2:
+	var p := _finger
+	if large:
+		p.y = minf(p.y, get_viewport_rect().size.y - Lens.BAR)
+	return get_global_transform().affine_inverse() * p
+
+
+## Draws the arrow on to where the finger is on the map.
+func _draw_to(p: Vector2) -> void:
+	var h := Ground.hex_at(p, map)
+	if h < 0 or (not _dragging and (h == _press or p.distance_to(_press_at) < 24)):
+		return
+	if token_at(_press) < 0:
+		return
+	_dragging = true
+	var last := _path[_path.size() - 1] if not _path.is_empty() else _press
+	if h == last:
+		return
+	# Going back over the path shortens it.
+	if h == _press:
+		_path = PackedInt32Array()
+	elif h in _path:
+		_path = _path.slice(0, _path.find(h) + 1)
+	else:
+		_path.append(h)
+	drawn.emit(_press, _path, false)
+
+
+## Moves a large map along while the finger holds an arrow near the edge of the screen, and draws the arrow on.
+func _pull(delta: float) -> void:
+	var away := _to_edges(_finger)
+	var speed := Vector4.ZERO
+	for i in 4:
+		# A unit can stand near the edge already, so the finger has to come closer to it first.
+		_nearest[i] = minf(EDGE, maxf(_nearest[i], away[i] - SLOP * 1.5))
+		if away[i] < _nearest[i]:
+			speed[i] = PULL * clampf(0.3 + 0.7 * (_nearest[i] - away[i]) / (EDGE * 0.6), 0.0, 1.0)
+	var step := Vector2(speed.x - speed.z, speed.y - speed.w) * delta
+	if step == Vector2.ZERO:
+		return
+	_pulled = true
+	slid.emit(_finger, _finger + step, false)
+	_draw_to(_tip())
 
 
 ## Does a drag from this hex give an order while zoomed in, or does it move the map? Only the selected unit takes
@@ -159,6 +217,11 @@ func _gui_input(e: InputEvent) -> void:
 func _orders_from(h: int) -> bool:
 	var id := token_at(h) if h >= 0 else -1
 	return _may_order and id >= 0 and id == selected
+
+
+## On a large map the land around the hexes takes touches too, so you can move the map there.
+func _has_point(p: Vector2) -> bool:
+	return large or Rect2(Vector2.ZERO, size).has_point(p)
 
 
 ## Forgets the touch that was going on. Says whether it was drawing an arrow.
@@ -294,9 +357,36 @@ func part() -> float:
 
 
 func _process(delta: float) -> void:
+	_grid.visible = planning
 	if clock >= 0 and running:
 		clock += delta
 		queue_redraw()
+	if large and _down and _dragging:
+		_pull(delta)
+
+
+## Everything that the player sees happen in this turn, as a part of the map. Only that: anything more would
+## point at a hidden enemy.
+func action() -> Rect2:
+	var hexes := {}
+	for n in range(1, frames.size()):
+		var was: Dictionary = frames[n - 1]
+		var now: Dictionary = frames[n]
+		for id: int in now:
+			if not was.has(id) or ["hex", "strength", "suppression"].any(func(key: String) -> bool: return was[id][key] != now[id][key]):
+				hexes[now[id].hex] = true
+				hexes[was.get(id, now[id]).hex] = true
+		for e in story:
+			if e.beat == n and e.t in ["fire", "barrage", "smoke"]:
+				hexes[e.to] = true
+				if e.t == "fire" and now.has(e.unit) and now[e.unit].seen:
+					hexes[e.from] = true
+	if hexes.is_empty():
+		return Rect2()
+	var part := Rect2(at(hexes.keys()[0]), Vector2.ZERO)
+	for h: int in hexes:
+		part = part.expand(at(h))
+	return part.grow(Ground.W * 1.5)
 
 
 # --- Drawing ---
@@ -313,9 +403,6 @@ func _draw() -> void:
 	if clock >= 0:
 		_draw_playback()
 		return
-	if planning:
-		for h in map.count:
-			draw_polyline(_closed(Ground.hex_shape(at(h))), Color("f4ecd4", 0.13), 1.0, true)
 	for h: int in reach:
 		draw_colored_polygon(Ground.hex_shape(at(h)), Color("dfe7e8", 0.16))
 	for s in shells:
