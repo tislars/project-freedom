@@ -11,7 +11,8 @@ const FETCH := 15  ## How long a cache may take to reach: a turn is 6.
 const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
-const CUT := 8  ## What it is worth that a unit is cut off.
+const CUT := 12  ## What it is worth that a unit is cut off.
+const GIVES_UP := 8  ## How much sooner it goes for an enemy that is cut off.
 const TRIES := 4  ## Places it looks at to close the way home of the enemy.
 const BAG := "Close the bag"
 const REOPEN := "Reopen the way"
@@ -284,7 +285,7 @@ func _priority(e: Unit) -> int:
 	var own := 99
 	for u in _friends:
 		own = mini(own, _v.map.gap(u.hex, e.hex))
-	return own * 2 + _zone_gap(e.hex) * 2 + (6 if e.kind == UnitType.MORTAR else 0) - (Unit.MAX_STRENGTH - e.strength)
+	return own * 2 + _zone_gap(e.hex) * 2 + (6 if e.kind == UnitType.MORTAR else 0) - (GIVES_UP if e.cut > 0 else 0) - (Unit.MAX_STRENGTH - e.strength)
 
 
 func _zone_gap(h: int) -> int:
@@ -400,6 +401,8 @@ func _storm_plan(target: Unit) -> Dictionary:
 ## One unit goes where it closes the way home of two or more known enemies, and the others keep those busy. Empty when
 ## nobody can be there within two turns.
 func _bag_plan() -> Dictionary:
+	if _foes.any(func(e: Unit) -> bool: return e.cut > 0):
+		return _keep_shut()
 	var passing := {}
 	var next := _v.map.next_home[(1 - _side) * 2 + 1]
 	for e in _foes:
@@ -418,24 +421,42 @@ func _bag_plan() -> Dictionary:
 	var most := 1
 	var orders := {}
 	var best: Array = []
+	var caught := {}
 	for t: Array in tries.slice(0, TRIES):
 		var b := _v.copy()
 		var there := b.unit(t[3].id)
 		there.hex = t[2]
 		there.facing = _facing_from(t[2])
-		var count := WayHome.cut_off(b, 1 - _side, WayHome.closed(b, 1 - _side)).size()
-		if count > most:
-			most = count
+		var found := WayHome.cut_off(b, 1 - _side, WayHome.closed(b, 1 - _side))
+		if found.size() > most:
+			most = found.size()
+			caught = found
 			best = t
 	if best.is_empty():
 		return orders
-	var target := _foes[0]
-	for e in _foes:
-		if _priority(e) < _priority(target):
-			target = e
-	orders = _flank_plan(target, 1, true)
+	orders = _flank_plan(_first(_foes.filter(func(e: Unit) -> bool: return caught.has(e.id))), 1, true)
 	orders[best[3].id] = _go(best[3], best[2], _facing_from(best[2]), false)
 	return orders
+
+
+## The way home of some enemies is closed: whoever is behind them stays there, and the others go for them.
+func _keep_shut() -> Dictionary:
+	var target := _first(_foes.filter(func(e: Unit) -> bool: return e.cut > 0))
+	var orders := _flank_plan(target, 1, true)
+	var home := _v.map.home[(1 - _side) * 2 + 1]
+	for u in _friends:
+		if u.broken or u.type.watch == 0 or home[u.hex] >= home[target.hex] or (orders[u.id] as Order).type == Order.ASSAULT:
+			continue
+		orders[u.id] = Order.hold(_facing_from(u.hex))
+	return orders
+
+
+func _first(foes: Array[Unit]) -> Unit:
+	var best := foes[0]
+	for e in foes:
+		if _priority(e) < _priority(best):
+			best = e
+	return best
 
 
 ## Everyone goes for whoever closes the way home of a friend, or to where it is closed when nobody is seen there.
@@ -723,6 +744,8 @@ func _score(b: Battle) -> int:
 		var v := 0
 		if u.alive:
 			v = u.type.worth * (4 + u.strength) / 4 - (10 if u.broken else (3 if u.pinned() else 0)) + (2 if u.dug_in else 0) - (CUT if u.cut > 0 else 0)
+			if u.cut > 0 and u.broken:
+				v = mini(v, 0)  # About to surrender.
 		elif u.out:
 			v = u.type.worth * 4 + OUT
 			if u.side == _side:

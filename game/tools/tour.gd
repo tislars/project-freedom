@@ -1129,7 +1129,7 @@ func _cut_off() -> void:
 	await drag(b, [Vector2i(20, 7), Vector2i(19, 7), Vector2i(18, 7)])
 	b.board.selected = -1
 	b._refresh()
-	check(b.forecast.lines.any(func(l: String) -> bool: return l.begins_with("You cut off")), "the forecast says that it cuts them off: %s" % b.forecast.lines)
+	check(Array(b.forecast.lines).any(func(l: String) -> bool: return l.begins_with("You cut off")), "the forecast says that it cuts them off: %s" % b.forecast.lines)
 	await shot("14-forecast")
 	b._execute()
 	b.board.clock = 99

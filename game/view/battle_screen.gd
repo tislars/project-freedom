@@ -136,9 +136,11 @@ func _dressed(b: Battle) -> Array[Dictionary]:
 	return all
 
 
-## May the player know that this happened? An enemy that comes in or takes a cache does so in secret, unless its hex
-## was in sight just before, and the unit is in sight after.
+## May the player know that this happened? An enemy that surrenders must be in sight. One that comes in or takes a
+## cache does so in secret, unless its hex was in sight just before, and the unit is in sight after.
 func _witnessed(e: Dictionary) -> bool:
+	if e.t == "surrender":
+		return _frames[-1].has(e.unit) and _frames[-1][e.unit].seen
 	if not e.t in ["arrive", "cache"] or battle.unit(e.unit).side == 0:
 		return true
 	var after: Dictionary = _snapshot() if e.t == "arrive" else _frames[e.beat]
@@ -595,7 +597,7 @@ func _tell(expected: Array[Dictionary]) -> String:
 			elif _frames.any(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen):
 				said.append("Enemy %s %s" % [u.type.name.to_lower(), "destroyed" if e.t == "destroyed" else "fled the field"])
 	for e in _story:
-		if e.t == "surrender" and _frames[-1].has(e.unit) and _frames[-1][e.unit].seen:
+		if e.t == "surrender":
 			var u := battle.unit(e.unit)
 			said.append("%s surrendered" % u.name if u.side == 0 else "enemy %s surrendered" % u.type.name.to_lower())
 	var cut := battle.units.filter(func(u: Unit) -> bool: return u.side == 0 and u.alive and u.cut == 1)
