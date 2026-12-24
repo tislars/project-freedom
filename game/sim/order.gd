@@ -2,7 +2,7 @@ class_name Order
 extends RefCounted
 ## What a unit is told to do. Never changed after it is given: a new wish is a new order.
 
-enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY }
+enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, FUSE = 13 }
 
 const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in"]
 
@@ -61,6 +61,16 @@ static func buy(kinds: PackedInt32Array) -> Order:
 	var o := Order.new()
 	o.type = BUY
 	o.path = kinds
+	return o
+
+
+## Puts the charge under this bridge, to go off on this beat of this turn or the next (7 to 12). 0: not yet. A turn's
+## orders have it under Battle.fuser(side) instead of a unit.
+static func fuse(bridge_hex: int, beat: int) -> Order:
+	var o := Order.new()
+	o.type = FUSE
+	o.target = bridge_hex
+	o.start = beat
 	return o
 
 

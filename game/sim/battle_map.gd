@@ -11,6 +11,7 @@ const DIRS: Array[Vector3i] = [
 const FAR := 1 << 20
 const ICE_COST := 12
 const MUD_COST := 8
+const WRECK_COST := 12
 
 var width: int
 var height: int
@@ -28,6 +29,7 @@ var home: Array[PackedInt32Array] = []  ## Per side and foot/wheels: the cost of
 var _sight := PackedByteArray()  ## 0 not worked out yet, 1 blocked, 2 clear.
 var _bearing := PackedByteArray()
 var _gap := PackedByteArray()
+var _wrecked: BattleMap  ## This map after its charge has gone off, to work that out only once.
 
 
 func _init(rows: Array = [], weather: Conditions = Conditions.all[0]) -> void:
@@ -102,6 +104,18 @@ func with_bridge(h: int) -> BattleMap:
 	m.road[h] = 1
 	m._find_ways_home()
 	return m
+
+
+## A map on which this bridge is blown up: slow for soldiers, and no way through for the rest.
+func with_wreck(h: int) -> BattleMap:
+	if _wrecked == null or _wrecked.kinds[h] != "w":
+		_wrecked = copy()
+		_wrecked.kinds[h] = "w"
+		_wrecked.foot_cost[h] = WRECK_COST
+		_wrecked.wheel_cost[h] = 0
+		_wrecked.road[h] = 0
+		_wrecked._find_ways_home()
+	return _wrecked
 
 
 func at(column: int, row: int) -> int:
