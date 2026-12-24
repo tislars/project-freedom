@@ -10,7 +10,7 @@ const RADIO := 2
 func _field(real: int, turn: int = 4, weather: String = "summer") -> Battle:
 	var b := field({}, {"telegram": {"turn": 4, "prizes": [
 		{"kind": "depot", "name": "depot", "hex": [8, 2], "unit": "rifles"},
-		{"kind": "friend", "name": "cut-off unit", "hex": [8, 9], "unit": "rifles", "strength": 5},
+		{"kind": "friend", "name": "lost patrol", "hex": [8, 9], "unit": "rifles", "strength": 5},
 		{"kind": "radio", "name": "radio post", "hex": [10, 5], "turns": 2}],
 		"entries": [{"from": "the west", "area": [[1, 5], [1, 6]]}, {"from": "the east", "area": [[14, 5], [14, 6]]}]}}, weather)
 	b._sealed = real
@@ -95,7 +95,7 @@ func test_a_depot_sends_rifles_to_your_edge() -> void:
 		same(_of(b, side).size(), 2, "once")
 
 
-func test_a_cut_off_unit_joins_on_that_spot() -> void:
+func test_a_lost_patrol_joins_on_that_spot() -> void:
 	var b := _field(FRIEND)
 	var tank := put(b, 0, "tank", 6, 9)
 	put(b, 1, "rifles", 15, 11)

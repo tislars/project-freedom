@@ -28,7 +28,7 @@
     "turn": 4,
     "prizes": [
       {"kind": "depot", "name": "depot", "hex": [16, 1], "unit": "rifles"},
-      {"kind": "friend", "name": "cut-off unit", "hex": [15, 13], "unit": "rifles", "strength": 5},
+      {"kind": "friend", "name": "lost patrol", "hex": [15, 13], "unit": "rifles", "strength": 5},
       {"kind": "radio", "name": "radio post", "hex": [13, 7], "turns": 2}
     ],
     "entries": [
