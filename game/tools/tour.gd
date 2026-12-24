@@ -110,10 +110,12 @@ func _zoom(b: BattleScreen) -> void:
 	check(b.orders == orders, "pinching gives no order")
 	var screen := b.get_global_rect()
 	check(screen.encloses(Rect2(at(b, unit.hex % 24, unit.hex / 24), Vector2.ZERO)), "the unit under the fingers stays in view")
+	await tap(at(b, unit.hex % 24, unit.hex / 24))
 	await drag(b, [Vector2i(unit.hex % 24, unit.hex / 24), Vector2i(unit.hex % 24 + 1, unit.hex / 24)])
 	check(b.orders.has(0) and b.orders[0].path == PackedInt32Array([unit.hex + 1]), "orders work while zoomed in")
 	await wait(0.6)
 	await shot("0-zoom")
+	await _pan(b)
 	b.lens.move(2.0, Vector2.ZERO, Vector2(5000, 5000))
 	var land := Rect2(b.lens.field.position, screen.size * 2)
 	check(land.position.x < 1 and land.position.y < 1, "the edge of the map stays out of view")
@@ -124,6 +126,92 @@ func _zoom(b: BattleScreen) -> void:
 	check(b.lens.zoom == 1.0, "a double tap shows the whole map")
 	b.orders = orders
 	b._refresh()
+
+
+## One finger from here to there, as a tablet sends it.
+func swipe(from: Vector2, to: Vector2) -> void:
+	touch(0, from, true)
+	for s in range(1, 11):
+		var m := InputEventMouseMotion.new()
+		m.position = from.lerp(to, s / 10.0)
+		m.global_position = m.position
+		root.push_input(m)
+		slide(0, m.position)
+	touch(0, to, false)
+	await process_frame
+
+
+## A hex without a unit in the middle of the screen.
+func bare(b: BattleScreen) -> Vector2:
+	for h in b.battle.map.count:
+		var p := b.board.get_global_transform() * b.board.at(h)
+		if b.board.token_at(h) < 0 and Rect2(500, 300, 600, 350).has_point(p):
+			return p
+	return Vector2.ZERO
+
+
+## Moving the map with one finger, without ever giving an order by accident.
+func _pan(b: BattleScreen) -> void:
+	var unit := b.battle.unit(0)
+	var here := func() -> Vector2: return b.board.get_global_transform() * b.board.at(unit.hex)
+	var look := func() -> void:
+		b.lens.reset()
+		b.lens.move(2.0, here.call(), Vector2(800, 450))
+		b.lens.rest()
+	b.orders = {}
+	b.board.selected = -1
+	b._refresh()
+	look.call()
+	var was := b.lens.field.position
+	await swipe(bare(b), bare(b) + Vector2(-200, -80))
+	var went := (b.lens.field.position - was).distance_to(Vector2(-200, -80))
+	check(went <= Board.SLOP + 1 and b.orders.is_empty() and b.board.selected < 0, "one finger on the ground moves the map: %.0f px off" % went)
+	await swipe(here.call(), here.call() + Vector2(150, 0))
+	check(b.orders.is_empty(), "a drag from a unit that isn't selected gives no order")
+	look.call()
+	await tap(here.call())
+	was = b.lens.field.position
+	await swipe(here.call(), here.call() + Vector2(200, 0))
+	check(b.orders.has(0) and b.lens.field.position == was, "a drag from the selected unit gives an order")
+	b.orders = {}
+	b.board.selected = -1
+	b._refresh()
+	var p := bare(b)
+	touch(0, p, true)
+	touch(1, p + Vector2(200, 0), true)
+	touch(1, p + Vector2(200, 0), false)
+	was = b.lens.field.position
+	slide(0, p + Vector2(-50, 30))
+	check(b.lens.field.position.distance_to(was + Vector2(-50, 30)) < 1, "after a pinch, the finger that stays moves the map")
+	touch(0, p + Vector2(-50, 30), false)
+	await process_frame
+	check(b.orders.is_empty() and b.board.selected < 0, "a pinch ends without a tap")
+	look.call()
+	b._last_tap = -1000
+	p = bare(b)
+	for q: Vector2 in [p, p + Vector2(400, 0)]:
+		mouse(q, true)
+		mouse(q, false)
+	check(b.lens.zoom > 1, "two quick taps far apart are no double tap")
+	await wait(0.4)
+	var sharp := await _sharpness()
+	p = bare(b)
+	touch(0, p, true)
+	touch(0, p, false)
+	b.lens.rest()
+	var after := await _sharpness()
+	check(after > sharp * 0.95, "the map stays sharp when the finger lifts: %.4f, then %.4f" % [sharp, after])
+
+
+## How much neighbouring pixels differ in the middle of the next frame.
+func _sharpness() -> float:
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	var sum := 0.0
+	for y in range(300, 800, 3):
+		for x in range(300, 1300, 3):
+			sum += absf(image.get_pixel(x, y).get_luminance() - image.get_pixel(x + 1, y).get_luminance())
+	return sum / (167 * 334)
 
 
 func check(ok: bool, what: String) -> void:
@@ -297,6 +385,11 @@ func _tour() -> void:
 	await press(b._pause)
 	check(not b.board.running and b._sound._players.mg.stream_paused, "pause also pauses the sound")
 	await press(b._pause)
+	b.lens.move(2.0, Vector2(800, 450), Vector2(800, 450))
+	var was := b.lens.field.position
+	await swipe(Vector2(900, 500), Vector2(700, 500))
+	check(b._state == "watch" and b.lens.field.position != was, "one finger moves the map during the playback")
+	b.lens.reset()
 	await shot("2-watch")
 	b.board.clock = 99
 	await ready_to_plan(b)

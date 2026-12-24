@@ -43,6 +43,7 @@ var _chapter: int = 0
 
 var _before: Array = []  ## Orders and guesses when the finger came down.
 var _last_tap: int = -1000
+var _last_hex: int = -1
 var _whole: Button
 var _ground: Ground
 var _sky: Weather
@@ -505,8 +506,9 @@ func _can_aim(u: Unit, id: int) -> bool:
 
 func _on_tapped(h: int, offset: Vector2) -> void:
 	# A double tap on the ground shows the whole map again. On a unit, both taps keep their own meaning.
-	var quick := Time.get_ticks_msec() - _last_tap < 350
+	var quick := Time.get_ticks_msec() - _last_tap < 350 and _last_hex >= 0 and battle.map.gap(h, _last_hex) <= 1
 	_last_tap = Time.get_ticks_msec()
+	_last_hex = h
 	if quick and lens.zoom > 1 and aiming == "" and board.token_at(h) < 0:
 		lens.reset()
 		return
@@ -810,7 +812,7 @@ func _show_bar() -> void:
 		_name.text = "Your orders"
 		var idle := battle.units.filter(func(x: Unit) -> bool: return x.side == 0 and x.alive and not orders.has(x.id) and not x.walking() and not x.broken).size()
 		_info.text = "%d units without a new order\nThey stay and hold" % idle if idle > 0 else "Every unit has an order"
-		_what.text = "Drag from a unit to move it, or tap it for more"
+		_what.text = "Tap a unit, then drag from it to move it"
 		if _report != "" and orders.is_empty():
 			_what.text = _report
 		if forecast != null:
@@ -933,6 +935,10 @@ func _build() -> void:
 	board.size = Vector2((battle.map.width + 0.5) * Ground.W, battle.map.height * Ground.W * 0.87 + 20)
 	board.tapped.connect(_on_tapped)
 	board.drawn.connect(_on_drawn)
+	board.slid.connect(func(from: Vector2, to: Vector2, done: bool) -> void:
+		lens.move(lens.zoom, from, to)
+		if done:
+			lens.rest())
 	field.add_child(board)
 	lens = Lens.new(field)
 	lens.took_over.connect(_on_two_fingers)
