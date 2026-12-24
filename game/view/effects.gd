@@ -156,14 +156,13 @@ static func volley(on: CanvasItem, kind: int, a: Vector2, b: Vector2, part: floa
 	return lights
 
 
-## A machine gun that sweeps over the ground of one hex of its lane: dust jumps up from side to side. kind as for volley.
-static func rake(on: CanvasItem, kind: int, a: Vector2, b: Vector2, part: float, salt: int) -> Array:
+## Dust that jumps up from side to side on one hex of a fire lane.
+static func rake(on: CanvasItem, p: Vector2, part: float, salt: int) -> void:
 	for i in 9:
-		var age := (part - 0.12 - i * 0.055) / 0.34
+		var age := (part - i * 0.05) / 0.45
 		if age > 0 and age < 1:
-			var p := b + Vector2((i - 4) * 9.0, (chance(salt, i) - 0.5) * 44)
-			puff(on, p - Vector2(0, 26 * sqrt(age)), 7 + 12 * age, Color(0.8, 0.7, 0.52, 0.9 * (1 - age)), i % 3)
-	return volley(on, kind, a, b, part, salt)
+			var at := p + Vector2((i - 4) * 7.0, (chance(salt, i) - 0.5) * 40 - 24 * sqrt(age))
+			puff(on, at, 10 + 14 * age, Color(0.96, 0.89, 0.72, minf(1.0, 1.6 * (1 - age))), i % 3)
 
 
 ## Shells on a hex and its neighbours, one after the other. The hexes of water throw up water.

@@ -866,8 +866,14 @@ func _draw_event(e: Dictionary, part: float, spots: Dictionary, now: Dictionary)
 			lights += Effects.volley(self, now[e.unit].kind if known else -1, a, b, part, e.unit * 7 + e.beat)
 		"lane":
 			var known: bool = now.has(e.unit) and now[e.unit].seen
-			for i in (e.path as PackedInt32Array).size():
-				lights += Effects.rake(self, UnitType.MG if known else -1, at(e.from), at(e.path[i]), part, e.unit * 7 + e.beat * 3 + i)
+			var way: PackedInt32Array = e.path
+			for i in way.size():
+				Effects.rake(self, at(way[i]), (part - 0.1 - i * 0.12) / 0.66, e.unit * 7 + e.beat * 3 + i)
+			if known:
+				# One burst that sweeps along the lane.
+				var x := clampf(part / 0.8, 0.0, 1.0) * (way.size() - 1)
+				var i := mini(int(x), way.size() - 2)
+				lights += Effects.volley(self, UnitType.MG, at(e.from), at(way[i]).lerp(at(way[i + 1]), x - i), part, e.unit * 7 + e.beat)
 		"barrage":
 			lights += Effects.barrage(self, map, e.to, part)
 
