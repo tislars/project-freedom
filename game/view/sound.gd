@@ -122,6 +122,8 @@ static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionar
 			# Where shells and smoke fall is no secret: both sides see it on the map.
 			var fall := "shells" if e.t == "barrage" else "smoke"
 			return ["launch", fall] if seen.call(now) else [fall]
+		"signal":
+			return ["launch"]
 		"stormed", "repelled":
 			return ["rifles", "drum"] if e.t == "stormed" else ["rifles"]
 		"state":
