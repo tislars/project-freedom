@@ -128,7 +128,7 @@ Every hit adds **suppression** equal to the attack value, even when the damage i
 | 6-11 | Pinned | Cannot move, attack −1 |
 | 12+ | Broken | Ignores orders, loses its cover and falls back towards its own edge until suppression is below 6 |
 
-- Fire from the front can raise suppression to 11 at most. **It can pin a unit, but never break it.** Breaking takes a flank or a barrage.
+- Fire from the front can raise suppression to 11 at most. **It can pin a unit, but never break it,** unless that unit is cut off. Otherwise breaking takes a flank or a barrage.
 - At the end of each turn, every unit loses 4 suppression. It never rises above 16, so a broken unit can recover in three quiet turns.
 - A broken unit whose way back is taken steps sideways to a hex that is just as close to its edge.
 
@@ -137,12 +137,23 @@ Every hit adds **suppression** equal to the attack value, even when the damage i
 A machine gun can make three hexes dangerous for everyone, also for those it can't see.
 
 - On beats 2, 4 and 6 the lane hits every unit without armour in it that changed hex this turn, or that has no cover and isn't dug in. **Friends too.**
-- It adds 2 suppression, or 3 on the beat the unit enters a hex of the lane. It does no damage. Like fire from the front it can pin, but not break.
+- It adds 2 suppression, or 3 on the beat the unit enters a hex of the lane. It does no damage. Like fire from the front it can pin, but not break, unless the unit is cut off.
 - Smoke, fog and night don't stop it, but terrain that blocks the view does. A unit in two lanes is hit once.
 - The gun fires at nothing else, is seen as firing, and doesn't dig in that turn. It turns by itself if the lane isn't in front of it. The gun being pinned doesn't weaken the lane. Being broken ends it.
 - You know an enemy lane once you see the gun fire it, and it stays on your map with that contact. From a gun out of sight you only see where it hits your own units.
 
 *Example.* Fog. A lane lies along a road. Rifles that nobody has seen walk into it on beat 2, for 3 suppression, and further along it on beat 4, for 6: pinned in the open. Had they crossed the road instead, they would have taken 3 and walked on.
+
+### Cut off
+
+Every unit needs an open way home: a chain of open hexes to its own map edge. An entry area of its side, or an exit for an attacker, is a way home too.
+
+- **A hex is closed** when an unbroken enemy stands on it or watches it. A unit watches the hexes it can see in its front within 2, engineers within 1. Pinned or rushing units, scouts and mortars don't watch, and neither does anyone into, out of or through smoke.
+- Your own unbroken unit keeps its hex open.
+- At the end of each turn, after the recovery, a unit without a way home is **cut off**. Until the next check, fire from the front can break it.
+- **A unit that is cut off at two checks in a row, and is broken at the second, surrenders.** It is lost. This never happens on the last turn.
+- A unit that was itself cut off at the check before closes nothing. So a lone raider can be answered by cutting it off too.
+- You see which of your own units are cut off, and roughly where the way is closed, also if you don't see who does it. Of an enemy you see what follows from the units you know of.
 
 ### Assault
 
@@ -242,6 +253,7 @@ The screen never expects you to remember numbers. With a unit selected, each ene
 | --- | --- |
 | Hurts | Costs it strength |
 | Pins | No damage, but it is pinned within the turn |
+| Breaks | It is cut off, and breaks within the turn |
 | Softens | Mortars: adds suppression whatever its cover, so others can finish it |
 | Weak | Too little to matter alone |
 | No use | No effect |
@@ -252,7 +264,7 @@ From the side it is always better. Tap an enemy to see the same words at your ow
 
 While planning, you can play your plan forward against what you know. By default, enemy units continue what they appear to be doing. You can also **draw an arrow for an enemy unit** to test an idea: "what if those tanks come through the forest?"
 
-It also warns when a unit gets stuck behind a friend. When you would take the objective, it names the location, and says that this holds only if the enemy does nothing new, and which enemy in sight can still get there. It does the same for units that get out over an exit, yours or the enemy's. It says on which beat a signal comes, or how many units will wait in vain.
+It also warns when a unit gets stuck behind a friend. When you would take the objective, it names the location, and says that this holds only if the enemy does nothing new, and which enemy in sight can still get there. It does the same for units that get out over an exit, yours or the enemy's. It says on which beat a signal comes, or how many units will wait in vain. It also says which units will be cut off, and which will surrender.
 
 The forecast is exact if the enemy does what you assumed. It uses only what you know, and it warns when unknown contacts could change the result. This is meant to be the signature feature: thinking ahead as in chess, but with the rules worked out for you.
 
@@ -325,6 +337,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke and ambushes. They play by the same rules, but prefer other plans.
 - **It combines.** It can pin a unit and storm it in the same turn, on a fixed beat or on a signal, whichever holds up best, and its engineers build a bridge where that saves a long way around.
 - **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires over the hexes where most of your routes probably pass, but never where its own troops are or will pass. Its soldiers walk around a lane it has seen.
+- **It cuts off, and gets out.** When one unit can close the way home of two or more enemies within two turns, it considers *Close the bag*: that unit goes there and the others keep the enemy busy. When its own units are cut off, it considers *Reopen the way*.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
 - **It can be understood.** After a battle you can study it turn by turn, with every unit and the enemy's plan visible. You should be able to say "I could have seen that".
 
@@ -343,6 +356,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Choose another order | Tap the unit, then an order. Only orders that fit the situation are shown |
 | Choose a target | With your unit selected, tap an enemy in range. Tap it again to let go and look at it |
 | See who beats whom | Tap a unit: a word at each unit on the other side says what one does to the other |
+| See the way home | Tap your unit: a thin pencil line shows it, around the enemies you know of. A unit that is cut off has a broken ring, and a hatched area shows roughly where its way is closed |
 | See what will happen, and why | Tap a unit that has a forecast |
 | Lay a fire lane | Tap a machine gun, then *Fire lane*, and drag over three of the lit hexes |
 | Set the timing | Slide along the six beats at the bottom |

@@ -70,6 +70,11 @@ func test_a_lane_pins_but_never_breaks() -> void:
 	b.resolve({})
 	yes(not foe.broken, "not broken")
 	same(foe.suppression, 11 - Battle.RECOVERY, "capped, also with its back to the gun")
+	foe.suppression = 10
+	foe.dug_in = false
+	foe.cut = 1
+	b.resolve({})
+	yes(foe.suppression > 11 - Battle.RECOVERY, "but a unit that is cut off can be broken, as by all fire from the front")
 
 
 func test_the_gun_fires_at_nothing_else() -> void:
