@@ -205,3 +205,35 @@ func test_a_blast_closes_the_way_home_of_vehicles() -> void:
 	b.doors[1] = PackedInt32Array()  # Without an exit on this side.
 	b.resolve(_clock(b, 1))
 	same([rifles.cut > 0, tank.cut > 0], [false, true], "soldiers can go back over the wreck, tanks can't")
+
+
+func test_the_defending_ai_waits_for_someone_on_the_bridge() -> void:
+	var b := _river()
+	put(b, 0, "mortar", 2, 5)
+	put(b, 0, "scouts", 4, 7)
+	var tank := put(b, 1, "tank", 15, 5)
+	b.look()
+	var o: Order = AI.new().plan(b.view(0), 0, 1)[Battle.fuser(0)]
+	same(o.start, 0, "nobody near: not yet")
+	tank.hex = b.map.at(9, 5)
+	tank.heading = 3
+	b.look()
+	o = AI.new().plan(b.view(0), 0, 1)[Battle.fuser(0)]
+	same([o.target, o.start > 0 and o.start <= Battle.BEATS], [b.map.at(6, 5), true], "a tank about to cross: beat %d" % o.start)
+
+
+func test_a_careful_attacker_sends_soldiers_first() -> void:
+	for careful: bool in [true, false]:
+		var b := _river()
+		var tank := put(b, 1, "tank", 10, 5)
+		var rifles := put(b, 1, "rifles", 9, 5)
+		put(b, 0, "mortar", 1, 5)
+		b.look()
+		var ai := AI.new()
+		ai.plan(b.view(1), 1, 1, "", {"careful": careful})
+		var bridge := b.map.at(6, 5)
+		var orders := {tank.id: Order.along(way(b, [Vector2i(9, 5), Vector2i(8, 5), EAST, BRIDGE, WEST])), rifles.id: Order.along(way(b, [Vector2i(8, 5), EAST, BRIDGE, WEST]))}
+		ai._soldiers_first(orders)
+		same([bridge in orders[tank.id].path, bridge in orders[rifles.id].path], [not careful, true], "tanks and soldiers over the bridge, careful: %s" % careful)
+		if careful:
+			same(orders[tank.id].path[-1], b.map.at(8, 5), "it stops at a distance")
