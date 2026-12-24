@@ -27,7 +27,7 @@ balance: import ## Play AI against AI on all maps, in all conditions
 	$(DOCKER) -e MAPS -e WEATHER -e GAMES -e FROM $(IMAGE) game/tools/balance.sh
 
 tour: import ## Play the real screen with touches, pictures in out/tour-*.png
-	$(RUN) game/tools/tour.sh
+	$(DOCKER) -e PARTS $(IMAGE) game/tools/tour.sh
 
 sprites: import ## Render the 3D units again to game/view/miniatures.png
 	$(RUN) sh -c 'xvfb-run -a -s "-screen 0 640x480x24" godot --path game --rendering-driver opengl3 --audio-driver Dummy -s tools/sprites.gd -- $(ARGS)'
