@@ -9,7 +9,6 @@ const WATCH := 4  ## How far from the objective attacking scouts stay.
 const BRIDGE_GAIN := 24  ## The movement points a new bridge must save.
 const FETCH := 15  ## How long a cache may take to reach: a turn is 6.
 const GUN_WAY := 12  ## How long an empty gun may take to reach, in beats.
-const GUN_WAIT := 0  ## How many beats later rifles may storm a gun than tanks could, because they can man it.
 const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
@@ -387,7 +386,6 @@ func _trap_plan() -> Dictionary:
 ## Everyone fires at the target, and one unit storms it on the last beat. Empty when nobody can get there in time.
 func _storm_plan(target: Unit) -> Dictionary:
 	var best := Battle.BEATS + 1
-	var rank := BattleMap.FAR
 	var stormer: Unit = null
 	for u in _friends:
 		if u.broken or u.pinned() or not u.kind in [UnitType.RIFLES, UnitType.TANK, UnitType.ENGINEERS]:
@@ -398,10 +396,8 @@ func _storm_plan(target: Unit) -> Dictionary:
 			cost += _v.map.step_cost(from, h, u.type.foot)
 			from = h
 		var beats := ceili(float(cost) / u.type.speed)
-		var wait := beats + (0 if u.type.mans or not target.type.gun else GUN_WAIT)
-		if cost > 0 and beats <= Battle.BEATS and wait < rank:
+		if cost > 0 and beats < best:
 			best = beats
-			rank = wait
 			stormer = u
 	if stormer == null:
 		return {}
