@@ -32,6 +32,11 @@ var after_beat: Callable  ## Called after every beat, for the playback.
 var _on: PackedInt32Array  ## Index of the unit on each hex, -1 if empty.
 
 
+## The ids of all battles, in the order of the menu.
+static func all() -> Array:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://data/battles.json"))
+
+
 static func load_data(id: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % id))
 

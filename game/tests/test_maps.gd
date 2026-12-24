@@ -2,7 +2,7 @@ extends TestSuite
 
 
 func test_maps_are_sound() -> void:
-	for id: String in ["millbrook", "halden", "kestrel", "orrin"]:
+	for id: String in Battle.all():
 		var d := Battle.load_data(id)
 		for row: String in d.rows:
 			same(row.length(), 24, id + " row length")
@@ -19,7 +19,7 @@ func test_maps_are_sound() -> void:
 
 
 func test_roads_only_end_at_an_edge_village_or_bridge() -> void:
-	for id: String in ["millbrook", "halden", "kestrel", "orrin"]:
+	for id: String in Battle.all():
 		var m := BattleMap.new(Battle.load_data(id).rows)
 		for h in m.count:
 			if m.kinds[h] != "=" or h % m.width in [0, m.width - 1] or h / m.width in [0, m.height - 1]:

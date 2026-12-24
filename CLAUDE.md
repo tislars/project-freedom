@@ -26,4 +26,4 @@ Read `docs/GAME-DESIGN.md` before changing how the game plays, and `docs/DECISIO
 
 ## Commands
 
-Everything runs in Docker: `make test`, `make balance` (AI against AI), `make tour` (plays the real screen, pictures in `out/`), `make sprites` (renders the 3D units again), `make web`, `make apk`. Run `test` and `tour` before every commit that touches `game/`.
+Everything runs in Docker: `make test`, `make balance` (AI against AI), `make tour` (plays the real screen, pictures in `out/`), `make sprites` (renders the 3D units again), `make maps` (paints the menu's map pictures again, needed after changing a map), `make web`, `make apk`. Run `test` and `tour` before every commit that touches `game/`.

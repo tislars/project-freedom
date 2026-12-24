@@ -57,6 +57,7 @@ func at(b: BattleScreen, c: int, r: int) -> Vector2:
 
 
 func press(c: Control) -> void:
+	await process_frame  # A new page has no places for its buttons yet.
 	await tap(c.get_global_rect().get_center())
 
 
@@ -82,10 +83,11 @@ func touch(index: int, p: Vector2, down: bool) -> void:
 	root.push_input(e)
 
 
-func slide(index: int, p: Vector2) -> void:
+func slide(index: int, p: Vector2, moved: Vector2 = Vector2.ZERO) -> void:
 	var e := InputEventScreenDrag.new()
 	e.index = index
 	e.position = p
+	e.relative = moved
 	root.push_input(e)
 
 
@@ -136,7 +138,7 @@ func swipe(from: Vector2, to: Vector2) -> void:
 		m.position = from.lerp(to, s / 10.0)
 		m.global_position = m.position
 		root.push_input(m)
-		slide(0, m.position)
+		slide(0, m.position, (to - from) / 10)
 	touch(0, to, false)
 	await process_frame
 
@@ -246,19 +248,12 @@ func contrast(b: BattleScreen) -> float:
 
 ## A battle in every kind of weather, building a bridge, and studying the battle afterwards.
 func _conditions() -> void:
-	await press(main._choices["night"])
+	main.open("halden", 300)
 	var draws := 0
 	for i in 8:
 		await RenderingServer.frame_post_draw
 		draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	check(draws > 300 and draws < 3000, "painting a map stays light for a tablet: %d draw calls" % draws)
-	check(Battle.create(Battle.load_data("halden"), main._seed("halden")).conditions.id == "night", "the start screen chooses the conditions")
-	await wait(0.5)
-	check(main._pictures.values().all(func(c: Control) -> bool: return c.get_child_count() == 1), "every battle has its picture")
-	await shot("8-start")
-	await press(main._choices["winter"])
-	await wait(0.5)
-	await shot("8-start-winter")
 	for i in Conditions.all.size():
 		main.open(["halden", "kestrel", "orrin"][i % 3], i * 100 + i)
 		await ready_to_plan(main._screen)
@@ -326,14 +321,109 @@ func _conditions() -> void:
 	check(b._state == "over", "studying can be closed")
 
 
+func button(from: Node, text: String) -> Button:
+	for b: Button in from.find_children("*", "Button", true, false):
+		if b.text.begins_with(text) and not b.is_queued_for_deletion():
+			return b
+	return null
+
+
+func saved_text() -> String:
+	return FileAccess.get_file_as_string(BattleScreen.SAVE)
+
+
+## The pages of the start screen, and the way in and out of a battle.
+func _menu() -> void:
+	check(button(main, "Continue") == null, "nothing to continue at first")
+	await shot("0-start")
+	await press(button(main, "How to play"))
+	await shot("0-help")
+	main.back()
+	await press(button(main, "Settings"))
+	await press(button(main, "50%"))
+	check(Sound.volume == 0.5, "the volume can be set outside a battle")
+	await shot("0-settings")
+	main.back()
+	check(main._page == "home", "back goes to the first page")
+	await press(button(main, "Battles"))
+	check(main.find_children("*", "SubViewport", true, false).is_empty(), "the menu paints no land itself")
+	check(main._choices.size() == 1, "the practice battle has one kind of weather")
+	await press(main._rows[1])
+	await press(main._choices["night"])
+	check(main._picture.texture == MapPicture.of("halden", "night"), "the picture shows the chosen conditions")
+	check(Battle.create(Battle.load_data("halden"), main._seed("halden")).conditions.id == "night", "the start screen chooses the conditions")
+	await shot("8-start")
+	await press(main._choices["winter"])
+	await shot("8-start-winter")
+	var small := main.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.size.y < Look.TOUCH)
+	check(small.is_empty(), "every button is high enough for a finger")
+	await press(button(main, "Play"))
+	check(main._screen is BattleScreen and main._screen.map_id == "halden", "Play starts the chosen battle")
+	await ready_to_plan(main._screen)
+	main._screen.closed.emit()
+	await press(button(main, "Play"))
+	check(main._screen is BattleScreen, "a battle in which nothing was done is given up without asking")
+	await ready_to_plan(main._screen)
+	main._screen.give(main._screen.battle.unit(0), Order.hold(0))
+	main.back()
+	await shot("8-back")
+	check(main._screen is BattleScreen and main._screen._menu.visible, "back opens the menu of a battle")
+	main._screen.closed.emit()
+	await process_frame
+	check(main._page == "battles" and main._battle == "halden", "leaving a battle goes back to its page")
+	var save := saved_text()
+	await press(main._rows[2])
+	await press(button(main, "Play"))
+	await shot("8-ask")
+	check(not main._screen is BattleScreen, "a new battle asks before it gives up the saved one")
+	await press(button(main._ask, "Cancel"))
+	check(saved_text() == save and not save.is_empty() and main._page == "battles", "cancelling keeps the saved battle")
+	await press(button(main, "Play"))
+	main.back()
+	await process_frame
+	check(not is_instance_valid(main._ask) and main._page == "battles", "back cancels too")
+	await press(button(main, "Play"))
+	await press(button(main._ask, "Give it up"))
+	await ready_to_plan(main._screen)
+	main._screen.give(main._screen.battle.unit(0), Order.hold(0))
+	check(main._screen.map_id == "kestrel" and BattleScreen.saved_game().map == "kestrel", "giving it up starts the new one")
+	main.home()
+	await process_frame
+	await shot("0-continue")
+	await press(button(main, "Continue"))
+	check(main._screen is BattleScreen and main._screen.map_id == "kestrel", "Continue opens the saved battle")
+	await ready_to_plan(main._screen)
+	# Many more battles than there are now.
+	var many: Array = []
+	for i in 25:
+		many.append(Battle.all()[i % 4])
+	main._battles = many
+	main.battles()
+	await wait(0.1)
+	Input.emulate_touch_from_mouse = true  # Otherwise a computer without a touch screen doesn't scroll this way.
+	var chosen: String = main._battle
+	var scroll := main.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+	var before := scroll.scroll_vertical
+	var p: Vector2 = main._rows[1].get_global_rect().get_center() + Vector2(0, 300)
+	await swipe(p, p + Vector2(0, -400))
+	await wait(0.1)
+	Input.emulate_touch_from_mouse = false
+	check(scroll.scroll_vertical > before + 200, "a long list scrolls with a finger on a battle: %d to %d" % [before, scroll.scroll_vertical])
+	check(main._battle == chosen, "scrolling chooses nothing")
+	await shot("8-many")
+
+
 func _tour() -> void:
 	await wait(0.5)
+	if "menu" in OS.get_cmdline_user_args():
+		await _menu()
+		quit()
+		return
 	if "conditions" in OS.get_cmdline_user_args():
 		await _conditions()
 		quit()
 		return
 	Weather.set_calm(true)  # Faster without a graphics card. The other part shows all effects.
-	await shot("0-start")
 	main.open("millbrook", 0)
 	await ready_to_plan(main._screen)
 	await tap(at(main._screen, 9, 7))

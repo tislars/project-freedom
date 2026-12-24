@@ -275,3 +275,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** while zoomed in, a one-finger drag moves the map, also during the playback. Only a drag from the selected unit gives an order. With the whole map in view there is nothing to move, so a drag from any unit still gives an order.
 
 **Consequences:** giving a unit an order while zoomed in takes one extra tap. Larger maps, where you are nearly always zoomed in, will use the second rule most of the time.
+
+## ADR-030: Pages in the menu, and map pictures made beforehand
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** the start screen held four battles, their conditions, the help and Continue, and had no room for more. It painted every map live, so all but the first appeared late, and starting a battle silently replaced the saved one.
+
+**Decision:** a first page, and a page with a list of battles and one chosen battle. The list is data (`data/battles.json`). `make maps` paints a picture per map and condition with the game's own code, and the menu only shows those. There is still one saved battle, and the game asks before giving it up. A choice of game mode comes above the list once there is a second mode.
+
+**Consequences:** each battle adds about 0.5 MB for five conditions. After a change to a map a test fails until `make maps` has run. A change in how land is painted goes unnoticed by that test.
