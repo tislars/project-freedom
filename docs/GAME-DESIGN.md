@@ -164,8 +164,8 @@ In some battles both sides call in units themselves. These battles have 14 turns
 - **You buy while planning, in secret,** and pay at once. The units arrive at the end of that turn in your marked entry area, at most three turns of marching from the objective. The rules for reinforcements hold: when the area is full or you have 10 units on the map, they wait for room.
 - **Prices:** scouts 8, rifles 10, machine gun and engineers 12, tanks and mortars 22. The anti-tank gun is not for sale, because it would arrive too late.
 - **A supply cache** holds 12. There are two or three, and both sides see them from the start. A cache goes at once to the first unit on its hex that isn't broken, also when that unit only passes through. If both sides want to enter on the same beat, both stop as always, and nobody gets it.
-- **You don't learn what the enemy buys** until you see or hear it, and never how much it has left. The forecast always warns that enemy reinforcements are possible.
-- A cache taken out of your sight stays on your map as you last saw it, until you see its hex.
+- **You don't learn what the enemy buys** until you see or hear it, and never how much it has left. The screen always warns that enemy reinforcements are possible.
+- A cache taken out of your sight stays on your map as you last saw it, until you see its hex. The map says how long ago that was.
 - A side with nothing on the map and nothing on its way has lost, even with supplies left.
 
 ### Example: taking a village
@@ -315,11 +315,12 @@ This decides whether the game works. The computer must feel like someone with a 
 | Test the enemy's move | Drag from an enemy unit |
 | Look closer | Pinch, then move the map with one finger. While zoomed in, only a drag from the selected unit gives an order. A double tap on the ground, or *Whole map*, goes back. In a normal battle you never need it to play |
 | Find your way on a large map | It opens at your troops, and one finger moves it. *Whole map* shows all of it; from there *Your troops*, or a double tap on a place, goes back in. Only a drag from the selected unit gives an order. Hold the arrow near the edge of the screen, and the map moves along |
+| Call in units, in a supply battle | Tap the button with your supplies, then plus or minus at a kind of unit. You can take it back until you execute |
 | Execute | Hold the button briefly, so it never happens by accident |
 
 **Watching a turn on a large map.** The view goes once to where you see something happen, as close as fits, and stays there. Move the map and it stays where you put it. Otherwise it goes back to where you were planning.
 
-**Start screen.** The first page has Continue, Battles, How to play and Settings. *Battles* shows a list, and of the chosen battle its picture, objective and conditions. Starting a battle asks first if that gives up a saved one. The back button of the tablet goes one page back, and in a battle opens its menu.
+**Start screen.** The first page has Continue, Battles, How to play and Settings. *Battles* has a row to choose between *Battle* and *Supply battle*, a list, and of the chosen battle its picture, objective and conditions. Starting a battle asks first if that gives up a saved one. The back button of the tablet goes one page back, and in a battle opens its menu.
 
 Touch targets are at least 9 mm. Colour is never the only way to tell two sides apart.
 

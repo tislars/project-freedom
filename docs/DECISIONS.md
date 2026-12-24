@@ -391,3 +391,21 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each side called in 3.7 units, two of them on turn 1, and fetched 1.5 of the 3 caches.
 
 **Consequences:** nothing stays above 60%, but tanks alone come close, and 100 games leave about 10 either way. Waiting while there is room on the map still loses, and so does buying nothing. What pays is filling the map at once and choosing the rest later. In the other conditions only a mix and mortars alone were tried, with 30 games each per condition: mortars won 21 of 30 at night, and 67 of 120 in all. A person may find a better way than these. The AI fetches caches but doesn't guard them, and has no buying habits per commander.
+
+## ADR-038: The screen of a supply battle
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** the rules of supply battles hold what both sides do, also what the player may not know. A battle needed a way to call in units without a dashboard, and the menu a choice of mode (ADR-030).
+
+**Decision:**
+- One button shows what is left of your supplies and opens a panel. Each kind of unit has its price, its purpose, and a minus and a plus, so choosing and taking back are the same control. On the last turn the button is off, because the units would come too late.
+- "Enemy reinforcements are possible" is in the panel at the top left until the last turn, also with the forecast off, and no longer among the forecast lines in the bar.
+- The events of a turn are filtered once, before the board, the sounds, the traces and the report get them. An enemy that arrives or takes a cache stays in it only if the hex was in sight just before, and the unit is in sight after. Otherwise a cache just disappears once you see its hex.
+- Studying a battle shows both sides' arrivals and caches.
+- The enemy's entry area is not marked.
+- A battle is a supply battle if its data has `supplies`. The mode row follows the chosen battle, so there is no mode to save.
+
+**Consequences:** a new secret event only has to be added to that one filter. The tour plays the same turn twice, once with an enemy that calls in units, and fails if any text, unit, sound or length on the screen differs. It does so for one turn in fog. A third mode needs a name and a rule in `main.gd`.
+
+**Measured** on a computer without a graphics card: painting Corvane takes 997 draw calls, planning 825 and playback 677 to 795. For *The Sorrel gap* painting takes 726 and planning 453, for *Delay at Tessel* 1,006 and 725. The slowest enemy plan in three automatic games in summer took 224 ms, against 145 in *Take Halden* and 347 in *The Veldon crossings*.

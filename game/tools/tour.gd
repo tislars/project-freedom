@@ -361,6 +361,12 @@ func _menu() -> void:
 	await press(main._rows[main._battles.find("veldon")])
 	check(main._rows[main._battles.find("veldon")].text.contains("large map") and not main._rows[4].text.contains("large map"), "the list says which battle is large")
 	await shot("8-large")
+	check(not main._shown.has("corvane"), "a supply battle is not among the others")
+	await press(button(main, "Supply battle"))
+	check(main._shown == ["corvane"] and main._battle == "corvane", "the mode filters the list")
+	await shot("13-supplies-menu")
+	await press(button(main, "Battle"))
+	check(main._shown.size() == main._battles.size() - 1 and main._battle == main._battles[0], "and back")
 	await press(main._rows[1])
 	await press(main._choices["night"])
 	check(main._picture.texture == MapPicture.of("halden", "night"), "the picture shows the chosen conditions")
@@ -633,6 +639,7 @@ func _tour() -> void:
 		return
 	if "conditions" in OS.get_cmdline_user_args():
 		await _conditions()
+		await _supplies()
 		quit()
 		return
 	Weather.set_calm(true)  # Faster without a graphics card. The other part shows all effects.
@@ -946,6 +953,143 @@ func _exits(id: String, seed_value: int) -> void:
 	b._open_chapter(b._chapters.find_custom(func(c: Dictionary) -> bool: return c.story.any(func(e: Dictionary) -> bool: return e.t == "out")))
 	_halfway_out(b)
 	await shot("11-%s-study" % id)
+
+
+## All that the player can read or see on a battle screen, as text.
+func _readable(b: BattleScreen) -> String:
+	var words := b.find_children("*", "Label", true, false) + b.find_children("*", "Button", true, false)
+	var seen := words.filter(func(c: Control) -> bool: return c.is_visible_in_tree()).map(func(c: Control) -> String: return c.text)
+	var d := b.board
+	return str([seen, d.tokens, d.entries, d.caches, d.notes, d.ghosts, d.depots, d.frames, d.story, d.length(), b._sound._due, b._traces.marks])
+
+
+## The same battle twice, and only in one of them the enemy has other supplies and calls in units. In fog, so that
+## the player can't see them arrive.
+func _secrets() -> void:
+	var twins: Array[BattleScreen] = []
+	var texts: Array = [[], []]
+	for i in 2:
+		var b := BattleScreen.new()
+		main.add_child(b)
+		b.start("corvane", 200)
+		twins.append(b)
+		await ready_to_plan(b)
+		b.enemy_orders.erase(Battle.buyer(1))
+		if i == 1:
+			b.battle.pool[1] = 77
+			b.enemy_orders[Battle.buyer(1)] = Order.buy(PackedInt32Array([UnitType.RIFLES, UnitType.RIFLES, UnitType.RIFLES, UnitType.MG]))
+		b._on_supplies()
+		b._refresh()
+		texts[i].append(_readable(b))
+		b._execute()
+		b.board.running = false
+		texts[i].append(_readable(b))
+		b.board.clock = 99
+		b.board.running = true
+		await ready_to_plan(b)
+		b._on_supplies()
+		texts[i].append(_readable(b))
+	var foes := twins.map(func(b: BattleScreen) -> int: return b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1 and u.alive).size())
+	check(foes[1] > foes[0] and twins[1].battle.coming.size() > 0, "the enemy called in units, and some wait: %s" % [foes])
+	for n in 3:
+		check(texts[0][n] == texts[1][n], "nothing on the screen tells it: " + ["planning", "playback", "the next turn"][n])
+	for b in twins:
+		b.queue_free()
+	await process_frame
+
+
+## A battle in which both sides call in units, through the real panel.
+func _supplies() -> void:
+	Weather.set_calm(true)
+	main.open("corvane", 0)
+	var draws := 0
+	for i in 8:
+		await RenderingServer.frame_post_draw
+		draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	check(draws < 3000, "painting corvane: %d draw calls" % draws)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	await wait(0.2)
+	print("planning corvane: %d draw calls" % RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	check(b._turn.text.contains("Enemy reinforcements are possible") and not b._said.text.contains("reinforcements"), "the warning has its own place")
+	check(b._supplies.text == "Call in units: 40 supplies" and b.board.caches.size() == 3, "supplies and caches are visible")
+	await shot("13-supplies")
+	await tap(b.board.get_global_transform() * b.board.at(b.battle.entry(0).area[0]))
+	check(b._what.text.begins_with("Units you call in arrive here"), "a tap on the entry explains it")
+	await wait(0.4)
+	await tap(at(b, 12, 1))
+	check(b._what.text.begins_with("Supply cache"), "a tap on a cache explains it: " + b._what.text)
+	await press(b._supplies)
+	await process_frame
+	var small := b._shop.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.size.y < Look.TOUCH or x.size.x < Look.TOUCH)
+	check(small.is_empty() and b._shop_rows.size() == 6, "six kinds of units, with buttons for a finger")
+	var panel := b._shop.get_global_rect()
+	check(b.get_global_rect().encloses(panel) and Array(b.battle.entry(0).area).all(func(h: int) -> bool: return not panel.has_point(b.board.get_global_transform() * b.board.at(h))), "the panel leaves the entry area in view")
+	await shot("13-panel")
+	await press(b._shop_rows[UnitType.TANK][3])
+	check(b._supplies.text.contains("18 supplies") and b._shop_rows[UnitType.TANK][0].text.contains("can't afford") and b._shop_rows[UnitType.TANK][3].disabled, "one tank, and no more: " + b._shop_rows[UnitType.TANK][0].text)
+	await press(b._shop_rows[UnitType.TANK][1])
+	check(b.orders.is_empty() and b._supplies.text.contains("40 supplies"), "a choice can be taken back")
+	for kind: int in [UnitType.RIFLES, UnitType.MG, UnitType.SCOUTS]:
+		await press(b._shop_rows[kind][3])
+	check(b._shop_text.text.contains("Only 10 of your units fit on the map, so 1 will wait"), "it says who waits: " + b._shop_text.text.replace("\n", " "))
+	check(b.forecast.lines[0].contains("2 new units arrive, 1 waits for room"), "the forecast counts them: " + b.forecast.lines[0])
+	await shot("13-panel-chosen")
+	await press(b._shop_rows[UnitType.SCOUTS][1])
+	await press(button(b._shop, "Done"))
+	check(not b._shopping(), "the panel closes")
+	await _secrets()
+	await drag(b, [Vector2i(9, 4), Vector2i(10, 4), Vector2i(11, 4), Vector2i(12, 4)])
+	b.board.selected = -1
+	b._refresh()
+	await shot("13-chosen")
+	# Leaving and coming back.
+	var save := BattleScreen.saved_game()
+	main.open(save.map, int(save.seed), save)
+	b = main._screen
+	await ready_to_plan(b)
+	check(Array(b._called()) == [UnitType.RIFLES, UnitType.MG] and b._supplies.text.contains("18 supplies"), "a saved battle keeps what was chosen")
+	await execute(b)
+	check(b._state == "watch" and not b._supplies.visible, "the button goes away while the turn plays")
+	var took := b._story.filter(func(e: Dictionary) -> bool: return e.t == "cache")
+	var came := b._story.filter(func(e: Dictionary) -> bool: return e.t == "arrive")
+	check(took.size() == 1 and took[0].side == 0 and came.size() == 2, "a cache is taken and two units arrive")
+	for e: Dictionary in took + [came[-1]]:
+		b.board.running = false
+		b.board.clock = Sound.when(b.board, e) + 0.6
+		b.board.queue_redraw()
+		await wait(0.1)
+		await shot("13-" + e.t)
+		print("playback corvane, %s: %d draw calls" % [e.t, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+	b.board.running = true
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b._report.contains("2 of your units came in from the west") and b._report.contains("you took 12 supplies"), "the report: " + b._report)
+	check(b._supplies.text == "Call in units: 30 supplies" and b.battle.units.filter(func(u: Unit) -> bool: return u.side == 0 and u.alive).size() == 10, "paid, and there")
+	await shot("13-turn-2")
+	var plan := ""
+	while b._state != "over":
+		if b._state == "plan":
+			if b.battle.turn == 5:
+				await shot("13-turn-5")
+			var ai := AI.new()
+			b.orders = ai.plan(b.battle.view(0), 0, 7, plan)
+			plan = ai.name
+			b._refresh()
+			b._execute()
+			b.board.clock = 99
+		await process_frame
+	print("corvane: enemy plans took at most %d ms, %d turns" % [b.thinking.max(), b.battle.turn - 1])
+	await wait(0.2)
+	await shot("13-end")
+	b._menu.hide()
+	b._study()
+	var i := b._chapters.find_custom(func(c: Dictionary) -> bool: return c.story.any(func(e: Dictionary) -> bool: return e.t == "arrive" and e.token.side == 1))
+	check(i >= 0, "studying shows what the enemy called in")
+	if i >= 0:
+		b._open_chapter(i)
+		_halfway_out(b)
+		await shot("13-study")
 
 
 ## Stops the playback where units are on their way out.
