@@ -36,6 +36,7 @@ var selected: int = -1
 var turning: bool = false  ## Show the handles to turn the selected unit.
 var reach: Dictionary = {}  ## Hexes to light up.
 var planning: bool = true
+var blocked: bool = false  ## Two fingers are moving the map.
 var owner_side: int = 1
 var zone: PackedInt32Array
 var place: String
@@ -62,6 +63,7 @@ var _smoke_now: Dictionary = {}  ## Hex to how much smoke is there, 0 to 1.
 func _ready() -> void:
 	_smoke = Control.new()
 	_smoke.show_behind_parent = true
+	_smoke.size = size
 	_smoke.mouse_filter = MOUSE_FILTER_IGNORE
 	var light := Color(look.ambient)
 	light = light.lerp(Color.WHITE * light.get_luminance(), 0.6).darkened(0.12 * look.get("dark", 0.0) + 0.16 * look.get("snow", 0.0))
@@ -89,7 +91,7 @@ func token_at(h: int) -> int:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if not planning:
+	if not planning or blocked:
 		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
@@ -121,6 +123,14 @@ func _gui_input(e: InputEvent) -> void:
 		else:
 			_path.append(h)
 		drawn.emit(_press, _path, false)
+
+
+## Forgets the touch that was going on. Says whether it was drawing an arrow.
+func let_go() -> bool:
+	var was := _press >= 0 and _dragging
+	_press = -1
+	_dragging = false
+	return was
 
 
 # --- Playback ---

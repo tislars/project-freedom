@@ -206,6 +206,16 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 **Consequences:** each frame has 33 ms, twice the old budget, but the tablet is meant to rest for most of it. A visual effect that causes late frames gets simpler. Movement on the screen must stay calm enough to look smooth at this speed.
 
+## ADR-022: Materials and relief are calculated, not image files
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** issues 40, 41 and 42: hills looked like stains, every field had the same material, and puddles looked like ponds. The proposal was a set of tiling textures.
+
+**Decision:** the shader that paints the land once per battle (ADR-019) calculates grass, wheat, ploughed earth, mud, snow and rock itself, with a small relief that catches the light. Every hill hex also says how far inside a hill it is, so slopes, contour lines and shade follow the hexes of the rules. Mud and small puddles are part of that painting, and no longer mirror the sky every frame.
+
+**Consequences:** no pattern repeats, the app doesn't grow, and the ground costs less per frame than before. Starting a battle takes a little longer, which has to be checked on the tablet. Another material is shader code instead of an image.
+
 ## ADR-024: The map shows what your side can see
 
 **Status:** Proposed, to be judged by Lars on the tablet
