@@ -4,6 +4,7 @@ extends Control
 
 signal closed
 signal again(map_id: String, seed_value: int)
+signal ended(battle: Battle)  ## As soon as somebody has won, before the last turn plays.
 
 const SAVE := "user://battle.json"
 const VERSION := 6  ## Goes up when a rule or a map changes: replaying an old save would give another battle.
@@ -12,6 +13,8 @@ var battle: Battle
 var map_id: String
 var seed_value: int
 var show_forecast: bool = true
+var scenario: Dictionary = {}  ## A battle of the campaign instead of the one in the map's own data. It can't be played again.
+var save_path: String = SAVE
 
 var board: Board
 var lens: Lens
@@ -89,7 +92,7 @@ var _codes: PanelContainer  ## The codebook, while it is the open menu.
 func start(id: String, new_seed: int, saved: Dictionary = {}) -> void:
 	map_id = id
 	seed_value = new_seed
-	battle = Battle.create(Battle.load_data(id), new_seed)
+	battle = Battle.create(scenario if not scenario.is_empty() else Battle.load_data(id), new_seed)
 	_build()
 	for turn: Dictionary in saved.get("turns", []):
 		_run(_orders_from(turn))
@@ -340,7 +343,8 @@ func _execute() -> void:
 		_save()
 		_think()
 	else:
-		DirAccess.remove_absolute(SAVE)
+		ended.emit(battle)
+		DirAccess.remove_absolute(save_path)
 	_play()
 	_show_action()
 
@@ -500,6 +504,9 @@ func _over() -> void:
 	box.custom_minimum_size.x = 400
 	_menu_button(box, "Look at the field", func() -> void: pass)
 	_menu_button(box, "Study it with the enemy's plan", _study)
+	if not scenario.is_empty():
+		_menu_button(box, "Back to the campaign", func() -> void: closed.emit())
+		return
 	_menu_button(box, "Again, other starting positions", func() -> void: again.emit(map_id, seed_value / 100 * 100 + (seed_value % 100 + 1) % 99))
 	_menu_button(box, "Again, same enemy", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Choose another battle", func() -> void: closed.emit())
@@ -520,30 +527,34 @@ func _save() -> void:
 	var draft := {}
 	for id: int in orders:
 		draft[str(id)] = (orders[id] as Order).to_dict()
-	var text := JSON.stringify({"version": VERSION, "map": map_id, "seed": seed_value, "plan": enemy_plan if _state == "watch" else _plan_before, "turns": history, "plans": plans, "draft": draft})
-	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE)
+	store(save_path, {"version": VERSION, "map": map_id, "seed": seed_value, "plan": enemy_plan if _state == "watch" else _plan_before, "turns": history, "plans": plans, "draft": draft})
+
+
+## Writes a save in one go: whatever happens halfway, the old one is still there.
+static func store(path: String, what: Dictionary) -> void:
+	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(text)
+	f.store_string(JSON.stringify(what))
 	f.close()
-	DirAccess.rename_absolute(SAVE + ".new", SAVE)
+	DirAccess.rename_absolute(path + ".new", path)
 
 
-static func saved_game() -> Dictionary:
-	var d := _saved()
+static func saved_game(path: String = SAVE) -> Dictionary:
+	var d := stored(path)
 	return d if d.get("version") == float(VERSION) else {}
 
 
 ## There is a battle from an earlier version, which can't go on under the new rules.
-static func outdated_save() -> bool:
-	var d := _saved()
+static func outdated_save(path: String = SAVE) -> bool:
+	var d := stored(path)
 	return not d.is_empty() and d.get("version") != float(VERSION)
 
 
-static func _saved() -> Dictionary:
-	if not FileAccess.file_exists(SAVE):
+static func stored(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
 		return {}
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return d if d is Dictionary else {}
 
 
@@ -1704,7 +1715,8 @@ func _on_menu() -> void:
 			_refresh())
 	_menu_button(box, Settings.effects_text(), func() -> void: Weather.set_calm(not Weather.calm))
 	_volumes = Settings.volume_row(box, func() -> void: _sound.make("paper"))
-	_menu_button(box, "Start this battle again", func() -> void: again.emit(map_id, seed_value))
+	if scenario.is_empty():
+		_menu_button(box, "Start this battle again", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Leave (you can continue later)", func() -> void: closed.emit())
 
 

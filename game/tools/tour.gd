@@ -2,6 +2,7 @@ extends SceneTree
 ## Plays a scripted battle through the real screen with real touches, and saves pictures to out/.
 
 const LARGE := "veldon"
+const FRONT_SEED := 1
 
 var main: Control
 var out := "res://../out/"
@@ -629,6 +630,11 @@ func _tour() -> void:
 	if "large" in OS.get_cmdline_user_args():
 		Weather.set_calm(true)
 		await _large()
+		quit()
+		return
+	if "front" in OS.get_cmdline_user_args():
+		Weather.set_calm(true)
+		await _front()
 		quit()
 		return
 	if "menu" in OS.get_cmdline_user_args():
@@ -1262,3 +1268,237 @@ func _halfway_out(b: BattleScreen) -> void:
 	b.board.running = false
 	b.board.clock = maxf(0.0, b.board.length() - 1.6)
 	b.board.queue_redraw()
+
+
+# --- The campaign ---
+
+
+## One finger from here to there on the map of the campaign, over the places in between.
+func march_drag(points: Array) -> void:
+	mouse(points[0], true)
+	for i in range(1, points.size()):
+		for s in range(1, 9):
+			var m := InputEventMouseMotion.new()
+			m.position = (points[i - 1] as Vector2).lerp(points[i], s / 8.0)
+			m.global_position = m.position
+			m.button_mask = MOUSE_BUTTON_MASK_LEFT
+			root.push_input(m)
+	mouse(points[-1], false)
+	await process_frame
+
+
+func front_state(f: FrontScreen, wanted: Array) -> void:
+	while f.state not in wanted or (f.state == "plan" and f._task >= 0):
+		await process_frame
+
+
+## Everything on the campaign screen that a player can read.
+func _front_words(f: FrontScreen) -> String:
+	return "\n".join((f.find_children("*", "Label", true, false) + f.find_children("*", "Button", true, false)).filter(func(c: Control) -> bool: return c.is_visible_in_tree()).map(func(c: Control) -> String: return c.text))
+
+
+func _small_buttons(f: Control) -> Array:
+	return f.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree() and (b.size.y < Look.TOUCH or b.size.x < Look.TOUCH))
+
+
+## The first week of a campaign by hand: every order, taken back, split and joined.
+func _front_orders(f: FrontScreen) -> void:
+	var map := f.map
+	var c := f.campaign
+	check(map._roads.values().all(func(r: PackedVector2Array) -> bool: return r.size() > 8), "every link has a painted road")
+	var view := c.front.view(0)
+	check(map._cards.keys().all(func(id: int) -> bool: return id < 100 or not view.column(id).is_empty()), "only columns in sight are on the map")
+	var spots := map._cards.values().map(func(x: Dictionary) -> Rect2: return x.rect)
+	check(spots.all(func(r: Rect2) -> bool: return r.size.y >= Look.TOUCH and f.get_global_rect().encloses(r) and spots.all(func(o: Rect2) -> bool: return o == r or not o.intersects(r))), "columns are large enough for a finger, and apart")
+	await shot("15-week-1")
+	await march_drag([map.card(0).get_center(), map.place(0)])
+	check(Array(c.orders.get(0, [])) == [0], "a drag to the next region is an order")
+	await march_drag([map.card(0).get_center(), map.place(5)])
+	check(not c.orders.has(0) and f._said.text.begins_with("Too far"), "too far says why: " + f._said.text)
+	await shot("15-too-far")
+	await march_drag([map.card(0).get_center(), map.place(1)])
+	check(not c.orders.has(0) and f._said.text.contains("tanks and scouts"), "two links on foot: " + f._said.text)
+	await march_drag([map.card(2).get_center(), map.place(0), map.place(1)])
+	check(Array(c.orders.get(2, [])) == [0, 1], "tanks go two links, over the region that the finger came through")
+	await march_drag([map.card(2).get_center(), map.place(4), map.place(1)])
+	check(Array(c.orders.get(2, [])) == [4, 1], "or over the other one")
+	await shot("15-orders")
+	await press(button(f, "Stay here"))
+	check(not c.orders.has(2), "Stay here takes an order back")
+	await march_drag([map.card(2).get_center(), map.place(4)])
+	await march_drag([map.card(2).get_center(), map.place(4), map.place(3)])
+	check(not c.orders.has(2), "and so does dragging it back")
+	await tap(map.card(0).get_center())
+	await press(button(f, "1st Rifles"))
+	await shot("15-units")
+	check(_small_buttons(f).is_empty(), "every button is large enough for a finger")
+	await press(button(f, "New column"))
+	check(f._said.text == "A column has at least 2 units", "splitting off one unit is refused: " + f._said.text)
+	await press(button(f, "Join a column"))
+	check((c.mine.column(2).units as Array).size() == 3 and (c.mine.column(0).units as Array).size() == 2, "but it can join the tanks")
+	check((c.front.column(2).units as Array).size() == 2, "and the enemy's view of the week doesn't know")
+	await shot("15-joined")
+	await tap(map.card(2).get_center())
+	await press(button(f, "1st Rifles"))
+	await press(button(f, "Join a column"))
+	check((c.mine.column(0).units as Array).size() == 3, "and go back")
+	var far := map._cards.keys().filter(func(id: int) -> bool: return id >= 100)
+	if not far.is_empty():
+		await tap(map.card(far[0]).get_center())
+		check(f._name.text == "Enemy column", "an enemy column tells what it is: " + f._what.text)
+	for r: int in [4, 5]:
+		await tap(map.place(r))
+		await shot("15-region-%d" % r)
+		check(f._name.text == c.front.region_name(r) and f._what.get_theme_font("font").get_string_size(f._what.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x <= f._what.size.x, "a region tells what it is worth, and it fits: " + f._what.text)
+	await tap(map.place(5))
+
+
+## Plays the battle that is open to its end, with an AI in the player's chair. leave: goes away after the first turn, and comes back.
+func _front_battle(f: FrontScreen, leave: bool) -> FrontScreen:
+	var b := f.battle
+	var r := f.campaign.led
+	await ready_to_plan(b)
+	var left := f.campaign.front.columns_in(r, 0).reduce(func(sum: int, c: Dictionary) -> int: return sum + (c.units as Array).size(), 0) as int
+	var here := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 0).size() + b.battle.coming.reduce(func(sum: int, g: Dictionary) -> int: return sum + ((g.units as Array).size() if g.side == 0 else 0), 0) as int
+	check(here == left, "exactly the units that got there: %d" % here)
+	await shot("15-battle-%d" % f.campaign.front.week)
+	var plan := ""
+	while b._state != "over":
+		if b._state == "plan":
+			if leave and b.battle.turn == 2:
+				leave = false
+				var single := saved_text()
+				b._on_menu()
+				check(button(b._menu, "Start this battle again") == null, "a battle of the campaign can't be started again")
+				await press(button(b._menu, "Leave"))
+				check(f.battle == null and f.state == "choose" and button(f, "Continue the battle") != null, "leaving a battle goes back to the map")
+				await shot("15-left")
+				f._leave.pressed.emit()
+				await process_frame
+				main.home()
+				await shot("15-home")
+				await press(button(main, "The long front"))
+				await press(button(main, "Continue, week"))
+				f = main._screen
+				await wait(0.1)
+				await press(button(f, "Continue the battle"))
+				b = f.battle
+				await ready_to_plan(b)
+				check(b.battle.turn == 2 and b.battle.data.name == f.campaign.front.region_name(r), "and it continues where it was")
+				check(saved_text() == single, "a single battle and its save are left alone")
+			var ai := AI.new()
+			b.orders = ai.plan(b.battle.view(0), 0, 7, plan)
+			plan = ai.name
+			b._execute()
+			b.board.clock = 99
+		await process_frame
+	await wait(0.2)
+	check(not r in f.campaign.front.fights and not FileAccess.file_exists(Campaign.BATTLE), "the result is in the campaign at once")
+	await shot("15-battle-end-%d" % r)
+	await press(button(b._menu, "Back to the campaign"))
+	return f
+
+
+func _front() -> void:
+	DirAccess.remove_absolute(Campaign.SAVE)
+	DirAccess.remove_absolute(Campaign.BATTLE)
+	# A single battle waits in its own save meanwhile.
+	main.open("millbrook", 0)
+	await ready_to_plan(main._screen)
+	main._screen.give(main._screen.battle.unit(0), Order.hold(0))
+	main.home()
+	await shot("15-start")
+	await press(button(main, "The long front"))
+	await shot("15-page")
+	await press(button(main, "Start the campaign"))
+	check(main._screen is FrontScreen, "a campaign starts")
+	main._campaign(Campaign.begin(FRONT_SEED))
+	var f: FrontScreen = main._screen
+	await front_state(f, ["plan"])
+	await _front_orders(f)
+	f.back()
+	await press(button(main, "Start again"))
+	await shot("15-ask")
+	await press(button(main._ask, "Cancel"))
+	check(Campaign.resume().front.seed_value == FRONT_SEED, "it asks before a campaign is given up")
+	await press(button(main, "Continue, week 1"))
+	f = main._screen
+	var weeks := 0
+	var led := 0
+	var others := 0
+	var stopped := false
+	while true:
+		await front_state(f, ["plan", "choose", "compute", "report"])
+		var c := f.campaign
+		match f.state:
+			"plan":
+				weeks += 1
+				check(c.front.week == weeks, "week %d. %s" % [weeks, f._said.text])
+				var foes := f.map._cards.values().filter(func(x: Dictionary) -> bool: return x.column.side == 1).map(func(x: Dictionary) -> int: return x.column.id)
+				check(foes.all(func(id: int) -> bool: return c.front.column(id).at in c.front.in_sight(0)), "%d enemy columns in sight" % foes.size())
+				var plan := FrontAI.new().plan(c.mine.view(0), 0, 5, f.tip)
+				for id: int in plan:
+					if not (plan[id] as PackedInt32Array).is_empty():
+						await march_drag([f.map.card(id).get_center()] + Array(plan[id]).map(f.map.place))
+						check(c.orders.get(id) == plan[id], "a drag sends column %d to %s" % [id, c.front.region_name(plan[id][-1])])
+				await shot("15-plan-%d" % weeks)
+				var go := f._go.get_global_rect().get_center()
+				await tap(go)
+				check(f.state == "plan" and f._said.text.begins_with("Keep the button"), "a short tap doesn't execute the week")
+				mouse(go, true)
+				await wait(0.6)
+				mouse(go, false)
+				while f.state == "answer":
+					await process_frame
+				check(f.state == "watch", "holding it does")
+				while f.map.clock >= 0 and f.map.clock < FrontMap.MARCH * 0.5:
+					await process_frame
+				await shot("15-march-%d" % weeks)
+			"choose":
+				var fights := c.front.fights.duplicate()
+				if fights.size() > 1:
+					await tap(f.map.place(fights[1]))
+					check(f._region == fights[1], "a tap on a region chooses its battle")
+				await shot("15-choose-%d" % weeks)
+				check(_small_buttons(f).is_empty(), "the buttons are large enough")
+				others += fights.size() - 1
+				await press(button(f, "Lead this battle"))
+				led += 1
+				f = await _front_battle(f, led == 1)
+			"compute":
+				var start := Time.get_ticks_msec()
+				var frames := 0
+				var region := f._auto.region
+				# Leaving in the middle, once.
+				if not stopped:
+					stopped = true
+					f.back()
+					await process_frame
+					check(region in Campaign.resume().front.fights, "leaving during the computer's battle leaves it for later")
+					await press(button(main, "Continue, week"))
+					f = main._screen
+				while f._auto != null and f._auto.region == region:
+					frames += 1
+					await process_frame
+					if frames == 2:
+						root.get_texture().get_image().save_png(ProjectSettings.globalize_path(out + "tour-15-computer-%d.png" % weeks))
+				print("the computer's battle at %s took %d ms, with %d frames meanwhile" % [c.front.region_name(region), Time.get_ticks_msec() - start, frames])
+				check(not region in f.campaign.front.fights, "its result is in the campaign")
+			"report":
+				await wait(0.1)
+				await shot("15-report-%d" % weeks)
+				var text := _front_words(f)
+				print("report: " + text.replace("\n", " | "))
+				check(f.get_global_rect().encloses(f._panel.get_global_rect()), "the report fits on the screen")
+				if c.front.winner >= 0:
+					break
+				await press(button(f, "Plan week"))
+	check(weeks >= 2 and led >= 1 and others >= 1, "%d weeks, %d battles led, %d by the computer" % [weeks, led, others])
+	check(f.campaign.front.winner >= 0 and ("Victory" if f.campaign.front.winner == 0 else "Defeat") in _front_words(f), "it ends with a clear result")
+	f.back()
+	await process_frame
+	check(button(main, "See how it ended") != null, "the end waits until it has been read")
+	await press(button(main, "See how it ended"))
+	await press(button(main._screen, "Back to the start"))
+	check(Campaign.resume() == null and button(main, "Start the campaign") != null, "after that a new campaign can start")
+	check(BattleScreen.saved_game().map == "millbrook", "and the single battle is still there")
