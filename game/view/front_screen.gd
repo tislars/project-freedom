@@ -137,6 +137,7 @@ func _march() -> void:
 	var before := campaign.mine.view(0)
 	var ways := campaign.orders
 	campaign.march(_enemy_orders)
+	tip = {}
 	map.planning = false
 	map.orders = ways
 	map.play(before, campaign.front.view(0))
@@ -315,7 +316,7 @@ func _news() -> PackedStringArray:
 	for e in list:
 		if e.t == "battle":
 			var who := "led by you" if e.region == campaign.led else "fought by the computer"
-			said.append("%s, %s: %s. You lost %s, the enemy %s." % [f.region_name(e.region), who, "victory" if e.won == 0 else "defeat", Forecast._list(PackedStringArray(e.lost[0])) if not e.lost[0].is_empty() else "nobody", _units((e.lost[1] as Array).size())])
+			said.append("%s, %s: %s. You lost %s, the enemy %s." % [f.region_name(e.region), who, "victory" if e.won == 0 else "defeat", Forecast._list(PackedStringArray(e.lost[0])) if not e.lost[0].is_empty() else "nobody", _units((e.lost[1] as Array).size()) if not e.lost[1].is_empty() else "nobody"])
 	for e in list:
 		match e.t:
 			"taken":

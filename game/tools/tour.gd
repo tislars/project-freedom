@@ -1470,19 +1470,28 @@ func _front() -> void:
 				var start := Time.get_ticks_msec()
 				var frames := 0
 				var region := f._auto.region
-				# Leaving in the middle, once.
+				# Once, the game is stopped in the middle: the save is as it was before the result.
 				if not stopped:
 					stopped = true
+					var before := FileAccess.get_file_as_string(Campaign.SAVE)
+					var fought := AutoBattle.new(c.front.copy(), region)
+					fought.play()
 					f.back()
 					await process_frame
-					check(region in Campaign.resume().front.fights, "leaving during the computer's battle leaves it for later")
+					FileAccess.open(Campaign.SAVE, FileAccess.WRITE).store_string(before)
+					main.front()
 					await press(button(main, "Continue, week"))
 					f = main._screen
+					await RenderingServer.frame_post_draw
+					root.get_texture().get_image().save_png(ProjectSettings.globalize_path(out + "tour-15-computer.png"))
+					while region in f.campaign.front.fights:
+						await process_frame
+					var ends := f.campaign.front.events.filter(func(e: Dictionary) -> bool: return e.t == "battle" and e.region == region)
+					check(ends.size() == 1 and ends[0].won == fought.won, "a stopped battle of the computer starts again, with the same result")
+					continue
 				while f._auto != null and f._auto.region == region:
 					frames += 1
 					await process_frame
-					if frames == 2:
-						root.get_texture().get_image().save_png(ProjectSettings.globalize_path(out + "tour-15-computer-%d.png" % weeks))
 				print("the computer's battle at %s took %d ms, with %d frames meanwhile" % [c.front.region_name(region), Time.get_ticks_msec() - start, frames])
 				check(not region in f.campaign.front.fights, "its result is in the campaign")
 			"report":

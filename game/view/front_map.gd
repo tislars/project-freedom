@@ -216,6 +216,8 @@ func _draw_on(on: Control) -> void:
 	var now := _before if clock >= 0 else view
 	var part := smoothstep(0.15, 0.9, clock / MARCH) if clock >= 0 else 0.0
 	_draw_roads(on, now)
+	if clock < 0:
+		_draw_cards(on, 1)
 	_draw_arrows(on, part)
 	for r in _places.size():
 		_draw_region(on, r, now)
@@ -230,10 +232,16 @@ func _draw_on(on: Control) -> void:
 			else:
 				_draw_card(on, _cards[id].rect, _cards[id], view, part)
 		return
-	for id: int in _cards:
-		_draw_card(on, _cards[id].rect, _cards[id], now, 1.0)
+	_draw_cards(on, 0)
 	for r in view.fights:
 		_draw_fight(on, _places[r] - Vector2(Look.title.get_string_size(view.region_name(r).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x / 2 + 42, 0), r == region)
+
+
+## The enemy's lie under the arrows, so you see where an arrow ends, and yours on top.
+func _draw_cards(on: Control, side: int) -> void:
+	for id: int in _cards:
+		if _cards[id].column.side == side:
+			_draw_card(on, _cards[id].rect, _cards[id], view, 1.0)
 
 
 ## Supply runs over the roads between regions that a side has linked to its railhead.
@@ -351,7 +359,7 @@ func _draw_card(on: Control, r: Rect2, c: Dictionary, now: Front, alpha: float) 
 	var note := ""
 	if c.late:
 		note = ("Prisoners" if column.caught > 0 else "Reserves") + (", week %d" % (int(column.back) + 1) if column.back < int(now.data.weeks) else "")
-	elif not column.at in now.supplied(column.side):
+	elif not column.at in now.fights and not column.at in now.supplied(column.side):
 		note = "No supply"
 	if note != "":
 		Look.tag(on, Vector2(r.get_center().x, r.end.y + 8), note, Color(Look.AMBER, alpha) if not c.late else Color("1b1813", alpha), Color(Look.INK if not c.late else Color("f3ecd6"), alpha), 15)
