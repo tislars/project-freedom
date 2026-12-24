@@ -208,10 +208,21 @@ You always know the terrain, the objective and who holds each location. Enemy un
 - **The map shows your sight.** Ground where you would not see a quiet enemy is greyer and darker, and covered in fog when there is fog. A forest far away is therefore grey, even in the open. It changes during the turn as your units move, and says nothing about the enemy. A tap on such ground says "Out of sight".
 - **Engines** of tanks and scouts are heard only while they move.
 - **A contact disappears** after 3 turns, or as soon as you can see that its hex is empty.
-- **Clues are never false.** They can be incomplete or out of date, and a contact shows how old it is.
+- **Clues are never false,** except one word of Capt. Threll per battle (see *Codewords*). They can be incomplete or out of date, and a contact shows how old it is.
 - **How many units got out is known to both sides,** because it decides the battle. Which unit it was, you only learn if you see it go. Otherwise an older contact of it stays on the map until it disappears by the rules above.
 - **Enemy units have no number** while you play. "4th Rifles" would tell how many there are.
 - **The enemy lives by the same rules.** It sees only what its troops see, so you can hide, bluff and feint.
+
+### Codewords
+
+The enemy commander has a word for each kind of plan: hold, trap, flank, storm, all out, smoke and advance. You overhear the word for its new plan before you give your orders, but only if your scouts, or any unit on a hill, stood still for the whole turn before and are not broken. So never on the first turn, and scouts that listen don't scout.
+
+- **The word never says which unit or which place.** You learn what it means by watching what happens, and you pencil that in. The game doesn't confirm it during the battle. Studying the battle afterwards shows what each word you heard stood for.
+- **Each commander keeps the same words for good,** so your codebook grows from battle to battle.
+- **Capt. Threll lies once per battle,** with the word for another kind of plan. You know that, but not on which turn. It can be a turn on which you didn't listen, or one after the battle ended. Studying shows the lie if you heard it. This is the only clue in the game that can be false.
+- **Only you have this.** The enemy can't listen to you, and the codebook says so.
+
+The practice battle has no codewords, because the enemy makes no plan there.
 
 ### Who beats whom
 
@@ -312,7 +323,7 @@ This decides whether the game works. The computer must feel like someone with a 
 
 **Look.** A muted relief map from above, with fields, forests, roads and houses that look real but restrained. Units are 3D models of one or two figures or a vehicle, on a round base in the colour of their side, like miniatures on a map. The model faces its front, and shows whether the unit stands, moves, fires or ducks. A contact is a flat symbol. A light rim, a dark one and a soft shadow keep every unit apart from the ground, with a contrast of at least 3 in all conditions. Orders are light arrows. A sign on the unit shows that it is pinned or broken, and no unit covers it. The name of each village moves to where no unit stands, and a flag shows who holds it. During execution the map comes alive with smoke, tracers, tank tracks, craters and burning buildings, and the damage stays for the whole battle. All fire on a beat counts at the same moment, but is shown one volley after the other, target by target, so you can follow it. Every volley shows its effect: dust, a unit that ducks, suppression that grows. The screen says what broke a unit. A turn takes 12 seconds at most, and a quiet beat passes quickly. The land has four seasons, clouds and light of its own, and water reflects the sky and fire. At night windows and gunfire light the ground, but never at the cost of reading the units. Weather, glow and flashes can be turned off. No cartoon faces, bright toy colours or comic lettering.
 
-**Sound.** Quiet: paper, pencil, radio, distant guns, and wind or rain. Little or no music while planning. During execution each weapon and engine has its own sound, and a deep drum marks a unit that breaks or is lost. You hear an enemy only when you see it, or its engine by the rules of section 5. The menu has a volume and a mute button.
+**Sound.** Quiet: paper, pencil, a crackle of radio when you overhear a codeword, distant guns, and wind or rain. Little or no music while planning. During execution each weapon and engine has its own sound, and a deep drum marks a unit that breaks or is lost. You hear an enemy only when you see it, or its engine by the rules of section 5. The menu has a volume and a mute button.
 
 **Controls.**
 
@@ -329,6 +340,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Test the enemy's move | Drag from an enemy unit |
 | Look closer | Pinch, then move the map with one finger. While zoomed in, only a drag from the selected unit gives an order. A double tap on the ground, or *Whole map*, goes back. In a normal battle you never need it to play |
 | Find your way on a large map | It opens at your troops, and one finger moves it. *Whole map* shows all of it; from there *Your troops*, or a double tap on a place, goes back in. Only a drag from the selected unit gives an order. Hold the arrow near the edge of the screen, and the map moves along |
+| Read the codebook | Tap the strip of paper with the word on the radio, then a word to pencil in what you think it means. This pauses a turn that plays |
 | Call in units, in a supply battle | Tap the button with your supplies, then plus or minus at a kind of unit. You can take it back until you execute |
 | Execute | Hold the button briefly, so it never happens by accident |
 
