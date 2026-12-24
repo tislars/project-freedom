@@ -234,7 +234,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 **Decision:** `game/tools/sprites.gd` builds the seven units from simple 3D shapes and photographs them, and `make sprites` runs it in the same Docker image as everything else. There are six directions, four poses (standing, moving, firing, pinned) and two uniforms, together 336 pictures in one atlas, `game/view/miniatures.png`. The shadow is part of each picture. A unit stands on a sand-coloured base with a rim in the colour of its side; strength, front and suppression stay as they were. A contact keeps its flat symbol: a pose or direction would tell more than the player knows (ADR-006).
 
-**Consequences:** the 3D models are not in the app, only their pictures. Changing a unit means changing code, not a drawing, and running `make sprites`. Light always falls from the north-west, also at night. A new unit type needs a function in that script, and a test fails while its pictures are missing.
+**Consequences:** the 3D models are not in the app, only their pictures. Changing a unit means changing code, not a drawing, and running `make sprites`. Light always falls from the north-west, also at night. A new unit type needs a function in that script, and a test fails while its pictures are missing. The atlas is almost full (4096 is the limit), so an eighth type means slightly smaller pictures.
 
 ## ADR-026: One mood of colour per condition
 

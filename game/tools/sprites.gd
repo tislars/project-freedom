@@ -9,6 +9,7 @@ const TILT := deg_to_rad(54)  ## How far the camera looks down.
 const WIDTH := 4096
 const GAP := 6  ## Keeps the smaller versions of the atlas from mixing neighbours.
 const SHADE := 0.5
+const OUTLINE := 3  ## Pixels, just under one on the map: a dark edge keeps the figures apart from any ground.
 const POSES: Array[String] = ["stand", "move", "fire", "pinned"]
 const SIDES: Array[Dictionary] = [
 	{"coat": "6d8596", "trousers": "566870", "helmet": "4d6270", "armour": "687b82", "dark": "4f6066"},
@@ -165,14 +166,18 @@ func _shoot(model: Node3D) -> Image:
 	var shade := await _picture()
 	model.free()
 	var lit := shade.get_pixel(shade.get_width() - 2, shade.get_height() - 2).r
-	for y in own.get_height():
-		for x in own.get_width():
-			var c := own.get_pixel(x, y)
+	var whole := Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	var edge := whole.duplicate() as Image
+	for y in SIZE:
+		for x in SIZE:
 			# A lit floor is not perfectly even, so a little less light is not a shadow yet.
-			var dark := SHADE * clampf(1.08 - 1.16 * shade.get_pixel(x, y).r / lit, 0.0, 1.0) * (1.0 - c.a)
-			var a := c.a + dark
-			own.set_pixel(x, y, Color(c.r * c.a / a, c.g * c.a / a, c.b * c.a / a, a) if a > 0.02 else Color(0, 0, 0, 0))
-	return own
+			whole.set_pixel(x, y, Color(0, 0, 0, SHADE * clampf(1.08 - 1.16 * shade.get_pixel(x, y).r / lit, 0.0, 1.0)))
+			edge.set_pixel(x, y, Color(0.05, 0.05, 0.045, own.get_pixel(x, y).a * 0.2))
+	var all := Rect2i(0, 0, SIZE, SIZE)
+	for i in 8:
+		whole.blend_rect(edge, all, Vector2i((Vector2.from_angle(i * TAU / 8) * OUTLINE).round()))
+	whole.blend_rect(own, all, Vector2i.ZERO)
+	return whole
 
 
 func _picture() -> Image:
@@ -339,8 +344,8 @@ func _build(type: String, pose: String, side: int, facing: int) -> Node3D:
 func _rifles(g: Node3D, pose: String) -> void:
 	match pose:
 		"stand":
-			_man(g, "stand", 0.3, -0.45, 0.1)
-			_man(g, "stand", -0.25, 0.45, -0.1)
+			_man(g, "stand", 0.32, -0.25, 0.1)
+			_man(g, "stand", -0.3, 0.55, -0.1)
 		"move":
 			_man(g, "walk", 0.22, -0.45, 0.05)
 			_man(g, "walk", -0.3, 0.45, -0.08)

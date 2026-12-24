@@ -457,8 +457,8 @@ func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 ## A light rim around a dark one: one of the two stands out on any ground.
 func _base(p: Vector2, t: Dictionary, alpha: float) -> void:
 	var foe: bool = t.side == 1
-	draw_circle(p, 29.0, Color(Look.FOE_LIGHT if foe else Look.MINE_LIGHT, alpha), true, -1, true)
-	draw_circle(p, 27, Color(0.05, 0.05, 0.045, alpha), true, -1, true)
+	draw_circle(p, 29.6, Color((Look.FOE_LIGHT if foe else Look.MINE_LIGHT).lightened(0.5), alpha), true, -1, true)
+	draw_circle(p, 26.5, Color(0.05, 0.05, 0.045, alpha), true, -1, true)
 	draw_circle(p, 24.5, Color(Look.FOE if foe else Look.MINE, alpha), true, -1, true)
 
 
@@ -488,8 +488,8 @@ func _status(p: Vector2, t: Dictionary, alpha: float) -> void:
 		draw_arc(p, 22, a, a - PI * 0.055, 4, Color(light, alpha * (1.0 if i < t.strength else 0.2)), 4.0, true)
 	# The front.
 	var f: float = -t.facing * PI / 3
-	draw_arc(p, 33, f - 0.98, f + 0.98, 18, Color(0.05, 0.05, 0.045, 0.75 * alpha), 8.0, true)
-	draw_arc(p, 33, f - 0.94, f + 0.94, 18, Color(light, alpha), 4.0, true)
+	draw_arc(p, 33.75, f - 0.98, f + 0.98, 18, Color(0.05, 0.05, 0.045, 0.75 * alpha), 6.5, true)
+	draw_arc(p, 33.5, f - 0.94, f + 0.94, 18, Color(light, alpha), 4.0, true)
 	if t.dug:
 		draw_arc(p, 38, f - 0.94, f + 0.94, 18, Color("e2cf9a", alpha), 3.0, true)
 	# Suppression above.
