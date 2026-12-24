@@ -7,6 +7,8 @@ const SOON := 2  ## Turns to look ahead.
 const PATIENCE := 8  ## How much better a new plan must be before the AI drops the old one.
 const WATCH := 4  ## How far from the objective attacking scouts stay.
 const BRIDGE_GAIN := 24  ## The movement points a new bridge must save.
+const FAR_OFF := 8  ## Beyond this many hexes, as far as troops see, waiting is no use to an attacker.
+const SPEARHEAD := 4  ## This many fighting units near the objective are enough to stop and think.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
 var name: String = ""  ## The plan it chose.
@@ -37,10 +39,10 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		else:
 			_foes.append(u)
 	_aims = _v.zone
-	if _v.owner != _side:
+	if not _has_it():
 		_aims = PackedInt32Array()
 		for p in _v.places.size():
-			if _v.owners[p] != _side:
+			if not _mine(p):
 				_aims.append_array(_v.places[p])
 	_danger = _threat(_foes)
 	for u in _friends:
@@ -200,7 +202,7 @@ func _drafts() -> Array:
 		var hidden := _flank_plan(targets[0], 1, false)
 		if _smoke_order(targets[0], hidden):
 			list.append(["Smoke and flank " + targets[0].name, hidden])
-	if _side == _v.attacker() or _v.owner != _side:
+	if _side == _v.attacker() or not _has_it():
 		list.append(["Advance", _advance_plan(false)])
 		list.append(["Advance fast", _advance_plan(true)])
 	var works := _bridge()
@@ -214,9 +216,25 @@ func _drafts() -> Array:
 	return list
 
 
-## Time is running out for the side that still has to take the objective: waiting would lose the battle.
+## Is this place ours? One we took doesn't count while a known enemy stands in it and can still fight.
+func _mine(p: int) -> bool:
+	return _v.owners[p] == _side and not _foes.any(func(e: Unit) -> bool: return not e.broken and e.hex in _v.places[p])
+
+
+## Do we have what the battle is about?
+func _has_it() -> bool:
+	if _side != _v.attacker():
+		return _v.owner == _side
+	return range(_v.places.size()).filter(_mine).size() >= _v.need()
+
+
+## Waiting is no use to the side that still has to take the objective, while it is far away or once time is running out.
 func _must_attack() -> bool:
-	return _side == _v.attacker() and _v.owner != _side and _v.turn > _v.last_turn() / 2
+	return _side == _v.attacker() and not _has_it() and (_far_off() or _v.turn > _v.last_turn() / 2)
+
+
+func _far_off() -> bool:
+	return _friends.filter(func(u: Unit) -> bool: return u.type.barrage == 0 and not _scouting(u) and _zone_gap(u.hex) <= FAR_OFF).size() < SPEARHEAD
 
 
 ## Whoever holds a place always leaves someone in it: the foot unit that gets there first and guards no other place.

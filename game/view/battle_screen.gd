@@ -191,7 +191,10 @@ func _plan() -> void:
 	_bar.show()
 	_turn.text = "Turn %d of %d" % [battle.turn, battle.last_turn()]
 	var open := _names(func(p: int) -> bool: return battle.alone_in(p) != battle.attacker())
-	var rest := " or ".join(open) if battle.need() == 1 else Forecast._list(open)
+	var lacking := battle.need() - battle.places.size() + open.size()
+	var rest := " or ".join(open) if lacking == 1 else Forecast._list(open)
+	if lacking > 1 and lacking < open.size():
+		rest = "%d of %s" % [lacking, rest]
 	if battle.held > 0 and battle.can_win_early():
 		_turn.text += "\nHold %s %s" % ["it" if battle.need() == 1 else "them", "one more turn" if battle.hold_turns() - battle.held == 1 else "%d more turns" % (battle.hold_turns() - battle.held)]
 	elif battle.can_win_early() and not battle.in_time():

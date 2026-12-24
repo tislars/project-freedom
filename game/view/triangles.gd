@@ -31,6 +31,20 @@ func circle(at: Vector2, radius: float, colour: Color) -> void:
 	_band(points, at, 0.0, colour.a, SOFT, 0.0, colour)
 
 
+## A line with soft edges.
+func path(points: PackedVector2Array, width: float, colour: Color) -> void:
+	var first := _points.size()
+	for i in points.size():
+		var out := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]).normalized().orthogonal()
+		for side: float in [-width / 2 - SOFT, -width / 2, width / 2, width / 2 + SOFT]:
+			_points.append(points[i] + out * side)
+			_colours.append(Color(colour, colour.a if absf(side) <= width / 2 else 0.0))
+	for i in points.size() - 1:
+		for k in 3:
+			var a := first + i * 4 + k
+			_indices.append_array([a, a + 1, a + 5, a, a + 5, a + 4])
+
+
 ## A line around a shape, with soft edges.
 func outline(points: PackedVector2Array, middle: Vector2, width: float, colour: Color) -> void:
 	_band(points, middle, -width / 2 - SOFT, 0.0, -width / 2, colour.a, colour)

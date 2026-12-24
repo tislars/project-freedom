@@ -309,4 +309,18 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 - During the playback the view moves once, to everything the player sees happen in that turn. Units all move at the same time and volleys follow each other quickly, so a camera that follows them would never be calm.
 - The picture of the land is at most 4096 pixels wide, and the part in view is painted again at full sharpness once the map is still.
 
-**Consequences:** normal maps behave as before. While a large map moves, the land is a little less sharp (1.7 instead of 2 pixels). With action on both sides of the map, the playback shows it small. That view follows only from what the player sees, so it doesn't point at a hidden enemy. The tour uses a map in `game/tests/`, which is not in the app.
+**Consequences:** normal maps behave as before. While a large map moves, the land is a little less sharp (1.7 instead of 2 pixels). With action on both sides of the map, the playback shows it small. That view follows only from what the player sees, so it doesn't point at a hidden enemy. The tour plays *The Veldon crossings*, the first large battle.
+
+## ADR-035: The first large battle, and an attacker that marches
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** an attacking AI could wait for half the battle, also while it was still far away. It also counted a place it had taken as its own while an enemy stood in it, and could keep waiting there (ADR-031).
+
+**Decision:**
+- An attacker that still needs the objective doesn't consider waiting while fewer than four of its fighting units are within 8 hexes, as far as troops see, of a place it needs.
+- For an attacker, a place it took doesn't count while it knows of an unbroken enemy in it.
+- *The Veldon crossings* is 36 × 24, with 12 turns, ten units against eight, and three villages of which the attacker needs two. Roads along both sides of the river join them, so tanks and scouts can change sides of the battle in a turn or two.
+- Roads are drawn with `Triangles` too (ADR-028). Painting this map took 3,700 draw calls, over the limit of 3,000, and now takes 1,500.
+
+**Consequences:** the enemy in *Hold Kestrel* now comes at once, and wins 97 of 180 automatic games instead of 52 of 135. The other battles hardly change. In *The Veldon crossings* the attacking AI wins 63 of 135. It starts so close that the first rule rarely matters there. The AI doesn't feint on purpose: it goes for the places that score best.
