@@ -24,6 +24,9 @@ func _init() -> void:
 		var turns := 0
 		var time := 0
 		var storms := 0
+		var gave_up := [0, 0]
+		var cut := 0  # Units that were cut off, counted once each time.
+		var bags := 0
 		var signals := [0, 0]
 		var charge := ""
 		var shots := PackedInt32Array()  # Volleys and barrages, turn by turn.
@@ -56,6 +59,11 @@ func _init() -> void:
 					charge += " %s:%d.%d" % [e.t, b.turn - 1, e.beat] + ("(%d near after the turn)" % there.size() if e.t == "blast" else "")
 				elif e.t == "signal":
 					signals[e.side] += 1
+				elif e.t == "surrender":
+					gave_up[b.unit(e.unit).side] += 1
+			for u in b.units:
+				cut += int(u.alive and u.cut == 1)
+			bags += last.count(AI.BAG)
 			storms += b.events.filter(func(e: Dictionary) -> bool: return e.t == "stormed").size()
 			shots.append(b.events.filter(func(e: Dictionary) -> bool: return e.t in ["fire", "barrage"]).size())
 		var left := [0, 0]
@@ -64,8 +72,8 @@ func _init() -> void:
 			if u.alive:
 				left[u.side] += 1
 				strength[u.side] += u.strength
-		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms storms=%d bridges=%d signals=%d-%d shots=%s" % [
-			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, storms, b.bridges.size(), signals[0], signals[1], ",".join(Array(shots).map(str))])
+		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d bridges=%d signals=%d-%d shots=%s" % [
+			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, b.bridges.size(), signals[0], signals[1], ",".join(Array(shots).map(str))])
 		if data.has("charge"):
 			print("  charge: %s,%s" % [["north", "south"][b.charge.bridges.find(b.charge.hex)], charge])
 		if data.has("supplies"):

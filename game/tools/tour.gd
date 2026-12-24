@@ -806,6 +806,7 @@ func _tour() -> void:
 	await _signals()
 	await _two_places()
 	await _reinforcements()
+	await _cut_off()
 	quit()
 
 
@@ -1343,3 +1344,77 @@ func _halfway_out(b: BattleScreen) -> void:
 	b.board.running = false
 	b.board.clock = maxf(0.0, b.board.length() - 1.6)
 	b.board.queue_redraw()
+
+
+## Tanks behind the enemy's back at Halden: its units are cut off and surrender, and then the same happens to ours.
+func _cut_off() -> void:
+	main.open("halden", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var mine := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 0)
+	var foes := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1)
+	var tank := mine.filter(func(u: Unit) -> bool: return u.kind == UnitType.TANK)[0] as Unit
+	await tap(b.board.get_global_transform() * b.board.at(tank.hex))
+	var home := b.board.way_home
+	check(home.size() > 1 and home[0] == tank.hex and b.battle.map.edge(0, home[-1]), "a selected unit shows its way home")
+	await shot("14-way-home")
+	# The tanks have come around over the north, and the enemy only has its rifles and machine guns left in the west.
+	tank.hex = b.battle.map.at(20, 7)
+	tank.facing = 3
+	for u: Unit in foes:
+		if u.hex % b.battle.map.width > 16 or u.type.vehicle:
+			u.hex = b.battle.map.at(22, 1 + u.id % 3)
+	var scouts := mine.filter(func(u: Unit) -> bool: return u.kind == UnitType.SCOUTS)[0] as Unit
+	scouts.hex = b.battle.map.at(11, 6)
+	b.battle.look()
+	b.orders = {}
+	b.enemy_orders = {}
+	b.board.selected = -1
+	b._plan()
+	await ready_to_plan(b)
+	b.enemy_orders = {}
+	await drag(b, [Vector2i(20, 7), Vector2i(19, 7), Vector2i(18, 7)])
+	b.board.selected = -1
+	b._refresh()
+	check(Array(b.forecast.lines).any(func(l: String) -> bool: return l.begins_with("You cut off")), "the forecast says that it cuts them off: %s" % b.forecast.lines)
+	await shot("14-forecast")
+	b._execute()
+	b.board.clock = 99
+	await ready_to_plan(b)
+	var cut := foes.filter(func(u: Unit) -> bool: return u.alive and u.cut > 0 and b.board.tokens.has(u.id))
+	check(cut.size() >= 2 and cut.all(func(u: Unit) -> bool: return b.board.tokens[u.id].cut), "%d enemies are cut off, with a broken ring" % cut.size())
+	b.board.selected = cut[0].id
+	b._refresh()
+	check(b._info.text.contains("cut off") and b._said.text.contains("it surrenders"), "the bar explains it: " + b._said.text)
+	await shot("14-enemy-cut-off")
+	b.board.selected = -1
+	cut[0].broken = true
+	cut[0].suppression = 16
+	cut[0].strength = Unit.MAX_STRENGTH
+	for u: Unit in mine:
+		if u != tank:
+			u.hex = b.battle.map.at(1 + u.id % 3, 10 + u.id / 3)  # Nobody shoots it first.
+	tank.facing = 0
+	b.enemy_orders = {}
+	b._execute()
+	var gave := b._story.filter(func(e: Dictionary) -> bool: return e.t == "surrender")
+	check(gave.size() > 0 and b._report.contains("surrendered"), "a broken one surrenders: " + b._report)
+	if not gave.is_empty():
+		b.board.running = false
+		b.board.clock = Sound.when(b.board, gave[0]) + 0.6
+		b.board.queue_redraw()
+		await shot("14-surrender")
+	b.board.running = true
+	b.board.clock = 99
+	await ready_to_plan(b)
+	# An enemy that nobody sees stands on the road behind ours.
+	main.open("orrin", 200)
+	b = main._screen
+	await ready_to_plan(b)
+	mine = b.battle.units.filter(func(u: Unit) -> bool: return u.side == 0)
+	mine[0].cut = 1
+	mine[0].shut = b.battle.map.at(4, 6)
+	b.board.selected = mine[0].id
+	b._refresh()
+	check(b.board.shut == PackedInt32Array([mine[0].shut]) and b.board.way_home.is_empty(), "it says about where the way is closed")
+	await shot("14-cut-off")

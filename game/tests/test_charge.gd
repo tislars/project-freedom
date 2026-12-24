@@ -195,3 +195,13 @@ func test_the_forecast_shows_a_later_beat() -> void:
 		there.append(Forecast.at_beat(b, 0, _clock(b, beat), path, {}, beat).unit(tank.id).hex)
 	same(there[1], b.map.at(6, 5), "on the bridge on beat 5: %s" % [there])
 	yes(there[0] != there[1] and there[2] != there[1], "it moves on with the beat")
+
+
+func test_a_blast_closes_the_way_home_of_vehicles() -> void:
+	var b := _river()
+	var tank := put(b, 1, "tank", 3, 5)
+	var rifles := put(b, 1, "rifles", 3, 6)
+	put(b, 0, "atgun", 5, 9, 0)  # Closes the south bridge.
+	b.doors[1] = PackedInt32Array()  # Without an exit on this side.
+	b.resolve(_clock(b, 1))
+	same([rifles.cut > 0, tank.cut > 0], [false, true], "soldiers can go back over the wreck, tanks can't")
