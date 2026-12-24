@@ -32,7 +32,6 @@ var _area: Rect2
 var _surface: ShaderMaterial
 var _picture: SubViewport
 var _close: SubViewport  ## A second look at the same picture, made when the player first zooms in.
-var _close_job: int = 0
 var _lamps: Control
 var _sight_hexes: PackedInt32Array  ## The hex under each pixel of the sight picture.
 var _sight_picture: ImageTexture
@@ -170,10 +169,8 @@ func build(screen: Vector2, sharp: float = 0.0) -> void:
 
 ## Paints this part of the land again, sharp enough to fill the screen. An empty part: only the whole picture.
 func look_closer(part: Rect2) -> void:
-	_close_job += 1
-	var job := _close_job
-	_surface.set_shader_parameter("close_at", Vector2(2, 2))
 	if not part.has_area():
+		_surface.set_shader_parameter("close_at", Vector2(2, 2))
 		return
 	if _close == null:
 		_close = SubViewport.new()
@@ -189,10 +186,9 @@ func look_closer(part: Rect2) -> void:
 	var more := _close.size.x / part.size.x / sharp
 	_close.canvas_transform = Transform2D(0, Vector2.ONE * more, 0, -(part.position - _area.position) * sharp * more)
 	_close.render_target_update_mode = SubViewport.UPDATE_ONCE
-	await RenderingServer.frame_post_draw
-	if job == _close_job:
-		_surface.set_shader_parameter("close_at", (part.position - _area.position) / _area.size)
-		_surface.set_shader_parameter("close_size", part.size / _area.size)
+	# Drawn before the screen in the same frame, so the place and the picture change together.
+	_surface.set_shader_parameter("close_at", (part.position - _area.position) / _area.size)
+	_surface.set_shader_parameter("close_size", part.size / _area.size)
 
 
 ## The size of the hexes together, in field pixels.

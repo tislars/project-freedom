@@ -265,3 +265,13 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 **Decision:** `Triangles` collects the shapes of all trees of a map and draws them in one go.
 
 **Consequences:** a map now takes 500 to 1,200 draw calls and looks the same. The tour fails when painting a map takes more than 3,000. New decoration in large numbers has to use `Triangles` too.
+
+## ADR-029: One finger moves the map while zoomed in
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** Lars found moving the map with two fingers awkward. One finger already draws orders from units, and an order given by accident replaces the old one.
+
+**Decision:** while zoomed in, a one-finger drag moves the map, also during the playback. Only a drag from the selected unit gives an order. With the whole map in view there is nothing to move, so a drag from any unit still gives an order.
+
+**Consequences:** giving a unit an order while zoomed in takes one extra tap. Larger maps, where you are nearly always zoomed in, will use the second rule most of the time.

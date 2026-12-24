@@ -5,7 +5,9 @@ extends Control
 
 signal tapped(hex: int, offset: Vector2)
 signal drawn(from: int, path: PackedInt32Array, done: bool)
+signal slid(from: Vector2, to: Vector2, done: bool)  ## One finger moves the map, in places on the screen.
 
+const SLOP := 16.0  ## Screen pixels, 2.4 mm: a finger that moves less is a tap.
 const LONGEST := 12.0  ## Seconds a turn may take at most.
 const QUIET := 0.35  ## A beat in which nothing happens.
 const WALK := 0.8
@@ -37,6 +39,9 @@ var turning: bool = false  ## Show the handles to turn the selected unit.
 var reach: Dictionary = {}  ## Hexes to light up.
 var planning: bool = true
 var blocked: bool = false  ## Two fingers are moving the map.
+var movable: bool:  ## Zoomed in, so there is something to move.
+	get:
+		return get_global_transform().get_scale().x > 1.001
 var owner_side: int = 1
 var zone: PackedInt32Array
 var place: String
@@ -50,6 +55,10 @@ var _press: int = -1
 var _press_at: Vector2
 var _path: PackedInt32Array
 var _dragging: bool = false
+var _down: bool = false
+var _down_at: Vector2  ## On the screen.
+var _sliding: bool = false
+var _may_order: bool = false  ## A finger that came down during the playback never gives an order.
 var _taken: Array[Rect2] = []  ## Where there is a label already.
 var _discs: PackedVector2Array  ## The units a label should not cover.
 var _name_at: Vector2
@@ -91,21 +100,41 @@ func token_at(h: int) -> int:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if not planning or blocked:
+	if blocked:
 		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		var place := get_global_transform() * (e.position as Vector2)
 		if e.pressed:
+			_down = true
+			_down_at = place
+			_sliding = false
+			_may_order = planning
 			_press = Ground.hex_at(e.position, map)
 			_press_at = e.position
 			_path = PackedInt32Array()
 			_dragging = false
-		elif _press >= 0:
-			if _dragging:
+		elif _down:
+			if _sliding:
+				slid.emit(_down_at, place, true)
+			elif _dragging:
 				drawn.emit(_press, _path, true)
-			else:
+			elif _press >= 0 and _may_order and planning:
 				tapped.emit(_press, e.position - at(_press))
+			_down = false
 			_press = -1
-	elif e is InputEventMouseMotion and _press >= 0:
+			_sliding = false
+	elif e is InputEventMouseMotion and _down:
+		if not _dragging and movable and not _orders_from(_press):
+			var place := get_global_transform() * (e.position as Vector2)
+			if not _sliding and place.distance_to(_down_at) >= SLOP:
+				_sliding = true
+				_down_at = _down_at.move_toward(place, SLOP)
+			if _sliding:
+				slid.emit(_down_at, place, false)
+				_down_at = place
+			return
+		if not _may_order or _press < 0:
+			return
 		var h := Ground.hex_at(e.position, map)
 		if h < 0 or (not _dragging and (h == _press or e.position.distance_to(_press_at) < 24)):
 			return
@@ -125,11 +154,20 @@ func _gui_input(e: InputEvent) -> void:
 		drawn.emit(_press, _path, false)
 
 
+## Does a drag from this hex give an order while zoomed in, or does it move the map? Only the selected unit takes
+## one, because an accidental order replaces the old one.
+func _orders_from(h: int) -> bool:
+	var id := token_at(h) if h >= 0 else -1
+	return _may_order and id >= 0 and id == selected
+
+
 ## Forgets the touch that was going on. Says whether it was drawing an arrow.
 func let_go() -> bool:
 	var was := _press >= 0 and _dragging
 	_press = -1
 	_dragging = false
+	_down = false
+	_sliding = false
 	return was
 
 
