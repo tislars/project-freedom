@@ -12,7 +12,7 @@ You study the map, work out what the enemy wants, and draw orders for your whole
 | --- | --- |
 | Platform | Android tablet, landscape, offline. Reference device: Xiaomi Pad 7 |
 | Players | One, against the computer |
-| Battle | About 8 turns, 10 to 15 minutes, on one screen. A long one has 14 turns. A large one is on a map larger than the screen |
+| Battle | 8 to 16 turns, by battle, and 10 to 15 minutes for a short one. On one screen, except a large one, which is on a map larger than the screen |
 | Run | 7 battles, 1 to 2 hours, can be stopped at any moment |
 | Setting | A fictional war with the technology of the 1920s to 1950s |
 | Look | A painted relief map with 3D miniatures: muted, serious, readable |
@@ -22,7 +22,7 @@ What each inspiration contributes:
 | Game | What we take | What we leave out |
 | --- | --- | --- |
 | Chess | Reading the opponent, sacrifice, no luck | Full information |
-| Hearts of Iron 4, Call of War | Drawing a plan and watching it unfold | Economy, hundreds of units, waiting |
+| Hearts of Iron 4, Call of War | Drawing a plan and watching it unfold | Production and income, hundreds of units, waiting |
 | XCOM | Veterans you can lose, flanking, tense turns | Hit percentages |
 | Hearthstone | Choices that combine into a playstyle, short sessions | Drawing cards |
 | Age of Empires | Unit types that counter each other | Base building, speed of hand |
@@ -34,14 +34,14 @@ When an idea conflicts with a pillar, the idea goes.
 1. **The plan is the game.** Working out where and when to strike is the fun part. Anything that takes time without adding a decision is cut.
 2. **You lose to a decision, never to a dice roll.** The rules always do what the game says. The only uncertainty is what the enemy will do.
 3. **Information is a weapon.** Knowing more than the enemy is worth as much as a tank.
-4. **Few units, each one matters.** You command 6 to 10 units and know them by name.
+4. **Few units, each one matters.** You never command more than 10 at once, and know them by name.
 5. **Made for a tablet.** Everything works with one finger, and nothing needs speed. A normal battle fits on one screen. A large one may need panning, but *Whole map* always shows all of it.
 
 ## 3. How the game flows
 
 ```
 Turn    read the map → draw orders → test the forecast → execute → watch     ~1.5 min
-Battle  ~8 turns towards one objective, sometimes with several places     10-15 min
+Battle  8-16 turns towards one objective, sometimes with several places  10-25 min
 Run     choose a route → battle → reward → repeat, 7 battles              1-2 hours
 Long    unlock new options, try another army, raise the difficulty        many runs
 ```
@@ -155,6 +155,18 @@ Some battles bring more units while they last. They are there at the start of a 
 - Both sides know the turn and the area of all reinforcements, but not which enemy units come. You do know your own.
 
 *The relief of Brannock* is a defence of 14 turns built on this: a small garrison, a second enemy column, and then your relief, which often has to take the village back.
+
+### Supply battles
+
+In some battles both sides call in units themselves. These battles have 14 turns.
+
+- **Both start with 40 supplies**, and both know that. Nothing adds to them except the caches.
+- **You buy while planning, in secret,** and pay at once. The units arrive at the end of that turn in your marked entry area, at most three turns of marching from the objective. The rules for reinforcements hold: when the area is full or you have 10 units on the map, they wait for room.
+- **Prices:** scouts 8, rifles 10, machine gun, mortars and engineers 12, tanks 22. The anti-tank gun is not for sale, because it would arrive too late.
+- **A supply cache** holds 12. There are two or three, and both sides see them from the start. A cache goes at once to the first unit on its hex that isn't broken, also when that unit only passes through. If both sides want to enter on the same beat, both stop as always, and nobody gets it.
+- **You don't learn what the enemy buys** until you see or hear it, and never how much it has left. The forecast always warns that enemy reinforcements are possible.
+- A cache taken out of your sight stays on your map as you last saw it, until you see its hex.
+- A side with nothing on the map and nothing on its way has lost, even with supplies left.
 
 ### Example: taking a village
 
@@ -309,7 +321,7 @@ Touch targets are at least 9 mm. Colour is never the only way to tell two sides 
 
 ## 10. Not in this game
 
-No multiplayer, base building, resource economy, real-time play, 3D world, purchases, ads or online account. There are no real countries, leaders or symbols.
+No base building, income or production. Supply battles have a fixed pool and a few caches. Nothing produces more. No multiplayer, real-time play, 3D world, purchases, ads or online account. There are no real countries, leaders or symbols.
 
 ## 11. Open questions
 

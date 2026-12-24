@@ -333,3 +333,21 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 - Roads are drawn with `Triangles` too (ADR-028). Painting this map took 3,700 draw calls, over the limit of 3,000, and now takes 1,500.
 
 **Consequences:** a rule that never lets a far attacker wait was tried and left out. Units in *The Veldon crossings* start 8 to 10 hexes from a village, so it changed nothing there, while the careful enemy in *Hold Kestrel* became one that always rushes. A map with a longer march may need it. The AI doesn't feint on purpose: it goes for the places that score best.
+
+## ADR-036: Supply battles
+
+**Status:** Proposed, to be judged by Lars on the tablet. That both sides see the caches is accepted
+
+**Context:** Lars wants a mode where both sides call in units from a limited pool, with caches for whoever comes first. In a rough trial, spending everything at once beat waiting in 55 of 75 games.
+
+**Decision:**
+- A map with `supplies` is a supply battle: the start amount, what a cache holds, where the caches are, and an entry area per side. Prices are `cost` in the unit data.
+- Buying is an order like any other, under a key of its own (`Battle.buyer`). So it is in the save, the draft, the forecast and the study view without a new format.
+- Bought units go into `coming` (ADR-033), marked secret. `expected` leaves them out for the enemy, also while they wait.
+- A view has no supplies of the enemy (-1), and only the caches that side still believes in.
+- In a supply battle the ids and numbers of all units are shuffled by the seed, so a "73rd Rifles" says nothing about how many there are.
+- A cache goes to an unbroken unit on its hex at every step of a beat. Two enemies who enter at once both stop, so nobody gets it.
+- Both sides start with eight units, so only two fit at first. Whoever spends everything on turn 1 has the rest waiting, and has chosen without knowing the enemy.
+- Tanks cost 22 instead of 18.
+
+**Consequences:** battles without supplies go exactly as before, so saved battles still work. The screen can't buy yet (issue 77), and *The depots of Corvane* is not in the menu. Its three caches lie at about the same distance from both sides.

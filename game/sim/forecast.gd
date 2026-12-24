@@ -32,6 +32,9 @@ static func make(battle: Battle, side: int, orders: Dictionary, assumed: Diction
 			all[e.id] = AI.carry_on(f.after, e)
 	f.after.resolve(all)
 	f._tell(side)
+	# Whether or not the enemy called something in, which this side can't know.
+	if battle.data.has("supplies") and battle.turn < battle.last_turn():
+		f.lines.append("Enemy reinforcements are possible")
 	return f
 
 
