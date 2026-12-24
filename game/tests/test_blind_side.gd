@@ -231,22 +231,3 @@ func test_the_ai_creeps() -> void:
 	if gun.strength == 10:
 		b.resolve({})
 	same([gun.strength, u.strength], [6, 10], "it works")
-
-
-func test_a_unit_that_creeps_carries_on() -> void:
-	for seed_value in 5:
-		var b := field({Vector2i(4, 5): "v"}, {"attacker": 0, "places": [{"name": "Halden", "hexes": [[4, 5]]}]})
-		put(b, 1, "mg", 4, 5, 3)
-		put(b, 0, "scouts", 1, 5)
-		put(b, 0, "rifles", 0, 2)
-		var u := put(b, 0, "rifles", 13, 6, 3)
-		b.look()
-		yes(b.known[0].has(0), "the gun is seen")
-		var ai := AI.new()
-		ai.plan(b.view(0), 0, seed_value)
-		var creep := ai._creep(ai._v.unit(u.id))
-		yes(creep.has(u.id), "it can")
-		b.resolve(creep)
-		yes(u.walking(), "it needs another turn")
-		var next := ai.plan(b.view(0), 0, seed_value, "Advance")
-		same((next[u.id] as Order).type, Order.ASSAULT, "under " + ai.name)

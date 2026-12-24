@@ -68,13 +68,6 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		last_plan = ""
 	if last_plan != "" and _friends.any(func(u: Unit) -> bool: return u.walking()):
 		drafts.append([last_plan, _detours()])  # Carry on with the orders already given.
-	# A unit that creeps up on someone carries on, whatever the others do.
-	var under_way := {}
-	for u in _friends:
-		if under_way.is_empty() and u.walking() and u.order.type == Order.ASSAULT:
-			under_way = _creep(u)
-	for d: Array in drafts:
-		d[1] = (d[1] as Dictionary).merged(under_way, true)
 	var guesses := _guesses()
 	_find_ghost()
 	var results: Array[PackedInt32Array] = []
@@ -82,7 +75,7 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	for d: Array in drafts:
 		results.append(PackedInt32Array(guesses.map(func(g: Dictionary) -> int: return _play(d[1], g))))
 		scores.append(_weigh(results[-1]) + _likes(d[0]) + (PATIENCE if d[0] == last_plan else 0) + (HOPE if d[0].begins_with("Creep") and d[0] == last_plan else 0))
-	var creep := _creep() if under_way.is_empty() else {}
+	var creep := _creep()
 	if not creep.is_empty():
 		# One unit of the best plan goes its own way.
 		drafts.append(["Creep up on " + _target.name, (drafts[Array(scores).find(Array(scores).max())][1] as Dictionary).merged(creep, true)])
@@ -545,8 +538,8 @@ func _storm_plan(target: Unit) -> Dictionary:
 
 
 ## One foot unit storms a steady enemy from behind, within a few turns. It keeps out of sight as far as it can, and
-## starts so late that nobody sees it when the last turn begins. Empty when nobody can, or when this one can't.
-func _creep(only: Unit = null) -> Dictionary:
+## starts so late that nobody sees it when the last turn begins. Empty when nobody can.
+func _creep() -> Dictionary:
 	var watched := _v.in_sight(1 - _side)
 	var least := CREEP_TURNS + 1
 	var who: Unit = null
@@ -561,7 +554,7 @@ func _creep(only: Unit = null) -> Dictionary:
 			extra[h] = watched[h] * SNEAK + (FRONTAL if _v.map.gap(h, e.hex) == 1 and _v.map.in_front(e.hex, e.facing, h) else 0)
 		# From the target back to everyone at once.
 		var flood := _v.map.flood(e.hex, true, extra)
-		var able := _friends.filter(func(u: Unit) -> bool: return (only == null or u == only) and u.type.foot and u.type.barrage == 0 and not u.broken and not u.pinned() and flood[0][u.hex] < FRONTAL)
+		var able := _friends.filter(func(u: Unit) -> bool: return u.type.foot and u.type.barrage == 0 and not u.broken and not u.pinned() and flood[0][u.hex] < FRONTAL)
 		able.sort_custom(func(a: Unit, b: Unit) -> bool: return flood[0][a.hex] < flood[0][b.hex])
 		for u: Unit in able:
 			var way := PackedInt32Array()
