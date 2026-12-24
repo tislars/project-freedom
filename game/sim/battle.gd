@@ -20,7 +20,9 @@ var commander: Dictionary = {}  ## Who leads the enemy, from data/commanders.jso
 var bridges := PackedInt32Array()  ## Built during the battle.
 var places: Array[PackedInt32Array] = []  ## The hexes of each location that is fought over.
 var owners := PackedInt32Array()  ## Who holds each place: the last side to stand there alone.
-var zone := PackedInt32Array()  ## The hexes of all places together.
+var exits := PackedInt32Array()  ## Where units of the attacker leave the map, in a battle about that instead of places.
+var out: int = 0  ## How many have left that way. Both sides know this number.
+var zone := PackedInt32Array()  ## The hexes that the battle is about: all places together, or the exits.
 var units: Array[Unit] = []
 var coming: Array[Dictionary] = []  ## Units on their way: {side, turn, from, area, units}. Never changed, only replaced.
 var pool := PackedInt32Array([-1, -1])  ## Supplies per side. -1 without supplies, and for the enemy's in a view.
@@ -135,7 +137,7 @@ func _enlist(u: Unit) -> void:
 	_name(u, u.id % 1000 + 1)
 
 
-## Marks the places from the data on the map. The defender holds them all at first.
+## Marks the places and exits from the data on the map. The defender holds all places at first.
 func mark_places() -> void:
 	for p: Dictionary in data.places:
 		var hexes := PackedInt32Array()
@@ -144,6 +146,9 @@ func mark_places() -> void:
 		places.append(hexes)
 		owners.append(1 - attacker())
 		zone.append_array(hexes)
+	for e: Array in data.get("exits", []):
+		exits.append(map.at(int(e[0]), int(e[1])))
+	zone.append_array(exits)
 
 
 func add(side: int, kind: int, hex: int, facing: int) -> Unit:
@@ -172,6 +177,8 @@ func copy() -> Battle:
 	b.bridges = bridges.duplicate()
 	b.places = places
 	b.owners = owners.duplicate()
+	b.exits = exits
+	b.out = out
 	b.zone = zone
 	b.coming = coming
 	b.pool = pool.duplicate()
@@ -211,7 +218,7 @@ func attacker() -> int:
 	return int(data.get("attacker", 0))
 
 
-## How many places the attacker needs.
+## How many places the attacker needs, or how many units it must get out.
 func need() -> int:
 	return int(data.get("need", places.size()))
 
@@ -803,7 +810,10 @@ func _finish(stood: Dictionary) -> void:
 			owners[p] = side
 			_say("objective", {"place": p, "side": side})
 	held = held + 1 if enough >= need() else 0
-	if gone(0) or gone(1):
+	_leave()
+	if not exits.is_empty() and (out >= need() or gone(attacker())):
+		winner = attacker() if out >= need() else 1 - attacker()
+	elif gone(0) or gone(1):
 		winner = 1 if gone(0) else 0
 	elif can_win_early() and held >= hold_turns():
 		winner = attacker()
@@ -814,6 +824,21 @@ func _finish(stood: Dictionary) -> void:
 		_arrive()
 	if watching:
 		look()
+
+
+## The attacker's unbroken units on an exit leave the map. Scouts stay, or they would simply race through.
+func _leave() -> void:
+	for u in units:
+		if not u.alive or u.broken or u.side != attacker() or u.kind == UnitType.SCOUTS or not u.hex in exits:
+			continue
+		u.alive = false
+		u.out = true
+		out += 1
+		_say("out", {"unit": u.id, "hex": u.hex})
+		# Whoever saw it go knows that it is gone. For the others only the number changes.
+		var s: Sighting = known[1 - u.side].get(u.id)
+		if s != null and s.seen:
+			known[1 - u.side].erase(u.id)
 
 
 ## Has this side no units left, and none on their way? In a view, no enemies only means none that are known.
@@ -902,7 +927,7 @@ func look() -> void:
 			elif book.has(e.id):
 				var s: Sighting = book[e.id]
 				s.seen = false
-				if turn - s.turn > MEMORY or _looks_at(side, s.hex) or (not e.alive and _looks_at(side, e.hex)):
+				if turn - s.turn > MEMORY or _looks_at(side, s.hex) or (not e.alive and not e.out and _looks_at(side, e.hex)):
 					book.erase(e.id)
 		for h: int in cache_seen[side].keys():
 			if _looks_at(side, h):
@@ -949,6 +974,8 @@ func view(side: int) -> Battle:
 	b.bridges = bridges.duplicate()
 	b.places = places
 	b.owners = owners.duplicate()
+	b.exits = exits
+	b.out = out
 	b.zone = zone
 	b.coming = expected(side)
 	b.pool[side] = pool[side]

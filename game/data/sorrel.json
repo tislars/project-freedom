@@ -1,0 +1,36 @@
+{
+  "id": "sorrel", "name": "The Sorrel gap",
+  "brief": "The enemy has closed the gap behind you. Get three units out over the eastern edge within 10 turns. Scouts don't count. One road goes past the hills in the north, the other in the south.",
+  "turns": 10, "attacker": 0,
+  "rows": [
+    "fffffffffff.....fffff...",
+    "ffffffffffff....fffffh..",
+    "ffff..............fffhh.",
+    "............==vv==..ffff",
+    "ff....=======..v..=...ff",
+    "ff...=............=.....",
+    ".....=f.....fffh...=....",
+    "=====f....ffffhhfff=====",
+    ".....=....ffffh.fff=....",
+    ".....=.hhh.ff.....=.....",
+    "......=...........=.....",
+    "......=======vv===...fff",
+    "......................ff",
+    ".f.....fffff..ff..ffff..",
+    "ffff.h.fffff..ff.ffffff.",
+    "fffhh..fff.......ffff..."
+  ],
+  "places": [],
+  "need": 3,
+  "exits": [[23, 5], [23, 6], [23, 7], [23, 8], [23, 9], [23, 10]],
+  "player": [
+    [["rifles", 4, 5], ["rifles", 5, 9], ["rifles", 3, 6], ["rifles", 4, 8], ["mg", 5, 4], ["mg", 4, 9], ["scouts", 6, 7], ["tank", 3, 7], ["mortar", 2, 7]],
+    [["rifles", 5, 3], ["rifles", 6, 5], ["rifles", 4, 4], ["rifles", 5, 9], ["mg", 6, 3], ["mg", 3, 6], ["scouts", 7, 6], ["tank", 4, 7], ["mortar", 3, 5]],
+    [["rifles", 5, 10], ["rifles", 6, 9], ["rifles", 4, 11], ["rifles", 5, 5], ["mg", 6, 12], ["mg", 4, 9], ["scouts", 7, 7], ["tank", 4, 8], ["mortar", 3, 9]]
+  ],
+  "enemy": [
+    [["rifles", 14, 3], ["mg", 15, 4], ["rifles", 14, 11], ["rifles", 18, 8], ["tank", 20, 7]],
+    [["rifles", 13, 11], ["mg", 14, 11], ["rifles", 15, 3], ["rifles", 14, 6], ["atgun", 19, 7]],
+    [["rifles", 14, 3], ["rifles", 14, 11], ["mg", 19, 6], ["scouts", 16, 9], ["tank", 19, 9]]
+  ]
+}

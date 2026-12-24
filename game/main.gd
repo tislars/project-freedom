@@ -236,6 +236,8 @@ func _on_table(b: Button) -> Button:
 static func kind(d: Dictionary) -> String:
 	if d.get("enemy_waits", false):
 		return "Practice"
+	if d.has("exits"):
+		return "Break through" if int(d.attacker) == 0 else "Delay"
 	return "Attack" if int(d.attacker) == 0 else "Defend"
 
 

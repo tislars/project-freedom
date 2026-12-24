@@ -198,6 +198,7 @@ You always know the terrain, the objective and who holds each location. Enemy un
 - **Engines** of tanks and scouts are heard only while they move.
 - **A contact disappears** after 3 turns, or as soon as you can see that its hex is empty.
 - **Clues are never false.** They can be incomplete or out of date, and a contact shows how old it is.
+- **How many units got out is known to both sides,** because it decides the battle. Which unit it was, you only learn if you see it go. Otherwise an older contact of it stays on the map until it disappears by the rules above.
 - **Enemy units have no number** while you play. "4th Rifles" would tell how many there are.
 - **The enemy lives by the same rules.** It sees only what its troops see, so you can hide, bluff and feint.
 
@@ -219,7 +220,7 @@ From the side it is always better. Tap an enemy to see the same words at your ow
 
 While planning, you can play your plan forward against what you know. By default, enemy units continue what they appear to be doing. You can also **draw an arrow for an enemy unit** to test an idea: "what if those tanks come through the forest?"
 
-It also warns when a unit gets stuck behind a friend. When you would take the objective, it names the location, and says that this holds only if the enemy does nothing new, and which enemy in sight can still get there.
+It also warns when a unit gets stuck behind a friend. When you would take the objective, it names the location, and says that this holds only if the enemy does nothing new, and which enemy in sight can still get there. It does the same for units that get out over an exit, yours or the enemy's.
 
 The forecast is exact if the enemy does what you assumed. It uses only what you know, and it warns when unknown contacts could change the result. This is meant to be the signature feature: thinking ahead as in chess, but with the rules worked out for you.
 
@@ -229,14 +230,16 @@ The forecast is exact if the enemy does what you assumed. It uses only what you 
 | --- | --- |
 | Take | You hold the location at the end of two turns in a row, or of one in the practice battle |
 | Hold | The location is still yours after the last turn |
-| Break through | Three units leave over the far edge |
+| Break through | Enough of your units, usually three, leave over an exit at the far edge before time runs out |
 | Raid | A target is destroyed |
 | Rescue | A cut-off unit reaches your lines, and joins you |
-| Delay | The enemy has not reached a line by the last turn |
+| Delay | After the last turn, too few enemy units have left over the exit on your side |
 
 You take a location when only your side has unbroken units in it at the end of a turn. It stays yours until the enemy takes it in the same way, also when you all leave. That is enough in a Hold battle. In a Take battle you must be there alone at the end of each turn that counts, so taking the location on the last turn is too late, and the screen says so. A battle also ends when one side has no units left and none on their way.
 
 **Several locations.** A battle can have more than one, and says how many the attacker needs: all of them, unless it says otherwise. In a Take battle the attacker must hold that many together, at the end of the same two turns in a row. In a Hold battle the attacker wins if that many are its own after the last turn. In every other case the defender wins, also when each side holds one, so a battle never ends in a draw. *The Ostrel road* has two villages, and asks whether you split your force or take them one after the other. *The Veldon crossings*, a large battle, has three villages far apart, and any two are enough: threaten one and strike at another.
+
+**Exits.** Break through and Delay are one rule from two sides. An unbroken unit of the attacker on a marked exit hex at the end of a turn leaves the map and counts. Scouts don't leave and don't count, or they would simply race through. The attacker wins as soon as enough units are out, otherwise the defender wins after the last turn, or when the attacker has nobody left and nobody on the way. If nobody is left of the defender, the attacker wins. A unit that got out is not lost. The defender can stand on an exit and doesn't leave. *The Sorrel gap* is a breakthrough past either side of a wooded ridge, *Delay at Tessel* a defence of two bridges with few troops.
 
 Units can leave the map over your own edge to survive. Losing a battle with your veterans alive can be better than winning it without them.
 

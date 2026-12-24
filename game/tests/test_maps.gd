@@ -19,6 +19,9 @@ func test_maps_are_sound() -> void:
 				var cost: PackedInt32Array = b.map.flood(u.hex, u.type.foot)[0]
 				for p in b.places.size():
 					yes(Array(b.places[p]).all(func(z: int) -> bool: return cost[z] < BattleMap.FAR), "%s: %s can reach %s" % [id, u.name, b.place_name(p)])
+				yes(Array(b.exits).all(func(h: int) -> bool: return cost[h] < BattleMap.FAR), "%s: %s can reach the exit" % [id, u.name])
+			yes(Array(b.exits).all(func(h: int) -> bool: return b.map.edge(1 - b.attacker(), h)), id + ": the exit is at the far edge")
+			yes(b.exits.is_empty() or b.need() < b.units.filter(func(u: Unit) -> bool: return u.side == b.attacker() and u.kind != UnitType.SCOUTS).size(), id + ": more units than have to get out")
 		if (d.places as Array).size() > 1:
 			for p: Dictionary in d.places:
 				yes(p.name in d.brief, "%s: the brief names %s" % [id, p.name])
