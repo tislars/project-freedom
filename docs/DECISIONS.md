@@ -605,7 +605,11 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 - In fog, planes can fly from turn 4, when it has lifted.
 - The enemy asks for a plane after it chose its plan. It plays that plan once more against each guess, takes at most three lines that hit most, and keeps the best if it is worth enough. When it hears a plane, it puts the worst line from that edge into one of its three guesses, or two for a careful commander, and that one likes the new plan "Scatter". So there is one extra draft plan, only on those turns.
 
-@@MEASURED@@
+**Measured:** automatic games against the same games without planes. In 756 games on Halden, Brannock, Veldon, Kestrel, Orrin and Corvane the player's side won 420, against 386 without. The first 324 of those gave 183 against 157, and the next 432, on fresh seeds, 237 against 229, so the first difference was mostly chance. After the fire lanes and the long fuse came in: 121 of 216 against 116, on Halden, Brannock and Veldon. The two sides together flew 3.8 of their 4 flights per battle. A plane hit 0.86 enemies on average, and a friend once in 28 flights. The AI asks for a plane as soon as it is worth it, and hardly ever saves one.
+
+**The enemy seldom scatters:** Maj. Oslin after 26 of the 593 planes he heard, Capt. Threll after 12 of 596, Col. Varrick never. Mostly his troops are in cover already, or another plan avoids the line he fears.
+
+Choosing a plan takes 13% more played turns on Halden, 1% on Brannock and 4% on Veldon (3 battles each). In time that was 6 to 14% on Halden, and no more than the noise on the others.
 
 **Left out:** planes that scout or shoot at each other, guns against planes, a sound of their own (it is the engine of the scouts, played deeper), and a place in How to play, because the bar explains it when you draw a line.
 
