@@ -1,9 +1,9 @@
 #!/bin/sh
-# Plays AI against AI on every map in all conditions, four processes at a time, and sums up. GAMES=9 per process.
+# Plays AI against AI on every map in all conditions, four processes at a time, and sums up. GAMES=9 per process. ARGS="--fuse=2.4" goes to simulate.gd.
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p ../out && rm -f ../out/sim-*.log
 for m in ${MAPS:-halden kestrel orrin}; do for w in ${WEATHER:-summer rain fog night winter}; do echo "$m $w"; done; done |
-	xargs -P 4 -L 1 sh -c 'godot --headless --path . -s tools/simulate.gd -- --map=$0 --weather=$1 --from='"${FROM:-0}"' --games='"${GAMES:-9}"' --show=1 > ../out/sim-$0-$1.log 2>&1'
+	xargs -P 4 -L 1 sh -c 'godot --headless --path . -s tools/simulate.gd -- --map=$0 --weather=$1 --from='"${FROM:-0}"' --games='"${GAMES:-9}"' --show=1 $ARGS > ../out/sim-$0-$1.log 2>&1'
 if grep -l "ERROR" ../out/sim-*.log; then exit 1; fi
 sums() { awk -v key="$1" '/winner=/ { k = $key; n[k]++; if (/winner=0/) w[k]++; for (i = 1; i <= NF; i++) { if ($i ~ /^storms=/) s[k] += substr($i, 8); if ($i ~ /^bridges=/) b[k] += substr($i, 9) } }
 	END { for (k in n) printf "  %-8s player won %2d of %2d, stormed %.1f, bridges %.1f per game\n", k, w[k], n[k], s[k] / n[k], b[k] / n[k] }'; }

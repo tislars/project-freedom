@@ -383,3 +383,78 @@ func test_the_computer_guards_its_railhead_and_takes_an_open_one() -> void:
 	f = _front([[0, BRANNOCK, _foot(3)], [0, OSTREL, _foot(3)], [1, SORREL, _foot(3)]])
 	f.holders[OSTREL] = 0
 	same(FrontAI.new().plan(f.view(0), 0, 1)[1], _go([HALDEN]), "Halden is empty")
+
+
+func test_the_battles_of_a_week_do_not_change_each_other() -> void:
+	var f := _front([[0, KESTREL, _foot(1)], [0, BRANNOCK, _foot(3)], [1, CORVANE, _foot(3)], [1, OSTREL, _foot(3)]])
+	f.holders[CORVANE] = 1
+	f.march({100: _go([KESTREL]), 101: _go([BRANNOCK])})
+	same([f.task(KESTREL), f.attacker(KESTREL)], ["break out", 0], "surrounded")
+	var before := f.scenario(KESTREL)
+	_end(f, BRANNOCK, 0, ["8 rifles", "9 rifles", "10 rifles"])
+	same([f.task(KESTREL), f.attacker(KESTREL), f.scenario(KESTREL)], ["break out", 0, before], "also when the way back opens during the battle")
+	var g := Front.from_dict(f.data, JSON.parse_string(JSON.stringify(f.to_dict())))
+	same(g.scenario(KESTREL), before, "and in a save")
+
+
+func test_splitting_and_joining_columns() -> void:
+	var f := _front([[0, BRANNOCK, _foot(4)], [0, BRANNOCK, _foot(3)], [0, KESTREL, _foot(2)], [1, HALDEN, _foot(4)]])
+	same([f.regroup_problem(0, ["1 rifles"], -1), f.regroup_problem(1, ["5 rifles", "6 rifles"], -1), f.regroup_problem(1, ["5 rifles", "6 rifles", "7 rifles"], -1)],
+		["A column has at least 2 units", "A column has at least 2 units", "Some units have to stay behind"], "too small")
+	same([f.regroup_problem(1, ["5 rifles"], 0), f.regroup_problem(1, ["5 rifles", "6 rifles", "7 rifles"], 2), f.regroup_problem(0, ["1 rifles"], 1), f.regroup_problem(0, ["1 rifles", "2 rifles"], -1)],
+		["A column has at most 4 units", "They have to be in the same region", "", ""], "others")
+	f.column(0).caught = 1
+	f.regroup(0, ["1 rifles", "2 rifles"], -1)
+	same(f.columns_in(BRANNOCK, 0).map(func(c: Dictionary) -> Array: return [c.id, c.units.size(), c.caught]), [[0, 2, 1], [1, 3, 0], [3, 2, 1]], "split")
+	f.regroup(0, ["3 rifles", "4 rifles"], 3)
+	same([f.column(0), f.column(3).units.map(func(u: Array) -> String: return u[1])], [{}, ["1 rifles", "2 rifles", "3 rifles", "4 rifles"]], "and joined")
+	f.regroup(3, ["1 rifles"], 1)
+	same([f.column(1).units.size(), f.column(1).caught], [4, 1], "one unit to another column")
+	f.regroup(1, ["5 rifles"], 3)
+	same([f.column(3).units.size(), f.sizes[0]], [4, 9], "nobody is lost")
+
+
+func test_the_news_of_a_week_tells_no_secrets() -> void:
+	var f := _front([[0, KESTREL, _foot(3)], [0, BRANNOCK, _foot(2)], [1, SORREL, _foot(3)], [1, HALDEN, _foot(2)]])
+	f.march({0: _go([CORVANE]), 100: _go([CORVANE])})
+	_end(f, CORVANE, 0, ["1 rifles", "6 rifles"])
+	var kinds := func(side: int) -> Array: return f.news(side).map(func(e: Dictionary) -> String: return e.t)
+	same(kinds.call(0), ["march", "battle", "taken", "retreat", "recruit"], "the enemy's retreat to Sorrel is in sight of Corvane")
+	same(f.news(0)[1].lost, [["1 rifles"], ["6 rifles"]], "who was lost")
+	same(kinds.call(1), ["march", "battle", "taken", "retreat"], "the other side hears of no new unit")
+	f.holders = PackedInt32Array([0, 1, 1, 0, 1, 1])
+	f.columns = [f.column(1), f.column(100), f.column(101)]
+	f.events = [{"t": "retreat", "column": 100, "from": CORVANE, "to": SORREL}, {"t": "arrived", "column": 101, "side": 1, "region": HALDEN}, {"t": "march", "column": 101, "from": HALDEN, "to": SORREL}, {"t": "captured", "column": 1, "side": 0, "region": OSTREL, "units": 2}]
+	same(kinds.call(0), ["captured"], "nothing about the enemy out of sight")
+
+
+func test_it_says_why_it_is_over() -> void:
+	var f := _front([[0, KESTREL, _foot(3)], [1, HALDEN, _foot(2)], [1, OSTREL, _foot(2)]])
+	f.march({101: _go([BRANNOCK])})
+	f.march({})
+	same([f.winner, f.reason()], [1, "railhead"], "Brannock")
+	f = _front([[0, BRANNOCK, _foot(4)], [1, HALDEN, _foot(1)]])
+	f.march({})
+	same([f.winner, f.reason()], [0, "hopeless"], "one against four")
+	f = _front([[0, BRANNOCK, _foot(4)], [1, HALDEN, _foot(3)]])
+	f.week = 5
+	f.march({})
+	same([f.winner, f.reason()], [0, "count"], "more units")
+
+
+func test_the_computer_fights_a_battle_by_the_real_rules() -> void:
+	var f := _front([[0, KESTREL, _foot(2)], [1, SORREL, _foot(2)]], 4)
+	f.march({0: _go([CORVANE]), 100: _go([CORVANE])})
+	var ends: Array = []
+	for i in 2:
+		var auto := AutoBattle.new(f, CORVANE)
+		auto.play()
+		ends.append([auto.won, auto.left, auto.turn])
+	yes(ends[0][0] in [0, 1] and ends[0][2] > 1, "somebody wins: %s" % [ends[0]])
+	same(ends[1], ends[0], "the same again, so it can start over after leaving the game")
+	f.settle(CORVANE, ends[0][0], ends[0][1])
+	same(f.week, 2, "and the week goes on")
+	var auto := AutoBattle.new(_front([[0, KESTREL, _foot(2)], [1, KESTREL, _foot(2)]]), KESTREL)
+	auto.stop = true
+	auto.play()
+	same(auto.won, -1, "it can be stopped")

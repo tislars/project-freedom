@@ -1,13 +1,14 @@
 extends SceneTree
 ## Plays battles between two AIs and prints one line per battle. -- --map=halden --weather=rain --from=0 --games=6
 ## --prize0=never, safe or always changes how side 0 weighs the prize of the telegram, --break0=5 lets it break off on turn 5.
+## --fuse=2.4 sets the charge for turn 2, beat 4, whatever the AI wants, and --fuse=never leaves it. --bridge=0 is the first.
 ## In a supply battle --buy0=... and --buy1=... let a side call in units in a fixed way instead of by the AI's choice.
 
 const MIX: Array[String] = ["tank", "rifles", "mg", "rifles"]
 
 
 func _init() -> void:
-	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "prize0": "", "break0": "0", "buy0": "", "buy1": ""}
+	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "prize0": "", "break0": "0", "buy0": "", "buy1": "", "fuse": "", "bridge": ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		opt[kv[0]] = kv[1] if kv.size() > 1 else "1"
@@ -28,6 +29,8 @@ func _init() -> void:
 		var cut := 0  # Units that were cut off, counted once each time.
 		var bags := 0
 		var signals := [0, 0]
+		var charge := ""
+		var guns := [0, 0, 0]  # Left behind, manned, and manned by the other side.
 		var shots := PackedInt32Array()  # Volleys and barrages, turn by turn.
 		while b.winner < 0:
 			var orders := {}
@@ -51,13 +54,24 @@ func _init() -> void:
 						first[side] = bought[side]
 				if side == 0 and int(opt.break0) > 0 and b.turn >= int(opt.break0):
 					orders.merge(_homeward(b), true)
+				if b.charge != null and side != b.attacker() and opt.fuse != "":
+					var at: int = (orders[Battle.fuser(side)] as Order).target if opt.bridge == "" else b.charge.bridges[int(opt.bridge)]
+					orders[Battle.fuser(side)] = Order.fuse(at, int(opt.fuse.get_slice(".", 1)) if b.turn == int(opt.fuse.get_slice(".", 0)) else 0)
 				plans[side] += ai.name + "; "
 			b.resolve(orders)
 			for e in b.events:
 				if e.t == "cache":
 					took[b.unit(e.unit).side] += 1
+				elif e.t in ["found", "pulled", "blast"]:
+					var there := b.units.filter(func(u: Unit) -> bool: return u.alive and u.side == b.attacker() and b.map.gap(u.hex, e.hex) <= 1)
+					charge += " %s:%d.%d" % [e.t, b.turn - 1, e.beat] + ("(%d near after the turn)" % there.size() if e.t == "blast" else "")
 				elif e.t == "signal":
 					signals[e.side] += 1
+				elif e.t == "gun_left":
+					guns[0] += 1
+				elif e.t == "manned":
+					guns[1] += 1
+					guns[2] += int(e.from != b.unit(e.unit).side)
 				elif e.t == "surrender":
 					gave_up[b.unit(e.unit).side] += 1
 			for u in b.units:
@@ -71,10 +85,12 @@ func _init() -> void:
 			if u.alive:
 				left[u.side] += 1
 				strength[u.side] += u.strength
-		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d bridges=%d signals=%d-%d shots=%s" % [
-			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, b.bridges.size(), signals[0], signals[1], ",".join(Array(shots).map(str))])
+		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d bridges=%d signals=%d-%d guns=%d/%d/%d shots=%s" % [
+			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, b.bridges.size(), signals[0], signals[1], guns[0], guns[1], guns[2], ",".join(Array(shots).map(str))])
 		if data.has("telegram"):
 			print("  prize=%s side=%d withdrawn=%s" % [data.telegram.prizes[b._sealed].kind, b.prize_side, b.withdrawn])
+		if data.has("charge"):
+			print("  charge: %s,%s" % [["north", "south"][b.charge.bridges.find(b.charge.hex)], charge])
 		if data.has("supplies"):
 			print("  buy=%s/%s bought=%d-%d first=%d-%d caches=%d-%d left=%d-%d" % ([opt.buy0, opt.buy1] + bought + first + took + Array(b.pool)))
 		if opt.show != "":

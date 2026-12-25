@@ -453,9 +453,9 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 **Consequences:** a new kind of plan needs a word per commander, or the test fails. A word must never change once it is released, or it breaks the codebooks of players. Whether this is fun or homework can't be measured: play three battles, and then say what each word meant.
 
-## ADR-043: The rules of the long front, as a trial
+## ADR-043: The long front replaces the run
 
-**Status:** Proposed. A trial of the rules without a screen: whether this replaces the run of seven battles is for Lars to decide
+**Status:** Proposed, to be judged by Lars on the tablet. It replaces the run of seven battles in ADR-005 and the save per run in ADR-012
 
 **Context:** issue 109 proposes a campaign of six regions and five weeks, and asks for 100 automatic campaigns before anything is drawn. It has to change if more than half of the battles are worse than 2 against 1, or if most campaigns are decided by week 3.
 
@@ -494,6 +494,18 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 
 `FrontAI` estimates battles with the odds in `front.json`, taken from real battles of these trials. When the rules of a battle change, they need another look, with `make campaigns` and `REAL=1`.
 
+**The playable part:**
+- `Campaign` holds the front, your draft and the save. `FrontScreen` runs the week, and `FrontMap` draws it. The map only gets `Front.view(0)`, and the arrows of a march come from the view before and after it. The report uses `Front.news`, which leaves out what the enemy did out of sight.
+- The land is painted by the same code as a battle, from `data/theatre.json`.
+- Splitting and joining happen in a copy of the front. The enemy plans from the front as it was when the week began, also when it plans last.
+- The task of each battle is fixed at the march. Before, the result of one battle could open a way back and change the task of another that had already begun.
+- A battle gets its scenario and its own save file. The campaign takes the result as soon as the last turn is decided, before the battle save goes away. So leaving at any moment repeats a turn at most.
+- `AutoBattle` fights the battles you don't lead on a worker thread, after yours. After leaving, it starts over with the same result.
+
+**Measured:** the same 100 campaigns with real battles, on new seeds, before and after fixing the tasks: side 0 won 46 and 45, and 42 and 44 were decided by week 3. In both, 13% of the battles were worse than 2 to 1, and the side ahead after week 3 won 95. So the trial still passes. Of the 100, 34 ended at a railhead, 52 because one side had too few units and 14 by the count. This counts a railhead only when it was held long enough, which the numbers above don't. In four campaigns on a computer the slowest of 20 battles by the computer took 1.5 seconds, and a plan for a week 0.15. The tablet has not been measured. It made plans faster than that computer before (ADR-020).
+
+**Left out:** the enemy doesn't split or join its columns, though the rules allow it. You can't watch the computer's battles.
+
 ## ADR-044: The signal
 
 **Status:** Proposed, to be judged by Lars on the tablet
@@ -515,3 +527,49 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 **Left out:** two orders for one unit ("if he comes this way, go there, otherwise stay"), an ambush or a turn that waits for a signal, and an enemy that signals from the end of a path or an area.
 
 **Consequences:** the check on the limit is in `Battle._signal_problem()` and the payment in `Battle._signal()`, one place each, for the shared command points of issue 98. Automatic games can't say whether a person will use it every turn. That is what to look at in three battles: if you do, it is too cheap.
+
+## ADR-046: Leave the gun
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** storming a machine gun only took it away. With issue 95, machine guns, mortars and anti-tank guns are things on the map, which both sides can turn on each other.
+
+**Decision:**
+- A unit can change its type during a battle. It keeps its id, name and strength. After the battle its name counts, so in the long front rifles that manned a gun are rifles again, and a crew has its gun back.
+- A crew survives without its gun, as a type of its own in `units.json`: no price, never in a starting force, and it can hold a place but not take one.
+- An empty gun is no unit. `Battle.guns` holds what lies where, and `Battle.gun_seen` what each side saw last. The view gives a side only its own memory. `Battle._remember()` does the remembering, for anything that lies on a hex.
+- Manning is an order of a full turn. Only a storm on a crew can end in manning during the same turn, chosen beforehand.
+- A barrage destroys the empty guns on all seven hexes it hits.
+- The enemy adds manning to whichever plan it plays, except for units that storm. So there is no new plan, and no new codeword.
+
+**Measured:** the wish was about one gun changing hands per battle. **Automatic games don't reach it: 50 times in 189 games, about once in four.** Per game that is 0.18 on Halden, 0.07 on Kestrel, 0.31 on Orrin (45 games each, all conditions), 0.33 on Corvane and 0.59 on Ostrel (27 each, three conditions). Crews leave 1.4 to 4.6 guns per game, but a barrage often destroys them, units nearby are pinned or storming, or the battle ends first.
+
+Other rules hardly help. On the first three maps it is 0.19. When the enemy prefers rifles over tanks for storming a gun it was 0.20, and 0.21 when a barrage also only destroys the gun on its middle hex. Letting a unit man any gun at the end of the turn in which it arrives gave 0.25, against 0.20 in the same 81 games. In an earlier version, a longer way to a gun and guns that last four turns made no clear difference either. So the rules of the issue stayed.
+
+The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 30 on Kestrel (29), 18 on Orrin (20), 12 of 27 on Corvane (11) and 17 on Ostrel (17). Thinking time on Halden and Orrin did not change (16 games each).
+
+**Left out:** leaving a gun on purpose, and spiking it.
+
+**Consequences:** code can't assume that a unit has the type it started with. Playback keeps the type per frame. Everything that lists unit types for sale has to skip those without a cost.
+
+## ADR-050: The long fuse
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** one charge under a bridge, and a clock that can't be stopped once it runs (issue 101). It is tried on *Delay at Tessel* only.
+
+**Decision:**
+- A map with `charge` in its data has one, and lists the bridges it can be under. `Charge` holds where it is, its clock and what the attacker has looked at.
+- Choosing the bridge and setting the clock are one order of a side, under a key of its own (`Battle.fuser`), as with buying (ADR-036). So the save, the draft, the forecast and the study view need no new format. Its start is the beat, 1 to 12, or 0 for not yet. Until the defender chooses, the charge is under the first bridge.
+- The attacker's view says that there is a charge, and where only after one of its units on foot stood next to it. It never says that a clock runs. The defender's view doesn't say that it was found.
+- The blast counts at the same moment as the fire of its beat, so before anyone can pull the charge out on that beat.
+- The wreck makes a new map, as a new bridge does. Vehicles and soldiers no longer reach the same places then, so a tank behind a wreck can be cut off while soldiers beside it aren't.
+- As a defender the AI plays its plan against its guesses and counts who stands on and around the bridge on each of twelve beats. It sets the clock for the best beat of this turn, if that is good enough and next turn isn't better. It takes what it can get when the charge would be pulled out this turn.
+- `careful` in `data/commanders.json` makes the vehicles of Maj. Oslin wait for his soldiers at a bridge that can have the charge.
+- While you set the clock, the map shows where everyone would be on that beat. The bar has twelve beats, and you slide along them.
+
+**Measured:** 495 automatic games on *Delay at Tessel* in all conditions, per way to use the charge. The defender won 219 (44%) when it never went off, 250 (51%) always early, on turn 1, beat 6, 250 (51%) always late, on turn 4, beat 4, and 242 (49%) when the AI chose. Without this change it won 206 (42%). The chance error of a difference is about 3 points. So early and late are worth the same, and neither always wins. The choice of the AI is no better than a fixed moment. An earlier run of 90 games seemed to say that it was, but more games didn't confirm it. With the caution of Maj. Oslin the defender won 91 of 165 against him, without it 100, which is within the chance error too. When the AI chose, the charge went off in 289 games and was pulled out in 117. Thinking takes the same time as before (9 games each on one machine). All games were played before *Leave the gun* (ADR-046) came in.
+
+**Left out:** engineers who place charges, and engineers of the AI who repair the bridge: no map with a charge has engineers. The screen for a player who attacks a bridge with a charge, because no map has that.
+
+**Consequences:** setting the clock for next turn is never better than waiting a turn and setting it then, with more knowledge. The rule allows both, as the issue asks. If you never use the second half of the bar, the clock should need at least six beats. On *Delay at Tessel* the exit is on the far side of the river, so a blast behind tanks doesn't cut them off there. That needs a map where the enemy has to stay.

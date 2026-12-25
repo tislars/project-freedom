@@ -8,9 +8,11 @@ const PATIENCE := 8  ## How much better a new plan must be before the AI drops t
 const WATCH := 4  ## How far from the objective attacking scouts stay.
 const BRIDGE_GAIN := 24  ## The movement points a new bridge must save.
 const FETCH := 15  ## How long a cache may take to reach: a turn is 6.
+const GUN_WAY := 12  ## How long an empty gun may take to reach, in beats.
 const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
+const BLAST := 20  ## What the charge must do on average over the guesses before the AI sets the clock: a tank on the bridge in two of three.
 const CUT := 12  ## What it is worth that a unit is cut off.
 const EAGER := 10  ## Closing a bag pays off later than it looks ahead.
 const GIVES_UP := 8  ## How much sooner it goes for an enemy that is cut off.
@@ -60,6 +62,7 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		last_plan = ""
 	if last_plan != "" and _friends.any(func(u: Unit) -> bool: return u.walking()):
 		drafts.append([last_plan, _detours()])  # Carry on with the orders already given.
+		_add_crews(drafts[-1][1], _man_guns(_fetch()))
 	var guesses := _guesses()
 	var scores := PackedInt32Array()
 	var best := -(1 << 30)
@@ -93,6 +96,8 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	var wanted := _wanted()
 	if not wanted.is_empty():
 		orders[Battle.buyer(_side)] = Order.buy(wanted)
+	if _v.charge != null and _side != _v.attacker():
+		orders[Battle.fuser(_side)] = _fuse(orders, guesses)
 	return orders
 
 
@@ -235,9 +240,12 @@ func _drafts() -> Array:
 			list.append(extra)
 	var works := _bridge()
 	works.merge(_fetch(), true)
+	var crews := _man_guns(works)
 	for d: Array in list:
 		_keep_way_clear(d[1])
+		_soldiers_first(d[1])
 		d[1].merge(works, true)
+		_add_crews(d[1], crews)
 		var guards: Array[Unit] = []
 		for p in _v.places.size():
 			if _v.owners[p] == _side:
@@ -399,7 +407,7 @@ func _storm_plan(target: Unit) -> Dictionary:
 	if stormer == null:
 		return {}
 	var orders := _flank_plan(target, 1, true)
-	orders[stormer.id] = Order.along(BattleMap.route(_floods[stormer.id][1], target.hex), Order.ASSAULT, Battle.BEATS + 1 - best)
+	orders[stormer.id] = Order.along(BattleMap.route(_floods[stormer.id][1], target.hex), Order.ASSAULT, Battle.BEATS + 1 - best).manning(target.type.gun)
 	return orders
 
 
@@ -562,6 +570,29 @@ func _fetch() -> Dictionary:
 	return orders
 
 
+## Sends the unit that can be there first to each empty gun, in time to man it, unless a known enemy is closer.
+func _man_guns(busy: Dictionary) -> Dictionary:
+	var orders := {}
+	for h: int in _v.guns:
+		var best := mini(GUN_WAY, (_v.guns[h].until - _v.turn) * Battle.BEATS) + 1
+		var who: Unit = null
+		for u in _friends:
+			var time: int = _floods[u.id][0][h] / u.type.speed
+			if u.type.mans and not u.broken and (u.hex == h or not u.pinned()) and not busy.has(u.id) and not orders.has(u.id) and time < best:
+				best = time
+				who = u
+		if who != null and not _foes.any(func(e: Unit) -> bool: return e.type.mans and not e.broken and _v.map.gap(e.hex, h) * 6 / e.type.speed < best):
+			orders[who.id] = Order.man(_facing_from(h)) if who.hex == h else _go(who, h, -1, false)
+	return orders
+
+
+## Whoever storms an enemy in this plan does that first.
+func _add_crews(orders: Dictionary, crews: Dictionary) -> void:
+	for id: int in crews:
+		if (orders.get(id, _v.unit(id).order) as Order).type != Order.ASSAULT:
+			orders[id] = crews[id]
+
+
 ## The kinds of units to call in now: an answer to the tanks it has seen, else what it has least of for a balanced force.
 func _wanted() -> PackedInt32Array:
 	var list := PackedInt32Array()
@@ -631,7 +662,7 @@ func _flank_plan(target: Unit, swing: int, all_out: bool) -> Dictionary:
 				orders[u.id] = _go(u, spot, -1, false)
 				continue
 		if near == 1 and (target.pinned() or target.broken) and not u.pinned() and u.kind != UnitType.SCOUTS:
-			orders[u.id] = Order.along(PackedInt32Array([target.hex]), Order.ASSAULT)
+			orders[u.id] = Order.along(PackedInt32Array([target.hex]), Order.ASSAULT).manning(target.type.gun)
 			continue
 		var pins := u.kind == UnitType.MG or (u.kind == UnitType.RIFLES and pinning == 0)
 		if pins:
@@ -761,6 +792,81 @@ func _shell_order(u: Unit, _orders: Dictionary) -> Order:
 				best = s
 				spot = h
 	return Order.shell(spot, 2) if spot >= 0 else Order.hold()
+
+
+# --- The charge ---
+
+
+## The bridge for the charge, and the beat of this turn that catches the most. 0 when it pays to wait: too little on
+## the bridge, or more next turn. It doesn't wait when they could pull the charge out before that.
+func _fuse(orders: Dictionary, guesses: Array[Dictionary]) -> Order:
+	var c := _v.charge
+	var place := _busiest_bridge() if _v.turn == 1 else c.hex
+	if not c.live or c.clock > 0:
+		return Order.fuse(place, 0)
+	var catch: Array[int] = []
+	catch.resize(Charge.LONGEST + 1)
+	catch.fill(0)
+	var last := [Charge.LONGEST]
+	for g in guesses:
+		var b := _v.copy()
+		b.charge.hex = place
+		var n := [0]
+		b.after_beat = func() -> void:
+			n[0] += 1
+			if n[0] <= last[0]:
+				catch[n[0]] += _catch(b, place)
+			if not b.charge.live:
+				last[0] = mini(last[0], n[0])
+		for t in SOON:
+			b.resolve(orders.merged(g) if t == 0 else {})
+			thought += 1
+			if b.winner >= 0:
+				break
+	var best := 1
+	for n in range(2, last[0] + 1):
+		if catch[n] > catch[best]:
+			best = n
+	var least := 1 if last[0] <= Battle.BEATS else BLAST * guesses.size()
+	return Order.fuse(place, best if best <= Battle.BEATS and catch[best] >= least else 0)
+
+
+## What the charge would do now: enemies minus friends.
+func _catch(b: Battle, place: int) -> int:
+	var sum := 0
+	for u in b.units:
+		if u.alive and b.map.gap(u.hex, place) <= 1:
+			var v := u.type.worth * Charge.LOSS / 4 + 10 if u.hex == place else (10 if u.pinned() else 3)
+			sum += -v if u.side == _side else v
+	return sum
+
+
+## The bridge that the known enemies are closest to. The seed decides when that is the same.
+func _busiest_bridge() -> int:
+	var best := 1 << 30
+	var place := -1
+	for h in _v.charge.bridges:
+		var sum := 0
+		for e in _foes:
+			sum += _v.map.gap(e.hex, h)
+		if sum < best:
+			best = sum
+			place = h
+	return place
+
+
+## A careful attacker keeps its vehicles at a distance from a bridge that can have the charge, until its soldiers have
+## looked under it or half of the battle is over.
+func _soldiers_first(orders: Dictionary) -> void:
+	if _v.charge == null or not _v.charge.live or _side != _v.attacker() or not _leader.get("careful", false) or _must_attack():
+		return
+	for h in _v.charge.suspects():
+		for u in _friends:
+			var o: Order = orders.get(u.id)
+			if u.type.foot or o == null or not o.moves() or not h in o.path:
+				continue
+			var near := Array(o.path).find_custom(func(x: int) -> bool: return _v.map.gap(x, h) <= 1)
+			orders[u.id] = Order.along(o.path.slice(0, near), o.type, o.start) if near > 0 else Order.hold()
 
 
 # --- Judging ---
