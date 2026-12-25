@@ -741,6 +741,37 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 
 **Consequences:** the campaign treats a withdrawal as a lost battle whose survivors live. If it should cost less than that, it has to read `withdrawn`. A new prize needs a kind that `_claim()` knows. Lars has to judge whether a turn 4 that depends on the seed feels open or like a dice roll.
 
+## ADR-053: The lost satchel
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** nothing let you mislead the enemy on purpose, except by moving troops. Issue 102 lets one of your units carry papers about one place, for the enemy to find.
+
+**Decision:**
+- `Satchel` holds the place, the carrier, the turn it was found and whether the lie was caught. Writing one is an order of a side under a key of its own (`Battle.satcheler`), as with buying (ADR-036). So the save, the draft and the study view need no new format.
+- Trust is data: `trust` in `data/commanders.json`, and `writes` for who writes papers. During a battle it is in `Battle.trust`. The screen where you write shows the trust he starts with, because it is part of his known character.
+- A view holds your own papers without whether they were found, and the enemy's only once your side found them, without who carried them. So the forecast, the radio and the playback can't tell more. The forecast only warns when an enemy you know of will come next to the carrier.
+- Acting on papers is not a plan of its own: the same reserve order goes into every draft. So it needs no codeword, the radio says nothing new, and no extra draft has to be played out. The best plan is chosen with the reserve on its way.
+- A reserve is any unit but scouts and mortars that isn't broken or pinned, has no known enemy within 2 hexes, doesn't guard a place alone, and can be there in time. The one that is there first goes. Units that were already near that place when the papers were found don't count.
+- The papers fit the side: an attacker names where it comes, a defender what it holds.
+- May the enemy lie to you as well: yes, as the issue proposes. Capt. Threll writes once per battle, as soon as an enemy he knows of is within 6 hexes. The seed decides whether he names the place with the most of his units nearby (one in three) or the fewest.
+- You judge papers yourself, so his are shown for 3 turns whatever you see.
+
+**Tried first,** as the issue asks: papers put in the enemy's hands on turn 1 or 3, about each place in turn, with a trust of 3. Each battle was also played without them, in summer, rain, fog and night. A move counts as noticed when the player's side sees the unit at least three hexes from where it is on that beat without the papers.
+
+| Papers | Reserve went | Noticed | Noticed, if he didn't catch the lie |
+| --- | --- | --- | --- |
+| The Ostrel road | 84 of 160 | 67 of 160 (42%) | 51 of 96 |
+| The Veldon crossings | 215 of 240 | 172 of 240 (72%) | 134 of 188 |
+
+At first a reserve had to be more than 4 hexes from every known enemy. On the Ostrel road that failed: 13 of 80 were noticed, and only 1 of 40 about the village of Ostrel. With 2 hexes that became 32 of 80, and 11 of 40. On that road half of the papers still show nothing, mostly because he sees your main force elsewhere, or has no unit to spare. Papers about Ostrel are noticed least, in 27 of 80.
+
+**Balance:** 320 automatic games over all maps but the practice battle, the same seeds as on main, were the same game for game, because the automatic player writes no papers. In 90 games per map it did, by the rule of Capt. Threll: it won 47 instead of 49 on the Ostrel road, and 41 instead of 44 on the Veldon crossings. That is within the chance error. So papers written without a plan behind them bring nothing. Whether a player gains by them isn't measured. Thinking takes as long as on main, with and without papers (12 games each, one machine). All of this was played before the stopwatch and choosing your force came in.
+
+**Left out:** trust that carries over to the next battle. The issue says that a liar who is caught isn't believed next time, but with one satchel per battle that needs a memory between battles, which free battles don't have. The campaign could keep it.
+
+**Consequences:** with command points (issue 98) the limit of one per battle becomes a price of 1. `Satchel.problem` is the place for that. A second satchel in a battle also makes the lost trust count within the battle.
+
 ## ADR-054: Specialists
 
 **Status:** Proposed, to be judged by Lars on the tablet
@@ -757,10 +788,10 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 - The enemy uses them with the plans it already makes: an advance over the ford, and a way to someone's back when that costs its plan little.
 
 **Measured** in automatic games on Orrin:
-- **Old Pell opens a plan.** 240 games on the same seeds, 60 in each of four conditions: the player's side won 98 without anyone and 116 with him (summer 22 and 24, rain 40 and 40, fog 18 and 26, night 18 and 26). The ford was used in 153, and in 44 of those nobody saw it. In a script two rifles units waded far in the south: 55 of 96, against 45 without a ford, and unseen in 38.
+- **Old Pell opens a plan.** The player's side won 250 of 400 with him and 220 without anyone, on the same seeds, 100 in each of four conditions: summer 43 and 38, rain 71 and 73, fog 72 and 53, night 64 and 56. So he helps most in fog, more than chance explains. In a script two rifles units waded far in the south: 55 of 96, against 45 without a ford, and unseen in 38 (measured before the blind side).
 - **Ines Tarn gives openings that a player can take.** From 96 games of the AI we tried 517 turns twice: her unit goes to the back of an enemy, with and without taking the officer. In 26 of the 96 battles she led to an enemy broken or destroyed that would have got away.
-- With her on both sides the player won 92 of 240. The AI itself rarely finds the moment: 4 times for the player and 7 for the enemy.
-- Thinking takes about 10% longer on Orrin (188 against 170 ms per turn, 24 games each, on one machine), and nothing on other maps.
+- With her on both sides the player won 92 of 240, against 98 without anyone (before the stopwatch). The AI itself rarely finds the moment: 4 times for the player and 7 for the enemy.
+- Thinking takes 8 to 12% longer on Orrin (three runs of 12 to 24 games, on one machine), and nothing on other maps.
 
 **Left out:** Corporal Roke, whose noise turns an enemy one hex side. In 96 battles we tried 427 noises, each with the same turn played without it. None of them led to an enemy pinned, broken or stormed that wasn't otherwise. Nine in ten weren't even heard in a sample of 43, because the enemy moved or had a target. Turning all the way towards him, and also with a target, gave nothing either (740 more tries, in 48 battles). Also left out: specialists on other maps and in the campaign.
 

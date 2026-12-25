@@ -2,7 +2,7 @@ class_name Order
 extends RefCounted
 ## What a unit is told to do. Never changed after it is given: a new wish is a new order.
 
-enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, FUSE = 13, BREAK_OFF = 14, SPECIALIST = 17 }
+enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, FUSE = 13, BREAK_OFF = 14, SATCHEL = 16, SPECIALIST = 17 }
 
 const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "Fire lane", "Man the gun"]
 
@@ -104,6 +104,15 @@ static func specialist(who: int, unit_id: int, hex: int = -1) -> Order:
 	o.type = SPECIALIST
 	o.path = PackedInt32Array([who, unit_id])
 	o.target = hex
+	return o
+
+
+## Papers about this place, for this unit to carry. A turn's orders have it under Battle.satcheler(side) instead of a unit.
+static func satchel(carrier: int, place: int) -> Order:
+	var o := Order.new()
+	o.type = SATCHEL
+	o.target = place
+	o.aim = carrier
 	return o
 
 
