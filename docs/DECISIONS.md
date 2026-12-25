@@ -600,7 +600,7 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 
 **Left out:** two orders for one unit ("if he comes this way, go there, otherwise stay"), an ambush or a turn that waits for a signal, and an enemy that signals from the end of a path or an area.
 
-**Consequences:** the check on the limit is in `Battle._signal_problem()` and the payment in `Battle._signal()`, one place each, for the shared command points of issue 98. Automatic games can't say whether a person will use it every turn. That is what to look at in three battles: if you do, it is too cheap.
+**Consequences:** the check on the limit is in `Battle._signal_problem()` and the payment in `Battle._signal()`, one place each, which command points use (ADR-052). They replaced the two signals per battle, and what a side has left is now a secret. Automatic games can't say whether a person will use it every turn. That is what to look at in three battles: if you do, it is too cheap.
 
 ## ADR-046: Leave the gun
 
@@ -685,7 +685,7 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 
 **Left out:** earning a second one, choosing another beat than the third, and stopping for a friend that blocks the way or a signal that doesn't come.
 
-**Consequences:** the example of the issue doesn't come out as written: an anti-tank gun that has hit the tanks once pins them on beat 4, before they have moved back a hex. The payment is in one place, `Battle.redirect()`, and the check in `Battle.stops`, for the command points of issue 98. Code that looks at a battle halfway has to ask `Battle.stopped()`.
+**Consequences:** the example of the issue doesn't come out as written: an anti-tank gun that has hit the tanks once pins them on beat 4, before they have moved back a hex. The payment is in one place, `Battle.redirect()`. Command points (ADR-052) replaced the one stopwatch per battle, and what a side has left is now a secret. Code that looks at a battle halfway has to ask `Battle.stopped()`.
 
 ## ADR-050: The long fuse
 
@@ -741,6 +741,24 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 
 **Consequences:** the campaign treats a withdrawal as a lost battle whose survivors live. If it should cost less than that, it has to read `withdrawn`. A new prize needs a kind that `_claim()` knows. Lars has to judge whether a turn 4 that depends on the seed feels open or like a dice roll.
 
+## ADR-052: Command points
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** every special thing had a limit per battle of its own: two signals, one stopwatch, one satchel. Issue 98 replaces them with one budget, so there is one question: which plan do you pay for?
+
+**Decision:**
+- The points and the prices are data, in `data/command.json`: 3 points, or 4 in a battle of 12 turns or more. `Battle.command` has what each side has left. The limits per battle are gone. Those within a turn stay.
+- A side pays at the moment something happens. That gives a fixed order: papers when the turn starts, signals by beat, new orders after beat 3. On the same beat the first unit in `Battle.units` goes first.
+- A plan may cost more than there is. Refusing that would depend on the order in which you give your orders, and "whichever signal comes first" is a plan of its own. `Command.cost` says the most a plan can cost, and the screen warns. A unit whose signal can't be paid waits in vain, and the forecast says why. Only new orders in a stopped turn that wait for a signal are refused with one point, because the stop itself takes that one.
+- **What the enemy has left is a secret.** Signals and stopwatches were public counts, but papers are not. A view has -1 for the other side, so the AI, the forecast and the screen can't tell more than what they saw happen.
+- **A second satchel is always allowed.** Refusing one while the old papers count would tell the writer that they were found. So what a side wrote (`satchels`) and what a side found (`finds`) are apart. New papers replace the ones that were carried, and whoever found the old ones keeps them until they run out or he finds the new ones.
+- **The AI** gives a point a value, `point` in `commanders.json`, that falls to nothing at the last turn. What a plan spends in the turns it plays ahead is taken off its score, so a signal that doesn't go up is free there too. Varrick has 2, Threll 8, Oslin 16, and the automatic player 8. Threll writes new papers once his last ones are more than 3 turns old.
+- The pins stand beside *Execute*. The order buttons are 10 pixels narrower for that. The practice battle has no pins, but a signal costs a point there too.
+- The save has version 7. An older battle can have spent more than there is now, so it can't go on.
+
+@@MEASURED@@
+
 ## ADR-053: The lost satchel
 
 **Status:** Proposed, to be judged by Lars on the tablet
@@ -770,4 +788,4 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 
 **Left out:** trust that carries over to the next battle. The issue says that a liar who is caught isn't believed next time, but with one satchel per battle that needs a memory between battles, which free battles don't have. The campaign could keep it.
 
-**Consequences:** with command points (issue 98) the limit of one per battle becomes a price of 1. `Satchel.problem` is the place for that. A second satchel in a battle also makes the lost trust count within the battle.
+**Consequences:** with command points (ADR-052) the limit of one per battle became a price of 1. A second satchel in a battle also makes the lost trust count within the battle.
