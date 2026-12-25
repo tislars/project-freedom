@@ -795,7 +795,33 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 - The pins stand beside *Execute*. The order buttons are 10 pixels narrower for that. The practice battle has no pins, but a signal costs a point there too.
 - The save has version 7. An older battle can have spent more than there is now, so it can't go on.
 
-@@MEASURED@@
+**Measured:** 810 automatic games, 90 on each of nine maps, 18 per condition, on fresh seeds, against main on the same seeds. The player's side won 455 of them, and 452 on main. 119 games flipped its way and 95 the other (the margin on that difference is about 29).
+
+| Map | Points, of 90 | Main | Condition | Points, of 162 | Main |
+| --- | --- | --- | --- | --- | --- |
+| Halden | 58 | 57 | Summer | 89 | 94 |
+| Kestrel | 61 | 66 | Rain | 96 | 92 |
+| Orrin | 52 | 54 | Fog | 83 | 85 |
+| Ostrel | 47 | 50 | Night | 75 | 78 |
+| Brannock | 44 | 41 | Winter | 112 | 103 |
+| Sorrel | 51 | 51 | | | |
+| Tessel | 44 | 40 | | | |
+| Veldon | 42 | 43 | | | |
+| Corvane | 56 | 50 | | | |
+
+Chance can explain each of these. What each commander used per battle, main and then with points (270 games each):
+
+| | Signals | New orders halfway | Papers | Planes that struck | First point paid |
+| --- | --- | --- | --- | --- | --- |
+| Varrick | 0.07, 0.05 | 0.72, 0.98 | none | 1.16, 0.72 | turn 2.7 |
+| Oslin | 0.03, 0.02 | 0.69, 0.91 | none | 1.17, 0.63 | turn 4.1 |
+| Threll | 0.05, 0.03 | 0.66, 0.80 | 0.22, 0.43 | 1.15, 0.66 | turn 2.8 |
+
+Papers exist on two of the nine maps, where Threll now writes 1.9 instead of 1 per battle. About one point per side is left at the end. The enemy seldom fires signals, as before. Thinking per turn, 6 battles each on Halden, Orrin and Veldon, in turns with main on one machine: +4%, +4% and -1%.
+
+**Left out:** points that come back, a price for ordinary orders, and a count on the screen of what you saw the enemy use.
+
+**Consequences:** a new special thing needs a price in `data/command.json`, a check before it is planned, a payment when it happens, and a line in `Command.cost`. Automatic games can't tell whether you feel the choice. What to look at on the tablet is whether you ever regret a point.
 
 ## ADR-053: The lost satchel
 

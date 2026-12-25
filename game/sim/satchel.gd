@@ -137,8 +137,9 @@ static func as_found(s: Satchel) -> Satchel:
 	return known
 
 
-## The papers a commander writes now, or null while no enemy he knows of is close, or while older ones may still count. view: his own. The unit closest to
-## that enemy carries them. The seed decides if they name the place with the most of his units, or with the fewest.
+## The papers a commander writes now, or null while no enemy he knows of is close, or while older ones may still count.
+## view: his own. The unit closest to that enemy carries them. The seed decides if they name the place with the most of
+## his units, or with the fewest.
 static func draft(view: Battle, side: int, seed_value: int) -> Order:
 	var last := view.satchels[side]
 	if view.places.size() < 2 or view.command[side] < Command.price("satchel") or (last != null and view.turn <= last.written + LASTS):
