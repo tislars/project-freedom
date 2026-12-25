@@ -169,14 +169,15 @@ func _blur_lane(e: Dictionary) -> void:
 		e.path = PackedInt32Array(e.hits.map(func(id: int) -> int: return now[id].hex))
 
 
-## May the player know that this happened? An enemy that surrenders must be in sight. One that comes in or takes a
-## cache does so in secret, unless its hex was in sight just before, and the unit is in sight after. Whoever
-## mans a gun must be in sight before and after. That a crew left one shows only on the map, if the player sees it lie there.
+## May the player know that this happened? An enemy that falls or surrenders must be in sight at that moment. One that
+## comes in or takes a cache does so in secret, unless its hex was in sight just before, and the unit is in sight after.
+## Whoever mans a gun must be in sight before and after. That a crew left one shows only on the map, if the player sees
+## it lie there.
 func _witnessed(e: Dictionary) -> bool:
+	if e.t in ["destroyed", "left", "surrender"]:
+		return e.seen or battle.unit(e.unit).side == 0
 	if e.t == "found":
 		return battle.attacker() == 0
-	if e.t == "surrender":
-		return _frames[-1].has(e.unit) and _frames[-1][e.unit].seen
 	if e.t == "lane":
 		return not e.path.is_empty()
 	if e.t in ["starts", "waited"]:
@@ -262,6 +263,7 @@ func _plan() -> void:
 	_watch.hide()
 	_bar.show()
 	_turn.text = "Turn %d of %d" % [battle.turn, battle.last_turn()]
+	_turn.text += "\nEnemies: you know of %d of at most %d" % [battle.known[0].size(), maxi(battle.known[0].size(), battle.most_enemies(0))]
 	var open := _names(func(p: int) -> bool: return battle.alone_in(p) != battle.attacker())
 	var lacking := battle.need() - battle.places.size() + open.size()
 	var rest := " or ".join(open) if lacking == 1 else Forecast._list(open)
@@ -689,7 +691,7 @@ func _tell(expected: Array[Dictionary]) -> String:
 			var u := battle.unit(e.unit)
 			if u.side == 0:
 				said.append("%s %s" % [u.name, "lost" if e.t == "destroyed" else "fled the field"])
-			elif _frames.any(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen):
+			else:
 				said.append("Enemy %s %s" % [u.type.name.to_lower(), "destroyed" if e.t == "destroyed" else "fled the field"])
 	for e in _story:
 		if e.t == "surrender":
@@ -1467,6 +1469,8 @@ func _refresh(full: bool = true) -> void:
 	board.bridges = battle.bridges
 	board.wreck = _wreck_of(battle)
 	board.reach = {}
+	board.pale = []
+	board.eyes = []
 	board.smoke = battle.smoke
 	board.sight = battle.in_sight(0) if _state != "over" else PackedByteArray()
 	board.aims = []
@@ -1667,6 +1671,8 @@ func _show_bar() -> void:
 		_match_ups(u, true)
 		board.turning = not on_the_way and not o.shells() and not o.type in [Order.BRIDGE, Order.LANE, Order.RIDE] and aiming != "fire lane" and not u.broken
 		_show_beats(u, o)
+		if on_the_way:
+			_mark_watched(o.path)
 		if board.turning and aiming == "":
 			_light_reach(u)
 		if aiming != "":
@@ -1692,7 +1698,14 @@ func _show_bar() -> void:
 			_match_ups(battle.view(0).unit(id), false)
 		else:
 			_info.text = "Not in sight now"
-		_what.text = "Drag from this unit to try out: what if it goes there?"
+		if t.seen:
+			_what.text = "It sees the pale ground. Drag from it to try out: what if it goes there?"
+			var view := battle.view(0)
+			var ground := view.in_sight(1, view.unit(id))
+			board.pale = PackedInt32Array(range(battle.map.count).filter(func(h: int) -> bool: return ground[h] == 1))
+		else:
+			_what.text = "It can be anywhere on the pale ground by now. Drag from it to try out: what if it goes there?"
+			board.pale = battle.whereabouts(0, battle.known[0][id])
 		if assumed.has(id):
 			_what.text = "Your guess. Drag back to the unit to remove it"
 		elif read.has(id):
@@ -1719,6 +1732,14 @@ func _show_bar() -> void:
 	if aiming == "signal" and u != null:
 		var left := battle.signals[0]
 		_said.text = "Both sides see the light, and who fired it. You have %d signal%s left in this battle" % [left, "" if left == 1 else "s"] if _signaller < 0 else "An enemy: when it is pinned. The ground: when an enemy comes there. The unit itself: at the end of its path"
+
+
+## An eye on each step that an enemy in sight would see, facing as it does now.
+func _mark_watched(path: PackedInt32Array) -> void:
+	var view := battle.view(0)
+	view.units = view.units.filter(func(u: Unit) -> bool: return u.side == 0 or board.tokens[u.id].seen)
+	var watched := view.in_sight(1)
+	board.eyes = PackedInt32Array(Array(path).filter(func(h: int) -> bool: return watched[h] == 1 and board.token_at(h) < 0))
 
 
 ## Does this order storm the crew of a gun that these men could use themselves?
@@ -1780,7 +1801,7 @@ func _order_text(u: Unit, o: Order) -> String:
 		Order.ASSAULT:
 			if o.mans and _storms_gun(u, o):
 				return "Storms the enemy and mans its gun, ready at the end of the turn. Only works if that unit is pinned or broken by then"
-			return "Storms the enemy. This only works if that unit is pinned or broken by then" + (". In the open, tanks roll on over broken soldiers" if u.type.vehicle else "")
+			return "Storms the enemy. This only works if that unit is pinned or broken by then, or from behind if nobody has noticed yours" + (". In the open, tanks roll on over broken soldiers" if u.type.vehicle else "")
 		Order.RIDE:
 			return "Rides on %s. Tap the ground next to its way to choose where they get off" % battle.unit(o.who).name
 		Order.LANE:

@@ -86,14 +86,14 @@ Orders can cover several turns, and units keep following them. You only adjust w
 
 | Order | Effect |
 | --- | --- |
-| Move | Follow the drawn path. Doesn't fire while on its way. On arrival, turns to its chosen target if that is in range, otherwise to the nearest enemy it sees |
+| Move | Follow the drawn path. Doesn't fire while on its way. On arrival, turns to its chosen target if that is in range, otherwise to the nearest enemy that your side sees and that it can see from there |
 | Rush | Move with +1 speed, without firing this turn |
 | Fall back | Move with −1 speed (at least 1), keeping the front where it was. Only offered when the path leads away from the nearest enemy in sight |
 | Hold | Stay, face a direction and fire. A foot unit or gun that holds for a full turn is dug in: +1 cover until it moves |
 | Ambush | Hold, but wait until an enemy comes within a range you choose. The first volley gets +2 attack |
 | Assault | Enter a hex held by the enemy |
 | Ride | Rifles and engineers only: climb on a tank next to them, and get off on a beat you choose |
-| Barrage | Mortars only: hit a hex and its six neighbours on a chosen beat. Scouts can guide it onto an enemy |
+| Barrage | Mortars only: hit a hex and its six neighbours on a chosen beat. They turn to that hex. Scouts can guide it onto an enemy |
 | Bridge | Engineers only: build a bridge on a river hex next to them. It is ready at the end of the turn, unless they are pinned then. In that case they carry on next turn. They don't fire meanwhile |
 | Fire lane | Machine guns only: fire at three connected hexes in front, within range, instead of at enemies. It stays until another order |
 | Man the gun | Rifles, engineers or a crew without a gun, on the hex of an empty gun: take it over. See *Empty guns* |
@@ -162,6 +162,7 @@ Every unit needs an open way home: a chain of open hexes to its own map edge. An
 
 - If the defender is pinned or broken, it loses 4 strength and is pushed back to one of the three hexes away from the attacker. The attacker takes the hex.
 - If the defender is steady, the attacker loses 4 strength and stops.
+- **Surprise:** a foot unit that storms a steady enemy from outside its front wins as if that enemy were pinned, if nobody on the other side had noticed it. It fails if the attacker fired earlier this turn, or if at the start of the turn the other side had a contact of any age within 3 hexes of it. The attacker itself counts too, when it is seen. Tanks and scouts can't surprise.
 - **A defender with no free hex to fall back to is destroyed.** Encirclement is the checkmate of this game.
 
 If two enemies enter the same free hex on the same beat, or try to swap places, both stop where they were. If two friends want the same hex, one waits. An enemy who walks up behind a unit doesn't protect it from an assault.
@@ -297,9 +298,13 @@ You always know the terrain, the objective and who holds each location. Enemy un
 | Read | Also its order and direction, but not its destination | Scouts watching it |
 
 - **Sight** reaches 8 hexes, or 12 for scouts. Into a forest or village it reaches 3, or 5 for scouts, unless the unit there fired this turn. From a hill you see over everything, and everyone sees you.
+- **Units look where they face.** That reach holds for the three hex sides in front. Outside its front a unit sees a quiet enemy only within 2 hexes in the open and 1 in cover, scouts within 4 and 2. A unit on a hill sees all round, and whoever fires is seen from every side.
 - **The map shows your sight.** Ground where you would not see a quiet enemy is greyer and darker, and covered in fog when there is fog. A forest far away is therefore grey, even in the open. It changes during the turn as your units move, and says nothing about the enemy. A tap on such ground says "Out of sight".
 - **Engines** of tanks and scouts are heard only while they move.
 - **A contact disappears** after 3 turns, or as soon as you can see that its hex is empty.
+- **How far it can be:** tap an old contact, and a pale stain shows where it can be by now if it went as fast as it can. It grows each turn, and leaves out the ground you see.
+- **What an enemy sees:** tap an enemy in sight, and its view lies on the map. An eye marks each step of the selected unit's arrow that an enemy in sight would see there, facing as it does now.
+- **Both sides know the most units the other can have on the map.** The screen says "Enemies: you know of 6 of at most 10". The number follows from the largest force that the battle can start with, help that is due, and what you saw fall or know got out. In a supply battle it is always 10, so it never tells what was bought.
 - **Clues are never false,** except one word of Capt. Threll per battle (see *Codewords*). They can be incomplete or out of date, and a contact shows how old it is.
 - **How many units got out is known to both sides,** because it decides the battle. Which unit it was, you only learn if you see it go. Otherwise an older contact of it stays on the map until it disappears by the rules above.
 - **Enemy units have no number** while you play. "4th Rifles" would tell how many there are.
@@ -337,7 +342,7 @@ While planning, you can play your plan forward against what you know. By default
 
 It also warns when a unit gets stuck behind a friend. When you would take the objective, it names the location, and says that this holds only if the enemy does nothing new, and which enemy in sight can still get there. It does the same for units that get out over an exit, yours or the enemy's. It says on which beat a signal comes, or how many units will wait in vain. It also says which units will be cut off, and which will surrender.
 
-The forecast is exact if the enemy does what you assumed. It uses only what you know, and it warns when unknown contacts could change the result. This is meant to be the signature feature: thinking ahead as in chess, but with the rules worked out for you.
+The forecast is exact if the enemy does what you assumed. For a surprise it looks only at the enemies you know of, and says that it fails if anyone has noticed your unit. It uses only what you know, and it warns when unknown contacts could change the result. This is meant to be the signature feature: thinking ahead as in chess, but with the rules worked out for you.
 
 ## 6. Objectives
 
@@ -422,7 +427,9 @@ This decides whether the game works. The computer must feel like someone with a 
 - **Its scouts keep out of the way.** While attacking, they watch from off the road and off the routes of others. A unit that was stuck behind a friend for a turn goes around it.
 - **It thinks ahead.** It plays its candidate plans against several plans you might make, and prefers one that holds up against most of them.
 - **It does not cheat.** No hidden information, and no view of your orders.
-- **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke and ambushes. They play by the same rules, but prefer other plans.
+- **It uses backs, and minds its own.** One of its foot units can creep up on an enemy, to storm it from behind within four turns if nobody has noticed it.
+- **It fears what it can't see.** A contact that disappears stays with it as a suspicion: what it was, where, and how far it can have walked since. It tests its best plans against the most dangerous one, at the place within reach where it would hurt most. Then it can set a rear guard, or send a scout to look. So a unit you show and pull back can tie one of its units down. It uses only what its own troops have seen.
+- **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke, ambushes and creeping up. They play by the same rules, but prefer other plans.
 - **It combines.** It can pin a unit and storm it in the same turn, on a fixed beat or on a signal, whichever holds up best, and its engineers build a bridge where that saves a long way around.
 - **It rides.** In an attack, its rifles and engineers climb on a tank beside them when that brings them at least 2 hexes closer this turn and its look ahead says that the plan gets better. They get off before the tank comes in front of an enemy it knows of.
 - **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires where units of yours that it knows of will probably walk, but never where its own troops are or will pass. If it knows of nobody who may come, it stays in ambush. Its soldiers walk around a lane it has seen.
@@ -450,6 +457,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Choose another order | Tap the unit, then an order. Only orders that fit the situation are shown |
 | Choose a target | With your unit selected, tap an enemy in range. Tap it again to let go and look at it |
 | See who beats whom | Tap a unit: a word at each unit on the other side says what one does to the other |
+| See what an enemy sees, or how far an old contact can be | Tap it with no unit of yours selected, or twice if yours could fire at it |
 | See the way home | Tap your unit: a thin pencil line shows it, around the enemies you know of. A unit that is cut off has a broken ring, and a hatched area shows roughly where its way is closed |
 | See what will happen, and why | Tap a unit that has a forecast |
 | Lay a fire lane | Tap a machine gun, then *Fire lane*, and drag over three of the lit hexes |
