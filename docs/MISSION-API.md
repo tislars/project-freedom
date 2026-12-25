@@ -14,7 +14,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `Squad` | One soldier: `id`, `side` (`OURS` 0, `THEIRS` 1), `name`, `type`, `hex`, `facing`, `strength`, `pinned` (not 0: pinned), `watching`, `lane` (hexes), `moved`, `acted`, `is_out()`. Yours: `exposed`, `is_down()`, `fallen` (was down once), `fate` ("", "home" or "lost"). Theirs: `group` |
 | `Group` | One enemy, or two who walk together: `mark` ("", "?" or "!") and `place`, where that was |
 | `SquadType` | Fixed values from `data/squads.json`: `strength`, `speed`, `reach`, `actions` |
-| `Level` | The place, never changes: `centre(hex)` in cm, `hex_at(point)`, `can_stand`, `distance`, `clear(a, b)` for sight, `cover(target, from)`, `house[hex]` (-1 outside) and `houses` (ids), `ground`, `places`, `edges` |
+| `Level` | The place. A mission gets another one when something is opened or broken, so always ask `m.level`: `centre(hex)` in cm, `hex_at(point)`, `can_stand`, `distance`, `clear(a, b)` for sight, `cover(target, from)`, `house[hex]` (-1 outside) and `houses` (ids), `ground`, `places`, `edges` |
 | `Reach` | `hexes`, `has(hex)`, `pace(hex)` "sneak" or "walk", `path(hex)` |
 
 ## Ask: changes nothing, draws no number
@@ -23,8 +23,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | --- | --- |
 | `reach(id)` | `Reach`, empty when he can't move now. 2 hexes when pinned |
 | `targets(id, from = -1, action = "shoot")` | A tag for each enemy your side knows: `id`, and a plan (below). For `"rescue"`: for each friend who is down |
-| `actions(id, from = -1)` | The bar: `action, name, problem, tip, left` (-1: no limit). With `problem` "" it has at least one target. *Rescue* is only in it while someone is down |
-| `places(id, action, from = -1)` | For actions on the ground: the targets that make sense. `"grenades"`: hexes where it hits an enemy you know. `"distract"`: hexes where one hears the stone. `"lane"`: each lane that can lie there |
+| `actions(id, from = -1)` | The bar: `action, name, problem, tip, left` (-1: no limit). With `problem` "" it has at least one target. *Rescue* is only in it while someone is down, *Set off* while there is a charge |
+| `places(id, action, from = -1)` | For actions on the ground: the targets that make sense. `"grenades"`: hexes where it hits an enemy you know. `"distract"`: hexes where one hears the stone. `"lane"`: each lane that can lie there. `"charge"` and `"open"`: hexes next to him. `"set_off"`: the hexes of charges that can go off |
 | `lane_target(hex, direction)` | The target of a lane that starts on a hex. `Plans.lane_hexes(m, target)` gives its 6 hexes |
 | `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats, hidden, noise, hears, eyes`. For `"move"` the target is the hex |
 | `known(side)` | Who that side knows of and is still in the fight. **Draw only these enemies** |
@@ -47,7 +47,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 
 ## Do: returns a list of events
 
-`move(id, hex)`, `turn_to(id, facing)`, `act(id, action, target)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm`, `takedown` and `rescue` is a soldier, of `grenades` and `distract` a hex, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
+`move(id, hex)`, `turn_to(id, facing)`, `act(id, action, target)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm`, `takedown` and `rescue` is a soldier, of `grenades`, `distract`, `charge` and `set_off` a hex, of `open` the hex behind what is closed, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
 
 | `kind` | Fields |
 | --- | --- |
@@ -57,6 +57,10 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `suppress`, `storm`, `takedown` | `id`, `target`, `from`, `at`, `facing`. What it does follows as `pinned` or `hurt` |
 | `grenade` | `id`, `from`, `at` (hex), `facing`, `left` |
 | `stone` | `id`, `from`, `at`, `facing` |
+| `charge` | `id`, `from`, `at`, `facing`, `left`. It lies there, see `m.charges` (`hex`, `turn`) |
+| `blast` | `id` who set it off, `at`, `hexes` where it goes off, `job` 1 for the big one. What it does follows |
+| `open` | `id`, `from`, `at` (the hex behind it), `facing`, `what`: "wire", "hedge" or "locked_door". He starts, it is open next turn |
+| `opened` | `what`: `kind` "cut" (a hole in wire or a hedge), "unlock" (a door), "blast" (walls and lines within 1.6 m are gone), each with `x` and `y` in cm. Or "gone", a bridge, with `hexes`. All of them so far are in `m.changes` |
 | `lane` | `id`, `hexes`, `facing`. It lies there until your next turn, or until he is pinned |
 | `lane_fires` | `id`, `target`, `from`, `at`. Then `pinned` |
 | `hurt` | `id`, `at`, `damage`, `strength` |

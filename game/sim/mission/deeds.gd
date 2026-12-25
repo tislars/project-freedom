@@ -51,6 +51,12 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			m._say({"kind": "rescued", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing, "strength": other.strength})
 			for enemy in m._enemies():
 				m._perceive(enemy, other)
+		"charge":
+			Works.place_charge(m, s, target)
+		"open":
+			Works.start_opening(m, s, target)
+		"set_off":
+			Works.set_off(m, s, target)
 		"distract":
 			m._aim(s, target)
 			m._say({"kind": "stone", "id": s.id, "from": s.hex, "at": target, "facing": s.facing})

@@ -17,7 +17,8 @@
     "lane": {"length": 6, "noise": 0, "noise_fired": 3},
     "observe": {"noise": 0},
     "takedown": {"range": 1, "damage": 6, "noise": 0},
-    "charge": {"uses": 2, "range": 1, "blast": 1, "damage": 8, "blast_far": 2, "damage_far": 4, "noise": 0, "noise_blast": 3},
+    "charge": {"uses": 2, "range": 1, "blast": 1, "damage": 8, "blast_far": 2, "damage_far": 4, "noise": 0},
+    "set_off": {"noise": 3},
     "open": {"range": 1, "turns": 1, "noise": 0, "noise_door": 2}
   },
   "senses": {"dark": 4, "light": 8, "noise": [0, 4, 10, 999]},

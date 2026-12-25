@@ -11,9 +11,13 @@ static func dot(a: Vector2i, b: Vector2i) -> int:
 	return a.x * b.x + a.y * b.y
 
 
-## The length of a line, rounded down. The corrections make it exact on every machine.
+## The length of a line, rounded down.
 static func length(v: Vector2i) -> int:
-	var square := dot(v, v)
+	return _root(dot(v, v))
+
+
+## The square root, rounded down. The corrections make it exact on every machine.
+static func _root(square: int) -> int:
 	var root := int(sqrt(float(square)))
 	while root * root > square:
 		root -= 1
@@ -43,6 +47,33 @@ static func crosses_near(p: Vector2i, q: Vector2i, a: Vector2i, b: Vector2i, far
 	if whole == 0:  # They lie along each other.
 		return mini(length(a - p), length(b - p)) <= far
 	return absi(cross(a - p, b - a)) * length(q - p) <= far * whole
+
+
+## Where the line from p to q crosses the line from a to b. They must cross.
+static func crossing(p: Vector2i, q: Vector2i, a: Vector2i, b: Vector2i) -> Vector2i:
+	var whole := cross(q - p, b - a)
+	return p + (q - p) * cross(a - p, b - a) / whole if whole != 0 else (p + q) / 2
+
+
+## What is left of the line from a to b outside a circle: up to two lines, [from, to].
+static func outside(a: Vector2i, b: Vector2i, middle: Vector2i, far: int) -> Array:
+	var way := b - a
+	var long := length(way)
+	@warning_ignore("integer_division")
+	var off := cross(way, middle - a) / maxi(long, 1)
+	if absi(off) >= far or long == 0:
+		return [[a, b]]
+	var half := _root(far * far - off * off)
+	@warning_ignore("integer_division")
+	var foot := dot(way, middle - a) / long
+	var parts: Array = []
+	if foot + half < 0 or foot - half > long:
+		return [[a, b]]
+	if foot - half > 0:
+		parts.append([a, a + way * (foot - half) / long])
+	if foot + half < long:
+		parts.append([a + way * (foot + half) / long, b])
+	return parts
 
 
 ## Whether the line from p to q passes no further than `far` from a point beside it.

@@ -1,6 +1,6 @@
 class_name Level
 extends RefCounted
-## The place where a mission is played, read from data/levels/ as docs/LEVELS.md describes. It never changes, so missions share it.
+## The place where a mission is played, read from data/levels/ as docs/LEVELS.md describes. It never changes, so missions share it. What someone opens or breaks gives another level, see changed().
 ## A hex is a number: row * cols + column. Everything here is worked out once, in whole centimetres.
 
 const WIDE := 160  ## From hex to hex in a row.
@@ -13,6 +13,10 @@ const CLEAR := 25  ## No line may be this near to a centre.
 const DIRECTIONS: Array[Vector2i] = [Vector2i(160, 0), Vector2i(80, 139), Vector2i(-80, 139), Vector2i(-160, 0), Vector2i(-80, -139), Vector2i(80, -139)]
 const EVEN: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1)]
 const ODD: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]
+
+const CUT := 70  ## How far from its middle a hole in wire or a hedge goes.
+const BLOWN := 160  ## How far from its middle a charge breaks walls.
+const CAN_OPEN: Array[String] = ["wire", "hedge", "locked_door"]
 
 static var kinds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/things.json"))
 static var _loaded: Dictionary = {}
@@ -30,6 +34,7 @@ var places: Dictionary = {}  ## id -> PackedInt32Array of hexes
 var edges: Dictionary = {}  ## id -> PackedInt32Array of hexes
 var next: PackedInt32Array = []  ## Six for each hex: where a step in that direction ends, or -1.
 
+var _from: Level = null  ## The level this one was changed from.
 var _stand: PackedByteArray = []
 var _near: Array[PackedInt32Array] = []  ## For each hex the barriers around it.
 var _solid: Array[Barrier] = []  ## The lines that stop sight.
@@ -63,6 +68,67 @@ static func from_data(data: Dictionary) -> Level:
 				hexes.append(level.at(int(v[0]), int(v[1])))
 			part[1][d.id] = hexes
 	return level
+
+
+## This level after something in it was opened or broken. A change is {"kind", "x", "y"}: "cut" makes a hole in wire and hedges, "unlock" opens a locked door there, "blast" breaks every wall and line around it.
+## {"kind": "gone", "hexes"} takes away a bridge. It uses again what was worked out before, so this is fast.
+func changed(change: Dictionary) -> Level:
+	var it := Level.new()
+	for field: String in ["name", "cols", "rows", "count", "centres", "house", "houses", "places", "edges", "_openings", "_has_door", "_polygons"]:
+		it.set(field, get(field))
+	it._from = self
+	it.barriers = barriers.duplicate()
+	it._near = _near.duplicate()
+	it.ground = ground.duplicate()
+	it.next = next.duplicate()
+	it._stand = _stand.duplicate()
+	it._seen.resize(count * count)
+	var hexes := {}  # Where the steps may be different.
+	if change.kind == "gone":
+		for hex: int in change.hexes:
+			if ground[hex] == "bridge":
+				it.ground[hex] = "water"
+				it._stand[hex] = 0
+				hexes[hex] = true
+	else:
+		var middle := Vector2i(int(change.x), int(change.y))
+		for i in barriers.size():
+			var parts := _what_is_left(barriers[i], change.kind, middle)
+			if parts == [barriers[i]]:
+				continue
+			var more := PackedInt32Array()
+			for part: Barrier in parts.slice(1):
+				more.append(it.barriers.size())
+				it.barriers.append(part)
+			it.barriers[i] = parts[0]
+			for hex in count:
+				if i in _near[hex]:
+					it._near[hex] = it._near[hex] + more
+					hexes[hex] = true
+	it._solid = it.barriers.filter(func(b: Barrier) -> bool: return not b.sight)
+	for hex: int in hexes:
+		for d in 6:
+			var to := _neighbour(hex, d)
+			if to >= 0:
+				var can := it._can_step(hex, to)
+				it.next[hex * 6 + d] = to if can else -1
+				it.next[to * 6 + (d + 3) % 6] = hex if can else -1
+	return it
+
+
+static func _what_is_left(it: Barrier, change: String, middle: Vector2i) -> Array:
+	if it.post or it.kind == "gap":
+		return [it]
+	if change == "unlock":
+		return [Barrier.make("door", kinds.lines.door, it.a, it.b)] if it.kind == "locked_door" and Geometry.near(middle, it.a, it.b, CLEAR) else [it]
+	if change == "cut" and it.kind not in CAN_OPEN.slice(0, 2):
+		return [it]
+	var parts := Geometry.outside(it.a, it.b, middle, CUT if change == "cut" else BLOWN)
+	if parts == [[it.a, it.b]]:
+		return [it]
+	if parts.is_empty():
+		return [Barrier.make("gap", {}, it.a, it.b)]
+	return parts.map(func(part: Array) -> Barrier: return Barrier.make(it.kind, kinds.lines[it.kind], part[0], part[1]))
 
 
 ## The hex at a column and row, or -1 outside the level.
@@ -143,6 +209,21 @@ func is_next(a: int, b: int) -> bool:
 	return b >= 0 and b in next.slice(a * 6, a * 6 + 6)
 
 
+## The lines that stop a step between two neighbours.
+func between(a: int, b: int) -> Array[Barrier]:
+	var list: Array[Barrier] = []
+	for i in _near[a]:
+		var it := barriers[i]
+		if not it.post and not it.walk and Geometry.crosses(centres[a], centres[b], it.a, it.b):
+			list.append(it)
+	return list
+
+
+## Whether someone on a hex can reach another next to it, also when nobody can stand there.
+func can_touch(a: int, b: int) -> bool:
+	return b >= 0 and b < count and distance(a, b) == 1 and between(a, b).is_empty()
+
+
 func can_stand(hex: int) -> bool:
 	return hex >= 0 and hex < count and _stand[hex] == 1
 
@@ -157,11 +238,19 @@ func clear(a: int, b: int) -> bool:
 	var pair := mini(a, b) * count + maxi(a, b)
 	if _seen[pair] == 0:
 		_seen[pair] = 1
+		if _from and _from.clear(a, b):
+			return true  # Nothing is ever built.
 		for wall in _solid:
 			if Geometry.crosses(centres[a], centres[b], wall.a, wall.b):
 				_seen[pair] = 2
 				break
 	return _seen[pair] == 1
+
+
+## Whether a blast on one hex reaches another: walls next to it break, others stop it.
+func blast_reaches(a: int, b: int) -> bool:
+	return clear(a, b) or _solid.all(func(wall: Barrier) -> bool:
+		return not Geometry.crosses(centres[a], centres[b], wall.a, wall.b) or Geometry.crosses_near(centres[a], centres[b], wall.a, wall.b, BLOWN))
 
 
 ## What protects someone on `target` against a shot from another hex: {"cover": "light", "heavy" or "", "words"}. The best one counts, not the sum.

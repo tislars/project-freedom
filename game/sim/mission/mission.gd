@@ -12,6 +12,9 @@ var soldiers: Array[Squad] = []
 var groups: Dictionary = {}  ## Of the enemy: name -> Group
 var win: Dictionary = {}  ## What wins it, from its data, such as {"kind": "all_out"}. Empty: nothing does.
 var is_open: bool = false  ## Everyone knows everyone from the start: "open" in its data. Nobody can hide.
+var charges: Array[Dictionary] = []  ## That lie somewhere, see Works.
+var opening: Array[Dictionary] = []  ## What is being opened: {"hexes", "turn"}, the two hexes it lies between and when it is open.
+var changes: Array[Dictionary] = []  ## What was opened or broken, see Level.changed(). `level` is the place as it is now.
 var over: String = ""  ## "won" or "lost" once it has ended.
 var turn: int = 1
 var side: int = Squad.OURS  ## Whose turn it is.
@@ -273,6 +276,8 @@ func end_turn() -> Array[Dictionary]:
 		_end_side()
 		turn += 1
 		_start_side(Squad.OURS)
+		Works.finish_openings(self)
+		_settle()
 	return _events
 
 
@@ -282,6 +287,7 @@ func end_turn() -> Array[Dictionary]:
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
 	return {"version": 1, "id": id, "name": name, "level": level_id, "win": win, "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
+			"charges": charges.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
 
@@ -298,6 +304,11 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.turn = int(d.turn)
 	m.side = int(d.side)
 	m.drawn = int(d.drawn)
+	m.charges.assign(_whole(d.charges))
+	m.opening.assign(_whole(d.opening))
+	for one: Dictionary in _whole(d.changes):
+		m.changes.append(one)
+		m.level = m.level.changed(one)
 	for one: Dictionary in d.groups:
 		m.groups[one.name] = Group.from_dict(one)
 	for one: Dictionary in d.soldiers:
@@ -306,6 +317,20 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 		s.id = m.soldiers.size()
 		m.soldiers.append(s)
 	return m
+
+
+## JSON makes every number a fraction. This makes them whole again.
+static func _whole(value: Variant) -> Variant:
+	if value is float:
+		return int(value)
+	if value is Array:
+		return value.map(_whole)
+	if value is Dictionary:
+		var it := {}
+		for key: String in value:
+			it[key] = _whole(value[key])
+		return it
+	return value
 
 
 # What changes the state. Only for this class and Guards.
@@ -327,12 +352,22 @@ func walk_now(s: Squad, path: PackedInt32Array) -> void:
 
 
 func act_now(s: Squad, action: String, target: int) -> void:
+	var noise := Plans.noise_of(self, action, target, s.hex)
 	# Whether it may is decided by what its side knows, what it does by what is true.
 	Deeds.do(self, s, action, target, Plans.of(self, s, action, target, s.hex, false))
-	var noise := SquadType.number(action, "noise")
-	if s.side == Squad.OURS and noise > 0:
-		_noise(noise, target if action == "distract" else s.hex, s)
+	if s.side == Squad.OURS and noise.x > 0:
+		_noise(noise.x, noise.y, s)
 	_settle()
+
+
+## Something is opened or broken. The level itself is shared, so the mission goes on with another one.
+func change(what: Dictionary) -> void:
+	changes.append(what)
+	level = level.changed(what)
+	_say({"kind": "opened", "what": what})
+	look_round()
+	for s in _enemies():
+		_sense(s, false)
 
 
 func face_now(s: Squad, facing: int) -> void:
