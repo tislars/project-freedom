@@ -228,13 +228,15 @@ func contrast(b: BattleScreen) -> float:
 	var image := root.get_texture().get_image()
 	var to_screen := b.board.get_global_transform()
 	var places: Array = b.board.tokens.values().filter(func(t: Dictionary) -> bool: return t.seen).map(func(t: Dictionary) -> Vector2: return b.board.at(t.hex))
+	# A portrait is neither edge nor ground.
+	var faces: Array = b.board.tokens.values().filter(func(t: Dictionary) -> bool: return t.has("aide")).map(func(t: Dictionary) -> Vector2: return b.board.at(t.hex) + Board.FACE)
 	var ring := func(p: Vector2, radius: float) -> float:
 		var sum := 0.0
 		var n := 0
 		for i in 48:
 			var q := p + Vector2.from_angle(i * TAU / 48) * radius
 			var s := Vector2i(to_screen * q)
-			if places.all(func(o: Vector2) -> bool: return o == p or o.distance_to(q) > 42) and Rect2i(Vector2i.ZERO, image.get_size()).has_point(s):
+			if places.all(func(o: Vector2) -> bool: return o == p or o.distance_to(q) > 42) and faces.all(func(f: Vector2) -> bool: return f.distance_to(q) > Board.FACE_SIZE + 1) and Rect2i(Vector2i.ZERO, image.get_size()).has_point(s):
 				sum += image.get_pixelv(s).srgb_to_linear().get_luminance()
 				n += 1
 		return sum / n + 0.05
