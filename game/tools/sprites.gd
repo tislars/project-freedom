@@ -1,5 +1,6 @@
 extends SceneTree
-## Builds the units as 3D models and saves pictures of them for the game: view/miniatures.png, with the place
+## Builds the units as 3D models and saves pictures of them for the game: view/miniatures.png, and crews and empty
+## guns, which no longer fit in there, in view/miniatures_guns.png. With the place
 ## of every picture in data/miniatures.json. Not in the app. "-- --sheet" saves a quick look to out/ instead.
 
 const SIZE := 328  ## Pixels of the whole view, before the empty edges are cut off.
@@ -14,11 +15,14 @@ const POSES: Array[String] = ["stand", "move", "fire", "pinned"]
 const SIDES: Array[Dictionary] = [
 	{"coat": "6d8596", "trousers": "566870", "helmet": "4d6270", "armour": "687b82", "dark": "4f6066"},
 	{"coat": "8a6d48", "trousers": "75624a", "helmet": "6f5639", "armour": "87774f", "dark": "695c3e"},
+	{"coat": "6f6d62", "trousers": "6f6d62", "helmet": "6f6d62", "armour": "6f6d62", "dark": "57554c"},
 ]
+const NOBODY := 2  ## The colours of an empty gun.
 
 ## Joints of a man looking east: hip, chest, eyes, then knee and foot left and right, and the rifle or the hands.
 const MEN := {
 	"stand": {"h": [0, .95, 0], "c": [.03, 1.42, 0], "e": [.09, 1.72, 0], "l": [[.06, .5, -.16], [.05, .06, -.2]], "r": [[.02, .5, .16], [-.06, .06, .2]], "gun": [[.26, .82, .3], [.36, 1.78, -.26]]},
+	"bare": {"h": [0, .95, 0], "c": [.05, 1.42, 0], "e": [.12, 1.7, 0], "l": [[.06, .5, -.16], [.05, .06, -.2]], "r": [[.02, .5, .16], [-.06, .06, .2]], "hands": [[.12, .82, -.36], [.12, .82, .36]]},
 	"walk": {"h": [0, .95, 0], "c": [.2, 1.4, 0], "e": [.32, 1.68, 0], "l": [[.34, .52, -.13], [.42, .06, -.14]], "r": [[-.06, .5, .13], [-.46, .16, .14]], "gun": [[-.02, 1.08, .24], [1.12, 1.3, -.1]]},
 	"haul": {"h": [0, .95, 0], "c": [.2, 1.4, 0], "e": [.32, 1.68, 0], "l": [[.34, .52, -.13], [.42, .06, -.14]], "r": [[-.06, .5, .13], [-.46, .16, .14]], "hands": [[.4, .98, -.24], [.4, .98, .24]]},
 	"lift": {"h": [0, .95, 0], "c": [.16, 1.4, 0], "e": [.26, 1.66, 0], "l": [[.34, .52, -.13], [.42, .06, -.14]], "r": [[-.06, .5, .13], [-.46, .16, .14]], "hands": [[.3, 1.72, -.3], [.3, 1.72, .3]]},
@@ -66,39 +70,54 @@ func _run() -> void:
 				for facing in [0, 1, 3] if sheet else range(6):
 					if sheet and facing != [0, 3][side]  and not (side == 0 and facing == 1):
 						continue
-					var whole := await _shoot(_build(UnitType.all[t].id, POSES[pose], side, facing))
-					var used := whole.get_used_rect()
-					shots.append({"key": "%s-%d-%s-%d" % [UnitType.all[t].id, side, POSES[pose], facing], "image": whole.get_region(used), "used": used})
+					shots.append(await _shot("%s-%d-%s-%d" % [UnitType.all[t].id, side, POSES[pose], facing], UnitType.all[t].id, POSES[pose], side, facing, t == UnitType.CREW))
+	for t in UnitType.all:
+		if t.gun:
+			for facing in 6:
+				shots.append(await _shot("%s-empty-%d" % [t.id, facing], t.id, "empty", NOBODY, facing, true))
+	if sheet:
+		var wide := Image.create_empty(SIZE * 12, SIZE * ceili(shots.size() / 12.0), false, Image.FORMAT_RGBA8)
+		wide.fill(Color("a39a78"))
+		for i in shots.size():
+			wide.blend_rect(shots[i].image, Rect2i(Vector2i.ZERO, shots[i].used.size), Vector2i(i % 12, i / 12) * SIZE + shots[i].used.position)
+		wide.save_png("res://../out/sprites-sheet.png")
+	else:
+		var places := _pack(shots.filter(func(s: Dictionary) -> bool: return not s.more), WIDTH, "miniatures")
+		var more := _pack(shots.filter(func(s: Dictionary) -> bool: return s.more), WIDTH / 2, "miniatures_guns")
+		var f := FileAccess.open("res://data/miniatures.json", FileAccess.WRITE)
+		f.store_string(JSON.stringify({"size": SIZE, "view": VIEW, "drop": 0.45 * cos(TILT) * SIZE / VIEW, "places": places, "more": more}, "", false).replace("],", "],\n") + "\n")
+	quit()
+
+
+func _shot(key: String, type: String, pose: String, side: int, facing: int, more: bool) -> Dictionary:
+	var whole := await _shoot(_build(type, pose, side, facing))
+	var used := whole.get_used_rect()
+	return {"key": key, "image": whole.get_region(used), "used": used, "more": more}
+
+
+## Saves these pictures together in one, and returns where each of them is.
+func _pack(shots: Array[Dictionary], width: int, file: String) -> Dictionary:
 	var order := shots.duplicate()
 	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.used.size.y > b.used.size.y if a.used.size.y != b.used.size.y else a.key < b.key)
 	var x := GAP
 	var y := GAP
 	var tall := 0
 	for s: Dictionary in order:
-		if x + s.used.size.x + GAP > WIDTH:
+		if x + s.used.size.x + GAP > width:
 			x = GAP
 			y += tall + GAP
 			tall = 0
 		s.at = Vector2i(x, y)
 		x += s.used.size.x + GAP
 		tall = maxi(tall, s.used.size.y)
-	var atlas := Image.create_empty(WIDTH, y + tall + GAP, false, Image.FORMAT_RGBA8)
+	var atlas := Image.create_empty(width, y + tall + GAP, false, Image.FORMAT_RGBA8)
 	var places := {}
 	for s in shots:
 		atlas.blit_rect(s.image, Rect2i(Vector2i.ZERO, s.used.size), s.at)
 		places[s.key] = [s.at.x, s.at.y, s.used.size.x, s.used.size.y, s.used.position.x, s.used.position.y]
-	print("atlas %s, %d pictures" % [atlas.get_size(), shots.size()])
-	if sheet:
-		var wide := Image.create_empty(SIZE * 12, SIZE * 7, false, Image.FORMAT_RGBA8)
-		wide.fill(Color("a39a78"))
-		for i in shots.size():
-			wide.blend_rect(shots[i].image, Rect2i(Vector2i.ZERO, shots[i].used.size), Vector2i(i % 12, i / 12) * SIZE + shots[i].used.position)
-		wide.save_png("res://../out/sprites-sheet.png")
-	else:
-		atlas.save_png("res://view/miniatures.png")
-		var f := FileAccess.open("res://data/miniatures.json", FileAccess.WRITE)
-		f.store_string(JSON.stringify({"size": SIZE, "view": VIEW, "drop": 0.45 * cos(TILT) * SIZE / VIEW, "places": places}, "", false).replace("],", "],\n") + "\n")
-	quit()
+	print("%s %s, %d pictures" % [file, atlas.get_size(), shots.size()])
+	atlas.save_png("res://view/%s.png" % file)
+	return places
 
 
 # --- The studio ---
@@ -378,7 +397,8 @@ func _mg(g: Node3D, pose: String) -> void:
 		_box(gun, Vector3(0.34, 0.26, 0.2), _dark, Vector3(0.1, 0.14, -0.6))
 		gun.position.x = 0.25
 		gun.scale = Vector3.ONE * 1.15
-		_man(g, "cower" if pose == "pinned" else "serve", 0.1 if pose == "pinned" else -0.62, 0.42 if pose == "pinned" else 0.06)
+		if pose != "empty":
+			_man(g, "cower" if pose == "pinned" else "serve", 0.1 if pose == "pinned" else -0.62, 0.42 if pose == "pinned" else 0.06)
 		if pose == "fire":
 			_man(g, "duck", -0.35, -0.75, 0.3)
 	g.scale = Vector3.ONE * 1.42
@@ -435,6 +455,30 @@ func _scouts(g: Node3D, pose: String) -> void:
 			_man(g, "crouch" if pose == "fire" else "sit", -0.2, -0.38, 0, -0.22)
 	_limb(g, Vector3(0.2, 1, -0.38), Vector3(1.1, 1.02, -0.38), 0.05, 0.035, _steel)
 	g.scale = Vector3.ONE * 1.32
+
+
+## Two men without weapons, with a box of what they saved.
+func _crew(g: Node3D, pose: String) -> void:
+	var box := func(at: Vector3) -> void:
+		_box(g, Vector3(0.6, 0.34, 0.36), _dark, at)
+		_box(g, Vector3(0.64, 0.05, 0.4), _wood, at + Vector3(0, 0.18, 0))
+	match pose:
+		"stand":
+			_man(g, "bare", 0.3, -0.5, 0.1)
+			_man(g, "bare", -0.45, 0.35, -0.1)
+			box.call(Vector3(0.5, 0.17, 0.55))
+		"move":
+			_man(g, "haul", 0.55, 0.0)
+			_man(g, "haul", -0.95, 0.0)
+			box.call(Vector3(0.25, 0.85, 0))
+		"fire":
+			_man(g, "serve", 0.0, -0.45)
+			_man(g, "duck", -0.4, 0.45)
+			box.call(Vector3(0.75, 0.17, 0.4))
+		"pinned":
+			_man(g, "cower", 0.5, -0.42, 0.1)
+			_man(g, "cower", 0.3, 0.42, -0.1)
+	g.scale = Vector3.ONE * 1.5
 
 
 func _tank(g: Node3D, pose: String) -> void:

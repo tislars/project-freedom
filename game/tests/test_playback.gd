@@ -11,7 +11,7 @@ func _board(b: Battle, orders: Dictionary) -> Board:
 		for u in b.units:
 			if u.alive and (u.side == 0 or b.known[0].has(u.id)):
 				var seen: bool = u.side == 0 or b.known[0][u.id].seen
-				all[u.id] = {"side": u.side, "hex": u.hex if seen else b.known[0][u.id].hex, "strength": u.strength, "suppression": u.suppression, "state": u.state_name(), "facing": u.facing, "seen": seen}
+				all[u.id] = {"side": u.side, "kind": u.kind, "hex": u.hex if seen else b.known[0][u.id].hex, "strength": u.strength, "suppression": u.suppression, "state": u.state_name(), "facing": u.facing, "seen": seen}
 		frames.append(all)
 	b.look()
 	snap.call()
