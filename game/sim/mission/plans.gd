@@ -6,11 +6,11 @@ extends RefCounted
 ## A plan: {"problem", "tip", "stage", "chance", "why", "min", "max", "hits"}. `problem` is "" when it can be done, otherwise two words, and `tip` says what would help.
 ## `hits` is everyone it touches that the side knows of: {"id", "min", "max", "pins"}. `stage` is how far it came, to choose the best reason for the bar.
 
-const BUILT: Array[String] = ["shoot", "suppress", "storm", "grenades", "lane", "takedown", "distract", "rescue", "charge", "open", "set_off", "work", "leave"]
+const BUILT: Array[String] = ["shoot", "suppress", "storm", "grenades", "lane", "takedown", "distract", "rescue", "charge", "open", "set_off", "work", "leave", "observe"]
 const ON_GROUND: Array[String] = ["grenades", "lane", "distract", "charge", "open", "set_off", "work", "leave"]
 const ANYONE: Array[String] = ["work", "set_off", "leave"]  ## What all of yours can do when there is reason to. The rest is in their type.
 const ATTACKS: Array[String] = ["shoot", "suppress", "storm", "grenades"]  ## What gives you away.
-const NAMES := {"shoot": "Shoot", "suppress": "Suppress", "storm": "Storm", "grenades": "Grenades", "lane": "Fire lane", "takedown": "Takedown", "distract": "Distract", "rescue": "Rescue", "charge": "Charge", "open": "Open", "set_off": "Set off", "work": "Big charge", "leave": "Leave"}
+const NAMES := {"shoot": "Shoot", "suppress": "Suppress", "storm": "Storm", "grenades": "Grenades", "lane": "Fire lane", "takedown": "Takedown", "distract": "Distract", "rescue": "Rescue", "charge": "Charge", "open": "Open", "set_off": "Set off", "work": "Big charge", "leave": "Leave", "observe": "Observe"}
 
 
 static func why_no_action(m: Mission, s: Squad) -> String:
@@ -174,6 +174,8 @@ static func of(m: Mission, s: Squad, action: String, target: int, from: int, kno
 			match action:
 				"rescue":
 					return _rescue(m, s, plan, other, from)
+				"observe":
+					return _observe(m, s, plan, other, from)
 				"shoot":
 					plan = shot(m, s, from, other, other.hex, other.is_low(), other.pinned != Squad.FREE)
 					if plan.problem == "" and _hides(m, s, from, known_only):
@@ -289,6 +291,14 @@ static func _rescue(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: 
 	return plan
 
 
+static func _observe(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: int) -> Dictionary:
+	if other.group.observed:
+		return _no(plan, 2, "Known already", "You know what he does.")
+	if not m.sees(from, other.hex, other.is_low()):
+		return _no(plan, 3, "No view", "%s must see him." % s.name)
+	return Works._sure(plan)
+
+
 static func _distract(m: Mission, s: Squad, plan: Dictionary, target: int, from: int) -> Dictionary:
 	if not m.level.can_stand(target) or target == from:
 		return _no(plan, 1, "No room", "A stone must land where someone can stand.")
@@ -377,7 +387,7 @@ static func places(m: Mission, s: Squad, action: String, from: int, one: bool = 
 ## Whether an action has no place in the bar now, because there is nothing it could ever be for.
 static func _is_off(m: Mission, s: Squad, action: String, from: int) -> bool:
 	match action:
-		"takedown", "distract":
+		"takedown", "distract", "observe":
 			return m.is_open
 		"rescue":
 			return whom(m, s, action).is_empty()

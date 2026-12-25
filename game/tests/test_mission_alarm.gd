@@ -1,0 +1,339 @@
+extends TestSuite
+## Calls, reports, missing men, the reserve and the reinforcements (design, section 7), and Observe.
+
+
+## A long open field. A wall in the middle hides west from east, except along the south.
+static func fresh(alarm: Dictionary = {}, wall: bool = true) -> Mission:
+	var data := {"name": "Test", "cols": 40, "rows": 14, "places": [{"id": "spot", "hexes": [[30, 5]]}]}
+	if wall:
+		data.lines = [{"kind": "wall", "points": [[3240, 0], [3240, 1540]]}]
+	var m := Mission.on(Level.from_data(data), 1)
+	m.alarm = Alarm.from_data(alarm, m.level)
+	return m
+
+
+static func ours(m: Mission, type: String, c: int, r: int) -> Squad:
+	return m.add(Squad.OURS, type, m.level.at(c, r))
+
+
+static func theirs(m: Mission, c: int, r: int, facing: int = 3, role: String = "") -> Squad:
+	var s := m.add(Squad.THEIRS, "enemy_rifleman", m.level.at(c, r), facing)
+	s.group.role = role
+	return s
+
+
+static func kinds(events: Array[Dictionary]) -> Array:
+	return events.map(func(e: Dictionary) -> String: return e.kind)
+
+
+## Out without anyone noticing.
+static func gone(s: Squad) -> void:
+	s.strength = 0
+
+
+# Calls
+
+
+func test_who_knows_calls_at_the_start_of_the_enemys_turn() -> void:
+	var m := fresh()
+	var s := ours(m, "rifleman", 5, 5)
+	var guard := theirs(m, 9, 5)
+	var far := theirs(m, 36, 2, 0)
+	guard.pinned = Squad.PINNED
+	m.look_round()
+	Notice.sense(m, guard)
+	same([guard.group.mark, far.group.mark, m.alarm.state], ["!", "", "quiet"], "one knows, and hasn't told")
+	var events := m.end_turn()
+	yes("call" in kinds(events) and "alarm" in kinds(events), "he calls")
+	same([m.alarm.state, m.alarm.flag, far.group.mark, far.group.knows.has(s.id)], ["alarm", s.hex, "!", true], "now all know")
+	yes(not kinds(events).slice(0, kinds(events).find("alarm")).has("shot"), "before anyone shoots")
+
+
+func test_taken_out_in_time_he_doesnt_call() -> void:
+	var m := fresh()
+	var s := ours(m, "rifleman", 5, 5)
+	var guard := theirs(m, 9, 5)
+	theirs(m, 36, 2, 0)
+	m.look_round()
+	Notice.sense(m, guard)
+	guard.strength = 0
+	yes("call" not in kinds(m.end_turn()), "no call")
+	same([m.alarm.state, s.exposed], ["quiet", false], "all is quiet")
+
+
+func test_who_finds_you_in_its_own_turn_calls_the_next() -> void:
+	var m := fresh()
+	ours(m, "rifleman", 5, 5)
+	var guard := theirs(m, 9, 5, 0)
+	guard.looks = PackedInt32Array([0, 3])
+	m.end_turn()
+	same([guard.group.mark, m.alarm.state], ["!", "quiet"], "you still have a turn to stop him")
+	m.end_turn()
+	same(m.alarm.state, "alarm", "then he calls")
+
+
+# Reports and missing men
+
+
+func test_the_example_of_the_design() -> void:
+	var m := fresh({"wave": [{"type": "enemy_rifleman", "hex": [39, 13], "facing": 3, "goal": [30, 5, 3]}]})
+	ours(m, "rifleman", 0, 0)
+	var patrol := theirs(m, 12, 9, 0)
+	var a := theirs(m, 30, 2, 0, "reserve")
+	var b := theirs(m, 35, 2, 0, "reserve")
+	m.end_turn()
+	gone(patrol)  # On turn 2 you take a patrol.
+	m.end_turn()
+	m.end_turn()
+	same(m.alarm.state, "quiet", "turn 3: nobody knows")
+	var events := m.end_turn()
+	same([m.alarm.state, m.alarm.signs, a.errand, b.errand], ["suspicious", 1, "go", "go"], "turn 4: it doesn't report, and two come looking")
+	yes("sign" in kinds(events) and "alarm" in kinds(events), "and the lamp tells")
+	yes(m.level.distance(a.group.place, patrol.group.reported) == 0 and m.level.distance(a.group.place, b.group.place) >= 4, "where it last reported, not on one spot")
+	gone(a)
+	gone(b)
+	for t in 3:
+		m.end_turn()
+		same(m.alarm.state, "suspicious", "nothing until turn 8")
+	m.end_turn()
+	same([m.alarm.state, m.alarm.signs, m.alarm.due], ["alarm", 2, 11], "turn 8: two more are missing")
+	same(m.lamp().wave, 2, "the lamp counts down")
+	for t in 2:
+		m.end_turn()
+	same(m._enemies().size(), 0, "turn 11: not yet")
+	m.end_turn()
+	same(m._enemies().size(), 1, "and there they are")
+	same([m.soldiers[-1].hex, m.lamp().wave], [m.level.at(39, 13), -1], "on the road")
+	m.end_turn()
+	yes(m.level.distance(m.soldiers[-1].hex, m.level.at(30, 5)) <= 4, "on their way to the objective")
+	m.end_turn()
+	same(m.soldiers[-1].hex, m.level.at(30, 5), "where they stay")
+	for t in 6:
+		m.end_turn()
+	same(m._enemies().size(), 1, "one wave")
+
+
+func test_a_body_is_a_sign_once() -> void:
+	var m := fresh({}, false)
+	ours(m, "rifleman", 0, 0)
+	var body := theirs(m, 20, 5)
+	var finder := theirs(m, 26, 5, 0)
+	finder.looks = PackedInt32Array([0, 3])
+	theirs(m, 26, 9, 0)
+	gone(body)
+	m.end_turn()
+	same([finder.group.mark, m.alarm.state], ["?", "quiet"], "he finds it, and has told nobody")
+	m.end_turn()
+	same([m.alarm.state, m.alarm.signs, finder.group.mark], ["suspicious", 1, "?"], "now he has")
+	for t in 5:
+		m.end_turn()
+	same([m.alarm.signs, m.alarm.state], [1, "suspicious"], "and its report isn't missed on top of that")
+
+
+func test_a_finder_that_falls_tells_nothing() -> void:
+	var m := fresh({}, false)
+	ours(m, "rifleman", 0, 0)
+	var body := theirs(m, 20, 5)
+	var finder := theirs(m, 26, 5, 0)
+	finder.looks = PackedInt32Array([0, 3])
+	gone(body)
+	m.end_turn()
+	gone(finder)
+	m.end_turn()
+	same(m.alarm.signs, 0, "no sign")
+	m.end_turn()
+	m.end_turn()
+	same([m.alarm.signs, m.alarm.state], [2, "alarm"], "but two reports are missing on turn 4")
+
+
+func test_the_reserve_looks_and_goes_back() -> void:
+	var m := fresh({}, false)
+	ours(m, "rifleman", 0, 13)
+	var body := theirs(m, 14, 3)
+	var a := theirs(m, 30, 2, 0, "reserve")
+	var b := theirs(m, 36, 2, 0, "reserve")
+	gone(body)
+	for t in 4:
+		m.end_turn()
+	var least := 99
+	for t in 9:
+		least = mini(least, m.level.distance(a.hex, body.hex))
+		yes(m.level.distance(a.hex, b.hex) >= 4, "turn %d: apart" % t)
+		m.end_turn()
+	yes(least <= 1, "it was there, further than a guard goes")
+	same([a.hex, b.hex, a.group.mark, m.alarm.state], [m.level.at(30, 2), m.level.at(36, 2), "", "suspicious"], "and they are back")
+
+
+# The alarm
+
+
+func test_in_the_alarm_patrols_go_to_their_post_and_guards_stay() -> void:
+	var m := fresh()
+	ours(m, "rifleman", 0, 0)
+	var patrol := theirs(m, 24, 9, 0)
+	patrol.route = [Vector2i(m.level.at(24, 9), -1), Vector2i(m.level.at(28, 9), -1)]
+	patrol.alarm_post = Vector2i(m.level.at(34, 4), 2)
+	var guard := theirs(m, 30, 5, 3)
+	m.alarm.flag = m.level.at(0, 0)
+	m.alarm.heard = 1
+	m.alarm._raise(m)
+	var ghost := Guards.next_step(m, patrol)
+	m.end_turn()
+	same(patrol.hex, ghost.path[-1], "the ghost knows where it goes")
+	m.end_turn()
+	same([patrol.hex, patrol.facing, patrol.watching], [m.level.at(34, 4), 2, true], "at its post")
+	same([guard.hex, guard.facing, guard.watching], [m.level.at(30, 5), 3, true], "a guard stays")
+	for t in 4:
+		m.end_turn()
+	same([m.alarm.state, patrol.hex, patrol.group.mark, m.alarm.signs], ["suspicious", m.level.at(34, 4), "", 0], "after three quiet turns it is suspicious, and he stays there")
+
+
+func test_the_alarm_drops_after_three_turns_unseen() -> void:
+	var m := fresh()
+	var s := ours(m, "rifleman", 5, 5)
+	var guard := theirs(m, 9, 5)
+	theirs(m, 36, 2, 0)
+	m.look_round()
+	Notice.sense(m, guard)
+	m.end_turn()
+	same([m.alarm.state, m.lamp().unseen], ["alarm", 0], "turn 1: the alarm")
+	gone(guard)
+	s.strength = 10
+	s.fallen = false
+	s.down_till = 0
+	s.hex = m.level.at(0, 0)
+	m.end_turn()
+	same([m.alarm.state, m.lamp().unseen], ["alarm", 1], "one turn unseen")
+	m.end_turn()
+	same([m.alarm.state, m.lamp().unseen], ["alarm", 2], "two")
+	m.end_turn()
+	same([m.alarm.state, m.lamp().unseen], ["suspicious", -1], "three")
+	for t in 5:
+		m.end_turn()
+	same([m.alarm.state, m.alarm.signs], ["suspicious", 0], "the lost guard counts no more, and it never becomes quiet")
+
+
+func test_only_the_reserve_comes_for_you() -> void:
+	var m := fresh({}, false)
+	var s := ours(m, "rifleman", 4, 5)
+	s.strength = 1000
+	var guard := theirs(m, 12, 5)
+	var far := theirs(m, 34, 5)
+	var a := theirs(m, 30, 2, 3, "reserve")
+	var b := theirs(m, 30, 8, 3, "reserve")
+	m.look_round()
+	m.act(s.id, "shoot", guard.id)
+	guard.strength = 6
+	for t in 3:
+		m.end_turn()
+		s.exposed = true
+	same([guard.hex, far.hex], [m.level.at(12, 5), m.level.at(34, 5)], "guards stay")
+	for one: Squad in [a, b]:
+		yes(m.level.distance(one.hex, s.hex) <= 12, "the reserve has come near enough to shoot")
+	yes(m.level.distance(a.hex, b.hex) >= 4, "and stays apart")
+	yes(s.strength < 1000, "and did")
+
+
+func test_the_reserve_goes_to_the_flag_when_nobody_is_there() -> void:
+	var m := fresh({}, false)
+	ours(m, "rifleman", 39, 13)
+	var a := theirs(m, 20, 3, 3, "reserve")
+	m.alarm.flag = m.level.at(4, 5)
+	m.alarm.heard = 1
+	m.alarm._raise(m)
+	m.end_turn()
+	m.end_turn()
+	yes(m.level.distance(a.hex, m.level.at(4, 5)) <= 1, "it looks there")
+
+
+func test_in_the_alarm_there_is_no_grace() -> void:
+	for on in 2:
+		var m := fresh()
+		ours(m, "rifleman", 5, 5)
+		var guard := theirs(m, 9, 5, 0)
+		guard.looks = PackedInt32Array([0, 3])
+		if on == 1:
+			m.alarm.heard = 1
+			m.alarm._raise(m)
+			guard.facing = 3
+		same("shot" in kinds(m.end_turn()), on == 1, "alarm %d" % on)
+
+
+func test_a_blown_bridge_keeps_them_on_the_far_side() -> void:
+	var data := {"name": "Test", "cols": 40, "rows": 14, "places": [{"id": "spot", "hexes": [[20, 5]]}],
+			"ground": [{"kind": "water", "points": [[3140, 0], [3440, 0], [3440, 1967], [3140, 1967]]}, {"kind": "bridge", "points": [[3140, 700], [3440, 700], [3440, 850], [3140, 850]]}]}
+	for blown in 2:
+		var m := Mission.on(Level.from_data(data), 1)
+		m.alarm = Alarm.from_data({"wave": [{"type": "enemy_rifleman", "hex": [39, 5], "facing": 3, "goal": [16, 5]}]}, m.level)
+		ours(m, "rifleman", 0, 13)
+		if blown == 1:
+			m.change({"kind": "gone", "hexes": Array(m.level.places.spot)})
+			yes(m.level.ground[m.level.at(20, 5)] == "water", "gone")
+		m.alarm.due = 1
+		for t in 5:
+			m.end_turn()
+		same(m.level.column(m.soldiers[-1].hex) < 20, blown == 0, "blown %d" % blown)
+
+
+# What you know
+
+
+func test_what_the_lamp_tells() -> void:
+	var m := fresh()
+	ours(m, "rifleman", 5, 5)
+	theirs(m, 36, 2, 0)
+	same(m.lamp(), {"state": "quiet", "signs": 0, "signs_most": 2, "report": -1, "wave": -1, "unseen": -1, "unseen_most": 3, "flag": -1}, "at first nothing")
+	for t in 4:
+		m.end_turn()
+	same(m.lamp().report, -1, "you didn't see them report")
+	theirs(m, 9, 9, 0)
+	for t in 4:
+		same(m.lamp().report, -1, "nor now")
+		m.end_turn()
+	same([m.turn, m.lamp().report], [9, 3], "once you have, it counts")
+	m.end_turn()
+	m.end_turn()
+	m.end_turn()
+	same(m.lamp().report, 0, "at the end of this turn")
+	same(Mission.start("village_fight", 1).lamp(), {}, "no lamp without an alarm")
+
+
+func test_observe() -> void:
+	var m := fresh()
+	var corin := ours(m, "scout", 5, 5)
+	var patrol := theirs(m, 14, 5, 0)
+	var stops: Array[Vector2i] = [Vector2i(patrol.hex, 0), Vector2i(m.level.at(14, 9), -1)]
+	patrol.route = stops
+	patrol.alarm_post = Vector2i(m.level.at(30, 5), 3)
+	var other := theirs(m, 36, 2, 0)
+	m.look_round()
+	same([m.orders(patrol.id), m.lamp().report], [{}, -1], "nothing yet")
+	same(m.preview(corin.id, "observe", other.id).problem, "No target", "you don't know the other")
+	same(kinds(m.act(corin.id, "observe", patrol.id)), ["observe"], "silent")
+	var told := m.orders(patrol.id)
+	same([told.route, told.alarm_post, m.lamp().report], [[{"hex": patrol.hex, "facing": 0}, {"hex": m.level.at(14, 9), "facing": -1}] as Array[Dictionary], m.level.at(30, 5), 3], "its route, its post and when they report")
+	corin.acted = false
+	same([m.preview(corin.id, "observe", patrol.id).problem, corin.exposed], ["Known already", false], "once is enough")
+	corin.hex = m.level.at(0, 13)
+	m.end_turn()
+	yes(not m.orders(patrol.id).is_empty(), "for the rest of the mission")
+
+
+func test_the_alarm_goes_through_json() -> void:
+	var m := fresh({"wave": [{"type": "enemy_rifleman", "hex": [39, 13], "facing": 3, "goal": [30, 5, 3]}]})
+	ours(m, "rifleman", 5, 5)
+	ours(m, "scout", 5, 9)
+	var guard := theirs(m, 11, 5, 0)
+	guard.looks = PackedInt32Array([0, 3])
+	theirs(m, 30, 2, 0, "reserve")
+	var patrol := theirs(m, 24, 9, 0)
+	patrol.route = [Vector2i(m.level.at(24, 9), -1), Vector2i(m.level.at(28, 9), -1)]
+	patrol.alarm_post = Vector2i(m.level.at(34, 4), 2)
+	gone(theirs(m, 14, 9))
+	var states := {}
+	for t in 12:
+		var back := Mission.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())), m.level)
+		same(JSON.stringify(back.to_dict()), JSON.stringify(m.to_dict()), "turn %d: the same state" % t)
+		same(JSON.stringify(back.end_turn()), JSON.stringify(m.end_turn()), "turn %d: and the same turn" % t)
+		states[m.alarm.state] = true
+	yes(states.has("alarm"), "with an alarm: %s" % [states.keys()])

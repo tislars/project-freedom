@@ -30,6 +30,9 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `known(side)` | Who that side knows of and is still in the fight. **Draw only these enemies** |
 | `remembered()` | Enemies you saw before and don't see now: `id, hex, facing, turn` of the last time |
 | `objective()` | What has to be done: `kind`, `state` ("", "done", "failed"), `hexes` it is about, `get_out` 1 if everyone has to leave after it, `exits` (hexes where they can). And `count, over` (break_out), `ready` 1 when the big charge lies there (blow_up), `held`, who can be freed: `name, type, hex, facing` (free) |
+| `lamp()` | The lamp, empty in a mission without alarm. `state` "quiet", "suspicious" or "alarm", `signs` of `signs_most`, `report`: your turns until they all report, 0 at the end of this one, -1 when you don't know. In the alarm `unseen` of `unseen_most` turns. `wave`: your turns until the reinforcements come, -1 when none do. `flag`: the hex where they think you are, or -1 |
+| `orders(id)` | An enemy that was observed, also when he is out of view: `role` ("" or "reserve"), `route` (`hex, facing`, one for each turn; facing -1 is where he walks), `looks` (a facing for each turn, if he stands and looks round), `alarm_post` (-1: he stays). Otherwise empty |
+| `ahead(events = [])` | "" when the next turn may run by itself, otherwise why not in a few words. Give it the events of the last `end_turn()` |
 | `down()` | Yours who lie there and can be rescued: `id, hex, turns` that are left, with this one. He is `is_out()`, but his hex is taken |
 | `is_hidden(id)` | Whether one of yours is hidden, as far as you can know |
 | `red(id)` | The red of an enemy you know: `dark` (sees you in the open) and `light` (notices you), lists of hexes. Changes when it turns, moves or gets a **!** |
@@ -48,7 +51,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 
 ## Do: returns a list of events
 
-`move(id, hex)`, `turn_to(id, facing)`, `act(id, action, target)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm`, `takedown` and `rescue` is a soldier, of `grenades`, `distract`, `charge` and `set_off` a hex, of `open` the hex behind what is closed, of `work` and `leave` anything, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
+`move(id, hex)`, `turn_to(id, facing)`, `act(id, action, target)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm`, `takedown`, `rescue` and `observe` is a soldier, of `grenades`, `distract`, `charge` and `set_off` a hex, of `open` the hex behind what is closed, of `work` and `leave` anything, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
 
 | `kind` | Fields |
 | --- | --- |
@@ -78,6 +81,11 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `spotted`, `lost` | `id`, `at`. An enemy comes into view (`facing`, `new` 1 for the first time), or goes out of it |
 | `exposed`, `hidden` | `id`, one of yours. They know of him, and no longer |
 | `noise` | `level`, `at`, `reach`. Yours only |
+| `observe` | `id`, `target`, `from`, `at`, `facing`. Now `orders()` tells |
+| `alarm` | `state`, `flag`. The lamp changes |
+| `sign` | `signs`: they miss a group |
+| `call`, `report` | `id`, `at`. One you see calls the others, or reports |
+| `wave` | The reinforcements are there. Those in view follow as `spotted` |
 | `mark` | `id`, `mark`, `at`. One for each soldier of the group. "" when it gives up looking |
 | `side` | `side`, `turn`. That side's turn begins |
 | `end` | `won` 1 or 0, `soldiers`: what became of each of yours, `id, fate` "home", "wounded" (home, but was down) or "lost". After this nothing can be done |
@@ -108,4 +116,6 @@ New rules add new kinds, so skip a kind you don't know.
 
 - An enemy can have `route`, its stops as [column, row] or [column, row, facing], one for each turn, starting where it stands. Or `looks`, a facing for each turn. After the last comes the first.
 - Enemies with the same `group` share what they notice.
+- `"alarm": {}`: the enemy calls, reports, misses who is gone and has an alarm. Without it each group is on its own. `"alarm": {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group"}]}` are the reinforcements: they appear on `hex` and go to `goal`.
+- An enemy with `"role": "reserve"` searches and attacks. A patrol with `"alarm_post": [column, row, facing]` goes there in the alarm, without one it stays where it is.
 - `"open": true`: everyone knows everyone from the start, and nobody can hide.

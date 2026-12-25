@@ -6,27 +6,38 @@ extends RefCounted
 const LEASH := 15  ## How far a guard goes from its post, in hexes.
 
 
+## Everyone who has a turn, the reserve first.
+static func order(m: Mission) -> Array[Squad]:
+	var all := m._enemies()
+	var first := all.filter(func(s: Squad) -> bool: return s.group.role == "reserve")
+	return first + all.filter(func(s: Squad) -> bool: return s.group.role != "reserve")
+
+
 static func act(m: Mission, s: Squad) -> void:
 	if not m.is_open and s.group.mark != "!":
 		_live(m, s)
-	elif not m.is_open and s.group.found == m.turn:
+	elif not m.is_open and s.group.found == m.turn and not _is_alarm(m):
 		m.look_at(s, s.group.place)  # It has only just found you.
-	elif not (_crawl_to_cover(m, s) or _get_out(m, s) or _shoot(m, s)):
+	elif not (_crawl_to_cover(m, s) or _get_out(m, s) or _shoot(m, s) or _move_on(m, s)):
 		_watch(m, s)
 	s.attacked_by = PackedInt32Array()
+
+
+static func _is_alarm(m: Mission) -> bool:
+	return m.alarm != null and m.alarm.is_on()
 
 
 # Before it knows that you are there.
 
 
-## What it does next if nothing disturbs it: {"path", "facing", "step", "errand"}. It goes round friends that stand in the way now. With `known_only` just round those you know, so that a ghost gives nobody away.
-static func next_step(m: Mission, s: Squad, known_only: bool = false) -> Dictionary:
+## What it does next if nothing disturbs it: {"path", "facing", "step", "errand"}. It goes round friends that stand in the way now. With `known_only` just round those you know, so that a ghost gives nobody away. `gone` is where friends will be who go first: id -> hex.
+static func next_step(m: Mission, s: Squad, known_only: bool = false, gone: Dictionary = {}) -> Dictionary:
 	var friends := {}
 	for other in m.soldiers:
 		if other.is_down() or (other.side == s.side and other != s and not other.is_out() and (other.spotted or not known_only)):
-			friends[other.hex] = true
+			friends[gone.get(other.id, other.hex)] = other.group and other.group.role == "reserve"
 	var stay := {"path": PackedInt32Array([s.hex]), "facing": s.facing, "step": s.step, "errand": s.errand}
-	if m.is_open or s.group.mark == "!" or s.pinned:
+	if m.is_open or s.pinned or (s.group.mark == "!" and not (_is_alarm(m) and s.errand == "back" and s.group.role != "reserve")):
 		return stay
 	if s.errand == "go":
 		return _way(m, s, friends, s.group.place, -1, s.step, "go")
@@ -45,6 +56,10 @@ static func _way(m: Mission, s: Squad, friends: Dictionary, goal: int, facing: i
 		path = _path(m, s, friends, goal, errand)
 	var arrives := path.size() - 1 <= s.type.speed
 	path = path.slice(0, s.type.speed + 1)
+	if s.group.role == "reserve":
+		while path.size() > 1 and friends.keys().any(func(hex: int) -> bool: return friends[hex] and m.level.distance(hex, path[-1]) < int(Alarm.numbers.apart)):
+			path.remove_at(path.size() - 1)  # One burst must not pin both.
+			arrives = false
 	var looks := s.facing if path.size() == 1 else m.level.direction(path[-2], path[-1])
 	if arrives and facing >= 0:
 		looks = facing
@@ -61,7 +76,7 @@ static func _path(m: Mission, s: Squad, friends: Dictionary, goal: int, errand: 
 	var reach := Reach.find(m.level, s.hex, m.level.count, 0, taken)
 	var near := s.hex
 	for hex in reach.hexes:
-		if errand == "go" and s.route.is_empty() and m.level.distance(hex, s.post) > LEASH:
+		if errand == "go" and s.route.is_empty() and s.group.role != "reserve" and m.level.distance(hex, s.post) > LEASH:
 			continue
 		if m.level.distance(hex, goal) < m.level.distance(near, goal):
 			near = hex
@@ -135,9 +150,64 @@ static func _shoot(m: Mission, s: Squad) -> bool:
 	return best != null
 
 
+## 4. In the alarm the reserve attacks, and patrols and reinforcements go to their posts. Who comes to a shot that way takes it.
+static func _move_on(m: Mission, s: Squad) -> bool:
+	if not _is_alarm(m) or s.pinned:
+		return false
+	if s.group.role == "reserve":
+		_attack(m, s)
+	elif s.errand == "back":
+		var plan := next_step(m, s)
+		m.walk_now(s, plan.path)
+		if not s.is_out() and not s.pinned and s.hex == plan.path[-1]:
+			s.errand = plan.errand
+			m.face_now(s, plan.facing)
+	return s.is_out() or s.pinned or (s.moved and _shoot(m, s))
+
+
+## Goes to where it can shoot at someone it knows of, or else nearer to him, through cover.
+static func _attack(m: Mission, s: Squad) -> void:
+	var fears := _fears(m, s)
+	var goal := m.alarm.flag
+	for id: int in fears:
+		if not m.soldiers[id].is_out() and (goal == m.alarm.flag or m.level.distance(s.hex, fears[id]) < m.level.distance(s.hex, goal)):
+			goal = fears[id]
+	if goal < 0:
+		return
+	var nobody := PackedByteArray()
+	nobody.resize(m.level.count)
+	var from_goal := Reach.find(m.level, goal, m.level.count, 0, nobody).steps
+	if from_goal[s.hex] >= 0 and from_goal[s.hex] <= 1:
+		m.look_about(s)
+		return
+	var others := m._enemies().filter(func(o: Squad) -> bool: return o != s and o.group.role == "reserve")
+	var reach := m.reach(s.id)
+	var best := -1
+	var most := -0x7fffffff
+	for hex in reach.hexes:
+		if others.any(func(o: Squad) -> bool: return m.level.distance(o.hex, hex) < int(Alarm.numbers.apart)):
+			continue
+		var chance := 0
+		for id: int in fears:
+			if not m.soldiers[id].is_out() and fears[id] != hex:
+				chance = maxi(chance, Plans.shot(m, s, hex, m.soldiers[id], fears[id], false, m.soldiers[id].pinned != Squad.FREE).chance)
+		var worth := -_danger(m, s, hex) - (0 if m.level.has_cover(hex) else 10)
+		if chance >= int(Odds.numbers.enemy_shoots_from):
+			worth += 10000 + chance * 2
+		elif from_goal[hex] < 0 or (from_goal[s.hex] >= 0 and from_goal[hex] >= from_goal[s.hex]):
+			continue
+		else:
+			worth -= from_goal[hex] * 10
+		if worth > most:
+			most = worth
+			best = hex
+	if best >= 0:
+		m.walk_now(s, reach.path(best))
+
+
 ## 5. Stay in cover and watch.
 static func _watch(m: Mission, s: Squad) -> void:
-	if _is_open(m, s, s.hex):
+	if not s.moved and _is_open(m, s, s.hex):
 		_go_safer(m, s, s.type.sneak())
 	if s.is_out() or s.pinned:
 		return
@@ -190,7 +260,7 @@ static func _go_safer(m: Mission, s: Squad, most: int) -> bool:
 	for hex in reach.hexes:
 		if reach.steps[hex] > most:
 			break
-		if s.route.is_empty() and m.level.distance(hex, s.post) > LEASH:
+		if s.route.is_empty() and s.group.role != "reserve" and m.level.distance(hex, s.post) > LEASH:
 			continue
 		var danger := _danger(m, s, hex)
 		if danger < least:

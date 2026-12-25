@@ -56,9 +56,9 @@ func test_take_fails_when_he_falls_there() -> void:
 		theirs(m, 14, 3 + i, 3)
 	s.strength = 1
 	m.look_round()
-	m._sense(m.soldiers[2])
+	Notice.sense(m, m.soldiers[2])
 	for e in m._enemies():
-		m._know(e.group, s.hex, s)
+		Notice.know(m, e.group, s.hex, s)
 		e.group.found = 0
 	m.end_turn()
 	same([s.is_down(), m.over], [true, ""], "he is down")

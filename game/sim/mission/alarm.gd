@@ -1,0 +1,199 @@
+class_name Alarm
+extends RefCounted
+## What the enemy as a whole knows and does about it (design, section 7): calls, reports, who is missing, the reserve and the reinforcements.
+## Only missions with "alarm" in their data have one. In the others each group is on its own.
+
+const QUIET := "quiet"
+const SUSPICIOUS := "suspicious"
+const ALARM := "alarm"
+
+static var numbers: Dictionary = SquadType.data.alarm
+
+var state: String = QUIET
+var signs: int = 0  ## Groups that were missed, since the last alarm.
+var flag: int = -1  ## Where they think you are: the place of the last call.
+var heard: int = 0  ## The turn of the last call.
+var due: int = 0  ## The turn in which the reinforcements come, 0 when nobody has called them.
+var wave: Array = []  ## Who they are, until they are here: {"type", "name", "group", "hex", "facing", "goal", "look"}.
+var reports_known: bool = false  ## You have seen a report, or observed someone.
+
+
+## `data` is the "alarm" of a mission: {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group", "name"}]}.
+static func from_data(data: Dictionary, level: Level) -> Alarm:
+	var it := Alarm.new()
+	for d: Dictionary in data.get("wave", []):
+		it.wave.append({"type": d.type, "name": d.get("name", ""), "group": d.get("group", ""), "hex": level.at(int(d.hex[0]), int(d.hex[1])), "facing": int(d.facing),
+				"goal": level.at(int(d.goal[0]), int(d.goal[1])), "look": int(d.goal[2]) if d.goal.size() > 2 else int(d.facing)})
+	return it
+
+
+func is_on() -> bool:
+	return state == ALARM
+
+
+## How many of your turns are left before they all report, with this one.
+static func report_in(turn: int) -> int:
+	return posmod(-turn, int(numbers.report))
+
+
+## What your side may know of it.
+func lamp(m: Mission) -> Dictionary:
+	return {"state": state, "signs": signs, "signs_most": int(numbers.signs), "report": report_in(m.turn) if reports_known else -1,
+			"wave": maxi(due - m.turn, 0) if due > 0 and not wave.is_empty() else -1, "unseen": maxi(m.turn - 1 - heard, 0) if is_on() else -1, "unseen_most": int(numbers.calm), "flag": flag}
+
+
+## The start of the enemy's turn, before anyone moves.
+func begin(m: Mission) -> void:
+	var callers: Array[Group] = []
+	for g: Group in m.groups.values():
+		# Who found you in its own turn, just now, calls next turn.
+		if g.news and g.mark == "!" and g.found != m.turn and m._is_alive(g):
+			callers.append(g)
+	if is_on() and callers.is_empty() and m.turn - heard >= int(numbers.calm):
+		_calm_down(m)
+	for g: Group in m.groups.values():
+		if g.body != "" and m._is_alive(g):
+			_miss(m, m.groups[g.body], g.body_at)
+		g.body = ""
+	if not callers.is_empty():
+		_take_calls(m, callers)
+	if report_in(m.turn) == 0:
+		_take_reports(m)
+	if due == m.turn:
+		_arrive(m)
+
+
+func _take_calls(m: Mission, callers: Array[Group]) -> void:
+	for g in callers:
+		g.news = false
+		if g.place >= 0:
+			flag = g.place
+		for s in m.soldiers:
+			if s.group == g and not s.is_out():
+				m._say({"kind": "call", "id": s.id, "at": s.hex})
+				break
+	for g in callers:
+		for other: Group in m.groups.values():
+			other.knows.merge(g.knows)
+	heard = m.turn
+	_raise(m)
+
+
+func _take_reports(m: Mission) -> void:
+	for g: Group in m.groups.values():
+		if not m._is_alive(g):
+			_miss(m, g, g.reported)
+			continue
+		for s in m.soldiers:
+			if s.group == g and not s.is_out():
+				g.reported = s.hex
+				reports_known = reports_known or s.spotted
+				m._say({"kind": "report", "id": s.id, "at": s.hex})
+				break
+
+
+## A group is gone, and that was noticed for the first time.
+func _miss(m: Mission, g: Group, last: int) -> void:
+	if g.counted:
+		return
+	g.counted = true
+	if is_on():
+		return
+	signs += 1
+	m._say({"kind": "sign", "signs": signs})
+	if signs >= int(numbers.signs):
+		flag = last
+		heard = m.turn
+		_raise(m)
+		return
+	_set_state(m, SUSPICIOUS)
+	_search(m, last)
+
+
+func _set_state(m: Mission, to: String) -> void:
+	if state != to:
+		state = to
+		m._say({"kind": "alarm", "state": state, "flag": flag})
+
+
+## The reserve goes to look, not all on one spot.
+func _search(m: Mission, place: int) -> void:
+	var goals := PackedInt32Array()
+	for s in m._enemies():
+		if s.group.role != "reserve" or s.group.mark == "!":
+			continue
+		var goal := place
+		if not goals.is_empty():
+			var nobody := PackedByteArray()
+			nobody.resize(m.level.count)
+			for hex in Reach.find(m.level, place, m.level.count, 0, nobody).hexes:
+				if Array(goals).all(func(other: int) -> bool: return m.level.distance(hex, other) >= int(numbers.apart)):
+					goal = hex
+					break
+		goals.append(goal)
+		s.group.place = goal
+		s.errand = "go"
+		if s.group.mark == "":
+			s.group.mark = "?"
+			Notice.say_mark(m, s.group)
+
+
+func _raise(m: Mission) -> void:
+	if is_on():
+		return
+	_set_state(m, ALARM)
+	if due == 0 and not wave.is_empty():
+		due = m.turn + int(numbers.wave)
+	for g: Group in m.groups.values():
+		if g.mark != "!":
+			g.mark = "!"
+			Notice.say_mark(m, g)
+	for s in m._enemies():
+		if not s.route.is_empty():  # From now on it guards its alarm post.
+			s.post = s.alarm_post.x if s.alarm_post.x >= 0 else s.hex
+			s.post_facing = s.alarm_post.y if s.alarm_post.x >= 0 else s.facing
+			s.route.clear()
+		s.looks = PackedInt32Array()
+		s.errand = "" if s.hex == s.post else "back"
+
+
+## Nobody has seen or heard you for a while. They stay where they are, and know what they lost.
+func _calm_down(m: Mission) -> void:
+	signs = 0
+	flag = -1
+	_set_state(m, SUSPICIOUS)
+	for g: Group in m.groups.values():
+		g.counted = g.counted or not m._is_alive(g)
+		g.knows.clear()
+		g.place = -1
+		if m._is_alive(g):
+			g.mark = ""
+			Notice.say_mark(m, g)
+	for s in m._enemies():
+		s.errand = "back"
+
+
+func _arrive(m: Mission) -> void:
+	m._say({"kind": "wave"})
+	for d: Dictionary in wave:
+		var s := m.add(Squad.THEIRS, d.type, m.free_hex(d.hex), d.facing, d.name, d.group)
+		s.post = d.goal
+		s.post_facing = d.look
+		s.errand = "back"
+		s.group.role = "wave"
+		s.group.reported = s.hex
+		s.group.mark = "!" if is_on() else ""
+		Notice.look_at(m, s)
+	wave = []
+
+
+func to_dict() -> Dictionary:
+	return {"state": state, "signs": signs, "flag": flag, "heard": heard, "due": due, "wave": wave.duplicate(true), "reports_known": reports_known}
+
+
+## With whole numbers, see Mission.whole().
+static func from_dict(d: Dictionary) -> Alarm:
+	var it := Alarm.new()
+	for key: String in d:
+		it.set(key, d[key])
+	return it

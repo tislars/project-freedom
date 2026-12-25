@@ -50,7 +50,14 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			other.acted = true
 			m._say({"kind": "rescued", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing, "strength": other.strength})
 			for enemy in m._enemies():
-				m._perceive(enemy, other)
+				Notice.perceive(m, enemy, other)
+		"observe":
+			var other := m.soldiers[target]
+			other.group.observed = true
+			if m.alarm:
+				m.alarm.reports_known = true
+			m._aim(s, other.hex)
+			m._say({"kind": "observe", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing})
 		"charge":
 			Works.place_charge(m, s, target)
 		"open":
@@ -96,18 +103,18 @@ static func _fire_lane(m: Mission, gunner: Squad, s: Squad) -> void:
 	m._say({"kind": "lane_fires", "id": gunner.id, "target": s.id, "from": gunner.hex, "at": s.hex})
 	m._attacked(s, gunner)
 	m._pin(s)
-	m._noise(SquadType.number("lane", "noise_fired"), gunner.hex, gunner)
+	Notice.noise(m, SquadType.number("lane", "noise_fired"), gunner.hex, gunner)
 
 
 ## Whoever attacks gives itself away.
 static func _attack(m: Mission, s: Squad) -> void:
 	s.attacked = true
 	if s.side == Squad.THEIRS:
-		m._look_at(s)
+		Notice.look_at(m, s)
 		for g: Group in m.groups.values():
 			if g != s.group:
-				m._know(g, s.hex)
-	m._expose(s)
+				Notice.know(m, g, s.hex, null, false)
+	Notice.expose(m, s)
 
 
 ## Goes along a path step by step. A fire lane, a bullet or an enemy you didn't know can end it before the end.
@@ -125,15 +132,15 @@ static func walk(m: Mission, s: Squad, path: PackedInt32Array, pace: String) -> 
 		if not s.pinned:
 			s.facing = m.level.direction(path[i - 1], path[i])
 		if s.side == Squad.THEIRS and not m.is_open:
-			if not m._is_in_view(s):
+			if not Notice._is_in_view(m, s):
 				if was_seen:
 					say_move(m, s, path.slice(told, i))
 				told = i
 			elif not was_seen:
 				told = i
-			m._follow(s)
+			Notice.follow(m, s)
 			var knew := [s.group.mark, s.group.knows.size()]
-			m._sense(s, false)
+			Notice.sense(m, s, false)
 			if knew != [s.group.mark, s.group.knows.size()] or (s.group.mark != "?" and m._noticed.has(s.group)):
 				say_move(m, s, path.slice(told, i + 1))  # It stops at what it finds.
 				return
@@ -165,11 +172,11 @@ static func _come_upon(m: Mission, s: Squad, path: PackedInt32Array) -> bool:
 	m._events = []
 	for other in m.soldiers:
 		if other.side == Squad.THEIRS and not other.is_out():
-			if m._look_at(other):
+			if Notice.look_at(m, other):
 				m._stops = true
 	for other in m.soldiers:
 		if other.side == Squad.THEIRS and not other.is_out():
-			m._perceive(other, s)
+			Notice.perceive(m, other, s)
 	var news := m._events
 	m._events = before
 	if news.is_empty():
