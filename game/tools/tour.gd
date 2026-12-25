@@ -1633,6 +1633,10 @@ func _front() -> void:
 				# Once, the game is stopped in the middle: the save is as it was before the result.
 				if not stopped:
 					stopped = true
+					# It is over too soon for a picture, so hold the screen still.
+					f.set_process(false)
+					await shot("15-computer")
+					check(f._progress.is_visible_in_tree() and f._what.text.contains("The computer fights"), "it says that the computer fights, and how far it is")
 					var before := FileAccess.get_file_as_string(Campaign.SAVE)
 					var fought := AutoBattle.new(c.front.copy(), region)
 					fought.play()
@@ -1648,11 +1652,6 @@ func _front() -> void:
 					var ends := f.campaign.front.events.filter(func(e: Dictionary) -> bool: return e.t == "battle" and e.region == region)
 					check(ends.size() == 1 and ends[0].won == fought.won, "a stopped battle of the computer starts again, with the same result")
 					continue
-				# It is over too soon for a picture, so hold the screen still.
-				f.set_process(false)
-				await shot("15-computer")
-				check(f._progress.is_visible_in_tree() and f._what.text.contains("The computer fights"), "it says that the computer fights, and how far it is")
-				f.set_process(true)
 				while f._auto != null and f._auto.region == region:
 					frames += 1
 					await process_frame
