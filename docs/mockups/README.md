@@ -16,3 +16,7 @@ Lars chose B, with calmer fields, lighter arrows and 3D units (ADR-013):
 | Flat symbols, for comparison | [e-plan](e-plan.webp) | [e-run](e-run.webp) | [e-zoom](e-zoom.webp) |
 
 `source/` holds what drew them: `terrain.py` makes the landscape (numpy, scipy, Pillow), `models.html` builds the 3D units (three.js), `sprites.js` saves them as images in `sprites/`, and `scene.html` draws the rest in a browser. The page needs a local web server, the sprites, the images and `geo.json` from `terrain.py`, and the Barlow Condensed, Old Standard and Spectral fonts from npm's `@fontsource`.
+
+## Life size
+
+A sample for ADR-063: [picture](village.webp), `source/village.html`. You pan over a village, send four soldiers, and see guards walk and look. Lars approved the scale and the walking soldiers, **not the art style**. It opens in a browser by itself, but needs the internet for three.js.
