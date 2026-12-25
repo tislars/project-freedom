@@ -1,0 +1,46 @@
+{
+  "name": "The yard", "cols": 20, "rows": 14, "time": "day",
+  "ground": [
+    {"kind": "field", "points": [[0, 1250], [1000, 1250], [1000, 1967], [0, 1967]]},
+    {"kind": "crops", "points": [[0, 150], [560, 150], [560, 700], [0, 700]]},
+    {"kind": "bushes", "points": [[1880, 1540], [2280, 1540], [2280, 1967], [1880, 1967]]},
+    {"kind": "yard", "points": [[1040, 700], [2100, 700], [2100, 845], [1040, 845]]},
+    {"kind": "path", "points": [[1500, 700], [1620, 700], [1620, 900], [1500, 900]]},
+    {"kind": "road", "points": [[0, 850], [3280, 850], [3280, 1120], [0, 1120]]},
+    {"kind": "grass", "points": [[0, 1130], [400, 1130], [400, 1240], [0, 1240]]},
+    {"kind": "water", "points": [[2700, 0], [2980, 0], [2980, 1967], [2700, 1967]]},
+    {"kind": "bridge", "points": [[2660, 850], [3020, 850], [3020, 1120], [2660, 1120]]},
+    {"kind": "ford", "points": [[2660, 1550], [3020, 1550], [3020, 1700], [2660, 1700]]}
+  ],
+  "houses": [
+    {"id": "mill", "x": 1160, "y": 150, "w": 800, "d": 556, "ridge": "x", "roof": "tile", "chimney": true,
+     "doors": [{"side": "s", "at": 400}],
+     "windows": [{"side": "e", "at": 208, "lit": true}, {"side": "w", "at": 347}, {"side": "s", "at": 640}],
+     "inner": [{"from": [1720, 150], "to": [1720, 706], "doors": [347]}],
+     "things": [{"kind": "table", "x": 1360, "y": 358}]},
+    {"id": "shed", "x": 360, "y": 1262, "w": 480, "d": 417, "ridge": "y", "roof": "thatch", "chimney": false,
+     "doors": [{"side": "e", "at": 208}, {"side": "w", "at": 208, "locked": true}],
+     "windows": []}
+  ],
+  "lines": [
+    {"kind": "low_wall", "points": [[1000, 150], [1000, 706]], "gaps": [{"at": 208, "width": 140}]},
+    {"kind": "sandbags", "points": [[2200, 428], [2520, 428]]},
+    {"kind": "hedge", "points": [[1000, 1262], [1800, 1262]], "gaps": [{"at": 320, "width": 140}]},
+    {"kind": "fence", "points": [[1800, 1262], [1800, 1679]]},
+    {"kind": "wire", "points": [[2280, 1401], [2600, 1401]]},
+    {"kind": "wall", "points": [[2120, 1123], [2120, 1540]]}
+  ],
+  "things": [
+    {"kind": "tree", "x": 720, "y": 358},
+    {"kind": "crates", "x": 1280, "y": 775},
+    {"kind": "well", "x": 1920, "y": 775},
+    {"kind": "cart", "x": 2240, "y": 775},
+    {"kind": "rock", "x": 1280, "y": 1609},
+    {"kind": "barrel", "x": 1040, "y": 1470},
+    {"kind": "lamp", "x": 1060, "y": 850},
+    {"kind": "sign", "x": 2600, "y": 830},
+    {"kind": "bench", "x": 1400, "y": 730}
+  ],
+  "edges": [{"id": "west", "hexes": [[0, 5], [0, 6], [0, 7], [0, 8]]}],
+  "places": [{"id": "mill", "name": "The mill", "hexes": [[11, 3]]}, {"id": "far_bank", "name": "The far bank", "hexes": [[19, 6]]}]
+}

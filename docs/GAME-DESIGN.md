@@ -57,7 +57,7 @@ Campaign  mission → who is hurt or lost → choose the next team
 
 "Unit" is one soldier, yours or theirs.
 
-**Moving.** A hex is 1.6 metres and holds one person. A **walk** is up to the unit's speed and is heard. A **sneak** is up to half of it, rounded up, and is silent. The distance you tap decides which it is. *Later:* running, farther and louder, instead of an action.
+**Moving.** A hex is 1.6 metres and holds one person, and nobody passes through another. A **walk** is up to the unit's speed and is heard. A **sneak** is up to half of it, rounded up, and is silent. The distance you tap decides which it is. *Later:* running, farther and louder, instead of an action.
 
 **The level** is about 65 × 45 metres, or 40 × 30 hexes, and built from the things below. Sneaking from one side to the other takes about 8 turns, so a larger level needs a good reason.
 

@@ -1,0 +1,30 @@
+{
+  "ground": {
+    "grass": {}, "road": {}, "path": {}, "yard": {}, "field": {}, "floor": {}, "bridge": {}, "ford": {},
+    "crops": {"cover": "light", "hides": true, "words": "in the crops"},
+    "bushes": {"cover": "light", "hides": true, "words": "in the bushes"},
+    "water": {"stand": false}
+  },
+  "lines": {
+    "house_wall": {"walk": false, "sight": false},
+    "door": {"cover": "heavy", "width": 120, "words": "behind a doorway"},
+    "locked_door": {"walk": false, "sight": false, "width": 120},
+    "window": {"walk": false, "cover": "heavy", "width": 100, "words": "behind a window"},
+    "wall": {"walk": false, "sight": false},
+    "low_wall": {"walk": false, "cover": "heavy", "words": "behind a low wall"},
+    "sandbags": {"walk": false, "cover": "heavy", "words": "behind sandbags"},
+    "hedge": {"walk": false, "cover": "light", "words": "behind a hedge"},
+    "fence": {"walk": false, "cover": "light", "words": "behind a fence"},
+    "wire": {"walk": false}
+  },
+  "things": {
+    "crates": {"stand": false, "cover": "heavy", "words": "behind crates"},
+    "well": {"stand": false, "cover": "heavy", "words": "behind a well"},
+    "rock": {"stand": false, "cover": "heavy", "words": "behind a rock"},
+    "tree": {"stand": false, "cover": "light", "words": "behind a tree"},
+    "cart": {"stand": false, "cover": "light", "words": "behind a cart"},
+    "barrel": {"stand": false, "cover": "light", "words": "behind a barrel"},
+    "table": {"stand": false, "cover": "light", "words": "behind a table"},
+    "lamp": {}, "sign": {}, "bench": {}
+  }
+}

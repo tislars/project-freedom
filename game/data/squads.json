@@ -1,0 +1,28 @@
+{
+  "types": [
+    {"id": "rifleman", "name": "Rifleman", "strength": 10, "speed": 10, "range": 12, "damage": [3, 5], "actions": ["shoot", "distract", "rescue", "storm", "grenades"]},
+    {"id": "gunner", "name": "Machine gunner", "strength": 10, "speed": 8, "range": 16, "damage": [3, 5], "actions": ["shoot", "distract", "rescue", "suppress", "lane"]},
+    {"id": "scout", "name": "Scout", "strength": 8, "speed": 12, "range": 10, "damage": [3, 3], "actions": ["shoot", "distract", "rescue", "observe", "takedown"]},
+    {"id": "engineer", "name": "Engineer", "strength": 10, "speed": 10, "range": 8, "damage": [3, 5], "actions": ["shoot", "distract", "rescue", "charge", "open"]},
+    {"id": "enemy_rifleman", "name": "Rifleman", "strength": 6, "speed": 10, "range": 12, "damage": [3, 5], "actions": ["shoot"]},
+    {"id": "enemy_gunner", "name": "Machine gunner", "strength": 6, "speed": 8, "range": 16, "damage": [3, 5], "actions": ["shoot", "suppress"]}
+  ],
+  "actions": {
+    "shoot": {"noise": 3},
+    "distract": {"range": 8, "noise": 2},
+    "rescue": {"range": 1, "strength": 3, "noise": 0},
+    "storm": {"range": 1, "damage": 6, "noise": 2},
+    "grenades": {"uses": 2, "range": 6, "blast": 1, "damage": 3, "noise": 3},
+    "suppress": {"blast": 2, "noise": 3},
+    "lane": {"length": 6, "noise": 0, "noise_fired": 3},
+    "observe": {"noise": 0},
+    "takedown": {"range": 1, "damage": 6, "noise": 0},
+    "charge": {"uses": 2, "range": 1, "blast": 1, "damage": 8, "blast_far": 2, "damage_far": 4, "noise": 0, "noise_blast": 3},
+    "open": {"range": 1, "turns": 1, "noise": 0, "noise_door": 2}
+  },
+  "moving": {"walk": {"noise": 1}, "sneak": {"noise": 0}},
+  "odds": {
+    "base": 75, "least": 5, "most": 100, "enemy_shoots_from": 45,
+    "light": -15, "heavy": -30, "target_pinned": 25, "shooter_pinned": -50, "shooter_hidden": 100
+  }
+}

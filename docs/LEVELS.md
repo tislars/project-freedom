@@ -44,16 +44,30 @@ One file per level, `game/data/levels/<name>.json`. **The rules and the drawing 
 | | `tree`, `cart`, `barrel`, `table` | light cover, nobody stands on it |
 | | `lamp`, `sign`, `bench` | only to look at |
 
-`at` and an inner door count along the wall from its west or north end, to the middle of the opening. A `gap` counts along the whole line, to its middle.
+- `at` and an inner door count along the wall from its west or north end, to the middle of the opening. A `gap` counts along the whole line from its first point, to its middle. An opening must fit in its wall.
+- Things and inner walls in a house use the same coordinates as everything else, not the corner of the house. A hex in a house has a floor, whatever ground is drawn under it.
+- A **locked door** is a wall, also for sight and shots, until someone opens it.
+- `bridge` and `ford` come after the water in the list, because later ones lie on top.
+- What each kind does is in `game/data/things.json`. A new kind goes there and in this table.
 
 ## From centimetres to rules
 
-- **Stand:** a hex is taken away when its centre is in water, outside the level, or within 60 of the middle of a `thing` that blocks it.
+- **Ground:** a hex has the ground that lies under its centre. The edge of a polygon belongs to it.
+- **Stand:** a hex is taken away when its centre is in water, or within 60 of the middle of a `thing` that blocks it.
 - **Step:** from hex to hex if the line between the centres crosses no wall or line, except through a door or gap.
-- **See and shoot:** if the line between the centres crosses no house wall or `wall`, except through a door or window.
-- **Cover:** what the line of the shot crosses within 160 of the target, and for a `thing` what it passes within 60 of, no further than 170 from the target. The best one counts, not the sum. The rows in the design say how much.
-- Everything is counted in whole numbers. Two lines that only touch count as crossing.
-- Put walls so that no hex centre lies within 25 of them. A test on the data checks that, and that every place can be reached and every house has a door.
+- **See and shoot:** if the line between the centres crosses no house wall, `wall` or locked door. It may go through a door or window. Someone who sneaks or is still in `crops` or `bushes` is only seen from the next hex.
+- **Cover:** what the line of the shot crosses within 160 of the target. A `thing` covers when its middle is no further than 170 from the target, and the line passes within 60 of it on its way to the shooter. The best one counts, not the sum. The rows in the design say how much.
+- Everything is counted in whole numbers, and lengths are rounded down to whole centimetres. Two lines that only touch count as crossing.
+
+## Where to put things
+
+`problems()` in `level.gd` checks this for every level, in `test_mission_level.gd`.
+
+- No hex centre you can stand on lies within 25 of a wall or line. Upright walls fit best at `x = 40 + 80·n`, level ones at `y = 150 + 139·r`.
+- A door or gap must lie where people step: in an upright wall at the `y` of a row, in a level wall at `x = 40 + 80·n`. Otherwise nobody fits through.
+- A blocking `thing` stands within 60 of a hex centre, best right on it. Between hexes people would walk through it.
+- Water is at least 160 wide, or people step over it.
+- Every place, edge and house can be reached, with locked doors open. Every house has a door.
 
 ## The picture
 
