@@ -53,6 +53,8 @@ static func _with_enemy(b: Battle, side: int, orders: Dictionary, assumed: Dicti
 			continue
 		if assumed.has(e.id):
 			all[e.id] = assumed[e.id]
+		elif read.has(e.id) and read[e.id].has("order"):
+			all[e.id] = read[e.id].order
 		elif read.has(e.id):
 			var dir: int = read[e.id].dir
 			all[e.id] = AI.carry_on(b, e, dir) if dir >= 0 else (e.order if read[e.id].type == Order.LANE else Order.hold())

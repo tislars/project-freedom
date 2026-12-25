@@ -4,6 +4,8 @@ extends SceneTree
 ## --fuse=2.4 sets the charge for turn 2, beat 4, whatever the AI wants, and --fuse=never leaves it. --bridge=0 is the first.
 ## --helpers=pell+tarn gives side 0 Old Pell and side 1 Ines Tarn. --helpers=no+no leaves everyone at home.
 ## --satchel=1 lets side 0 write papers as Capt. Threll does.
+## --vets=1 or 2 gives two rifles units and a machine gun of each side that many skills. The enemy's follow from its
+## commander, and those of side 0 from each commander in turn. How often they were used is printed.
 ## In a supply battle --buy0=... and --buy1=... let a side call in units in a fixed way instead of by the AI's choice.
 ## --force=0 plays with chosen forces: the enemy takes a list of its commander, and the player one of all nine lists in
 ## turn. Another number shifts who meets whom.
@@ -12,7 +14,7 @@ const MIX: Array[String] = ["tank", "rifles", "mg", "rifles"]
 
 
 func _init() -> void:
-	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "prize0": "", "break0": "0", "buy0": "", "buy1": "", "fuse": "", "bridge": "", "helpers": "", "force": "", "satchel": ""}
+	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "prize0": "", "break0": "0", "buy0": "", "buy1": "", "fuse": "", "bridge": "", "helpers": "", "force": "", "satchel": "", "vets": "0"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		opt[kv[0]] = kv[1] if kv.size() > 1 else "1"
@@ -23,6 +25,9 @@ func _init() -> void:
 	for g in range(int(opt.from), int(opt.from) + int(opt.games)):
 		var b := Battle.create(data, weather + g) if opt.force == "" else _with_force(data, weather + g, g + g / 9 + weather / 100 + int(opt.force))
 		var forces := [_list(b, 0), _list(b, 1)] if opt.force != "" else []
+		if opt.vets != "0":
+			_train(b, g, int(opt.vets))
+		var used := {}  # Per side and skill, how often.
 		var last := ["", ""]
 		var bought := [0, 0]
 		var first := [0, 0]  # Units called in on turn 1.
@@ -97,6 +102,7 @@ func _init() -> void:
 								(struck if u.side != e.side else friends)[e.side] += 1
 			for side in 2:
 				written[side] += int(orders.has(Battle.satcheler(side)))
+			var backs := b.units.filter(func(u: Unit) -> bool: return (orders.get(u.id, u.order) as Order).type == Order.FALL_BACK).map(func(u: Unit) -> int: return u.id)
 			b.begin(orders)
 			b.play(Battle.STOP)
 			var again := {}
@@ -145,6 +151,8 @@ func _init() -> void:
 			for side in 2:
 				if paid[side] == 0 and b.command[side] < Command.start(b.last_turn()):
 					paid[side] = b.turn - 1
+			if opt.vets != "0":
+				_count_skills(b, orders.merged(again, true), backs, used)
 			for u in b.units:
 				cut += int(u.alive and u.cut == 1)
 			bags += last.count(AI.BAG)
@@ -162,6 +170,8 @@ func _init() -> void:
 				strength[u.side] += u.strength
 		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d surprises=%d-%d creeps=%d guards=%d looks=%d bridges=%d signals=%d-%d stops=%d-%d papers=%d-%d points=%d-%d paid=%d-%d surprised=%d-%d slowest_stop=%dms guns=%d/%d/%d lanes=%d rides=%d-%d planes=%d-%d struck=%d-%d own=%d-%d men=%d-%d/%d-%d taken=%d-%d shots=%s" % [
 			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, time / 2 / (b.turn - 1), float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, surprises[0], surprises[1], special[0], special[1], special[2], b.bridges.size(), signals[0], signals[1], stops[0], stops[1], written[0], written[1], b.command[0], b.command[1], paid[0], paid[1], surprised[0], surprised[1], halfway, guns[0], guns[1], guns[2], lanes, rides[0], rides[1], planes[0], planes[1], struck[0], struck[1], friends[0], friends[1], men[0], men[1], men[2], men[3], taken[0], taken[1], ",".join(Array(shots).map(str))])
+		if opt.vets != "0":
+			print("  skills %s" % used)
 		for side in 2:
 			var s: Satchel = b.finds[1 - side]
 			if s != null:
@@ -179,6 +189,47 @@ func _init() -> void:
 		if opt.show != "":
 			print("  0: %s\n  1: %s" % plans)
 	quit()
+
+
+func _train(b: Battle, g: int, many: int) -> void:
+	var leaders: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
+	for side in 2:
+		var paths: Dictionary = (b.commander if side == 1 else leaders[g % leaders.size()]).paths
+		var left := {"rifles": 2, "mg": 1}
+		for u in b.units:
+			if u.side == side and left.get(u.type.id, 0) > 0:
+				left[u.type.id] -= 1
+				u.skills = Skill.learned(many * 2, paths[u.type.id])
+	b.look()
+
+
+func _count_skills(b: Battle, orders: Dictionary, backs: Array, used: Dictionary) -> void:
+	var add := func(side: int, what: String) -> void: used["%d %s" % [side, what]] = used.get("%d %s" % [side, what], 0) + 1
+	for id: int in orders:
+		if (orders[id] as Order).type == Order.SWING:
+			add.call(b.unit(id).side, Skill.SWING)
+		elif (orders[id] as Order).type == Order.RELIEVE:
+			add.call(b.unit(id).side, Skill.RELIEVE)
+	var stormed := {}
+	for e in b.events:
+		var u := b.unit(e.get("unit", -1))
+		if e.t == "stormed":
+			stormed[e.unit] = 0
+			if b.talkers[u.side].get(e.target, -1) == b.turn - 1:
+				add.call(u.side, Skill.PRISONERS)
+		elif e.t == "move" and stormed.has(e.unit):
+			stormed[e.unit] += 1
+			if stormed[e.unit] == 2 and u.can(Skill.FOLLOW):
+				add.call(u.side, Skill.FOLLOW)
+		elif e.t == "fire" and e.beat == Battle.BEATS and e.unit in backs and u.can(Skill.LAST_OUT):
+			add.call(u.side, Skill.LAST_OUT)
+		elif e.t == "off" and u.can(Skill.RIDE_ALONG):
+			add.call(u.side, Skill.RIDE_ALONG)
+		elif e.t == "lane" and e.path.size() > FireLane.LENGTH:
+			add.call(u.side, Skill.LONG_LANE)
+	for u in b.units:
+		if u.alive and u.dug_in and u.heading >= 0 and b.trenches.has(u.hex):
+			add.call(u.side, Skill.TRENCH)
 
 
 ## The nine lists of all commanders: name to types.

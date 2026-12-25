@@ -19,6 +19,7 @@ const GUN_TURNS := 3  ## After this many more turns an empty gun is junk.
 const LIE_TURNS := 2  ## Survivors are lost after this many more turns.
 const PICKED_UP := 2  ## The strength that a unit gets from survivors of its own side.
 const TOLD := 2  ## Enemies that survivors of the other side give away.
+const TRENCH_TURNS := 1  ## A trench that is left stays of use for this many more turns.
 const GUESSED := -9  ## The id of a unit that the enemy may call in.
 const GHOST := -10  ## The id of a lost enemy, where the AI fears it could be.
 const WARY := 3  ## No surprise from this close to a contact.
@@ -44,6 +45,9 @@ var guns: Dictionary = {}  ## Hex to the empty gun there: {kind, facing, side th
 var gun_seen: Array[Dictionary] = [{}, {}]  ## Per side: hex to the gun it last saw there, with "seen": on which turn.
 var wounded: Dictionary = {}  ## Id of a unit that is lost to where its survivors lie: {hex, side, kind, name, until}.
 var wounded_seen: Array[Dictionary] = [{}, {}]  ## Per side: the same as far as it knows, with "seen". The enemy's only while in sight.
+var trenches: Dictionary = {}  ## Hex to {side, until}: what units that learned it left there when they were dug in. In a view, only its own.
+var talkers: Array[Dictionary] = [{}, {}]  ## Per side: id of an enemy that it stormed and took men of, to the turn of that.
+var _covering := PackedInt32Array()  ## The ids of the units that fire on this beat although they fall back.
 var _prisoners: Array[Array] = []  ## This turn: [the side that has them, where they were taken].
 var _ids: Array[PackedInt32Array] = [[], []]  ## Per side in a supply battle: the ids for its next units. Never changed, only replaced.
 var flights: Array[Dictionary] = [{}, {}]  ## Per side: its plane that comes this turn, {edge, mark, dir}. In a view the enemy's has only the edge.
@@ -103,7 +107,7 @@ static func choices(scenario: Dictionary) -> Array:
 ## The seed decides everything that differs between battles on a map: the hundreds the conditions, the rest
 ## the starting positions and the enemy commander. A scenario can fix the commander itself, and give a unit in
 ## `player`, `enemy` or `reinforcements` its own name and strength: [type, column, row, name, strength] or
-## [type, name, strength].
+## [type, name, strength]. A unit of the campaign also has its number of battles and its path there: see Skill.
 static func create(scenario: Dictionary, seed_value: int) -> Battle:
 	var b := Battle.new()
 	b.data = scenario
@@ -159,11 +163,13 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 	return b
 
 
-## Gives a unit from outside this battle its own [name, strength].
+## Gives a unit from outside this battle its own [name, strength], and perhaps [battles, path].
 static func _enrol(u: Unit, own: Array) -> void:
 	if not own.is_empty():
 		u.name = own[0]
 		u.strength = int(own[1])
+	if own.size() > 2:
+		u.skills = Skill.learned(int(own[2]), own[3])
 
 
 ## Names a unit after how many of its type this side has had. number: type to that count.
@@ -276,6 +282,8 @@ func copy() -> Battle:
 	b.gun_seen = [gun_seen[0].duplicate(), gun_seen[1].duplicate()]
 	b.wounded = wounded.duplicate()
 	b.wounded_seen = [wounded_seen[0].duplicate(), wounded_seen[1].duplicate()]
+	b.trenches = trenches.duplicate()
+	b.talkers = [talkers[0].duplicate(), talkers[1].duplicate()]
 	b._prisoners = _prisoners.duplicate()
 	b._ids = _ids.duplicate()
 	b.flights = flights.duplicate()
@@ -431,6 +439,15 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 			return "A bridge takes a whole turn"
 		if o.target < 0 or o.target >= map.count or map.gap(u.hex, o.target) != 1 or not map.kinds[o.target] in ["~", "w"]:
 			return "A bridge needs a river right next to this unit"
+	if o.type == Order.SWING:
+		if not u.can(Skill.SWING):
+			return "Only machine guns that learned it can swing round"
+		if o.facing < 0 or o.facing > 5:
+			return "Choose a side to turn to"
+	if o.type == Order.RELIEVE:
+		var no := _relieve_problem(u, o)
+		if no != "":
+			return no
 	if o.type == Order.MAN:
 		if not u.type.mans:
 			return "Only rifles, engineers or a crew without a gun can do that"
@@ -472,9 +489,24 @@ func _signal_problem(u: Unit, o: Order, orders: Dictionary) -> String:
 	return ""
 
 
+func _relieve_problem(u: Unit, o: Order) -> String:
+	if not u.can(Skill.RELIEVE):
+		return "Only machine guns that learned it can relieve others"
+	var f := unit_at(o.path[0], u.side) if o.path.size() == 1 else null
+	if f == null or map.gap(u.hex, f.hex) != 1:
+		return "Only a friend right next to them can swap places"
+	if not _can_be_relieved(f) or map.step_cost(f.hex, u.hex, f.type.foot) == 0:
+		return "Tanks, scouts and broken units can't be relieved"
+	return ""
+
+
+func _can_be_relieved(f: Unit) -> bool:
+	return f.type.foot and not f.broken
+
+
 func _ride_problem(u: Unit, o: Order, orders: Dictionary) -> String:
 	var tank := unit(o.who)
-	if not u.type.rides:
+	if not u.rides():
 		return "Only rifles and engineers can ride on a tank"
 	if tank == null or not tank.alive or tank.side != u.side or not tank.type.vehicle or map.gap(u.hex, tank.hex) != 1:
 		return "Only a tank of yours right next to them can take them"
@@ -505,7 +537,7 @@ func give(u: Unit, o: Order) -> void:
 	u.order = o
 	u.aim = o.aim
 	u.step = 0
-	if o.facing >= 0 and not o.moves():
+	if o.facing >= 0 and not o.moves() and o.type != Order.SWING:
 		u.facing = o.facing
 	elif o.shells() and o.target != u.hex:
 		u.facing = map.toward(u.hex, o.target)
@@ -1012,6 +1044,7 @@ func begin(orders: Dictionary) -> void:
 func play(until: int) -> void:
 	for b in range(beat + 1, until + 1):
 		beat = b
+		_use_skills()
 		_move()
 		if b % 2 == 0:
 			_volley(_stood)
@@ -1041,6 +1074,19 @@ func _pay_planes() -> void:
 			command[side] -= Command.price("flight")
 	flights = booked
 	booked = [{}, {}]
+
+
+## At the start of a beat: guns swing round, and who falls back gets ready to fire on the last one.
+func _use_skills() -> void:
+	_covering.clear()
+	for u in units:
+		if u.skills.is_empty() or not u.alive or u.broken:
+			continue
+		if u.order.type == Order.SWING and beat >= u.order.start:
+			u.facing = u.order.facing
+			u.order = Order.hold()
+		elif u.order.type == Order.FALL_BACK and beat == BEATS and u.can(Skill.LAST_OUT):
+			_covering.append(u.id)
 
 
 ## Will a foot unit storm this turn? Only then does it matter who has noticed whom.
@@ -1203,6 +1249,7 @@ func _step() -> bool:
 			claimed[claim] = i
 	# Nobody enters a hex whose unit stays. Repeat, because each unit that waits can hold up another.
 	var assaults: Array[int] = []
+	var reliefs: Array[int] = []
 	var changed := true
 	while changed:
 		changed = false
@@ -1217,16 +1264,47 @@ func _step() -> bool:
 					assaults.append(i)
 				else:
 					_stop(units[i])
+			elif units[i].order.type == Order.RELIEVE and _can_be_relieved(units[j]):
+				reliefs.append(i)
 			else:
 				_say("blocked", {"unit": units[i].id, "by": units[j].id})
 	for i: int in goal:
 		_on[units[i].hex] = -1
 	for i: int in goal:
 		_enter(i, goal[i])
+	reliefs.sort()
+	for i in reliefs:
+		_relieve(i)
 	assaults.sort()
 	for i in assaults:
 		_assault(i)
 	return true
+
+
+## Swaps places with a friend that stays where it is, pinned or not. Each takes over the trench of the other, and the
+## gun also the front.
+func _relieve(i: int) -> void:
+	var u := units[i]
+	var to := u.order.path[u.step]
+	var j := _on[to]
+	if j < 0 or units[j].side != u.side or units[j].moved or u.moved:
+		return
+	var f := units[j]
+	var from := u.hex
+	var dug := [u.dug_in, f.dug_in]
+	var front := f.facing
+	_enter(i, to)
+	u.dug_in = dug[1]
+	u.facing = front
+	f.order = Order.hold()
+	f.step = 0
+	f.points = 0
+	f.hex = from
+	f.heading = map.toward(to, from)
+	f.moved = true
+	f.dug_in = dug[0]
+	_on[from] = j
+	_say("move", {"unit": f.id, "from": to, "to": from})
 
 
 func _enter(i: int, to: int) -> void:
@@ -1238,7 +1316,11 @@ func _enter(i: int, to: int) -> void:
 		u.facing = u.heading
 	u.hex = to
 	u.moved = true
-	u.dug_in = false
+	if u.dug_in and u.can(Skill.TRENCH):
+		trenches[from] = {"side": u.side, "until": turn + TRENCH_TURNS}
+	u.dug_in = not u.broken and u.type.foot and trenches.has(to) and trenches[to].side == u.side
+	if trenches.has(to) and trenches[to].side != u.side:
+		trenches.erase(to)
 	_on[to] = i
 	_say("move", {"unit": u.id, "from": from, "to": to})
 	var load := rider(u)
@@ -1320,11 +1402,12 @@ func _assault(i: int) -> void:
 		_jolt(rider(u))
 		return
 	var overrun := u.type.vehicle and e.broken and e.type.foot and not map.kinds[to] in ["f", "v"]
-	var next: int = u.order.path[u.step + 1] if overrun and u.step + 1 < u.order.path.size() else -1
+	var follows := u.can(Skill.FOLLOW)
+	var next: int = u.order.path[u.step + 1] if (overrun or follows) and u.step + 1 < u.order.path.size() else -1
 	var back := -1
 	for d: int in [dir, (dir + 1) % 6, (dir + 5) % 6]:
 		var h := map.near[to * 6 + d]
-		# Whoever is overrun makes way for the tank if it can.
+		# It makes way for whoever goes on, if it can.
 		if h >= 0 and _on[h] < 0 and map.step_cost(to, h, e.type.foot) > 0 and (back < 0 or back == next):
 			back = h
 	_say("stormed", {"unit": u.id, "target": e.id, "hex": to, "back": back, "surprise": surprise})
@@ -1337,6 +1420,8 @@ func _assault(i: int) -> void:
 		else:
 			_carry(load, back)
 	if e.alive:
+		if u.can(Skill.PRISONERS):
+			talkers[u.side][e.id] = turn
 		_leave_gun(e)
 		e.hex = back
 		e.dug_in = false
@@ -1349,8 +1434,12 @@ func _assault(i: int) -> void:
 	_on[u.hex] = -1
 	_enter(i, to)
 	if not overrun and u.walking():
-		_stop(u)
-		u.stopped = false
+		if follows:
+			u.order = Order.along(PackedInt32Array([u.order.path[u.step]]))
+			u.step = 0
+		else:
+			_stop(u)
+			u.stopped = false
 	_jolt(load)
 
 
@@ -1567,9 +1656,10 @@ func _volley(stood: Dictionary) -> void:
 	var hits := _blast()  # [target, damage, suppression, from the front]
 	var shooters: Array[Unit] = []
 	for u in units:
-		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.rode >= 0 or u.order.waits() or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE or u.order.type in [Order.LANE, Order.MAN]:
+		var covers := u.id in _covering
+		if not u.alive or u.broken or (u.moved and not covers) or u.type.barrage > 0 or u.rode >= 0 or u.order.waits() or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE or u.order.type in [Order.LANE, Order.MAN]:
 			continue
-		if u.walking() and beat >= u.order.start and not u.pinned():
+		if u.walking() and beat >= u.order.start and not u.pinned() and not covers:
 			continue
 		var e := _target(u)
 		if e == null:
@@ -1775,7 +1865,7 @@ func _finish(stood: Dictionary) -> void:
 			smoke.erase(h)
 	if charge != null and charge.clock > 0:
 		charge.clock -= BEATS
-	for book: Dictionary in [guns, gun_seen[0], gun_seen[1], wounded, wounded_seen[0], wounded_seen[1]]:
+	for book: Dictionary in [guns, gun_seen[0], gun_seen[1], wounded, wounded_seen[0], wounded_seen[1], trenches]:
 		for h: int in book.keys():
 			if book[h].until <= turn:
 				book.erase(h)
@@ -1956,6 +2046,7 @@ func look() -> void:
 					s.suppression = e.suppression
 					s.broken = e.broken
 					s.dug_in = e.dug_in
+					s.skills = e.able()
 					s.facing = e.facing
 					s.heading = e.heading
 					s.on = e.on
@@ -2075,6 +2166,10 @@ func view(side: int) -> Battle:
 	b.gun_seen[side] = gun_seen[side].duplicate()
 	b.wounded = wounded_seen[side].duplicate()
 	b.wounded_seen[side] = wounded_seen[side].duplicate()
+	for h: int in trenches:
+		if trenches[h].side == side:
+			b.trenches[h] = trenches[h]
+	b.talkers[side] = talkers[side].duplicate()
 	b._ids[side] = _ids[side]
 	b.flights[side] = flights[side]
 	b.booked[side] = booked[side]
@@ -2118,6 +2213,7 @@ func view(side: int) -> Battle:
 		u.suppression = s.suppression
 		u.broken = s.broken
 		u.dug_in = s.dug_in
+		u.skills = s.skills
 		u.cut = s.cut
 		u.fired = s.seen
 		u.heading = s.heading
@@ -2150,11 +2246,21 @@ func tank_of(side: int, id: int) -> int:
 
 
 ## The enemy orders whose first step this side can read, because its scouts watch the unit: id to
-## {type, direction}. The destination stays unknown.
+## {type, direction}. The destination stays unknown, unless this side took men of that unit last turn. Then "order" is
+## the whole order, but for the signal it may wait for.
 func read(side: int, enemy_orders: Dictionary) -> Dictionary:
 	var found := {}
 	for e in units:
 		if e.side == side or not e.alive or e.broken:
+			continue
+		if talkers[side].get(e.id, -1) == turn - 1 and known[side].has(e.id):
+			var o := Order.from_dict((enemy_orders.get(e.id, e.order) as Order).to_dict())
+			if not enemy_orders.has(e.id):
+				o.path = e.rest_of_path() if o.moves() else o.path
+			if o.waits():
+				o = o.on_beat(1)
+			var goes := o.moves() and not o.path.is_empty()
+			found[e.id] = {"type": o.type, "dir": map.toward(e.hex, o.path[mini(2, o.path.size() - 1)]) if goes else -1, "order": o}
 			continue
 		for u in units:
 			if u.side == side and u.alive and not u.broken and u.kind == UnitType.SCOUTS and can_see(u, e):

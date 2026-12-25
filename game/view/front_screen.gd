@@ -316,6 +316,22 @@ func _tell_week() -> String:
 	return "The enemy plans at the same time, and sees only the regions next to its own" if _task < 0 else "The enemy is planning"
 
 
+## Your units that can choose what to learn, and haven't yet.
+func _undecided() -> PackedStringArray:
+	return PackedStringArray(campaign.mine.ready_to_learn(0).filter(func(u: Array) -> bool: return campaign.can_choose(u[1])).map(func(u: Array) -> String: return u[1]))
+
+
+## What this unit has learned and when it learns more.
+static func _tell_unit(u: Array) -> String:
+	var skills := Skill.learned(u[3], u[4])
+	var fought := "%s, %d battle%s. " % [u[1], u[3], "" if u[3] == 1 else "s"]
+	if Skill.paths(u[0]).is_empty():
+		return fought + UnitType.all[UnitType.index(u[0])].role
+	if skills.is_empty():
+		return fought + "It can choose what to learn after %d" % int(Skill.rules.first)
+	return fought + Skill.tell(skills) + ("" if skills.size() == 2 else ". It learns more after %d battles" % int(Skill.rules.second))
+
+
 func _news() -> PackedStringArray:
 	var f := campaign.front
 	var said: PackedStringArray = []
@@ -371,6 +387,8 @@ func _report() -> void:
 	var week := f.week if over else f.week - 1
 	var head := "Week %d" % week if not over else ("Victory" if f.winner == 0 else "Defeat")
 	var text := "\n".join(_news())
+	if not over and not _undecided().is_empty():
+		text += "\n%s can choose what to learn." % Forecast._list(_undecided())
 	if over:
 		text = _why() + "\n\nWeek %d. " % week + text
 	_panel = PanelContainer.new()
@@ -463,6 +481,8 @@ func _show_plan(f: Front) -> void:
 		_info.text = "%d of %d columns march" % [campaign.orders.size(), f.columns.filter(func(x: Dictionary) -> bool: return x.side == 0).size()]
 		_what.text = "Drag a column to a region next to it. Tap a column to split it, or a region to see what it is worth"
 		_said.text = _tell_week()
+		if not _undecided().is_empty() and tip.is_empty() and f.fallen[0] == 0:
+			_said.text = "%s can choose what to learn. Tap the column, and then the unit" % Forecast._list(_undecided())
 		return
 	if c.side == 1:
 		_name.text = "Enemy column"
@@ -481,7 +501,20 @@ func _show_plan(f: Front) -> void:
 				_marked.append(u[1])
 			_refresh())
 		Look.paint(b, u[1] in _marked)
-	if not _marked.is_empty():
+	if _marked.size() == 1:
+		var one := campaign.veteran(_marked[0])
+		_what.text = _tell_unit(one)
+		if campaign.can_choose(one[1]):
+			var paths := Skill.paths(one[0])
+			var lines := paths.map(func(p: Dictionary) -> String: return "%s: %s. Later, %s" % [p.name, p.skills[0].text, p.skills[1].text])
+			_what.text = lines[0]
+			_said.text = lines[1]
+			for p: Dictionary in paths:
+				Look.paint(_button(p.name, func() -> void:
+					campaign.choose(one[1], p.id)
+					_sound.make("pencil")
+					_refresh()), one[4] == p.id)
+	if _marked.size() > 1 or (_marked.size() == 1 and not campaign.can_choose(_marked[0])):
 		_button("New column", func() -> void: _regroup(_marked, -1))
 	var others := f.columns_in(c.at, 0).filter(func(x: Dictionary) -> bool: return x.id != c.id)
 	if not others.is_empty():
@@ -491,7 +524,7 @@ func _show_plan(f: Front) -> void:
 			else:
 				_joining = true
 				_refresh())
-	if not path.is_empty():
+	if not path.is_empty() and not (_marked.size() == 1 and campaign.can_choose(_marked[0])):
 		_button("Stay here", func() -> void:
 			campaign.send(c.id, PackedInt32Array())
 			_sound.make("pencil")

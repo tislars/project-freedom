@@ -1,0 +1,18 @@
+{
+  "first": 2,
+  "second": 4,
+  "paths": [
+    {"id": "raiders", "name": "Raiders", "type": "rifles", "skills": [
+      {"id": "follow", "name": "Follow through", "text": "after a storm they walk one hex further"},
+      {"id": "prisoners", "name": "Prisoners", "text": "after a storm you see that enemy's order next turn"}]},
+    {"id": "diggers", "name": "Diggers", "type": "rifles", "skills": [
+      {"id": "trench", "name": "Leave the trench", "text": "whoever takes over their dug-in place is dug in at once"},
+      {"id": "last_out", "name": "Last out", "text": "when they fall back, they still fire on beat 6"}]},
+    {"id": "watchmen", "name": "Watchmen", "type": "mg", "skills": [
+      {"id": "swing", "name": "Swing round", "text": "turns its front on a beat you choose"},
+      {"id": "long_lane", "name": "Long lane", "text": "lays a fire lane of four hexes"}]},
+    {"id": "carriers", "name": "Carriers", "type": "mg", "skills": [
+      {"id": "relieve", "name": "Relieve", "text": "swaps places with a friend next to it, also a pinned one"},
+      {"id": "ride_along", "name": "Ride along", "text": "can ride on tanks"}]}
+  ]
+}
