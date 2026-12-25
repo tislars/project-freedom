@@ -837,3 +837,51 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 **Left out:** carrying, a hospital, survivors who are still lying there when the battle ends (they are lost), and any effect of fire on them.
 
 **Consequences:** each new way to destroy a unit must call `_leave_survivors`. `Front.survivors` gives strength 0 for a unit that was picked up, so a name in that list doesn't always mean a unit that can fight.
+
+## ADR-057: His file on you
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** the enemy commander follows you through the campaign and writes down your habits. You can read that, so you can also write in it (issue 112). The issue asks to only keep the file first, and to choose other lines if none reaches four of five in five battles.
+
+**Decision:**
+- `Habits` looks after every beat at what the enemy's side sees at that moment, and makes at most one mark per line. `HisFile` holds the last five marks per line, finds the convictions, and changes a scenario to use them. Both are rules in `sim/`, without a screen.
+- **The line about storms is now about coming close.** His troops saw a storm in only 29% of the battles, so in 1% of the series did that line reach four of five in five battles. Coming within 3 hexes, by turn 2 or later, is seen in nearly every battle.
+- **The file outlives the campaign.** You lead 3.6 battles per campaign on average, too few to learn much from. So each commander has a file in a save of its own, `user://files.json`, which goes on in your next campaign against him. The campaign's save and its version stay as they are.
+- All battles that you lead give stamps, but he only counts on them where you have to take a place. `HisFile.prepare` writes what he expects into the scenario, so the battle can be replayed. The AI reads that only for the enemy's side.
+- **In his planning** he changes the guesses he already makes, without a new kind of plan. So there is no new codeword.
+- **He prepares** one unit for his surest conviction, and only in a region that he holds. It starts dug in, and stays on the first turn. The unit that holds the place never goes.
+- When he is sure and the last two marks both say the opposite, the page becomes empty. A battle without a mark on that line doesn't count.
+- The folder shows everything. There are no portraits in the game, so it has a card with his initial. What he says is data, in `commanders.json`.
+
+**Measured, how fast he learns:** 96 series of three campaigns against one commander, 1,088 battles, with an AI in your chair that plays like each commander or like none:
+
+| Line | Four of five within five battles | In the first campaign | By the end of the second |
+| --- | --- | --- | --- |
+| Comes close | 86% | 35% | 90% |
+| Comes in | 74% | 38% | 89% |
+| In front | 50% | 16% | 69% |
+
+The AI nearly always comes early (88%) and in one group (88%), whatever its style. A person may differ more.
+
+**Measured, the balance:** side 0 attacked in 388 battles from 200 campaigns, on seeds that weren't used for tuning, once per habit, and kept to it. He had no file, a conviction that was right, or the opposite one. Side 0 won:
+
+| Habit | No file | He is right | He is wrong |
+| --- | --- | --- | --- |
+| Early | 67% | +0.5 | −2.8 |
+| Late | 51% | 0 | +0.3 |
+| One group | 67% | −0.3 | −2.3 |
+| Two groups | 56% | −0.5 | −0.3 |
+| Tanks in front | 59% | −3.4 | −3.6 |
+| Infantry in front | 56% | −1.3 | +1.5 |
+| All | 60.1% | −0.9 | −1.2 |
+
+Where he had a unit ready (140 battles per habit) it was 50.8% without a file, −0.6 when he was right and −3.9 when he was wrong, and between −7 and +2 per habit. The chance error of one habit there is about 5 points. So a file hardly makes him stronger, and he stays beatable by the opposite. **But the trial doesn't show that fooling him pays.** Side 0 doesn't know what he expects, and just does the opposite. A person reads in the briefing which unit stands where, and can go around it. These battles were played before *Combined arms* (ADR-045) came in.
+
+**Thinking** takes 43 ms per turn without a conviction and 48 ms with one (12% more, 48 battles each, on one machine). Without a conviction nothing changes.
+
+**What was tried first:** a unit that waited for three or five turns, closer by or further away, made him weaker by 3 to 14 points, also when he was right. In a region that nobody holds, waiting even one turn cost him most, because both sides are still on their way there.
+
+**Left out:** his file during a battle (leave the battle to read it, the briefing is in its menu), a word in the report about new stamps, and files that commanders share.
+
+**Consequences:** `game/tools/his_file.gd` repeats these trials. Whether you would play differently because of this can't be measured. That is the question for Lars.
