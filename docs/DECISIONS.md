@@ -582,9 +582,19 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 - Riders do nothing else that turn, so they don't watch the way home of an enemy either.
 - **Guided shells** are a barrage with one more field, the enemy. Any scouts that hold still will do, and nobody has to be chosen. A tap on an enemy that such scouts see is guided by itself. If it goes wrong, the shells land where that enemy was.
 - **After a storm the attacker now always stops,** except in an overrun. Before, a path that went on behind the enemy was followed by anyone.
-- The enemy tries its best plan a second time with riders, and takes that if its look ahead says it is better. Riding whenever it is faster made it lose more.
+- The enemy tries its best plan a second time with riders, and takes that if its look ahead says it is clearly better. Riding whenever it is faster made it lose more.
 
-@MEASURED@
+**Measured:** in 810 automatic games, 90 per map, the player's side won 403 (50%). Without this change it won 413 (51%). The largest changes are Halden, from 46 to 39 of 90, and The Sorrel gap, from 49 to 44, and with 90 games both can be chance. Units rode in 271 of the 810 battles. On Ostrel nobody did, because no rifles start beside a tank there.
+
+Riding doesn't make the AI stronger. How much better a plan must be before it rides (`AI.RIDE_WORTH`) was chosen by that, with 180 games per value and map:
+
+| The player's side won | Never rides | 4 | 2 (chosen) |
+|---|---|---|---|
+| Halden, where the player's side rides | 84 | 84, no rides | 82, rides in 48 battles |
+| Kestrel, where mostly the enemy rides | 126 | 125 | 122 |
+| Tessel, where the enemy rides | 95 | 97 | 96, rides in 110 battles |
+
+At 1, in an earlier version, the side that rode on Halden won 74 instead of 96, and on Tessel the other side won 80 instead of 69. So 2 is the lowest value that costs nothing we could measure. Planning takes 7 to 16% longer. Guided shells and overruns are not in these numbers, because the AI doesn't plan them.
 
 **Left out:** machine guns and guns on tanks, a tank that waits for riders to come to it, an enemy that guides its shells or plans an overrun, and a choice of which scouts guide.
 
