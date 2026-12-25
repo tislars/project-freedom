@@ -1,0 +1,5 @@
+# The simple commander from the first turn.
+mission village_fight
+seed 1
+fight 20
+expect won

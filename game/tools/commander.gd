@@ -1,0 +1,174 @@
+class_name Commander
+extends RefCounted
+## Plays your side by itself, for trials and tests. Simple on purpose: one soldier after the other, looking one action ahead, with only what your side knows.
+## It doesn't plan for two, so a person may do better.
+
+
+## Moves one soldier and has him act: a rescue, the job, or the fight. Returns the events.
+static func play(m: Mission, s: Squad) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	for again in 2:  # Again when someone unknown stopped him.
+		if m.over == "" and not s.is_out() and not s.acted and not (again == 1 and s.moved):
+			if not (_rescue(m, s, events) or _do_job(m, s, events)):
+				fight(m, s, false, _goal(m, s), events)
+	return events
+
+
+## Stays where he is, and only takes an enemy whom no other known enemy would miss at once, in silence.
+static func wait(m: Mission, s: Squad) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	for action: String in ["takedown", "storm"]:
+		if action not in s.type.actions or s.acted:
+			continue
+		for other in m.foes(s):
+			if not is_loner(m, other):
+				continue
+			for hex: int in [s.hex] + Array(m.reach(s.id).hexes):
+				if m.level.distance(hex, other.hex) <= 1 and m.preview(s.id, action, other.id, hex).problem == "":
+					_go_and_act(m, s, hex, action, other.id, events)
+					return events
+	return events
+
+
+static func is_loner(m: Mission, enemy: Squad) -> bool:
+	return not m.foes(m.soldiers[0]).any(func(o: Squad) -> bool:
+		return o != enemy and m.level.distance(o.hex, enemy.hex) <= int(Senses.numbers.light) and m.level.clear(o.hex, enemy.hex))
+
+
+## The hexes that a shot, a job or a rescue is worth going to, the best by a sum of what it does and what it risks. `goal` is where he should end up, or -1.
+static func fight(m: Mission, s: Squad, only_shoot: bool, goal: int, events: Array[Dictionary]) -> void:
+	var foes := m.foes(s)
+	var best := -1e9
+	var choice: Array = [s.hex, "", 0]
+	var way := PackedInt32Array()
+	if goal >= 0:
+		var nobody := PackedByteArray()
+		nobody.resize(m.level.count)
+		way = Reach.find(m.level, goal, m.level.count, 0, nobody).steps
+	for hex: int in [s.hex] + Array(m.reach(s.id).hexes):
+		var near := 99
+		for other in foes:
+			near = mini(near, m.level.distance(hex, other.hex))
+		for old in m.remembered():
+			near = mini(near, m.level.distance(hex, old.hex))
+		if hex != s.hex and near > 1 and (hex * 7 + m.turn) % 3 > 0 and hex != goal:
+			continue  # A third of the hexes is enough to look at.
+		var fear := 0.0
+		for threat in Plans.threats(m, s, hex, false):
+			fear += threat.chance / 100.0 * 4
+		var base := -0.3 * fear - 0.1 * near
+		if goal >= 0:
+			base -= 0.3 * (way[hex] if way[hex] >= 0 else 99)
+		if not m.is_open and Plans._hides(m, s, hex, true):
+			base += 1.5
+		if base > best:
+			best = base
+			choice = [hex, "", 0]
+		for other in foes:
+			for action in s.type.actions:
+				if action not in ["shoot", "suppress", "storm", "takedown", "grenades"] or (only_shoot and action != "shoot"):
+					continue
+				if action in ["storm", "takedown"] and m.level.distance(hex, other.hex) > 1:
+					continue
+				var target := other.hex if action == "grenades" else other.id
+				var plan := Plans.of(m, s, action, target, hex)
+				if plan.problem != "":
+					continue
+				var worth := 0.0
+				for hit: Dictionary in plan.hits:
+					var harm: float = (hit.min + hit.max) / 2.0 + (4.0 if hit.min >= m.soldiers[hit.id].strength else 0.0)
+					if hit.pins == 1 and m.soldiers[hit.id].pinned == Squad.FREE:
+						harm += 3.0
+					worth += harm * (plan.chance / 100.0) * (-1.5 if m.soldiers[hit.id].side == s.side else 1.0)
+				if base + worth > best:
+					best = base + worth
+					choice = [hex, action, target]
+	_go_and_act(m, s, choice[0], choice[1], choice[2], events)
+
+
+static func _go_and_act(m: Mission, s: Squad, hex: int, action: String, target: int, events: Array[Dictionary]) -> void:
+	if hex != s.hex:
+		events.append_array(m.move(s.id, hex))
+	if s.hex == hex and action != "" and not s.is_out():
+		events.append_array(m.act(s.id, action, target))
+
+
+static func _rescue(m: Mission, s: Squad, events: Array[Dictionary]) -> bool:
+	for one in m.down():
+		for hex: int in [s.hex] + Array(m.reach(s.id).hexes):
+			if m.level.distance(hex, one.hex) <= 1 and m.preview(s.id, "rescue", one.id, hex).problem == "":
+				_go_and_act(m, s, hex, "rescue", one.id, events)
+				return true
+	return false
+
+
+## Where he should go for the job: the nearest hex of the place, or a way out. -1 when there is nothing to go to.
+static func _goal(m: Mission, s: Squad) -> int:
+	var job := m.objective()
+	var hexes: PackedInt32Array = job.hexes
+	if job.state == "failed" or (job.state == "done" and job.get_out == 1) or job.get("ready", 0) == 1:
+		hexes = job.exits
+	elif job.state == "done":
+		return -1
+	if job.kind == "all_out" and job.state == "":
+		return -1 if not m.foes(s).is_empty() else _search(m, s)
+	var goal := -1
+	for hex in hexes:
+		if m.level.can_stand(hex) and (goal < 0 or m.level.distance(s.hex, hex) < m.level.distance(s.hex, goal)):
+			goal = hex
+	return goal
+
+
+## Where to look for who is left: where one was seen last, or else somewhere else every four turns.
+static func _search(m: Mission, s: Squad) -> int:
+	var goal := -1
+	for old in m.remembered():
+		var is_empty := m.known(Squad.OURS).any(func(o: Squad) -> bool: return o.side == Squad.OURS and m.level.distance(o.hex, old.hex) < 12 and m.level.clear(o.hex, old.hex))
+		if not is_empty and (goal < 0 or m.level.distance(s.hex, old.hex) < m.level.distance(s.hex, goal)):
+			goal = old.hex
+	@warning_ignore("integer_division")
+	var place := m.turn / 4 * 1000 + s.id * 100
+	while not m.level.can_stand(goal):
+		place += 1
+		goal = Odds.draw(m.seed_number, place) % m.level.count
+	return goal
+
+
+## Does what the job asks when he can do it now.
+static func _do_job(m: Mission, s: Squad, events: Array[Dictionary]) -> bool:
+	var job := m.objective()
+	if job.state == "done" and m.is_hidden(s.id):
+		return true  # He slips away.
+	if m.job.work.has(s.id) and m.job.work[s.id][0] == s.hex:
+		if m.job.work[s.id][1] > 0:
+			events.append_array(m.act(s.id, "work", s.hex))
+		return true
+	var tries: Array = []  # Action, target, hexes.
+	var reach: Array = [s.hex] + Array(m.reach(s.id).hexes)
+	if job.kind == "blow_up" and job.state == "":
+		if job.ready == 1:
+			for charge in m.charges:
+				var shown := m.preview(s.id, "set_off", charge.hex)
+				if charge.job == 1 and shown.problem == "" and not shown.hits.any(func(hit: Dictionary) -> bool: return m.soldiers[hit.id].side == Squad.OURS):
+					events.append_array(m.act(s.id, "set_off", charge.hex))
+					return true
+		elif m.job.work.is_empty():
+			tries = [["work", reach.filter(func(hex: int) -> bool: return Array(job.hexes).any(func(h: int) -> bool: return m.level.distance(h, hex) <= 1))]]
+	if (job.kind == "break_out" and job.state == "") or job.state == "failed" or (job.state == "done" and job.get_out == 1):
+		tries = [["leave", reach.filter(func(hex: int) -> bool: return hex in (job.hexes if job.kind == "break_out" and job.state == "" else job.exits))]]
+	for one: Array in tries:
+		for hex: int in one[1]:
+			if m.preview(s.id, one[0], hex, hex).problem == "":
+				_go_and_act(m, s, hex, one[0], hex, events)
+				return true
+	if job.kind in ["take", "free"] and job.state == "":
+		for hex: int in reach:
+			if hex in job.hexes:  # From there he shoots at the best he can.
+				if hex != s.hex:
+					events.append_array(m.move(s.id, hex))
+				var tags := m.targets(s.id).filter(func(t: Dictionary) -> bool: return t.problem == "")
+				tags.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.chance > b.chance)
+				if not tags.is_empty() and s.hex == hex and not s.is_out():
+					events.append_array(m.act(s.id, "shoot", tags[0].id))
+				return true
+	return false

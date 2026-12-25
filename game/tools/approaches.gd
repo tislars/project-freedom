@@ -1,6 +1,6 @@
 extends SceneTree
 ## Repeats the trial of ADR-059 with the real rules of game/sim/mission/: four of yours against four or five in cover.
-## The commander is simple: one soldier after the other, looking one action ahead. It doesn't plan for two, so a person may do better.
+## The commander is the one of commander.gd.
 ## Run it with game/tools/approaches.sh. Arguments: approach, fights, first seed.
 
 const TURNS := 15
@@ -69,53 +69,6 @@ func _fight(level: Level, way: Array, against: int, with_seed: int) -> Mission:
 			if s.side == Squad.OURS:
 				for again in 2:  # Again when someone unknown stopped him.
 					if not s.is_out() and not s.acted and not (again == 1 and s.moved):
-						_play(m, s, not way.is_empty() and way[2])
+						Commander.fight(m, s, not way.is_empty() and way[2], -1, [] as Array[Dictionary])
 		m.end_turn()
 	return m
-
-
-func _play(m: Mission, s: Squad, only_shoot: bool) -> void:
-	var foes := m.foes(s)
-	var reach := m.reach(s.id)
-	var best := -1e9
-	var choice: Array = [s.hex, "", 0]
-	for hex: int in [s.hex] + Array(reach.hexes):
-		var near := 99
-		for other in foes:
-			near = mini(near, m.level.distance(hex, other.hex))
-		for old in m.remembered():
-			near = mini(near, m.level.distance(hex, old.hex))
-		if hex != s.hex and near > 1 and (hex * 7 + m.turn) % 3 > 0:
-			continue  # A third of the hexes is enough to look at.
-		var fear := 0.0
-		for threat in Plans.threats(m, s, hex, false):
-			fear += threat.chance / 100.0 * 4
-		var base := -0.3 * fear - 0.1 * near
-		if not m.is_open and Plans._hides(m, s, hex, true):
-			base += 1.5
-		if base > best:
-			best = base
-			choice = [hex, "", 0]
-		for other in foes:
-			for action in s.type.actions:
-				if action not in ["shoot", "suppress", "storm", "takedown", "grenades"] or (only_shoot and action != "shoot"):
-					continue
-				if action in ["storm", "takedown"] and m.level.distance(hex, other.hex) > 1:
-					continue
-				var target := other.hex if action == "grenades" else other.id
-				var plan := Plans.of(m, s, action, target, hex)
-				if plan.problem != "":
-					continue
-				var worth := 0.0
-				for hit: Dictionary in plan.hits:
-					var harm: float = (hit.min + hit.max) / 2.0 + (4.0 if hit.min >= m.soldiers[hit.id].strength else 0.0)
-					if hit.pins == 1 and m.soldiers[hit.id].pinned == Squad.FREE:
-						harm += 3.0
-					worth += harm * (plan.chance / 100.0) * (-1.5 if m.soldiers[hit.id].side == s.side else 1.0)
-				if base + worth > best:
-					best = base + worth
-					choice = [hex, action, target]
-	if choice[0] != s.hex:
-		m.move(s.id, choice[0])
-	if s.hex == choice[0] and choice[1] != "" and not s.is_out():
-		m.act(s.id, choice[1], choice[2])

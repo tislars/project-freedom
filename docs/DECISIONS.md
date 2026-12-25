@@ -1160,3 +1160,17 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 - Lamplight will make you easier to see at night. That rule comes after the first playable (design, section 7). Until then light is only for show.
 
 **Consequences:** the camera can't turn. Walls that are blown up will need a second picture of that part, as roofs have now. Making a level means placing simple shapes, not painting. A soldier needs frames for each pose in each direction, so the number of poses costs memory. The old painted map, miniatures and map pictures aren't used by the new game.
+
+## ADR-065: A level never changes, and the alarm belongs to a mission
+
+**Status:** Proposed
+
+**Context:** walls break, wire is cut and a bridge goes down, but levels are shared between missions and between a mission and its save. Sight and steps are worked out beforehand, and working them out again takes too long. And the alarm must not come into missions that are made without it, such as the first trials.
+
+**Decision:**
+- A change gives another `Level` that uses again what the first has worked out. The mission keeps the list of changes, and that list is what is saved. A change takes about 1 ms.
+- Things only ever open. Nothing is built, so what was in sight stays in sight.
+- Calls, reports, missing men, the reserve and reinforcements only exist in a mission with `alarm` in its data.
+- Ways through a mission are text files that are played as tests, with a simple commander that can take over.
+
+**Consequences:** nobody may keep a level apart from its mission: always ask `mission.level`. Smoke and barricades would need another way.

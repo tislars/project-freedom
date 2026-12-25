@@ -32,6 +32,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `objective()` | What has to be done: `kind`, `state` ("", "done", "failed"), `hexes` it is about, `get_out` 1 if everyone has to leave after it, `exits` (hexes where they can). And `count, over` (break_out), `ready` 1 when the big charge lies there (blow_up), `held`, who can be freed: `name, type, hex, facing` (free) |
 | `lamp()` | The lamp, empty in a mission without alarm. `state` "quiet", "suspicious" or "alarm", `signs` of `signs_most`, `report`: your turns until they all report, 0 at the end of this one, -1 when you don't know. In the alarm `unseen` of `unseen_most` turns. `wave`: your turns until the reinforcements come, -1 when none do. `flag`: the hex where they think you are, or -1 |
 | `orders(id)` | An enemy that was observed, also when he is out of view: `role` ("" or "reserve"), `route` (`hex, facing`, one for each turn; facing -1 is where he walks), `looks` (a facing for each turn, if he stands and looks round), `alarm_post` (-1: he stays). Otherwise empty |
+| `fates()` | What became of each of yours, as in the event `end`: `id, fate`. "" for who is still in it |
 | `ahead(events = [])` | "" when the next turn may run by itself, otherwise why not in a few words. Give it the events of the last `end_turn()` |
 | `down()` | Yours who lie there and can be rescued: `id, hex, turns` that are left, with this one. He is `is_out()`, but his hex is taken |
 | `is_hidden(id)` | Whether one of yours is hidden, as far as you can know |
@@ -119,3 +120,33 @@ New rules add new kinds, so skip a kind you don't know.
 - `"alarm": {}`: the enemy calls, reports, misses who is gone and has an alarm. Without it each group is on its own. `"alarm": {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group"}]}` are the reinforcements: they appear on `hex` and go to `goal`.
 - An enemy with `"role": "reserve"` searches and attacks. A patrol with `"alarm_post": [column, row, facing]` goes there in the alarm, without one it stays where it is.
 - `"open": true`: everyone knows everyone from the start, and nobody can hide.
+
+## A way through a mission, as a test
+
+`game/tests/routes/<mission>_<way>.txt` is a way written down turn by turn. `test_mission_routes.gd` plays all of them with the real rules. A mission with `_quiet`, `_ambush`, `_open` and `_wait` is also held to the rules for a mission map: the three win, never have two turns in a row without an action, and do better than waiting.
+
+```
+# Behind his back.
+mission halden
+seed 7
+turn 1
+  Corin sneak 16,5
+  Marek move 9,8 ; work
+turn 2
+  expect Guard unaware
+  Corin sneak 18,5 ; takedown Guard
+  ? Harker shoot best
+fight 5
+expect won
+expect losses 0
+```
+
+- `turn 3` ends turns until it is turn 3. After `#` and a space comes a remark.
+- **Going:** `move 9,8` goes there, `sneak 9,8` too but it is wrong if that is a walk, `towards 9,8` and `creep 9,8` go as far as they can this turn, `face 3` turns.
+- **Doing:** any action by the name it has in the rules: `shoot`, `suppress`, `storm`, `takedown`, `observe`, `rescue` with a soldier, `grenades`, `distract`, `charge`, `open` with a hex, `lane 9,8 0` with a direction, `work`, `leave`, and `set_off` with or without a hex.
+- **A soldier** is a name, a number as `#5`, or the hex where he is. `best` is the best chance there is. So give enemies a `name` in the mission file.
+- **`?`** in front: it is fine if this can't be done.
+- **`expect`**: `won`, `lost`, `going`, `alarm quiet`, `marks 0`, `losses 0`, `turns 8` (at most), `job done`, or of a soldier `hidden`, `exposed`, `standing`, `out`, `down`, `home`, `unaware`, `?`, `!` or his hex.
+- `fight 5`: for at most 5 turns a simple commander plays, who knows only what your side knows and does the job if he can. `wait 5`: he only waits, and takes loners in silence.
+
+`game/tools/route.sh halden_quiet maps` tells the whole story, with a map in letters for each turn. Also what your side doesn't know, because it is for making missions. `seed=8` tries another seed, `seeds=20` gives one line for each of 20.

@@ -147,6 +147,16 @@ func objective() -> Dictionary:
 	return about
 
 
+## What became of each of yours: {"id", "fate"}, "home", "wounded" (home, but was down), "lost", or "" for who is still in it.
+func fates() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	for s in soldiers:
+		if s.side == Squad.OURS:
+			var fate := s.fate if s.fate != "" or over == "" else ("lost" if s.is_out() else "home")
+			list.append({"id": s.id, "fate": "wounded" if fate == "home" and s.fallen else fate})
+	return list
+
+
 ## Whether one of yours is hidden, as far as you can know.
 func is_hidden(soldier: int) -> bool:
 	var s := soldiers[soldier]
@@ -614,14 +624,9 @@ func _check_end() -> void:
 			_finish()
 
 
-## Who still stands is home, and who is down is lost.
+## Who is still down is lost.
 func _finish() -> void:
-	var list: Array[Dictionary] = []
 	for s in soldiers:
-		if s.side == Squad.OURS:
-			if s.is_down():
-				_lose(s)
-			elif s.fate == "":
-				s.fate = "lost" if s.is_out() else "home"
-			list.append({"id": s.id, "fate": "wounded" if s.fate == "home" and s.fallen else s.fate})
-	_say({"kind": "end", "won": 1 if over == "won" else 0, "soldiers": list})
+		if s.is_down():
+			_lose(s)
+	_say({"kind": "end", "won": 1 if over == "won" else 0, "soldiers": fates()})
