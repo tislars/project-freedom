@@ -231,6 +231,33 @@ func test_the_forecast_does_not_know_that_they_are_gone() -> void:
 	same(said[1], said[0], "the same forecast")
 
 
+## What a screen that isn't shown keeps of a turn in which the enemy may take your survivors.
+func _screen_of(watched: bool, takes: bool) -> Array:
+	var b := field()
+	put(b, 0, "scouts", 9, 7) if watched else put(b, 0, "scouts", 0, 0, 2)
+	var foe := put(b, 1, "rifles", 14, 5)
+	var lost := _lose(b, 0, 13, 5)
+	b.look()
+	var screen := BattleScreen.new()
+	screen.battle = b
+	screen.board = Board.new()
+	screen.board.map = b.map
+	screen._traces = Traces.new()
+	screen._run({foe.id: _to(b, 13, 5) if takes else _to(b, 15, 5)})
+	screen.board.play(screen._frames, screen._story)
+	var kept := [screen._story.any(func(e: Dictionary) -> bool: return e.t == "picked_up"), screen._tell([]), screen.board.litters, screen.board.length(), b.wounded_seen[0].has(lost.id)]
+	screen.board.free()
+	screen._traces.free()
+	screen.free()
+	return kept
+
+
+func test_the_playback_does_not_tell_who_took_them_out_of_sight() -> void:
+	same(_screen_of(false, true), _screen_of(false, false), "report, survivors and length are the same")
+	var seen := _screen_of(true, true)
+	same([seen[0], seen[1], seen[4]], [true, "Last turn: the enemy captured survivors of 3rd Rifles", false], "in sight you do see it")
+
+
 func test_each_commander_has_his_own_way() -> void:
 	var b := field({}, {"attacker": 0, "turns": 14, "places": [{"name": "Halden", "hexes": [[13, 1]]}]})
 	put(b, 0, "tank", 0, 9)
