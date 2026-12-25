@@ -106,6 +106,13 @@ func test_he_prepares_with_a_unit_that_he_has() -> void:
 				hexes[u.hex] = true
 
 
+func test_the_longest_briefing_fits_on_the_screen() -> void:
+	for tanks: String in HisFile.LINES.lead:
+		var d := _scenario()
+		HisFile.from_dict({"pace": ["early", "early", "early", "early"], "groups": ["two", "two", "two", "two", "two"], "lead": [tanks, tanks, tanks, tanks]}).prepare(d, "Capt. Threll")
+		yes(Look.plain.get_string_size(d.brief, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x < 1230, "it fits in the bar: " + d.brief)
+
+
 func test_without_a_conviction_nothing_changes() -> void:
 	var d := _scenario()
 	_file(["tanks", "tanks", "tanks"]).prepare(d, "Col. Varrick")
@@ -114,6 +121,10 @@ func test_without_a_conviction_nothing_changes() -> void:
 	var before := d.duplicate(true)
 	_file(["tanks", "tanks", "tanks", "tanks"]).prepare(d, "Col. Varrick")
 	same(d, before, "nor where he attacks")
+	d.attacker = 0
+	d.places = []
+	_file(["tanks", "tanks", "tanks", "tanks"]).prepare(d, "Col. Varrick")
+	yes(not d.has("expects"), "nor where you break out")
 
 
 func test_the_unit_stays_ready_and_the_player_learns_nothing_else() -> void:

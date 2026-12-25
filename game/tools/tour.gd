@@ -2018,8 +2018,8 @@ func _front() -> void:
 					check(f._region == fights[1], "a tap on a region chooses its battle")
 				await shot("15-choose-%d" % weeks)
 				check(f._what.get_theme_font("font").get_string_size(f._what.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x <= f._what.size.x, "the briefing fits: " + f._what.text)
-				if c.front.attacker(f._region) == 0 and not c.file.convictions().is_empty():
-					check(f._what.text.contains(c.commander().name + " counts on it that"), "and says what he counts on")
+				if c.front.attacker(f._region) == 0 and c.front.task(f._region) == "take" and not c.file.convictions().is_empty():
+					check(f._what.text.contains(c.commander().name + " expects"), "and says what he counts on")
 				check(_small_buttons(f).is_empty(), "the buttons are large enough")
 				others += fights.size() - 1
 				await press(button(f, "Lead this battle"))

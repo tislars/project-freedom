@@ -9,8 +9,7 @@ const SURE := 4  ## This many the same of the last five is a conviction.
 const POST := 3  ## Hexes in front of his men where the unit stands that he prepares.
 const UNTIL := 3  ## The last turn on which that unit waits there.
 const ASIDE := 30  ## Movement points that a hex near the shortest way counts extra, to find the other way in.
-const PLAIN := {"early": "you come close early", "late": "you take your time", "one": "you come in one group", "two": "you come in two groups",
-	"tanks": "your tanks come first", "infantry": "your infantry comes first"}
+const PLAIN := {"early": "an early attack", "late": "a late attack", "one": "one group", "two": "two groups", "tanks": "tanks in front", "infantry": "infantry in front"}
 const FIT := {  ## Who he prepares, best first.
 	"early": ["mg", "atgun", "rifles"], "late": ["tank", "rifles", "mg"], "one": ["mg", "tank", "rifles"], "two": ["mg", "rifles", "tank"],
 	"tanks": ["atgun", "tank", "engineers"], "infantry": ["mg", "rifles", "tank"]}
@@ -65,11 +64,11 @@ func add(marks: Dictionary) -> void:
 			page.pop_front()
 
 
-## Lets him count on the file in a battle where you attack. scenario: see Front.scenario. For what he is most sure of,
+## Lets him count on the file in a battle where you have to take a place. scenario: see Front.scenario. For what he is most sure of,
 ## one of his units is ready. The briefing says all of it.
 func prepare(scenario: Dictionary, who: String) -> void:
 	var sure := convictions()
-	if sure.is_empty() or int(scenario.attacker) != 0:
+	if sure.is_empty() or int(scenario.attacker) != 0 or (scenario.places as Array).is_empty():
 		return
 	scenario.expects = sure
 	var ready := ""
@@ -77,7 +76,7 @@ func prepare(scenario: Dictionary, who: String) -> void:
 		ready = _post(scenario, mark)
 		if ready != "":
 			break
-	scenario.brief += " %s counts on it that %s%s." % [who, Forecast._list(PackedStringArray(surest().map(func(mark: String) -> String: return PLAIN[mark]))), ready]
+	scenario.brief += " %s expects %s%s." % [who, Forecast._list(PackedStringArray(surest().map(func(mark: String) -> String: return PLAIN[mark]))), ready]
 
 
 ## Puts one unit where it is ready for this. Returns how the briefing says that, or "" when he has nobody for it.

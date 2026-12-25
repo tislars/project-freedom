@@ -42,7 +42,7 @@ func _init(file: HisFile, leader: Dictionary) -> void:
 	box.add_child(head)
 	for line: String in HisFile.LINES:
 		box.add_child(_line(file, line))
-	box.add_child(_text("One stamp per battle that you lead, and only for what his troops saw. He keeps the last five. With %d the same he is sure, and counts on it when you attack. If he is then wrong twice in a row, he tears out the page. The file goes on in your next campaign against him." % HisFile.SURE, 18, Look.plain))
+	box.add_child(_text("One stamp per battle that you lead, and only for what his troops saw. He keeps the last five. With %d the same he is sure, and counts on it when you have to take a place. If he is then wrong twice in a row, he tears out the page. The file goes on in your next campaign against him." % HisFile.SURE, 18, Look.plain))
 	var close := Look.button("Close the file", 22)
 	close.custom_minimum_size.y = Look.TOUCH
 	close.pressed.connect(queue_free)
