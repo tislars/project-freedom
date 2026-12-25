@@ -14,7 +14,7 @@ const PRACTICE := "millbrook"
 const EDGE := 48
 const LIST_WIDTH := 440
 const ROW_HEIGHT := 104
-const MODES: Array[String] = ["Battle", "Supply battle", "Choose your force"]
+const MODES: Array[String] = ["Battle", "Supply battle"]
 const NORMAL_WIDTH := 24  ## In hexes. A wider map is called large in the list.
 
 var _screen: Control
@@ -50,8 +50,6 @@ func back() -> void:
 		_ask.queue_free()
 	elif _screen is BattleScreen:
 		(_screen as BattleScreen).back()
-	elif _screen is ForceScreen:
-		(_screen as ForceScreen).back()
 	elif _page == "home":
 		get_tree().quit()
 	else:
@@ -65,28 +63,14 @@ func _swap(to: Control) -> void:
 	add_child(to)
 
 
-func open(id: String, seed_value: int, saved: Dictionary = {}, force: Array = []) -> void:
+func open(id: String, seed_value: int, saved: Dictionary = {}) -> void:
 	_battle = id
 	var b := BattleScreen.new()
-	b.force = saved.get("force", force)
-	_kind = MODES[2] if not b.force.is_empty() else _modes(id)[0]
+	_kind = _modes(id)[0]
 	_swap(b)
 	b.closed.connect(battles)
-	b.again.connect(func(map_id: String, s: int) -> void:
-		if b.force.is_empty():
-			open(map_id, s)
-		else:
-			choose_force(map_id, s, b.force))
+	b.again.connect(func(map_id: String, s: int) -> void: open(map_id, s))
 	b.start(id, seed_value, saved)
-
-
-## The page before a battle with your own choice of units. first: the units to begin with.
-func choose_force(id: String, seed_value: int, first: Array = []) -> void:
-	var f := ForceScreen.new()
-	_swap(f)
-	f.closed.connect(battles)
-	f.chosen.connect(func(force: Array) -> void: play(id, func() -> void: open(id, seed_value, {}, force)))
-	f.start(id, seed_value, first)
 
 
 # --- Pages ---
@@ -139,7 +123,6 @@ func battles() -> void:
 	if _battle == "":
 		var saved := BattleScreen.saved_game()
 		_battle = saved.get("map", _battles[0])
-		_kind = MODES[2] if saved.has("force") else ""
 	if not _kind in _modes(_battle):
 		_kind = _modes(_battle)[0]
 	var mode := _kind
@@ -279,10 +262,7 @@ func _on_table(b: Button) -> Button:
 ## The modes in which this battle can be played.
 static func _modes(id: String) -> Array[String]:
 	var d := Battle.load_data(id)
-	var all: Array[String] = [MODES[1] if d.has("supplies") else MODES[0]]
-	if d.has("force"):
-		all.append(MODES[2])
-	return all
+	return [MODES[1] if d.has("supplies") else MODES[0]]
 
 
 static func kind(d: Dictionary) -> String:
@@ -299,7 +279,7 @@ func _row(id: String) -> Button:
 	var later := 0
 	for r: Dictionary in d.get("reinforcements", []):
 		later += (r.units[0] as Array).size() if r.side == 0 else 0
-	var units := str((d.player[0] as Array).size()) if _kind != MODES[2] else "%d to %d" % [Force.rules.least, Force.rules.most]
+	var units := str((d.player[0] as Array).size())
 	var b := Look.button("%s\n%s%s, %d turns, %s units%s" % [d.name, kind(d), large, int(d.turns), units, ", %d later" % later if later > 0 else ""], 24)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = ROW_HEIGHT
@@ -343,15 +323,10 @@ func _show_battle(id: String) -> void:
 		b.pressed.connect(_choose.bind(c))
 		_choices[c] = b
 		sky.add_child(b)
-	var own := _kind == MODES[2]
-	var go := Look.button("Choose your units" if own else "Play", 28)
+	var go := Look.button("Play", 28)
 	go.custom_minimum_size.y = 76
 	Look.paint(go, true)
-	go.pressed.connect(func() -> void:
-		if own:
-			choose_force(id, _seed(id))
-		else:
-			play(id))
+	go.pressed.connect(play.bind(id))
 	_detail.add_child(go)
 	_choose(_weather)
 
@@ -378,9 +353,10 @@ func _choose(id: String) -> void:
 
 
 ## Starts a battle, but asks first when that would give up a saved one in which something was done.
-func play(id: String, start: Callable = func() -> void: open(id, _seed(id))) -> void:
+func play(id: String) -> void:
+	var start := func() -> void: open(id, _seed(id))
 	var saved := BattleScreen.saved_game()
-	if saved.is_empty() or (saved.turns.is_empty() and saved.draft.is_empty() and not saved.has("force") and not saved.has("half")):
+	if saved.is_empty() or (saved.turns.is_empty() and saved.draft.is_empty() and not saved.has("half")):
 		start.call()
 		return
 	_ask_first("You have a saved battle", [[_continue_text(saved), _continue], ["Give it up and play %s" % Battle.load_data(id).name, start]])

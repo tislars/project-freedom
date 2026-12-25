@@ -665,7 +665,7 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 
 ## ADR-047: Choose your force
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Replaced by ADR-058. Was: proposed
 
 **Context:** issue 108 asks for a mode in which both sides choose their units after seeing the map, the weather and the enemy's commander. The enemy takes one of three lists. The player knows the three, not which one.
 

@@ -14,7 +14,6 @@ const LANE_HELP := "Drag over three hexes next to each other"
 var battle: Battle
 var map_id: String
 var seed_value: int
-var force: Array = []  ## The units that the player chose, as in Force. Empty in a battle with fixed units.
 var show_forecast: bool = true
 var scenario: Dictionary = {}  ## A battle of the campaign instead of the one in the map's own data. It can't be played again.
 var save_path: String = SAVE
@@ -147,8 +146,7 @@ func start(id: String, new_seed: int, saved: Dictionary = {}) -> void:
 
 ## The battle as it begins.
 func _new_battle() -> Battle:
-	var data := Battle.load_data(map_id) if scenario.is_empty() else scenario
-	return Battle.create(data, seed_value) if force.is_empty() else Force.battle(data, seed_value, force)
+	return Battle.create(Battle.load_data(map_id) if scenario.is_empty() else scenario, seed_value)
 
 
 static func _orders_from(turn: Dictionary) -> Dictionary:
@@ -774,7 +772,7 @@ func _over() -> void:
 	if not scenario.is_empty():
 		_menu_button(box, "Back to the campaign", func() -> void: closed.emit())
 		return
-	_menu_button(box, "Again, other starting positions" if force.is_empty() else "Again, another enemy force", func() -> void: again.emit(map_id, seed_value / 100 * 100 + (seed_value % 100 + 1) % 99))
+	_menu_button(box, "Again, other starting positions", func() -> void: again.emit(map_id, seed_value / 100 * 100 + (seed_value % 100 + 1) % 99))
 	_menu_button(box, "Again, same enemy", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Choose another battle", func() -> void: closed.emit())
 
@@ -799,8 +797,6 @@ func _save() -> void:
 	else:
 		for id: int in orders:
 			draft[str(id)] = (orders[id] as Order).to_dict()
-	if not force.is_empty():
-		all.force = force
 	store(save_path, all)
 
 
@@ -816,13 +812,17 @@ static func store(path: String, what: Dictionary) -> void:
 
 static func saved_game(path: String = SAVE) -> Dictionary:
 	var d := stored(path)
-	return d if d.get("version") == float(VERSION) else {}
+	return d if _playable(d) else {}
 
 
-## There is a battle from an earlier version, which can't go on under the new rules.
+## There is a battle from an earlier version, or with units that the player chose, which can't go on under the new rules.
 static func outdated_save(path: String = SAVE) -> bool:
 	var d := stored(path)
-	return not d.is_empty() and d.get("version") != float(VERSION)
+	return not d.is_empty() and not _playable(d)
+
+
+static func _playable(d: Dictionary) -> bool:
+	return d.get("version") == float(VERSION) and not d.has("force")
 
 
 static func stored(path: String) -> Dictionary:
@@ -2960,9 +2960,7 @@ func _on_menu() -> void:
 		_menu.hide()
 		return
 	var slowest: int = thinking.max() if not thinking.is_empty() else 0
-	var box := _open_menu(battle.data.name, "%s\n%s%s\n\nThe battle is saved after every order.\nThe enemy's longest thinking time: %d ms.\n%s" % [battle.data.brief, _conditions_text(), _leader_text() + _lists_text(), slowest, pace.text()])
-	if not force.is_empty():
-		box.custom_minimum_size.x = 760  # Otherwise the lists make it higher than the screen.
+	var box := _open_menu(battle.data.name, "%s\n%s%s\n\nThe battle is saved after every order.\nThe enemy's longest thinking time: %d ms.\n%s" % [battle.data.brief, _conditions_text(), _leader_text(), slowest, pace.text()])
 	_menu_button(box, "Back to the battle", func() -> void: pass)
 	_menu_button(box, "Turn the forecast %s" % ("off" if show_forecast else "on"), func() -> void:
 		show_forecast = not show_forecast
@@ -2996,11 +2994,6 @@ func _leader_text() -> String:
 		return ""
 	var along := battle.specialists[1]
 	return "\nEnemy commander: %s. %s" % [battle.commander.name, battle.commander.style] + (". %s is with them, but you don't know in which unit" % along.name() if along != null and not along.shown else "")
-
-
-## The lists that the enemy could choose from, in a battle for which both sides chose.
-func _lists_text() -> String:
-	return "" if force.is_empty() else "\nBrings one of these:\n" + "\n".join((battle.data.enemy as Array).map(Force.text))
 
 
 func _exit_tree() -> void:

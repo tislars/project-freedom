@@ -146,8 +146,6 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 			b.coming.append(group)
 	if scenario.has("supplies"):
 		b._stock(seed_value)
-	elif scenario.get("shuffled", false):
-		b._shuffle_ids(seed_value)
 	if scenario.has("telegram"):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value + 5000  # Not the dice of the codewords.
