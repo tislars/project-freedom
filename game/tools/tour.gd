@@ -1237,7 +1237,7 @@ func _planes() -> void:
 	b._armed = true
 	b._refresh()
 	check(b._said.text.begins_with("This plan can cost 3 command points, and you have 2"), "a warning when it can cost too much: " + b._said.text)
-	await shot("22-plane-too-much")
+	await shot("23-plane-too-much")
 	b.battle.command[0] = 3
 	b._armed = false
 	b._refresh()
@@ -1502,12 +1502,12 @@ func _satchel() -> void:
 	b.board.selected = -1
 	b._refresh()
 	check(b._pins.visible and b._said.text.begins_with("Can cost 1 of your 4 command points"), "it says what the plan can cost: " + b._said.text)
-	await shot("22-points")
+	await shot("23-points")
 	b.battle.command[0] = 1
 	await press(b._timer)
 	b._refresh()
 	check(b._said.text.begins_with("This plan can cost 2 command points, and you have 1"), "and warns when that is too much: " + b._said.text)
-	await shot("22-too-much")
+	await shot("23-too-much")
 	await press(b._timer)
 	b.battle.command[0] = 4
 	b._refresh()
