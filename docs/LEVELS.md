@@ -41,9 +41,10 @@ One file per level, `game/data/levels/<name>.json`. **The rules and the drawing 
 | | `hedge`, `fence` | light cover, can't be crossed |
 | | `wire` | no cover, can't be crossed |
 | `things` | `crates`, `well`, `rock` | heavy cover, nobody stands on it |
-| | `tree`, `cart`, `barrel`, `table` | light cover, nobody stands on it |
+| | `gun`, with `"turn"`: where it points in degrees, 0 east, 90 south, only for the drawing | heavy cover, nobody stands on it |
+| | `tree`, `cart`, `barrel`, `table`, `shells` | light cover, nobody stands on it |
 | | `lamp` | light at night, 520 far. Otherwise only to look at |
-| | `sign`, `bench` | only to look at |
+| | `sign`, `bench`, `wheel` (of a mill, on its east wall over the water), `ferry` (on the water) | only to look at |
 
 - `at` and an inner door count along the wall from its west or north end, to the middle of the opening. A `gap` counts along the whole line from its first point, to its middle. An opening must fit in its wall.
 - Things and inner walls in a house use the same coordinates as everything else, not the corner of the house. A hex in a house has a floor, whatever ground is drawn under it.

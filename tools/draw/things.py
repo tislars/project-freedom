@@ -153,6 +153,32 @@ def thing(m, t):
     elif kind == 'bench': m.box((x, y, .45), (1.5, .42, .10), 'wood'); [m.box((x + dx, y, .2), (.10, .36, .4), 'wood') for dx in (-.6, .6)]
     elif kind == 'lamp': m.tube(p, p + V((0, 0, 3.7)), .11, .09, 'ink', 6); m.loft([(p + V((0, 0, z)), V((1, 0, 0)), V((0, 1, 0)), q, q) for q, z in ((.16, 3.6), (.40, 3.95), (.40, 4.05), (.12, 4.35))], 'lamp', 6)
     elif kind == 'sign': m.tube(p, p + V((0, 0, 2.1)), .07, .06, 'ink', 6); m.box((x + .35, y - .06, 1.85), (1.15, .08, .34), 'wood'); m.box((x - .25, y - .06, 1.45), (.95, .08, .30), 'wood')
+    elif kind == 'wheel':    # of a mill, against an east wall
+        c = p + V((.62, 0, 1.15)); n = 12; at = lambda i, q, dx: c + V((dx, q * math.cos(math.tau * i / n), q * math.sin(math.tau * i / n)))
+        for i in range(n):
+            for dx in (-.42, .42):
+                m.beam(at(i, 1.72, dx), at(i + 1, 1.72, dx), .10, .24, 'wood', up=(1, 0, 0), r=.4)
+                if i % 2 == 0: m.beam(at(i, .1, dx), at(i, 1.62, dx), .10, .12, 'wood', up=(1, 0, 0), r=.6)
+            m.beam(at(i, 1.66, -.4), at(i, 1.66, .4), .07, .44, 'wood', up=at(i, 1, 0) - c, r=.75)
+        m.tube(c - V((.7, 0, 0)), c + V((.62, 0, 0)), .16, .16, 'ink', 8)
+    elif kind == 'gun':    # it points where 'turn' says: 0 east, 90 south
+        turn = Matrix.Rotation(-math.radians(t.get('turn', 180)), 3, 'Z'); g = Matrix.Rotation(-math.radians(9), 3, 'Y'); at = lambda x, y, z: p + turn @ V((x, y, z)); axis = turn @ V((0, 1, 0))
+        for s in (-1, 1):
+            a = at(-.05, s * .74, .62); m.loft([(a - axis * .07, turn @ V((1, 0, 0)), V((0, 0, 1)), .62, .62), (a + axis * .07, turn @ V((1, 0, 0)), V((0, 0, 1)), .62, .62)], 'ink', 14)
+            for q in range(3): m.box(at(-.05, s * .83, .62), (.92, .05, .10), 'wood', turn @ Matrix.Rotation(math.pi * q / 3, 3, 'Y'), r=.5)
+            m.beam(at(-.1, s * .28, .62), at(-2.15, s * .50, .12), .16, .18, 'canvas', r=.3)    # the two legs behind it
+        m.box(at(.22, 0, 1.02), (.09, 1.95, 1.05), 'canvas', turn @ Matrix.Rotation(-.16, 3, 'Y'), r=.62)
+        m.box(at(-.25, 0, .98), (1.1, .34, .30), 'canvas', turn @ g, r=.3); m.tube(at(.1, 0, 1.06), at(2.45, 0, 1.43), .12, .085, 'canvas', 8, r=.45); m.tube(at(2.40, 0, 1.422), at(2.66, 0, 1.463), .15, .15, 'ink', 8)
+    elif kind == 'ferry':    # a flat boat along the bank, on the water
+        m.box((x, y, .16), (2.5, 5.6, .42), 'wood', r=.2)
+        for k in range(1, 9): m.box((x, y - 2.8 + 5.6 * k / 9, .375), (2.4, .05, .01), 'plank', r=.3)
+        for s in (-1, 1):
+            m.box((x, y + s * 2.95, .36), (2.3, .5, .10), 'wood', Matrix.Rotation(s * .25, 3, 'X'), r=.6)
+        for q in range(4): m.box((x + 1.15, y - 2.4 + 1.6 * q, .85), (.12, .12, .95), 'wood', r=.5)
+        m.beam((x + 1.15, y - 2.5, 1.25), (x + 1.15, y + 2.5, 1.25), .08, .10, 'wood', r=.5)
+    elif kind == 'shells':    # boxes with shells beside a gun
+        m.box((x - .2, y + .1, .22), (.95, .55, .44), 'wood', Matrix.Rotation(.15, 3, 'Z')); m.box((x - .15, y + .15, .62), (.9, .5, .36), 'wood', Matrix.Rotation(-.1, 3, 'Z'))
+        for k in range(3): m.lathe((x + .42 + .2 * (k % 2), y - .35 + .24 * k, 0), [(.09, 0), (.09, .45), (.03, .68)], 'stone', 7)
 
 
 # Houses
