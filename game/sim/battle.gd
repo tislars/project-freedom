@@ -14,6 +14,9 @@ const MOST_UNITS := 10  ## Per side on the map at once.
 const SIGNALS := 2  ## Per side in a battle.
 const MOST_WAITING := 2  ## Units per side that can wait for a signal at once.
 const GUN_TURNS := 3  ## After this many more turns an empty gun is junk.
+const LIE_TURNS := 2  ## Survivors are lost after this many more turns.
+const PICKED_UP := 2  ## The strength that a unit gets from survivors of its own side.
+const TOLD := 2  ## Enemies that survivors of the other side give away.
 const GUESSED := -9  ## The id of a unit that the enemy may call in.
 
 var map: BattleMap
@@ -34,6 +37,9 @@ var caches := PackedInt32Array()  ## The hexes with supplies for whoever comes f
 var cache_seen: Array[Dictionary] = [{}, {}]  ## Per side: hex to the turn it last saw the cache there.
 var guns: Dictionary = {}  ## Hex to the empty gun there: {kind, facing, side that left it, until: the last turn it is of use}. In a view, as that side last saw them.
 var gun_seen: Array[Dictionary] = [{}, {}]  ## Per side: hex to the gun it last saw there, with "seen": on which turn.
+var wounded: Dictionary = {}  ## Id of a unit that is lost to where its survivors lie: {hex, side, kind, name, until}.
+var wounded_seen: Array[Dictionary] = [{}, {}]  ## Per side: the same as far as it knows, with "seen". The enemy's only while in sight.
+var _prisoners: Array[Array] = []  ## This turn: [the side that has them, where they were taken].
 var _ids: Array[PackedInt32Array] = [[], []]  ## Per side in a supply battle: the ids for its next units. Never changed, only replaced.
 var signals := PackedInt32Array([SIGNALS, SIGNALS])  ## Left per side. Both sides know, because both see each one.
 var _lights := PackedInt32Array()  ## The ids of the units that fired a signal on this beat.
@@ -220,6 +226,8 @@ func copy() -> Battle:
 	b.cache_seen = [cache_seen[0].duplicate(), cache_seen[1].duplicate()]
 	b.guns = guns.duplicate()
 	b.gun_seen = [gun_seen[0].duplicate(), gun_seen[1].duplicate()]
+	b.wounded = wounded.duplicate()
+	b.wounded_seen = [wounded_seen[0].duplicate(), wounded_seen[1].duplicate()]
 	b._ids = _ids.duplicate()
 	b.signals = signals.duplicate()
 	b.turn = turn
@@ -534,12 +542,60 @@ func _man(u: Unit) -> void:
 	u.order = Order.hold()
 
 
+# --- Survivors ---
+
+
+## The survivors of a unit that is lost stay where it stood. One that was cut off falls into enemy hands at once.
+func _leave_survivors(u: Unit) -> void:
+	if u.cut > 0:
+		_prisoners.append([1 - u.side, u.hex])
+		_say("captured", {"unit": u.id, "hex": u.hex})
+		return
+	wounded[u.id] = {"hex": u.hex, "side": u.side, "kind": u.kind, "name": u.name, "until": turn + LIE_TURNS}
+	wounded_seen[u.side][u.id] = wounded[u.id].merged({"seen": turn})
+
+
+## At the end of a turn. Its own men make a unit stronger, and the enemy's talk.
+func _pick_up(u: Unit) -> void:
+	if u.broken or u.pinned():
+		return
+	for id: int in wounded.keys():
+		var men: Dictionary = wounded[id]
+		if men.hex != u.hex:
+			continue
+		wounded.erase(id)
+		var gain := 0
+		if men.side == u.side:
+			gain = mini(PICKED_UP, Unit.MAX_STRENGTH - u.strength)
+			u.strength += gain
+			var lost := unit(id)
+			if lost != null:
+				lost.saved = true
+		else:
+			_prisoners.append([u.side, u.hex])
+		_say("picked_up", {"unit": u.id, "hex": u.hex, "lost": id, "from": men.side, "gain": gain})
+
+
+## Prisoners give away where the nearest enemies are that this side has no trace of, but not what they are.
+func _talk(side: int, hex: int) -> void:
+	var hidden := units.filter(func(e: Unit) -> bool: return e.side != side and e.alive and not known[side].has(e.id))
+	hidden.sort_custom(func(a: Unit, b: Unit) -> bool: return map.gap(a.hex, hex) * 10000 + a.id < map.gap(b.hex, hex) * 10000 + b.id)
+	for e: Unit in hidden.slice(0, TOLD):
+		var s := Sighting.new()
+		s.id = e.id
+		s.hex = e.hex
+		s.turn = turn
+		s.told = true
+		known[side][e.id] = s
+
+
 # --- A turn ---
 
 
 ## Plays one turn. orders is unit id to Order; units without one carry on with what they were doing.
 func resolve(orders: Dictionary) -> void:
 	events.clear()
+	_prisoners.clear()
 	for side in 2:
 		_buy(side, orders.get(buyer(side)))
 	if charge != null:
@@ -831,6 +887,7 @@ func _hurt(u: Unit, damage: int, index: int) -> void:
 			_on[u.hex] = -1
 		_say("destroyed", {"unit": u.id, "hex": u.hex})
 		_leave_gun(u)
+		_leave_survivors(u)
 
 
 # --- Fire ---
@@ -1023,6 +1080,7 @@ func _finish(stood: Dictionary) -> void:
 			u.order = Order.hold()
 		if u.order.type == Order.MAN:
 			_man(u)
+		_pick_up(u)
 		u.suppression = maxi(0, u.suppression - RECOVERY)
 		if u.broken and u.suppression < Unit.PINNED:
 			u.broken = false
@@ -1039,7 +1097,7 @@ func _finish(stood: Dictionary) -> void:
 			smoke.erase(h)
 	if charge != null and charge.clock > 0:
 		charge.clock -= BEATS
-	for book: Dictionary in [guns, gun_seen[0], gun_seen[1]]:
+	for book: Dictionary in [guns, gun_seen[0], gun_seen[1], wounded, wounded_seen[0], wounded_seen[1]]:
 		for h: int in book.keys():
 			if book[h].until <= turn:
 				book.erase(h)
@@ -1068,6 +1126,8 @@ func _finish(stood: Dictionary) -> void:
 		_arrive()
 	if watching:
 		look()
+		for p in _prisoners:
+			_talk(p[0], p[1])
 		for side in 2:
 			_judge_ways_home(side, shut[1 - side])
 
@@ -1084,6 +1144,7 @@ func _check_ways_home(shut: Array[PackedByteArray]) -> void:
 			if u.cut >= 2 and u.broken and turn < last_turn():
 				u.alive = false
 				u.strength = 0
+				_prisoners.append([1 - side, u.hex])
 				_say("surrender", {"unit": u.id, "hex": u.hex})
 
 
@@ -1182,6 +1243,7 @@ func look() -> void:
 					s.id = e.id
 					book[e.id] = s
 				s.seen = seen
+				s.told = false
 				s.hex = e.hex
 				s.turn = turn
 				if seen:
@@ -1205,15 +1267,20 @@ func look() -> void:
 				else:
 					cache_seen[side].erase(h)
 		_remember(side, gun_seen[side], guns)
+		_remember(side, wounded_seen[side], wounded)
+		for id: int in wounded_seen[side].keys():
+			if wounded_seen[side][id].side != side and not _looks_at(side, wounded_seen[side][id].hex):
+				wounded_seen[side].erase(id)
 
 
-## Updates what a side remembers of things that lie on the map: hex to what it last saw there, and on which turn.
+## Updates what a side remembers of things that lie on the map: what it last saw there, and on which turn. The key is
+## the hex, unless the thing says where it is.
 func _remember(side: int, book: Dictionary, there: Dictionary) -> void:
 	for h: int in book.keys():
-		if not there.has(h) and _looks_at(side, h):
+		if not there.has(h) and _looks_at(side, book[h].get("hex", h)):
 			book.erase(h)
 	for h: int in there:
-		if _looks_at(side, h):
+		if _looks_at(side, there[h].get("hex", h)):
 			book[h] = there[h].merged({"seen": turn}, true)
 
 
@@ -1264,6 +1331,8 @@ func view(side: int) -> Battle:
 	b.cache_seen[side] = cache_seen[side].duplicate()
 	b.guns = gun_seen[side].duplicate()
 	b.gun_seen[side] = gun_seen[side].duplicate()
+	b.wounded = wounded_seen[side].duplicate()
+	b.wounded_seen[side] = wounded_seen[side].duplicate()
 	b._ids[side] = _ids[side]
 	b.signals = signals.duplicate()
 	b.turn = turn
@@ -1281,9 +1350,9 @@ func view(side: int) -> Battle:
 		var u := Unit.new()
 		u.id = id
 		u.side = 1 - side
-		u.kind = s.kind if s.kind >= 0 else UnitType.TANK
+		u.kind = s.kind if s.kind >= 0 else (UnitType.RIFLES if s.told else UnitType.TANK)
 		u.type = UnitType.all[u.kind]
-		u.name = s.name if s.kind >= 0 else "Engine noise"
+		u.name = s.name if s.kind >= 0 else (Sighting.UNKNOWN if s.told else Sighting.ENGINE)
 		u.hex = s.hex
 		u.facing = s.facing
 		u.strength = s.strength
