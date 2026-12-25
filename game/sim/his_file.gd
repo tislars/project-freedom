@@ -11,7 +11,7 @@ const UNTIL := 1  ## The last turn on which that unit waits there.
 const ASIDE := 30  ## Movement points that a hex near the shortest way counts extra, to find the other way in.
 const PLAIN := {"early": "an early attack", "late": "a late attack", "one": "one group", "two": "two groups", "tanks": "tanks in front", "infantry": "infantry in front"}
 const FIT := {  ## Who he prepares, best first.
-	"early": ["mg", "atgun", "rifles"], "late": ["tank", "rifles", "mg"], "one": ["mg", "tank", "rifles"], "two": ["mg", "rifles", "tank"],
+	"early": ["mg", "atgun", "rifles"], "late": ["tank", "rifles", "mg"], "one": ["mg", "tank", "rifles"], "two": ["rifles", "tank", "mg"],
 	"tanks": ["atgun", "tank", "engineers"], "infantry": ["mg", "rifles", "tank"]}
 
 var pages: Dictionary = {}  ## Line to its last marks, oldest first.
@@ -79,17 +79,17 @@ func prepare(scenario: Dictionary, who: String) -> void:
 	scenario.brief += " %s expects %s%s." % [who, Forecast._list(PackedStringArray(surest().map(func(mark: String) -> String: return PLAIN[mark]))), ready]
 
 
-## Puts one unit where it is ready for this. Returns how the briefing says that, or "" when he has
+## Puts one unit where it is ready for this, but never the first, which holds the place. Returns how the briefing says that, or "" when he has
 ## nobody for it, or doesn't hold the region yet.
 func _post(d: Dictionary, mark: String) -> String:
 	var line: Array = d.enemy[0]
 	var one := -1
 	for kind: String in FIT[mark]:
-		one = line.find_custom(func(e: Array) -> bool: return e[0] == kind)
-		if one >= 0:
+		one = line.rfind_custom(func(e: Array) -> bool: return e[0] == kind)
+		if one > 0:
 			break
 	var home: Array = line[0].slice(1, 3)
-	if one < 0 or line.size() < 2 or not (d.places as Array).any(func(p: Dictionary) -> bool: return home in p.hexes):
+	if one < 1 or not (d.places as Array).any(func(p: Dictionary) -> bool: return home in p.hexes):
 		return ""
 	var unit: Array = line[one]
 	if mark == "late":
