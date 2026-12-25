@@ -1096,7 +1096,7 @@ func _survivors() -> void:
 	var hidden: Array[Unit] = []
 	for place: Vector2i in [Vector2i(17, 3), Vector2i(17, 11), Vector2i(19, 7)]:
 		hidden.append(b.battle.add(1, UnitType.TANK, map.at(place.x, place.y), 3))
-	b.battle.unit(0).hex = map.at(8, 6)
+	b.battle.unit(0).hex = map.at(9, 6)
 	b.battle.unit(0).strength = 6
 	b.battle.look()
 	for u in hidden:
@@ -1119,7 +1119,7 @@ func _survivors() -> void:
 	b.battle.unit(3).suppression = 6
 	for u in hidden:
 		b.battle.known[0].erase(u.id)
-	await drag(b, [Vector2i(8, 6), Vector2i(9, 6), Vector2i(10, 7)])
+	await drag(b, [Vector2i(9, 6), Vector2i(9, 7), Vector2i(10, 7)])
 	await drag(b, [Vector2i(9, 9), Vector2i(10, 9), Vector2i(11, 9)])
 	check(b.forecast.outcomes.get(0, "").contains("icks up survivors") and b.forecast.outcomes.get(1, "").contains("akes prisoners"), "the forecast: %s" % b.forecast.outcomes)
 	await shot("22-plan")
