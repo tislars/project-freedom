@@ -13,17 +13,13 @@ const LIGHT := Color("f1ead6")  ## Text on the table.
 const PRACTICE := "millbrook"
 const EDGE := 48
 const LIST_WIDTH := 440
-const ROW_HEIGHT := 104
-const MODES: Array[String] = ["Battle", "Supply battle"]
-const NORMAL_WIDTH := 24  ## In hexes. A wider map is called large in the list.
+const ROW_HEIGHT := 102
 
 var _screen: Control
 var _page: String = "home"  ## home, battles, help or settings
 var _battles: Array = Battle.all()
 var _battle: String = ""  ## The battle chosen on the page with battles.
-var _kind: String = ""  ## The chosen one of MODES.
 var _weather: String = ""  ## The conditions to play in, "" for a surprise.
-var _shown: Array = []  ## The battles of the chosen mode.
 var _rows: Array[Button] = []  ## One per battle in the list.
 var _choices: Dictionary = {}  ## Condition id to its button.
 var _detail: VBoxContainer
@@ -66,7 +62,6 @@ func _swap(to: Control) -> void:
 func open(id: String, seed_value: int, saved: Dictionary = {}) -> void:
 	_battle = id
 	var b := BattleScreen.new()
-	_kind = _modes(id)[0]
 	_swap(b)
 	b.closed.connect(battles)
 	b.again.connect(func(map_id: String, s: int) -> void: open(map_id, s))
@@ -99,13 +94,15 @@ func home() -> void:
 	_home_button(page, "Settings", settings)
 
 
-## The land of the saved battle, or of the first real one.
+## The land of the saved battle, or of the first real one. A battle that is no longer in the list has no picture.
 func _home_picture(saved: Dictionary) -> Control:
 	var sheet := PanelContainer.new()
 	sheet.size_flags_horizontal = SIZE_EXPAND_FILL
 	sheet.size_flags_vertical = SIZE_SHRINK_CENTER
 	sheet.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE, 14))
 	var id: String = saved.get("map", "halden")
+	if not id in _battles:
+		id = "halden"
 	var can := Battle.choices(Battle.load_data(id))
 	var sky: String = can[posmod(int(saved.get("seed", 0)) / 100, can.size())]
 	var picture := TextureRect.new()
@@ -120,28 +117,10 @@ func _home_picture(saved: Dictionary) -> Control:
 func battles() -> void:
 	var page := _open_page("battles")
 	_head(page, "Battles")
-	if _battle == "":
-		var saved := BattleScreen.saved_game()
-		_battle = saved.get("map", _battles[0])
-	if not _kind in _modes(_battle):
-		_kind = _modes(_battle)[0]
-	var mode := _kind
-	_shown = _battles.filter(func(id: String) -> bool: return mode in _modes(id))
-	var modes := HBoxContainer.new()
-	modes.add_theme_constant_override("separation", 8)
-	page.add_child(modes)
-	for m in MODES:
-		var b := Look.button(m, 24)
-		b.custom_minimum_size = Vector2((LIST_WIDTH - 8) / 2, Look.TOUCH)
-		Look.paint(b, m == mode)
-		_on_table(b)
-		b.pressed.connect(func() -> void:
-			if m != mode:
-				_kind = m
-				if not m in _modes(_battle):
-					_battle = _battles.filter(func(id: String) -> bool: return m in _modes(id))[0]
-				battles())
-		modes.add_child(b)
+	if not _battle in _battles:
+		_battle = BattleScreen.saved_game().get("map", "")
+	if not _battle in _battles:
+		_battle = _battles[0]
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 24)
 	columns.size_flags_vertical = SIZE_EXPAND_FILL
@@ -156,7 +135,7 @@ func battles() -> void:
 	list.add_theme_constant_override("separation", 8)
 	scroll.add_child(list)
 	_rows = []
-	for id: String in _shown:
+	for id: String in _battles:
 		var row := _row(id)
 		_rows.append(row)
 		list.add_child(row)
@@ -168,7 +147,7 @@ func battles() -> void:
 	_detail.add_theme_constant_override("separation", 12)
 	sheet.add_child(_detail)
 	_show_battle(_battle)
-	scroll.ensure_control_visible.call_deferred(_rows[_shown.find(_battle)])
+	scroll.ensure_control_visible.call_deferred(_rows[_battles.find(_battle)])
 
 
 func help() -> void:
@@ -259,12 +238,6 @@ func _on_table(b: Button) -> Button:
 # --- The list of battles ---
 
 
-## The modes in which this battle can be played.
-static func _modes(id: String) -> Array[String]:
-	var d := Battle.load_data(id)
-	return [MODES[1] if d.has("supplies") else MODES[0]]
-
-
 static func kind(d: Dictionary) -> String:
 	if d.get("enemy_waits", false):
 		return "Practice"
@@ -275,12 +248,11 @@ static func kind(d: Dictionary) -> String:
 
 func _row(id: String) -> Button:
 	var d := Battle.load_data(id)
-	var large := ", large map" if (d.rows[0] as String).length() > NORMAL_WIDTH else ""
 	var later := 0
 	for r: Dictionary in d.get("reinforcements", []):
 		later += (r.units[0] as Array).size() if r.side == 0 else 0
 	var units := str((d.player[0] as Array).size())
-	var b := Look.button("%s\n%s%s, %d turns, %s units%s" % [d.name, kind(d), large, int(d.turns), units, ", %d later" % later if later > 0 else ""], 24)
+	var b := Look.button("%s\n%s, %d turns, %s units%s" % [d.name, kind(d), int(d.turns), units, ", %d later" % later if later > 0 else ""], 24)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = ROW_HEIGHT
 	b.mouse_filter = MOUSE_FILTER_PASS  # So a drag that starts on a row scrolls the list.
@@ -292,7 +264,7 @@ func _row(id: String) -> Button:
 func _show_battle(id: String) -> void:
 	_battle = id
 	for i in _rows.size():
-		Look.paint(_rows[i], _shown[i] == id)
+		Look.paint(_rows[i], _battles[i] == id)
 		_on_table(_rows[i])
 		for state: String in ["normal", "hover", "pressed"]:
 			(_rows[i].get_theme_stylebox(state) as StyleBoxFlat).content_margin_left = 20
