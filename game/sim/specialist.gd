@@ -86,6 +86,8 @@ func problem(b: Battle, h: int) -> String:
 		return "There is no such place"
 	if act() == "officer":
 		return "" if b.map.gap(u.hex, h) <= u.type.speed + 2 else "Too far away for %s" % name()
+	if u.on >= 0:
+		return "%s can't do this from a tank" % name()
 	if b.map.gap(u.hex, h) != 1 or b.map.kinds[h] != "~":
 		return "%s needs a river right next to this unit" % name()
 	return ""
@@ -105,6 +107,6 @@ func _has_officer(b: Battle, h: int) -> bool:
 ## At the end of a turn: is the unit beside this enemy, outside its front, and does no other enemy see it?
 func reaches(b: Battle, e: Unit) -> bool:
 	var u := b.unit(unit)
-	if used or not u.alive or u.pinned() or u.broken or e == null or not e.alive or not e.type.foot:
+	if used or not u.alive or u.pinned() or u.broken or u.on >= 0 or e == null or not e.alive or not e.type.foot or e.on >= 0:
 		return false
 	return b.map.gap(u.hex, e.hex) == 1 and not b.map.in_front(e.hex, e.facing, u.hex) and not b.units.any(func(f: Unit) -> bool: return f != e and f.side == e.side and f.alive and b.can_see(f, u))

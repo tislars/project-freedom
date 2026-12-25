@@ -13,6 +13,7 @@ const MEMORY := 3  ## Turns before an old contact is forgotten.
 const MOST_UNITS := 10  ## Per side on the map at once.
 const SIGNALS := 2  ## Per side in a battle.
 const MOST_WAITING := 2  ## Units per side that can wait for a signal at once.
+const JOLT := 6  ## Suppression for whoever rides on a tank that is hit.
 const STOP := 3  ## The beat after which a side can stop the turn and give new orders.
 const REDIRECTED := 2  ## Units that get new orders then.
 const GUN_TURNS := 3  ## After this many more turns an empty gun is junk.
@@ -331,9 +332,10 @@ func unit(id: int) -> Unit:
 	return null
 
 
+## Who is on this hex. Whoever rides on a tank there doesn't count: see rider().
 func unit_at(hex: int, side: int = -1) -> Unit:
 	for u in units:
-		if u.alive and u.hex == hex and (side < 0 or u.side == side):
+		if u.alive and u.on < 0 and u.hex == hex and (side < 0 or u.side == side):
 			return u
 	return null
 
@@ -400,6 +402,14 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 		return "Only two units can get new orders now"
 	if o.start < 1 or (o.start > BEATS) != o.waits():
 		return "There is no such beat"
+	if u.on >= 0 and (o.type != Order.RIDE or o.who != u.on):
+		return "They are on a tank, and have to get off first"
+	if stopped() and u.rode >= 0 and u.on < 0:
+		return "They rode on a tank, and do nothing else this turn"
+	if o.type == Order.RIDE and u.on < 0:
+		return _ride_problem(u, o, orders)
+	if o.type == Order.BARRAGE and o.who >= 0 and (unit(o.who) == null or unit(o.who).side == u.side):
+		return "Scouts can only guide shells onto an enemy"
 	if o.shells():
 		if u.type.barrage == 0:
 			return "Only mortars can do that"
@@ -458,6 +468,27 @@ func _signal_problem(u: Unit, o: Order, orders: Dictionary) -> String:
 		return "%d units wait for a signal already" % MOST_WAITING
 	if signals[u.side] == 1 and others.any(func(x: Order) -> bool: return not x.waits_like(o)):
 		return "You have one signal left, and another unit waits for a different one"
+	return ""
+
+
+func _ride_problem(u: Unit, o: Order, orders: Dictionary) -> String:
+	var tank := unit(o.who)
+	if not u.type.rides:
+		return "Only rifles and engineers can ride on a tank"
+	if tank == null or not tank.alive or tank.side != u.side or not tank.type.vehicle or map.gap(u.hex, tank.hex) != 1:
+		return "Only a tank of yours right next to them can take them"
+	if stopped():
+		return "They can only climb on at the start of a turn"
+	if tank.broken or tank.pinned():
+		return "That tank can't go anywhere this turn"
+	if u.pinned():
+		return "Pinned units can't climb on a tank"
+	if o.start == 1:
+		return "They need beat 1 to climb on"
+	for x in units:
+		var theirs: Order = orders.get(x.id, x.order)
+		if x != u and x.alive and (x.on == tank.id or (theirs.type == Order.RIDE and theirs.who == tank.id)):
+			return "A tank takes one unit, and that one is full"
 	return ""
 
 
@@ -621,7 +652,7 @@ func _fly(hits: Array) -> void:
 		for h in hexes:
 			guns.erase(h)
 		for e in units:
-			if e.alive and e.hex in hexes:
+			if e.alive and e.on < 0 and e.hex in hexes:
 				hits.append([e, maxi(0, (Flight.HARD if e.type.vehicle else Flight.SOFT) - _shelter(e)), Flight.PRESS, false])
 
 
@@ -717,7 +748,7 @@ func _blast() -> Array:
 	for u in units:
 		if u.alive and u.hex == charge.hex:
 			hits.append([u, Charge.LOSS, Unit.BROKEN, false])
-		elif u.alive and map.gap(u.hex, charge.hex) == 1:
+		elif u.alive and u.on < 0 and map.gap(u.hex, charge.hex) == 1:
 			hits.append([u, 0, Charge.SHOCK, false])
 	map = map.with_wreck(charge.hex)
 	guns.erase(charge.hex)
@@ -734,7 +765,7 @@ func _search() -> void:
 		return
 	var busy := false
 	for u in units:
-		if not u.alive or u.broken or u.side != attacker() or not u.type.foot:
+		if not u.alive or u.broken or u.on >= 0 or u.side != attacker() or not u.type.foot:
 			continue
 		for h in charge.bridges:
 			if map.gap(u.hex, h) <= 1 and not h in charge.searched:
@@ -892,7 +923,7 @@ func _leave_survivors(u: Unit, seen: bool) -> void:
 
 ## At the end of a turn. Its own men make a unit stronger, and the enemy's talk.
 func _pick_up(u: Unit) -> void:
-	if u.broken or u.pinned():
+	if u.broken or u.pinned() or u.on >= 0:
 		return
 	for id: int in wounded.keys():
 		var men: Dictionary = wounded[id]
@@ -913,7 +944,7 @@ func _pick_up(u: Unit) -> void:
 
 ## Prisoners give away where the nearest enemies are that this side has no trace of, but not what they are.
 func _talk(side: int, hex: int) -> void:
-	var hidden := units.filter(func(e: Unit) -> bool: return e.side != side and e.alive and not known[side].has(e.id))
+	var hidden := units.filter(func(e: Unit) -> bool: return e.side != side and e.alive and e.on < 0 and not known[side].has(e.id))
 	hidden.sort_custom(func(a: Unit, b: Unit) -> bool: return map.gap(a.hex, hex) * 10000 + a.id < map.gap(b.hex, hex) * 10000 + b.id)
 	for e: Unit in hidden.slice(0, TOLD):
 		var s := Sighting.new()
@@ -968,6 +999,7 @@ func begin(orders: Dictionary) -> void:
 		u.arrived = false
 		u.stopped = false
 		u.heading = -1
+		u.rode = u.on
 		_stood[u.id] = u.hex
 	_find_unnoticed(noticed)
 
@@ -1070,23 +1102,32 @@ func _say(what: String, more: Dictionary) -> void:
 
 
 func _move() -> void:
+	if beat == 1:
+		for u in units:
+			if u.alive and u.on < 0 and u.order.type == Order.RIDE:
+				u.on = u.order.who
+				u.rode = u.on
+				_carry(u, unit(u.on).hex)
 	_on = PackedInt32Array()
 	_on.resize(map.count)
 	_on.fill(-1)
 	for i in units.size():
 		var u := units[i]
-		u.moved = false
-		if u.alive:
+		if u.on < 0 or not u.alive:
+			u.moved = false
+		if u.alive and u.on < 0:
 			_on[u.hex] = i
 			if u.broken:
 				u.points += u.type.speed
-			elif not u.pinned() and u.walking() and beat >= u.order.start:
+			elif not u.pinned() and u.walking() and _may_go(u):
 				u.points += _pace(u)
 	for again in 2:
 		var went := _step()
 		_collect()
 		if not went:
 			break
+	if _get_off():
+		_collect()
 
 
 func _pace(u: Unit) -> int:
@@ -1100,7 +1141,7 @@ func _step() -> bool:
 	var goal := {}  # Unit index to hex.
 	for i in units.size():
 		var u := units[i]
-		if not u.alive:
+		if not u.alive or u.on >= 0:
 			continue
 		var to := -1
 		if u.broken:
@@ -1110,7 +1151,7 @@ func _step() -> bool:
 					_on[u.hex] = -1
 					_fall(u, "left", _is_seen(u))
 				continue
-		elif u.walking() and not u.pinned() and beat >= u.order.start:
+		elif u.walking() and not u.pinned() and _may_go(u):
 			to = u.order.path[u.step]
 		if to < 0:
 			u.points = 0 if u.broken else u.points
@@ -1185,6 +1226,9 @@ func _enter(i: int, to: int) -> void:
 	u.dug_in = false
 	_on[to] = i
 	_say("move", {"unit": u.id, "from": from, "to": to})
+	var load := rider(u)
+	if load != null:
+		_carry(load, to)
 	if u.broken:
 		return
 	u.step += 1
@@ -1258,16 +1302,25 @@ func _assault(i: int) -> void:
 		if u.alive:
 			_stop(u)
 			u.facing = dir
+		_jolt(rider(u))
 		return
+	var overrun := u.type.vehicle and e.broken and e.type.foot and not map.kinds[to] in ["f", "v"]
+	var next: int = u.order.path[u.step + 1] if overrun and u.step + 1 < u.order.path.size() else -1
 	var back := -1
 	for d: int in [dir, (dir + 1) % 6, (dir + 5) % 6]:
 		var h := map.near[to * 6 + d]
-		if h >= 0 and _on[h] < 0 and map.step_cost(to, h, e.type.foot) > 0:
+		# Whoever is overrun makes way for the tank if it can.
+		if h >= 0 and _on[h] < 0 and map.step_cost(to, h, e.type.foot) > 0 and (back < 0 or back == next):
 			back = h
-			break
 	_say("stormed", {"unit": u.id, "target": e.id, "hex": to, "back": back, "surprise": surprise})
 	_hurt(e, ASSAULT_LOSS if back >= 0 else Unit.MAX_STRENGTH, j, true)
 	_on[to] = -1
+	var load := rider(e)
+	if load != null:
+		if back < 0:
+			_hurt(load, Unit.MAX_STRENGTH, -1, true)
+		else:
+			_carry(load, back)
 	if e.alive:
 		_leave_gun(e)
 		e.hex = back
@@ -1280,6 +1333,115 @@ func _assault(i: int) -> void:
 		_say("move", {"unit": e.id, "from": to, "to": back})
 	_on[u.hex] = -1
 	_enter(i, to)
+	if not overrun and u.walking():
+		_stop(u)
+		u.stopped = false
+	_jolt(load)
+
+
+# --- Riding on a tank ---
+
+
+## Who rides on this tank, or null.
+func rider(tank: Unit) -> Unit:
+	if tank.type.vehicle:
+		for u in units:
+			if u.on == tank.id and u.alive:
+				return u
+	return null
+
+
+## Can this unit set off on this beat? A tank waits until its riders are on.
+func _may_go(u: Unit) -> bool:
+	return beat >= u.order.start and (beat > 1 or rider(u) == null)
+
+
+func _carry(u: Unit, to: int) -> void:
+	if u.hex != to:
+		u.heading = map.toward(u.hex, to)
+		u.facing = u.heading
+		_say("move", {"unit": u.id, "from": u.hex, "to": to})
+	u.hex = to
+	u.moved = true
+	u.dug_in = false
+
+
+## A hit on a tank also shakes whoever rides on it. From the side it can break them, like any fire.
+func _jolt(u: Unit, front: bool = true) -> void:
+	if u != null and u.alive:
+		_apply([[u, 0, JOLT, front]])
+
+
+## Riders get off on their beat, when they are pinned, and when their tank is gone. All choose their hex at the same
+## moment: enemies who want the same one both stay on, and of friends the second takes another.
+func _get_off() -> bool:
+	var goal := {}  # Hex to rider.
+	var clash := {}
+	for u in units:
+		if not u.alive or u.on < 0:
+			continue
+		var tank := unit(u.on)
+		if tank.alive and u.order.type == Order.RIDE and beat < u.order.start and not u.pinned():
+			continue
+		var h := u.hex if not tank.alive and _on[u.hex] < 0 else _beside(u, tank, goal)
+		if h < 0:
+			if not tank.alive:
+				_hurt(u, Unit.MAX_STRENGTH, -1, _is_seen(u))
+		elif goal.has(h):
+			clash[h] = true
+		else:
+			goal[h] = u
+	for h: int in goal:
+		if clash.has(h):
+			continue
+		var u: Unit = goal[h]
+		_carry(u, h)
+		_on[h] = units.find(u)
+		u.on = -1
+		_stop(u)
+		u.stopped = false
+		_say("off", {"unit": u.id, "hex": h})
+	return not goal.is_empty()
+
+
+## The free hex beside the tank that is closest to where its rider wants to be, and then the one furthest behind it.
+## In the way of the tank only if there is no other. -1 without a free hex.
+func _beside(u: Unit, tank: Unit, goal: Dictionary) -> int:
+	var best := BattleMap.FAR
+	var to := -1
+	for turn: int in [3, 2, 4, 1, 5, 0]:
+		var h := map.near[tank.hex * 6 + (tank.facing + turn) % 6]
+		if h < 0 or _on[h] >= 0 or map.step_cost(tank.hex, h, u.type.foot) == 0 or (goal.has(h) and goal[h].side == u.side):
+			continue
+		var far := map.gap(h, u.order.target) if u.order.type == Order.RIDE and u.order.target >= 0 else 0
+		if h in tank.rest_of_path():
+			far += map.count
+		if far < best:
+			best = far
+			to = h
+	return to
+
+
+## The hex this unit is on after each beat with this order, if nothing gets in its way.
+func ahead(u: Unit, o: Order, loaded: bool) -> PackedInt32Array:
+	var places := PackedInt32Array()
+	var at := u.hex
+	var step := u.step if o == u.order else 0
+	var points := u.points if stopped() else 0
+	var pace: int = u.type.speed + (1 if o.type == Order.RUSH else (-1 if o.type == Order.FALL_BACK else 0))
+	for b in range(1, BEATS + 1):
+		if stopped() and b <= STOP:
+			places.append(at)
+			continue
+		if b >= maxi(o.start, 2 if loaded else 1):
+			points += pace
+		for again in 2:
+			if o.moves() and step < o.path.size() and points >= map.step_cost(at, o.path[step], u.type.foot):
+				points -= map.step_cost(at, o.path[step], u.type.foot)
+				at = o.path[step]
+				step += 1
+		places.append(at)
+	return places
 
 
 func _hurt(u: Unit, damage: int, index: int, seen: bool) -> void:
@@ -1342,6 +1504,8 @@ func _hears(u: Unit, e: Unit) -> bool:
 
 
 func can_see(u: Unit, e: Unit) -> bool:
+	if e.on >= 0:
+		e = unit(e.on)  # Riders are seen with their tank.
 	return can_see_hex(u, e.hex, _hides(e.hex) and not e.fired, e.fired)
 
 
@@ -1388,7 +1552,7 @@ func _volley(stood: Dictionary) -> void:
 	var hits := _blast()  # [target, damage, suppression, from the front]
 	var shooters: Array[Unit] = []
 	for u in units:
-		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.order.waits() or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE or u.order.type in [Order.LANE, Order.MAN]:
+		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.rode >= 0 or u.order.waits() or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE or u.order.type in [Order.LANE, Order.MAN]:
 			continue
 		if u.walking() and beat >= u.order.start and not u.pinned():
 			continue
@@ -1420,7 +1584,7 @@ func _rake(stood: Dictionary, hits: Array, shooters: Array[Unit]) -> void:
 		shooters.append(u)
 		var caught := PackedInt32Array()
 		for e in units:
-			if not e.alive or e.type.vehicle or not e.hex in u.order.path:
+			if not e.alive or e.on >= 0 or e.type.vehicle or not e.hex in u.order.path:
 				continue
 			if e.heading < 0 and e.hex == stood[e.id] and _shelter(e) > 0:
 				continue
@@ -1431,7 +1595,7 @@ func _rake(stood: Dictionary, hits: Array, shooters: Array[Unit]) -> void:
 		_say("lane", {"unit": u.id, "from": u.hex, "path": u.order.path, "hits": caught})
 
 
-## The enemy this unit fires at: the one it was told to, then one that isn't broken, then the nearest, then
+## The enemy this unit fires at: the one it was told to, then a tank with riders, then one that isn't broken, then the nearest, then
 ## the one it hurts most.
 func _target(u: Unit) -> Unit:
 	var reach := u.type.range_max
@@ -1441,7 +1605,7 @@ func _target(u: Unit) -> Unit:
 	var best_rank := BattleMap.FAR
 	var best_damage := -1
 	for e in units:
-		if not e.alive or e.side == u.side:
+		if not e.alive or e.side == u.side or e.on >= 0:
 			continue
 		var d := map.gap(u.hex, e.hex)
 		if d > reach or not map.in_front(u.hex, u.facing, e.hex) or not can_see(u, e):
@@ -1450,7 +1614,7 @@ func _target(u: Unit) -> Unit:
 		if power == 0:
 			continue
 		var damage := maxi(0, power - protection(e, u.hex))
-		var rank := -1 if e.id == u.aim else d + (100 if e.broken else 0)
+		var rank := -1 if e.id == u.aim else (0 if rider(e) != null else d + (100 if e.broken else 0))
 		if rank < best_rank or (rank == best_rank and damage > best_damage):
 			best = e
 			best_rank = rank
@@ -1458,8 +1622,31 @@ func _target(u: Unit) -> Unit:
 	return best
 
 
+## Where these shells land: on the enemy they follow, if scouts that hold still see it, it is at most one hex from
+## where it was and the mortars reach it. Otherwise where it was.
+func landing(u: Unit, o: Order) -> int:
+	var e := unit(o.who) if o.who >= 0 and o.type == Order.BARRAGE else null
+	if e == null or not e.alive or map.gap(e.hex, o.target) > 1:
+		return o.target
+	var d := map.gap(u.hex, e.hex)
+	return e.hex if d >= u.type.min_range and d <= u.type.range_max and guide(u.side, e) != null else o.target
+
+
+## Scouts of this side that hold still and see this enemy, or null. orders: what they are told this turn.
+func guide(side: int, e: Unit, orders: Dictionary = {}) -> Unit:
+	for s in units:
+		if s.side == side and s.alive and not s.broken and s.kind == UnitType.SCOUTS and s.heading < 0 and can_see(s, e):
+			if not (orders[s.id].moves() if orders.has(s.id) else s.walking()):
+				return s
+	return null
+
+
 ## Adds the shells and planes of this beat to the volley, and applies everything at the same moment.
 func _land_shells(hits: Array) -> void:
+	var lands := {}  # Before any mortar gives itself away by firing.
+	for u in units:
+		if u.alive and u.order.shells() and u.order.start == beat:
+			lands[u.id] = landing(u, u.order)
 	_fly(hits)
 	for u in units:
 		if not u.alive or u.broken or u.moved or not u.order.shells() or u.order.start != beat:
@@ -1473,14 +1660,23 @@ func _land_shells(hits: Array) -> void:
 				if map.gap(h, u.order.target) <= 1:
 					smoke[h] = turn + 1
 			continue
-		_say("barrage", {"unit": u.id, "from": u.hex, "to": u.order.target})
+		_say("barrage", {"unit": u.id, "from": u.hex, "to": lands[u.id]})
 		for h: int in guns.keys():
-			if map.gap(h, u.order.target) <= 1:
+			if map.gap(h, lands[u.id]) <= 1:
 				guns.erase(h)
 		for e in units:
-			if e.alive and map.gap(e.hex, u.order.target) <= 1:
+			if e.alive and e.on < 0 and map.gap(e.hex, lands[u.id]) <= 1:
 				var power := u.type.hard if e.type.vehicle else u.type.soft
 				hits.append([e, maxi(0, power - _shelter(e)), u.type.barrage, false])
+	for i in hits.size():
+		var load := rider(hits[i][0])
+		if load != null:
+			hits.append([load, 0, JOLT, hits[i][3]])
+	_apply(hits)
+
+
+## Applies all these hits at the same moment.
+func _apply(hits: Array) -> void:
 	if hits.is_empty():
 		return
 	var damage := {}
@@ -1519,6 +1715,7 @@ func _land_shells(hits: Array) -> void:
 			_say("state", {"unit": u.id, "hex": u.hex, "state": u.state_name()})
 		if u.alive and u.broken:
 			_leave_gun(u)
+	_get_off()
 
 
 # --- The end of a turn ---
@@ -1530,7 +1727,7 @@ func _finish(stood: Dictionary) -> void:
 	for u in units:
 		if not u.alive:
 			continue
-		if u.order.type == Order.RUSH:
+		if u.order.type == Order.RUSH or u.rode >= 0:
 			rushing[u.id] = true
 		var waits := u.order.type == Order.HOLD or u.order.type == Order.AMBUSH
 		if u.type.foot and waits and u.hex == stood[u.id] and u.heading < 0 and not u.broken and not conditions.no_digging and map.foot_cost[u.hex] > 0:
@@ -1541,6 +1738,8 @@ func _finish(stood: Dictionary) -> void:
 				bridges.append(u.order.target)
 				_say("bridge", {"unit": u.id, "hex": u.order.target})
 			u.order = Order.hold()
+		if u.on >= 0:
+			u.order = Order.ride(u.on, 1, u.order.target)
 		if u.order.type == Order.MAN:
 			_man(u)
 		_pick_up(u)
@@ -1578,6 +1777,10 @@ func _finish(stood: Dictionary) -> void:
 	_leave()
 	var shut: Array[PackedByteArray] = [WayHome.closed(self, 0, rushing), WayHome.closed(self, 1, rushing)]
 	_check_ways_home(shut)
+	# Whoever still rode on a tank that left or surrendered stays behind on its hex.
+	for u in units:
+		if u.alive and u.on >= 0 and not unit(u.on).alive:
+			u.on = -1
 	if leaver >= 0:
 		_end_retreat()
 	elif not exits.is_empty() and (out >= need() or gone(attacker())):
@@ -1705,9 +1908,9 @@ func look() -> void:
 		for e in units:
 			if e.side == side:
 				continue
-			var seen := e.id in _lights and e.alive
+			var seen := (e.id in _lights or (e.on >= 0 and e.on in _lights)) and e.alive
 			var heard := false
-			var told := e.alive and e.moved and turn <= reports[side]
+			var told := e.alive and e.moved and e.on < 0 and turn <= reports[side]
 			if e.alive and not seen:
 				for u in units:
 					if u.side == side and u.alive:
@@ -1729,6 +1932,8 @@ func look() -> void:
 				s.prisoners = false
 				s.hex = e.hex
 				s.turn = turn
+				if told:
+					s.on = -1
 				if seen:
 					s.kind = e.kind
 					s.name = e.name
@@ -1738,6 +1943,7 @@ func look() -> void:
 					s.dug_in = e.dug_in
 					s.facing = e.facing
 					s.heading = e.heading
+					s.on = e.on
 					s.lane = e.order.path if e.order.type == Order.LANE and e.fired else PackedInt32Array()
 			elif book.has(e.id):
 				var s: Sighting = book[e.id]
@@ -1881,6 +2087,8 @@ func view(side: int) -> Battle:
 			b._stood[u.id] = _stood.get(u.id, u.hex)
 	var ids: Array = known[side].keys()
 	ids.sort()
+	# Riders after the tank they are on.
+	ids = ids.filter(func(id: int) -> bool: return tank_of(side, id) < 0) + ids.filter(func(id: int) -> bool: return tank_of(side, id) >= 0)
 	for id: int in ids:
 		var s: Sighting = known[side][id]
 		var u := Unit.new()
@@ -1901,7 +2109,11 @@ func view(side: int) -> Battle:
 		b._stood[id] = _knew[side].get(id, s.hex)
 		if not s.lane.is_empty():
 			u.order = Order.lane(s.lane, s.facing)
-		if b.unit_at(s.hex) == null:
+		var tank := tank_of(side, id)
+		if tank >= 0 and b.unit(tank) != null:
+			u.on = tank
+			b.units.append(u)
+		elif b.unit_at(s.hex) == null:
 			b.units.append(u)
 	if stopped():
 		b._find_unnoticed([b._contacts(0), b._contacts(1)])
@@ -1914,6 +2126,12 @@ func view(side: int) -> Battle:
 	if specialists[1 - side] != null:
 		b.specialists[1 - side] = specialists[1 - side].from_outside()
 	return b
+
+
+## The tank that this side believes this enemy rides on, or -1.
+func tank_of(side: int, id: int) -> int:
+	var s: Sighting = known[side][id]
+	return s.on if s.on >= 0 and known[side].has(s.on) and known[side][s.on].hex == s.hex else -1
 
 
 ## The enemy orders whose first step this side can read, because its scouts watch the unit: id to

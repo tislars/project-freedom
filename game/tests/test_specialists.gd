@@ -268,3 +268,20 @@ func test_an_officer_and_a_stopped_turn() -> void:
 	b.begin({})
 	b.play(Battle.STOP)
 	yes(b.problem(f[2], b.timely(Order.hold(0))) != "", "and it gets no order halfway the next turn either")
+
+
+func test_nobody_acts_from_a_tank() -> void:
+	var b := _river()
+	var tank := put(b, 0, "tank", 5, 5)
+	var guide := put(b, 0, "rifles", 5, 5)
+	_with(b, "pell", guide)
+	guide.on = tank.id
+	same(b.ford(0, _ford(b, guide)), -1, "no ford")
+	guide.on = -1
+	yes(b.ford(0, _ford(b, guide)) >= 0, "on foot there is one")
+	var f := _behind()
+	var field_b: Battle = f[0]
+	f[1].hex = field_b.map.at(10, 4)
+	yes(field_b.specialists[0].reaches(field_b, f[2]), "on foot she is there")
+	f[1].on = put(field_b, 0, "tank", 10, 4).id
+	yes(not field_b.specialists[0].reaches(field_b, f[2]), "but not on a tank")

@@ -31,7 +31,7 @@ const PAUSE := 0.55  ## After an important moment.
 
 var map: BattleMap
 var look: Dictionary  ## The light and weather of the battle.
-var tokens: Dictionary = {}  ## Id to {side, kind, hex, facing, strength, suppression, state, dug, cut, seen, age}.
+var tokens: Dictionary = {}  ## Id to {side, kind, hex, facing, strength, suppression, state, dug, cut, seen, age, on, rider}.
 var arrows: Array[Dictionary] = []  ## {path, colour, width, dashed}
 var ghosts: Array[Dictionary] = []
 var notes: Array[Dictionary] = []  ## {hex, text, foe, below}
@@ -142,7 +142,7 @@ func at(h: int) -> Vector2:
 
 func token_at(h: int) -> int:
 	for id: int in tokens:
-		if tokens[id].hex == h:
+		if tokens[id].hex == h and tokens[id].get("on", -1) < 0:
 			return id
 	return -1
 
@@ -379,6 +379,9 @@ func _schedule(n: int) -> Dictionary:
 		t += APART / 2 + (PAUSE if _matters(id, n) else 0.0)
 	for id: int in b.hits:
 		b.done[id] = b.hits[id].back().at
+		for x: int in now:
+			if was.has(x) and was[x].get("on", -1) == id and now[x].suppression > was[x].suppression:
+				b.done[x] = b.done[id]
 		if not targets.has(id) and _matters(id, n):
 			t = maxf(t, b.done[id] + PAUSE)
 	for e: Dictionary in b.events:
@@ -568,7 +571,7 @@ func _draw() -> void:
 		_token(at(g.hex), g, 0.45)
 	if selected >= 0 and tokens.has(selected):
 		draw_polyline(_closed(Ground.hex_shape(at(tokens[selected].hex))), Color.WHITE, 3.5, true)
-	var ids := tokens.keys()
+	var ids := tokens.keys().filter(func(id: int) -> bool: return tokens[id].get("on", -1) < 0)
 	ids.sort_custom(func(a: int, b: int) -> bool: return tokens[a].hex < tokens[b].hex)
 	for id: int in ids:
 		_token(at(tokens[id].hex), tokens[id], 1.0)
@@ -930,8 +933,18 @@ func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 	_base(p, t, alpha)
 	_figure(p, t, alpha)
 	_status(p, t, alpha)
+	if t.has("rider"):
+		_passenger(p + Vector2(-23, -21), t, alpha)
 	if t.has("aide"):
 		Portrait.draw(self, p + FACE, FACE_SIZE, t.aide, t.side, alpha * (0.55 if t.get("aide_done", false) else 1.0))
+
+
+## Who sits on a tank, as a small base on the edge of its own.
+func _passenger(p: Vector2, t: Dictionary, alpha: float) -> void:
+	var foe: bool = t.side == 1
+	draw_circle(p, 16, Color((Look.FOE_LIGHT if foe else Look.MINE_LIGHT).lightened(0.5), alpha), true, -1, true)
+	draw_circle(p, 14, Color(Look.FOE if foe else Look.MINE, alpha), true, -1, true)
+	draw_texture_rect(Look.icons[t.rider], Rect2(p - Vector2(12, 12), Vector2(24, 24)), false, Color(1, 1, 1, alpha))
 
 
 ## A light rim around a dark one: one of the two stands out on any ground.
@@ -1055,7 +1068,7 @@ func _draw_playback() -> void:
 				way.append(at(e.to))
 		if way.size() == 1 and was.has(id):
 			way.append(at(now[id].hex))
-		var x := go * (way.size() - 1)
+		var x := (smoothstep(0.0, 0.3, t - plays.done[id]) if _thrown(id, was, now, plays) else go) * (way.size() - 1)
 		var i := mini(int(x), maxi(0, way.size() - 2))
 		if now[id].seen and was.has(id) and was[id].seen and UnitType.all[now[id].kind].engine:
 			Effects.trail(self, way, go, Color(look.dust))
@@ -1077,10 +1090,21 @@ func _draw_playback() -> void:
 			spots[id] = at(was[id].hex)
 			_token(spots[id], _struck(id, was[id], was[id], plays, t), 1.0 - smoothstep(0.0, 0.5, t - plays.done.get(id, 0.0)))
 	for id: int in now:
+		# Riders are drawn on their tank.
+		if now[id].get("on", -1) >= 0 and (go >= 1 or was.get(id, now[id]).on >= 0):
+			continue
+		if _thrown(id, was, now, plays) and t < plays.done[id]:
+			continue
 		var token := _struck(id, was.get(id, now[id]), now[id], plays, t)
 		if go < 0.5 and was.has(id):
 			token.facing = was[id].facing
 		token.pose = _pose(id, token, plays, t)
+		if was.has(id):
+			var thrown := now.keys().any(func(x: int) -> bool: return was.has(x) and was[x].get("on", -1) == id and _thrown(x, was, now, plays) and t < plays.done[x])
+			if thrown:
+				token.rider = was[id].rider
+			elif go < 1 and not was[id].has("rider"):
+				token.erase("rider")
 		if leaving.has(id):
 			token.pose = "pinned" if token.state == "Broken" else "move"
 		if manned.has(id):
@@ -1106,6 +1130,11 @@ func _draw_playback() -> void:
 		_draw_words(e, t, plays, spots, shown)
 	for id: int in shown:
 		_state(spots[id], shown[id])
+
+
+## Did a hit on its tank throw this rider off on this beat? Then it falls when that hit lands.
+func _thrown(id: int, was: Dictionary, now: Dictionary, plays: Dictionary) -> bool:
+	return plays.done.has(id) and was.has(id) and was[id].get("on", -1) >= 0 and now[id].get("on", -1) < 0
 
 
 ## Survivors show once their unit is gone, and go with whoever picks them up.
