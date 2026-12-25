@@ -2574,6 +2574,18 @@ func _front_orders(f: FrontScreen) -> void:
 	await shot("15-full")
 	units.pop_back()
 	c.orders.erase(0)
+	for f2: Front in [c.front, c.mine]:
+		Campaign._find(f2, "1st Tanks")[3] = 2
+	await tap(map.place(5))
+	await tap(map.card(2).get_center())
+	await press(button(f, "1st Tanks"))
+	check(f._what.text.begins_with("Breakers: ") and _fits(f._what) and _fits(f._said), "tanks choose too: " + f._what.text)
+	await press(button(f, "Hunters"))
+	check(c.veteran("1st Tanks")[4] == "hunters", "and learn")
+	await shot("15-tanks")
+	for f2: Front in [c.front, c.mine]:
+		Campaign._find(f2, "1st Tanks")[3] = 0
+	c.veteran("1st Tanks")[4] = ""
 	await tap(map.place(5))
 	var far := map._cards.keys().filter(func(id: int) -> bool: return id >= 100)
 	if not far.is_empty():

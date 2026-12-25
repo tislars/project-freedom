@@ -929,7 +929,14 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 - Thinking time per turn, taken in turns with main on Halden, Orrin and Veldon: about 2% more without veterans, 4% with.
 - Uses by the computer in those 270 battles, both sides together: Long lane 59, Swing round 34, Prisoners 30, Relieve 29, Ride along 16, Leave the trench 8, Follow through 5, Last out 0.
 
-**Left out:** the computer doesn't use what prisoners tell, because it plans at the same time as you. It hardly ever falls back, so Last out is for the player. The marks aren't on the columns of the campaign map.
+**Measured for step 2,** against main with step 1, on the same seeds:
+- 810 battles without veterans: the same game for game.
+- 270 battles in which scouts and tanks of both sides have both skills too: Halden 53 of 90 instead of 42, Ostrel 57 instead of 59, Tessel 53 instead of 49. Together 163 and 150, within the chance error.
+- 100 campaigns with real battles: side 0 won 52 instead of 50, and who was ahead after week 3 won 87 instead of 84.
+- Thinking time per turn on Halden, Orrin and Veldon: about 3% more without veterans, and at most 11% with.
+- Uses by the computer in those 270 battles, both sides together: On the move 819, Slip away 158, Noise 28, Lie low 14, Smoke pots 14, Wait for steel 11, Roll on 2. It doesn't use Read on.
+
+**Left out:** the computer doesn't use what prisoners tell, nor what Read on shows, because it plans at the same time as you. It hardly ever falls back, so Last out is for the player. The marks aren't on the columns of the campaign map. Those columns have no scouts, so the skills of scouts only show in the campaign once its forces get some.
 
 **Consequences:** a new skill needs a line in `skills.json`, its rule in `Battle` and a test in which it matters. New state of the enemy's veterans has to go through `Sighting`.
 
