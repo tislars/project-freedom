@@ -14,6 +14,7 @@ const MOST_UNITS := 10  ## Per side on the map at once.
 const SIGNALS := 2  ## Per side in a battle.
 const MOST_WAITING := 2  ## Units per side that can wait for a signal at once.
 const JOLT := 6  ## Suppression for whoever rides on a tank that is hit.
+const GUN_TURNS := 3  ## After this many more turns an empty gun is junk.
 const GUESSED := -9  ## The id of a unit that the enemy may call in.
 
 var map: BattleMap
@@ -32,6 +33,8 @@ var coming: Array[Dictionary] = []  ## Units on their way: {side, turn, from, ar
 var pool := PackedInt32Array([-1, -1])  ## Supplies per side. -1 without supplies, and for the enemy's in a view.
 var caches := PackedInt32Array()  ## The hexes with supplies for whoever comes first. In a view, as that side last saw them.
 var cache_seen: Array[Dictionary] = [{}, {}]  ## Per side: hex to the turn it last saw the cache there.
+var guns: Dictionary = {}  ## Hex to the empty gun there: {kind, facing, side that left it, until: the last turn it is of use}. In a view, as that side last saw them.
+var gun_seen: Array[Dictionary] = [{}, {}]  ## Per side: hex to the gun it last saw there, with "seen": on which turn.
 var _ids: Array[PackedInt32Array] = [[], []]  ## Per side in a supply battle: the ids for its next units. Never changed, only replaced.
 var signals := PackedInt32Array([SIGNALS, SIGNALS])  ## Left per side. Both sides know, because both see each one.
 var _lights := PackedInt32Array()  ## The ids of the units that fired a signal on this beat.
@@ -42,6 +45,7 @@ var owner: int:  ## Who has what the battle is about: the attacker with all the 
 var held: int = 0  ## Turns in a row the attacker has stood alone in as many places as it needs.
 var winner: int = -1
 var viewer: int = -1  ## The side whose view this is, -1 for the battle itself.
+var charge: Charge  ## Under a bridge, on maps that have one. Else null.
 var smoke: Dictionary = {}  ## Hex to the last turn there is smoke on it. Both sides see it.
 var known: Array[Dictionary] = [{}, {}]  ## Per side: unit id to Sighting.
 var watching: bool = true  ## Whether to keep track of what the sides know.
@@ -167,6 +171,11 @@ func mark_places() -> void:
 	for e: Array in data.get("exits", []):
 		exits.append(map.at(int(e[0]), int(e[1])))
 	zone.append_array(exits)
+	if data.has("charge"):
+		charge = Charge.new()
+		for c: Array in data.charge:
+			charge.bridges.append(map.at(int(c[1]), int(c[2])))
+		charge.hex = charge.bridges[0]
 	doors[attacker()].append_array(exits)
 	for r: Dictionary in data.get("reinforcements", []):
 		for a: Array in r.area:
@@ -210,12 +219,15 @@ func copy() -> Battle:
 	b.pool = pool.duplicate()
 	b.caches = caches.duplicate()
 	b.cache_seen = [cache_seen[0].duplicate(), cache_seen[1].duplicate()]
+	b.guns = guns.duplicate()
+	b.gun_seen = [gun_seen[0].duplicate(), gun_seen[1].duplicate()]
 	b._ids = _ids.duplicate()
 	b.signals = signals.duplicate()
 	b.turn = turn
 	b.held = held
 	b.viewer = viewer
 	b.winner = winner
+	b.charge = charge.copy() if charge != null else null
 	b.smoke = smoke.duplicate()
 	b.watching = watching
 	for u in units:
@@ -255,12 +267,18 @@ func place_name(p: int) -> String:
 	return data.places[p].name
 
 
-## The side that is alone in this place with units that aren't broken, or -1.
+## The side that is alone in this place with units that aren't broken, or -1. Those who can't take a place only count
+## for the side that has it.
 func alone_in(p: int) -> int:
 	var holds := [false, false]
+	var takes := owners[p]
 	for u in units:
 		if u.alive and not u.broken and u.hex in places[p]:
 			holds[u.side] = true
+			if u.type.takes:
+				takes = u.side
+	if holds[1 - owners[p]] and takes == owners[p]:
+		return -1
 	return -1 if holds[0] == holds[1] else (0 if holds[0] else 1)
 
 
@@ -313,8 +331,13 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 	if o.type == Order.BRIDGE:
 		if not u.type.builds:
 			return "Only engineers can do that"
-		if o.target < 0 or o.target >= map.count or map.gap(u.hex, o.target) != 1 or map.kinds[o.target] != "~":
+		if o.target < 0 or o.target >= map.count or map.gap(u.hex, o.target) != 1 or not map.kinds[o.target] in ["~", "w"]:
 			return "A bridge needs a river right next to this unit"
+	if o.type == Order.MAN:
+		if not u.type.mans:
+			return "Only rifles, engineers or a crew without a gun can do that"
+		if not guns.has(u.hex):
+			return "There is no empty gun here"
 	if o.moves():
 		var from := u.hex
 		for h in o.path:
@@ -438,6 +461,106 @@ func _collect() -> void:
 		_say("cache", {"unit": u.id, "hex": h})
 
 
+# --- The charge ---
+
+
+## The key in a turn's orders under which this side chooses the bridge for its charge, and sets the clock.
+static func fuser(side: int) -> int:
+	return -3 - side
+
+
+func _set_charge(o: Order) -> void:
+	if o != null and charge.problem(o, turn) == "":
+		charge.hex = o.target
+		charge.clock = o.start
+
+
+## Blows up the bridge when it is time. Returns the hits, to count at the same moment as the fire of this beat.
+func _blast() -> Array:
+	var hits: Array = []
+	if charge == null or charge.clock != beat:
+		return hits
+	for u in units:
+		if u.alive and u.hex == charge.hex:
+			hits.append([u, Charge.LOSS, Unit.BROKEN, false])
+		elif u.alive and u.on < 0 and map.gap(u.hex, charge.hex) == 1:
+			hits.append([u, 0, Charge.SHOCK, false])
+	map = map.with_wreck(charge.hex)
+	guns.erase(charge.hex)
+	charge.wreck = charge.hex
+	charge.live = false
+	charge.clock = 0
+	_say("blast", {"hex": charge.hex, "to": charge.hex})
+	return hits
+
+
+## The attacker's soldiers look under every bridge next to them, and pull out a charge that they have found.
+func _search() -> void:
+	if charge == null or not charge.live:
+		return
+	var busy := false
+	for u in units:
+		if not u.alive or u.broken or u.on >= 0 or u.side != attacker() or not u.type.foot:
+			continue
+		for h in charge.bridges:
+			if map.gap(u.hex, h) <= 1 and not h in charge.searched:
+				charge.searched.append(h)
+				if h == charge.hex:
+					_say("found", {"unit": u.id, "hex": h})
+		busy = busy or (u.hex == charge.hex and not u.pinned())
+	charge.pulling = charge.pulling + 1 if busy else 0
+	if charge.pulling >= Charge.PULL:
+		charge.live = false
+		charge.clock = 0
+		_say("pulled", {"hex": charge.hex})
+
+
+## What this side knows of the charge. b: its view of the battle.
+func _charge_for(side: int, b: Battle) -> Charge:
+	var c := charge.copy()
+	if side == attacker():
+		c.clock = 0
+		if charge.live and not charge.hex in charge.searched:
+			c.hex = -1
+	else:
+		c.searched = PackedInt32Array()
+		var u := b.unit_at(charge.hex, attacker())
+		if u == null or not u.fired:
+			c.pulling = 0
+	return c
+
+
+# --- Empty guns ---
+
+
+## A crew that breaks, is driven off or is lost leaves its gun where it stands. Whoever is left goes on without it.
+func _leave_gun(u: Unit) -> void:
+	if not u.type.gun:
+		return
+	guns[u.hex] = {"kind": u.kind, "facing": u.facing, "side": u.side, "until": turn + GUN_TURNS}
+	gun_seen[u.side][u.hex] = guns[u.hex].merged({"seen": turn})
+	_say("gun_left", {"unit": u.id, "hex": u.hex, "kind": u.kind})
+	if u.alive:
+		_become(u, UnitType.CREW)
+
+
+func _become(u: Unit, kind: int) -> void:
+	u.kind = kind
+	u.type = UnitType.all[kind]
+
+
+## At the end of a turn. Pinned men need a turn longer.
+func _man(u: Unit) -> void:
+	if guns.has(u.hex):
+		if u.pinned():
+			return
+		var gun: Dictionary = guns[u.hex]
+		_become(u, gun.kind)
+		guns.erase(u.hex)
+		_say("manned", {"unit": u.id, "hex": u.hex, "kind": gun.kind, "from": gun.side})
+	u.order = Order.hold()
+
+
 # --- A turn ---
 
 
@@ -446,6 +569,8 @@ func resolve(orders: Dictionary) -> void:
 	events.clear()
 	for side in 2:
 		_buy(side, orders.get(buyer(side)))
+	if charge != null:
+		_set_charge(orders.get(fuser(1 - attacker())))
 	var stood := {}
 	for u in units:
 		if not u.alive:
@@ -463,7 +588,8 @@ func resolve(orders: Dictionary) -> void:
 		if b % 2 == 0:
 			_volley()
 		else:
-			_land_shells([])
+			_land_shells(_blast())
+		_search()
 		_signal(stood)
 		if watching:
 			look()
@@ -572,6 +698,9 @@ func _step() -> bool:
 			u.points = 0 if u.broken else u.points
 			continue
 		var cost := map.step_cost(u.hex, to, u.type.foot)
+		if cost == 0:  # The bridge is gone.
+			_stop(u)
+			continue
 		if u.points >= cost:
 			u.points = mini(u.points, cost + u.type.speed)
 			goal[i] = to
@@ -646,7 +775,10 @@ func _enter(i: int, to: int) -> void:
 	u.step += 1
 	if not u.walking():
 		u.arrived = true
+		var mans: bool = u.order.mans and u.type.mans and guns.has(to) and guns[to].until == turn + GUN_TURNS
 		_stop(u)
+		if mans:
+			u.order = Order.man()
 
 
 ## Ends a unit's move. It turns to its chosen target if that is in range, else to the nearest enemy it can see.
@@ -727,6 +859,7 @@ func _assault(i: int) -> void:
 		else:
 			_carry(load, back)
 	if e.alive:
+		_leave_gun(e)
 		e.hex = back
 		e.dug_in = false
 		e.moved = true
@@ -850,6 +983,7 @@ func _hurt(u: Unit, damage: int, index: int) -> void:
 		if _on[u.hex] == index:
 			_on[u.hex] = -1
 		_say("destroyed", {"unit": u.id, "hex": u.hex})
+		_leave_gun(u)
 
 
 # --- Fire ---
@@ -915,10 +1049,10 @@ func match_up(u: Unit, e: Unit) -> String:
 
 
 func _volley() -> void:
-	var hits: Array = []  # [target, damage, suppression, from the front]
+	var hits := _blast()  # [target, damage, suppression, from the front]
 	var shooters: Array[Unit] = []
 	for u in units:
-		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.rode >= 0 or u.order.waits() or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE:
+		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.rode >= 0 or u.order.waits() or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE or u.order.type == Order.MAN:
 			continue
 		if u.walking() and beat >= u.order.start and not u.pinned():
 			continue
@@ -1004,6 +1138,9 @@ func _land_shells(hits: Array) -> void:
 					smoke[h] = turn + 1
 			continue
 		_say("barrage", {"unit": u.id, "from": u.hex, "to": lands[u.id]})
+		for h: int in guns.keys():
+			if map.gap(h, lands[u.id]) <= 1:
+				guns.erase(h)
 		for e in units:
 			if e.alive and e.on < 0 and map.gap(e.hex, lands[u.id]) <= 1:
 				var power := u.type.hard if e.type.vehicle else u.type.soft
@@ -1048,6 +1185,8 @@ func _apply(hits: Array) -> void:
 		_hurt(u, damage[u.id], i)
 		if u.alive and u.state_name() != was:
 			_say("state", {"unit": u.id, "hex": u.hex, "state": u.state_name()})
+		if u.alive and u.broken:
+			_leave_gun(u)
 	_get_off()
 
 
@@ -1065,13 +1204,15 @@ func _finish(stood: Dictionary) -> void:
 		if u.type.foot and waits and u.hex == stood[u.id] and u.heading < 0 and not u.broken and not conditions.no_digging:
 			u.dug_in = true
 		if u.order.type == Order.BRIDGE and not u.pinned():
-			if map.kinds[u.order.target] == "~":
+			if map.kinds[u.order.target] in ["~", "w"]:
 				map = map.with_bridge(u.order.target)
 				bridges.append(u.order.target)
 				_say("bridge", {"unit": u.id, "hex": u.order.target})
 			u.order = Order.hold()
 		if u.on >= 0:
 			u.order = Order.ride(u.on, 1, u.order.target)
+		if u.order.type == Order.MAN:
+			_man(u)
 		u.suppression = maxi(0, u.suppression - RECOVERY)
 		if u.broken and u.suppression < Unit.PINNED:
 			u.broken = false
@@ -1081,11 +1222,17 @@ func _finish(stood: Dictionary) -> void:
 		elif u.order.shells():
 			u.order = Order.hold()
 		elif u.walking() and (u.order.type == Order.RUSH or u.order.start > 1 or u.step > 0):
-			u.order = Order.along(u.rest_of_path(), Order.MOVE if u.order.type == Order.RUSH else u.order.type)
+			u.order = Order.along(u.rest_of_path(), Order.MOVE if u.order.type == Order.RUSH else u.order.type).manning(u.order.mans)
 			u.step = 0
 	for h: int in smoke.keys():
 		if smoke[h] <= turn:
 			smoke.erase(h)
+	if charge != null and charge.clock > 0:
+		charge.clock -= BEATS
+	for book: Dictionary in [guns, gun_seen[0], gun_seen[1]]:
+		for h: int in book.keys():
+			if book[h].until <= turn:
+				book.erase(h)
 	var enough := 0
 	for p in places.size():
 		var side := alone_in(p)
@@ -1252,6 +1399,17 @@ func look() -> void:
 					cache_seen[side][h] = turn
 				else:
 					cache_seen[side].erase(h)
+		_remember(side, gun_seen[side], guns)
+
+
+## Updates what a side remembers of things that lie on the map: hex to what it last saw there, and on which turn.
+func _remember(side: int, book: Dictionary, there: Dictionary) -> void:
+	for h: int in book.keys():
+		if not there.has(h) and _looks_at(side, h):
+			book.erase(h)
+	for h: int in there:
+		if _looks_at(side, h):
+			book[h] = there[h].merged({"seen": turn}, true)
 
 
 ## Per hex, 1 where this side would see a quiet enemy. It follows only from its own units and the ground.
@@ -1299,6 +1457,8 @@ func view(side: int) -> Battle:
 	b.pool[side] = pool[side]
 	b.caches = PackedInt32Array(cache_seen[side].keys())
 	b.cache_seen[side] = cache_seen[side].duplicate()
+	b.guns = gun_seen[side].duplicate()
+	b.gun_seen[side] = gun_seen[side].duplicate()
 	b._ids[side] = _ids[side]
 	b.signals = signals.duplicate()
 	b.turn = turn
@@ -1336,6 +1496,8 @@ func view(side: int) -> Battle:
 			b.units.append(u)
 		elif b.unit_at(s.hex) == null:
 			b.units.append(u)
+	if charge != null:
+		b.charge = _charge_for(side, b)
 	return b
 
 

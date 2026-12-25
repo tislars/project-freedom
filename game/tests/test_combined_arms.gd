@@ -250,6 +250,38 @@ func test_two_enemies_never_get_off_on_the_same_hex() -> void:
 	yes(not _said(b, "off").any(func(e: Dictionary) -> bool: return e.hex == b.map.at(5, 5) and e.beat == 2), "nobody gets the hex they both want")
 
 
+func test_riders_and_a_blast() -> void:
+	for on_it: bool in [true, false]:
+		var b := field(_road(5, {Vector2i(6, 4): "~", Vector2i(6, 5): "b", Vector2i(6, 6): "~"}), {"attacker": 1, "places": [], "need": 3, "exits": [[0, 5]], "charge": [["bridge", 6, 5]]})
+		var tank := put(b, 1, "tank", 6 if on_it else 7, 5)
+		var riders := put(b, 1, "rifles", 7 if on_it else 8, 5)
+		b.after_beat = func() -> void:
+			if b.beat == 2 and on_it:
+				same([riders.strength <= 4, riders.broken, riders.on], [true, true, -1], "on the bridge it hits them like their tank")
+			elif b.beat == 2:
+				same([riders.strength, riders.suppression, tank.suppression], [10, 6, 6], "next to it it shakes them once")
+		b.resolve({tank.id: Order.hold(), riders.id: Order.ride(tank.id), Battle.fuser(0): Order.fuse(b.map.at(6, 5), 2)})
+		same(_said(b, "blast").size(), 1, "one blast")
+
+
+func test_riders_do_not_look_for_a_charge() -> void:
+	var b := field(_road(5, {Vector2i(6, 5): "b"}), {"attacker": 1, "places": [], "need": 3, "exits": [[0, 5]], "charge": [["bridge", 6, 5]]})
+	var tank := put(b, 1, "tank", 6, 5)
+	var riders := put(b, 1, "rifles", 8, 5)
+	riders.hex = b.map.at(7, 5)
+	b.resolve({tank.id: Order.hold(), riders.id: Order.ride(tank.id), Battle.fuser(0): Order.fuse(b.map.at(6, 5), 0)})
+	same(_said(b, "pulled"), [], "they sit on the tank")
+	same(b.charge.live, true, "still there")
+
+
+func test_riders_can_get_off_on_an_empty_gun() -> void:
+	var b := _column()
+	b.guns[b.map.at(9, 5)] = {"kind": UnitType.MG, "facing": 0, "side": 1, "until": 9}
+	b.resolve({0: Order.along(_east(b, 2, 5, 12)), 1: Order.ride(0, 6, b.map.at(9, 5))})
+	same([b.units[1].hex, b.units[1].kind, b.guns.size()], [b.map.at(9, 5), UnitType.RIFLES, 1], "riders can get off on an empty gun, and man it next turn")
+	same(b.problem(b.units[1], Order.man()), "", "they may")
+
+
 func test_everyone_fires_at_a_loaded_tank_first() -> void:
 	var b := field()
 	var tank := put(b, 0, "tank", 5, 5)

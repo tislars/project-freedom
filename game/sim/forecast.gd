@@ -18,26 +18,44 @@ static func make(battle: Battle, side: int, orders: Dictionary, assumed: Diction
 	f.before = battle.view(side)
 	f.after = f.before.copy()
 	f.after.watching = true
-	var all := orders.duplicate()
 	for e in f.after.units:
-		if e.side == side:
-			continue
-		var s: Sighting = battle.known[side][e.id]
-		if s.kind < 0 or not s.seen:
+		if e.side != side and (battle.known[side][e.id].kind < 0 or not battle.known[side][e.id].seen):
 			f.unsure = true
-		if assumed.has(e.id):
-			all[e.id] = assumed[e.id]
-		elif read.has(e.id):
-			var dir: int = read[e.id].dir
-			all[e.id] = AI.carry_on(f.after, e, dir) if dir >= 0 else Order.hold()
-		else:
-			all[e.id] = AI.carry_on(f.after, e)
-	f.after.resolve(all)
+	f.after.resolve(_with_enemy(f.after, side, orders, assumed, read))
 	f._tell(side)
 	# Whether or not the enemy called something in, which this side can't know.
 	if battle.data.has("supplies") and battle.turn < battle.last_turn():
 		f.lines.append(POSSIBLE)
 	return f
+
+
+## These orders, and what the enemy is taken to do.
+static func _with_enemy(b: Battle, side: int, orders: Dictionary, assumed: Dictionary, read: Dictionary) -> Dictionary:
+	var all := orders.duplicate()
+	for e in b.units:
+		if e.side == side:
+			continue
+		if assumed.has(e.id):
+			all[e.id] = assumed[e.id]
+		elif read.has(e.id):
+			var dir: int = read[e.id].dir
+			all[e.id] = AI.carry_on(b, e, dir) if dir >= 0 else Order.hold()
+		elif not e.walking():
+			all[e.id] = AI.carry_on(b, e)
+	return all
+
+
+## Where everyone would be on this beat of this turn or the next (7 to 12), as if there were no charge.
+static func at_beat(battle: Battle, side: int, orders: Dictionary, assumed: Dictionary, read: Dictionary, beat: int) -> Battle:
+	var b := battle.view(side)
+	var all := _with_enemy(b, side, orders, assumed, read)
+	all.erase(Battle.fuser(side))
+	var then: Array[Battle] = []
+	b.after_beat = func() -> void: then.append(b.copy())
+	b.resolve(all)
+	if beat > Battle.BEATS and b.winner < 0:
+		b.resolve(_with_enemy(b, side, {}, {}, {}))
+	return then[mini(beat, then.size()) - 1]
 
 
 static func _list(names: PackedStringArray) -> String:
@@ -49,6 +67,15 @@ static func _list(names: PackedStringArray) -> String:
 ## Without its number, which would tell how many there are.
 static func _enemy_name(u: Unit) -> String:
 	return u.name.to_lower() if u.name == "Engine noise" else u.type.name.to_lower()
+
+
+## Where this unit is when the shells land on this beat.
+func _hex_on(id: int, beat: int) -> int:
+	var h := before.unit(id).hex
+	for e in after.events:
+		if e.t == "move" and e.unit == id and e.beat <= beat:
+			h = e.to
+	return h
 
 
 ## The last important thing that happens to a unit, and who did it.
@@ -64,13 +91,13 @@ func _reason(u: Unit, side: int, loss: int) -> String:
 	var flank := false
 	for e in after.events:
 		var hit: bool = e.t == "fire" and (e.target == u.id or (u.rode >= 0 and e.target == u.rode))
-		if e.t == "barrage":
-			hit = after.map.gap(e.to, u.hex) <= 1
+		if e.t in ["barrage", "blast"]:
+			hit = after.map.gap(e.to, _hex_on(u.id, e.beat)) <= 1
 		if hit and e.beat <= until:
-			var from := before.unit(e.unit)
-			var who := from.type.name.to_lower()
+			var from := before.unit(e.unit) if e.has("unit") else null
+			var who := from.type.name.to_lower() if from != null else "charge"
 			if by.is_empty():
-				whose = "your " if from.side == side else "the enemy "
+				whose = "your " if side == (from.side if from != null else 1 - before.attacker()) else "the enemy "
 			if not who in by:
 				by.append(who)
 			flank = flank or e.get("flank", false)
@@ -158,10 +185,16 @@ func _tell(side: int) -> void:
 				text[id] = "Bridge ready"
 			"out":
 				text[id] = "Gets out"
+			"manned":
+				text[id] = "Mans the gun"
 			"repelled":
 				text[id] = "Assault fails, beat %d" % e.beat
 			"signal":
 				lines.append("Signal on beat %d" % e.beat)
+			"blast":
+				lines.append("The bridge goes up on beat %d" % e.beat)
+			"pulled":
+				lines.append("The charge is pulled out on beat %d" % e.beat)
 			"waited":
 				waiting += 1
 				text.get_or_add(id, "No signal")
@@ -180,7 +213,7 @@ func _tell(side: int) -> void:
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
-			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire.", "No room": "there is no free hex to get off, so it stays on the tank."}.get(outcomes[u.id], "")
+			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Mans the gun": "it has the gun at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire.", "No room": "there is no free hex to get off, so it stays on the tank."}.get(outcomes[u.id], "")
 			if (outcomes[u.id] as String).begins_with("Gets off"):
 				done = "it %s, and does nothing else this turn." % (outcomes[u.id] as String).to_lower().replace("off, beat", "off the tank on beat")
 			reasons[u.id] = "Forecast: " + (done if done != "" else _reason(u, side, loss))
@@ -191,6 +224,9 @@ func _tell(side: int) -> void:
 		if e.t == "starts":
 			var more: String = reasons.get(e.unit, "").trim_prefix("Forecast: ")
 			reasons[e.unit] = "Forecast: signal on beat %d, so it starts on beat %d. %s" % [e.beat, e.beat + 1, more.left(1).to_upper() + more.substr(1)]
+	for e in after.events:
+		if e.t == "gun_left" and reasons.has(e.unit):
+			reasons[e.unit] += " Its gun stays behind."
 	_tell_blocked(side)
 	_tell_cut_off(side)
 	for mine in [false, true]:

@@ -31,8 +31,9 @@ static func cut_off(b: Battle, side: int, shut: PackedByteArray) -> Dictionary:
 	for u in b.units:
 		if u.side == side and u.alive and not u.broken:
 			open[u.hex] = 0
-	# Soldiers and vehicles can go to the same hexes, except over ice.
-	for foot: bool in ([true, false] if b.conditions.ice else [true]):
+	# Soldiers and vehicles can go to the same hexes, except over ice and a wrecked bridge.
+	var apart := b.conditions.ice or (b.charge != null and b.charge.wreck >= 0)
+	for foot: bool in ([true, false] if apart else [true]):
 		var next := b.map.next_home[side * 2 + int(foot)]
 		var cost := b.map.foot_cost if foot else b.map.wheel_cost
 		var leads := PackedByteArray()  # 1 leads home, 2 doesn't by the shortest way, 3 not at all.
@@ -41,7 +42,7 @@ static func cut_off(b: Battle, side: int, shut: PackedByteArray) -> Dictionary:
 			if open[h] == 0:
 				leads[h] = 1
 		for u in b.units:
-			if u.side != side or not u.alive or (b.conditions.ice and u.type.foot != foot) or u.hex in b.doors[side]:
+			if u.side != side or not u.alive or (apart and u.type.foot != foot) or u.hex in b.doors[side]:
 				continue
 			if not _leads_home(u.hex, next, open, leads) and not _way_around(b.map, u.hex, next, open, leads, cost):
 				found[u.id] = _where(u.hex, next, open)

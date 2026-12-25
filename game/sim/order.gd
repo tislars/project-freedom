@@ -2,9 +2,9 @@ class_name Order
 extends RefCounted
 ## What a unit is told to do. Never changed after it is given: a new wish is a new order.
 
-enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, RIDE = 12 }
+enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, MAN = 11, RIDE = 12, FUSE = 13 }
 
-const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "", "", "Ride"]
+const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "", "Man the gun", "Ride"]
 
 enum { ARRIVED, PINNED, ENTERED }  ## What a signal is given for.
 
@@ -15,6 +15,7 @@ var facing: int = -1  ## For hold and ambush. -1 keeps the current one.
 var target: int = -1  ## The hex shells land on, or where the bridge comes.
 var reach: int = 0  ## The distance at which an ambush opens fire.
 var who: int = -1  ## The tank to ride on, or the enemy that a barrage follows if scouts guide it, by unit id.
+var mans: bool = false  ## After a storm: man the gun that its crew left there this turn.
 var aim: int = -1  ## The enemy to fire at first whenever it can, by unit id. -1 leaves it to the unit.
 var signaller: int = -1  ## The friend whose signal it waits for, by unit id. It then starts on the beat after that.
 var signal_for: int = ARRIVED  ## At the end of its path, or when it sees this enemy pinned or broken, or one that enters an area.
@@ -74,11 +75,28 @@ static func guided(enemy: int, hex: int, beat: int) -> Order:
 	return o
 
 
+## Takes over the empty gun on its hex.
+static func man(face: int = -1) -> Order:
+	var o := hold(face)
+	o.type = MAN
+	return o
+
+
 ## Calls in new units. A turn's orders have it under Battle.buyer(side) instead of a unit.
 static func buy(kinds: PackedInt32Array) -> Order:
 	var o := Order.new()
 	o.type = BUY
 	o.path = kinds
+	return o
+
+
+## Puts the charge under this bridge, to go off on this beat of this turn or the next (7 to 12). 0: not yet. A turn's
+## orders have it under Battle.fuser(side) instead of a unit.
+static func fuse(bridge_hex: int, beat: int) -> Order:
+	var o := Order.new()
+	o.type = FUSE
+	o.target = bridge_hex
+	o.start = beat
 	return o
 
 
@@ -117,6 +135,13 @@ func waits_like(o: Order) -> bool:
 	return signaller == o.signaller and signal_for == o.signal_for and signal_at == o.signal_at
 
 
+## The same order, with or without manning the gun after a storm.
+func manning(on: bool) -> Order:
+	var o := from_dict(to_dict())
+	o.mans = on
+	return o
+
+
 func aimed_at(enemy: int) -> Order:
 	var o := from_dict(to_dict())
 	o.aim = enemy
@@ -124,7 +149,7 @@ func aimed_at(enemy: int) -> Order:
 
 
 func to_dict() -> Dictionary:
-	return {"type": type, "path": Array(path), "start": start, "facing": facing, "target": target, "reach": reach, "who": who, "aim": aim, "signaller": signaller, "signal_for": signal_for, "signal_at": signal_at}
+	return {"type": type, "path": Array(path), "start": start, "facing": facing, "target": target, "reach": reach, "mans": mans, "who": who, "aim": aim, "signaller": signaller, "signal_for": signal_for, "signal_at": signal_at}
 
 
 static func from_dict(d: Dictionary) -> Order:
@@ -137,6 +162,7 @@ static func from_dict(d: Dictionary) -> Order:
 	o.target = int(d.target)
 	o.reach = int(d.reach)
 	o.who = int(d.get("who", -1))
+	o.mans = d.get("mans", false)
 	o.aim = int(d.aim)
 	o.signaller = int(d.get("signaller", -1))
 	o.signal_for = int(d.get("signal_for", ARRIVED))
