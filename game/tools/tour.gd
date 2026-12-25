@@ -1483,13 +1483,16 @@ func _front() -> void:
 					await process_frame
 					await press(button(main, "Continue, week"))
 					f = main._screen
-					await RenderingServer.frame_post_draw
-					root.get_texture().get_image().save_png(ProjectSettings.globalize_path(out + "tour-15-computer.png"))
 					while region in f.campaign.front.fights:
 						await process_frame
 					var ends := f.campaign.front.events.filter(func(e: Dictionary) -> bool: return e.t == "battle" and e.region == region)
 					check(ends.size() == 1 and ends[0].won == fought.won, "a stopped battle of the computer starts again, with the same result")
 					continue
+				# It is over too soon for a picture, so hold the screen still.
+				f.set_process(false)
+				await shot("15-computer")
+				check(f._progress.is_visible_in_tree() and f._what.text.contains("The computer fights"), "it says that the computer fights, and how far it is")
+				f.set_process(true)
 				while f._auto != null and f._auto.region == region:
 					frames += 1
 					await process_frame

@@ -322,7 +322,9 @@ func _news() -> PackedStringArray:
 			"taken":
 				said.append("%s took %s." % ["You" if e.side == 0 else "The enemy", f.region_name(e.region)])
 			"retreat":
-				said.append("%s fell back from %s to %s." % ["Your column" if int(e.column) < 100 else "An enemy column", f.region_name(e.from), f.region_name(e.to)])
+				var back := "%s fell back from %s to %s." % ["Your column" if int(e.column) < 100 else "An enemy column", f.region_name(e.from), f.region_name(e.to)]
+				if not back in said:
+					said.append(back)
 			"captured":
 				var back := f.away.filter(func(c: Dictionary) -> bool: return c.id == e.column)
 				var when := "" if e.side == 1 else (" They come back in week %d, at half strength." % (int(back[0].back) + 1) if not back.is_empty() and back[0].back < int(f.data.weeks) else " They don't come back.")

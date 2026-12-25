@@ -502,7 +502,7 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 - A battle gets its scenario and its own save file. The campaign takes the result as soon as the last turn is decided, before the battle save goes away. So leaving at any moment repeats a turn at most.
 - `AutoBattle` fights the battles you don't lead on a worker thread, after yours. After leaving, it starts over with the same result.
 
-**Measured:** THE_NUMBERS
+**Measured:** the same 100 campaigns with real battles, on new seeds, before and after fixing the tasks: side 0 won 46 and 45, and 42 and 44 were decided by week 3. In both, 13% of the battles were worse than 2 to 1, and the side ahead after week 3 won 95. So the trial still passes. Of the 100, 34 ended at a railhead, 52 because one side had too few units and 14 by the count. This counts a railhead only when it was held long enough, which the numbers above don't. In four campaigns on a computer the slowest of 20 battles by the computer took 1.5 seconds, and a plan for a week 0.15. The tablet has not been measured. It made plans faster than that computer before (ADR-020).
 
 **Left out:** the enemy doesn't split or join its columns, though the rules allow it. You can't watch the computer's battles.
 
