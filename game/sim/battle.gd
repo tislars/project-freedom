@@ -57,7 +57,6 @@ var viewer: int = -1  ## The side whose view this is, -1 for the battle itself.
 var charge: Charge  ## Under a bridge, on maps that have one. Else null.
 var specialists: Array[Specialist] = [null, null]  ## Per side. Null without one.
 var fords := PackedInt32Array([-1, -1])  ## Per side the river hex that its foot units can cross this turn.
-var noises := PackedInt32Array([-1, -1])  ## Per side the hex of the enemy that its noise is meant for this turn.
 var officers := PackedInt32Array([-1, -1])  ## Per side the id of the enemy whose officer it is after this turn.
 var smoke: Dictionary = {}  ## Hex to the last turn there is smoke on it. Both sides see it.
 var known: Array[Dictionary] = [{}, {}]  ## Per side: unit id to Sighting.
@@ -260,7 +259,6 @@ func copy() -> Battle:
 	for side in 2:
 		b.specialists[side] = specialists[side].copy() if specialists[side] != null else null
 	b.fords = fords.duplicate()
-	b.noises = noises.duplicate()
 	b.officers = officers.duplicate()
 	b.smoke = smoke.duplicate()
 	b.lost = [lost[0].duplicate(), lost[1].duplicate()]
@@ -422,7 +420,6 @@ func give(u: Unit, o: Order) -> void:
 	# The same ambush again, perhaps with another target, doesn't get its first volley back.
 	u.sprung = u.sprung and o.type == Order.AMBUSH and u.order.type == Order.AMBUSH and o.reach == u.order.reach and o.facing == u.order.facing
 	u.order = o
-	u.fooled = -1
 	u.aim = o.aim
 	u.step = 0
 	if o.facing >= 0 and not o.moves():
@@ -683,13 +680,12 @@ func ford(side: int, orders: Dictionary) -> int:
 
 func _use_specialist(side: int, orders: Dictionary) -> void:
 	fords[side] = ford(side, orders)
-	noises[side] = _act_on(side, orders, "noise")
 	var e := unit_at(_act_on(side, orders, "officer"), 1 - side)
 	officers[side] = e.id if e != null else -1
 	if specialists[side] == null:
 		return
 	specialists[side] = specialists[side].after(self, side, orders.get(helper(side)))
-	specialists[side].used = specialists[side].used or fords[side] >= 0 or noises[side] >= 0
+	specialists[side].used = specialists[side].used or fords[side] >= 0
 	if fords[side] >= 0:
 		_say("ford", {"side": side, "hex": fords[side]})
 
@@ -697,21 +693,6 @@ func _use_specialist(side: int, orders: Dictionary) -> void:
 ## The movement points this unit needs for the next hex, or 0 when it can't go there.
 func _cost(u: Unit, from: int, to: int) -> int:
 	return Specialist.FORD_COST if u.type.foot and to == fords[u.side] else map.step_cost(from, to, u.type.foot)
-
-
-## Turns the enemies that hear a noise, both sides at the same moment. They carry it out before anyone moves.
-func _hear() -> void:
-	var turns := {}
-	for side in 2:
-		var to := specialists[side].turned(self, noises[side]) if noises[side] >= 0 else -1
-		if to >= 0:
-			turns[side] = [unit_at(noises[side], 1 - side), to]
-	for side: int in turns:
-		var e: Unit = turns[side][0]
-		e.fooled = e.facing
-		e.facing = turns[side][1]
-		specialists[side].noticed = true
-		_say("noise", {"unit": e.id, "side": side, "hex": e.hex})
 
 
 ## Did this unit lose its officer at the end of last turn?
@@ -742,9 +723,9 @@ func _take_officers() -> void:
 ## Whoever sees the ford knows that he did it, and also with which unit if that is in sight.
 func _notice(side: int) -> void:
 	var s := specialists[1 - side]
-	if s == null or (fords[1 - side] < 0 and (noises[1 - side] < 0 or beat != 1)):
+	if s == null or fords[1 - side] < 0:
 		return
-	s.noticed = s.noticed or (fords[1 - side] >= 0 and _looks_at(side, fords[1 - side]))
+	s.noticed = s.noticed or _looks_at(side, fords[1 - side])
 	s.shown = s.shown or (s.noticed and known[side].has(s.unit) and known[side][s.unit].seen)
 
 
@@ -773,7 +754,6 @@ func resolve(orders: Dictionary) -> void:
 		u.arrived = false
 		u.heading = -1
 		stood[u.id] = u.hex
-	_hear()
 	_find_unnoticed(noticed)
 	for b in range(1, BEATS + 1):
 		beat = b
@@ -1294,9 +1274,6 @@ func _land_shells(hits: Array) -> void:
 		var u := units[i]
 		if not damage.has(u.id):
 			continue
-		if u.fooled >= 0:
-			u.facing = u.fooled
-			u.fooled = -1
 		var was := u.state_name()
 		if other.has(u.id):
 			u.suppression += front.get(u.id, 0) + other[u.id]
@@ -1350,7 +1327,6 @@ func _finish(stood: Dictionary) -> void:
 			u.order = Order.along(u.rest_of_path(), Order.MOVE if u.order.type == Order.RUSH else u.order.type).manning(u.order.mans)
 			u.step = 0
 	fords.fill(-1)
-	noises.fill(-1)
 	for h: int in smoke.keys():
 		if smoke[h] <= turn:
 			smoke.erase(h)

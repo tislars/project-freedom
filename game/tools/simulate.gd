@@ -2,7 +2,7 @@ extends SceneTree
 ## Plays battles between two AIs and prints one line per battle. -- --map=halden --weather=rain --from=0 --games=6
 ## --prize0=never, safe or always changes how side 0 weighs the prize of the telegram, --break0=5 lets it break off on turn 5.
 ## --fuse=2.4 sets the charge for turn 2, beat 4, whatever the AI wants, and --fuse=never leaves it. --bridge=0 is the first.
-## --helpers=pell+roke gives side 0 Old Pell and side 1 Corporal Roke. --helpers=no+no leaves everyone at home.
+## --helpers=pell+tarn gives side 0 Old Pell and side 1 Ines Tarn. --helpers=no+no leaves everyone at home.
 ## In a supply battle --buy0=... and --buy1=... let a side call in units in a fixed way instead of by the AI's choice.
 
 const MIX: Array[String] = ["tank", "rifles", "mg", "rifles"]
@@ -76,8 +76,6 @@ func _init() -> void:
 					charge += " %s:%d.%d" % [e.t, b.turn - 1, e.beat] + ("(%d near after the turn)" % there.size() if e.t == "blast" else "")
 				elif e.t == "officer":
 					acts += " officer%d:%d" % [e.side, b.turn - 1]
-				elif e.t == "noise":
-					acts += " noise%d:%d" % [e.side, b.turn - 1]
 				elif e.t == "ford":
 					var crossed := {}
 					for m in b.events:

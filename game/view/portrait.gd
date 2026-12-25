@@ -33,9 +33,6 @@ static func draw(on: CanvasItem, p: Vector2, r: float, who: int, side: int, alph
 		"scarf":
 			on.draw_arc(p + Vector2(0, r * 0.05), r * 0.42, PI * 0.8, PI * 2.2, 20, hair, r * 0.16, true)
 			_half(on, p + Vector2(0, -r * 0.1), r * 0.46, PI, hat)
-		"helmet":
-			_half(on, p + Vector2(0, -r * 0.08), r * 0.5, PI, hat)
-			on.draw_line(p + Vector2(-r * 0.6, -r * 0.08), p + Vector2(r * 0.6, -r * 0.08), hat.darkened(0.3), r * 0.1, true)
 
 
 static func _half(on: CanvasItem, p: Vector2, r: float, from: float, colour: Color) -> void:
@@ -43,3 +40,11 @@ static func _half(on: CanvasItem, p: Vector2, r: float, from: float, colour: Col
 	for i in 13:
 		shape.append(p + Vector2.from_angle(from + PI * i / 12.0) * r)
 	on.draw_colored_polygon(shape, colour)
+
+
+## A button with somebody's portrait and room for it.
+static func button(b: Button, who: Callable) -> void:
+	b.icon = ImageTexture.create_from_image(Image.create_empty(46, 24, false, Image.FORMAT_RGBA8))
+	b.draw.connect(func() -> void:
+		if who.call() >= 0:
+			draw(b, Vector2(b.get_theme_stylebox("normal").content_margin_left + 20, b.size.y / 2), 22, who.call(), 0, 0.55 if b.disabled else 1.0))

@@ -3,7 +3,6 @@ extends RefCounted
 ## Someone with one trick, who goes along with a foot unit and can use it once per battle. Read from data/specialists.json.
 
 const FORD_COST := 12  ## The movement points a ford takes: half speed.
-const EARSHOT := 4  ## How far a noise carries, in hexes.
 
 static var all: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/specialists.json"))
 
@@ -87,8 +86,6 @@ func problem(b: Battle, h: int) -> String:
 		return "There is no such place"
 	if act() == "officer":
 		return "" if b.map.gap(u.hex, h) <= u.type.speed + 2 else "Too far away for %s" % name()
-	if act() == "noise":
-		return "" if b.map.gap(u.hex, h) <= EARSHOT else "Too far away to hear %s" % name()
 	if b.map.gap(u.hex, h) != 1 or b.map.kinds[h] != "~":
 		return "%s needs a river right next to this unit" % name()
 	return ""
@@ -97,7 +94,7 @@ func problem(b: Battle, h: int) -> String:
 ## The hexes where the act does something now. b: the view of his or her own side, so this tells nothing new.
 func works_on(b: Battle) -> PackedInt32Array:
 	return PackedInt32Array(range(b.map.count).filter(func(h: int) -> bool:
-		return problem(b, h) == "" and (act() != "noise" or turned(b, h) >= 0) and (act() != "officer" or _has_officer(b, h))))
+		return problem(b, h) == "" and (act() != "officer" or _has_officer(b, h))))
 
 
 func _has_officer(b: Battle, h: int) -> bool:
@@ -111,13 +108,3 @@ func reaches(b: Battle, e: Unit) -> bool:
 	if used or not u.alive or u.pinned() or u.broken or e == null or not e.alive or not e.type.foot:
 		return false
 	return b.map.gap(u.hex, e.hex) == 1 and not b.map.in_front(e.hex, e.facing, u.hex) and not b.units.any(func(f: Unit) -> bool: return f != e and f.side == e.side and f.alive and b.can_see(f, u))
-
-
-## The way the enemy on this hex would face after the noise, or -1 when it takes no notice.
-func turned(b: Battle, h: int) -> int:
-	var u := b.unit(unit)
-	var e := b.unit_at(h, 1 - u.side)
-	if e == null or not e.type.foot or e.pinned() or e.broken or e.walking() or b._target(e) != null:
-		return -1
-	var off := posmod(b.map.toward(h, u.hex) - e.facing, 6)
-	return posmod(e.facing + (1 if off <= 3 else 5), 6) if off > 0 else -1

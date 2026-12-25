@@ -107,7 +107,7 @@ func test_who_comes_along_with_whom() -> void:
 	same(b.specialists[0].unit, mg.id, "the choice of turn 1 counts")
 	b.resolve({Battle.helper(0): Order.specialist(0, was)})
 	same(b.specialists[0].unit, mg.id, "after that he stays there")
-	same(Battle.create(data, 400).specialists[0].name(), "Corporal Roke", "nobody needs him when the river is frozen")
+	same(Battle.create(data, 400).specialists[0].name(), "Ines Tarn", "nobody needs him when the river is frozen")
 	data.specialists = [["pell"], []]
 	same(Battle.create(data, 400).specialists[0], null, "and then there may be nobody")
 
@@ -121,10 +121,10 @@ func test_nothing_tells_with_which_unit_the_enemy_has_someone() -> void:
 		for t in 2:
 			var view := b.view(0)
 			var s := view.specialists[1]
-			text += str([s.who, s.unit, s.used, view.fords, view.noises])
+			text += str([s.who, s.unit, s.used, view.fords])
 			var f := Forecast.make(b, 0, {}, {}, {})
 			text += str([f.lines, f.outcomes, f.reasons, f.unsure])
-			b.resolve({Battle.helper(1): Order.specialist(Specialist.index("roke"), foot[i].id)})
+			b.resolve({Battle.helper(1): Order.specialist(Specialist.index("tarn"), foot[i].id)})
 			text += str(b.events)
 		same(b.specialists[1].unit, foot[i].id, "it is with another unit")
 		told.append(text)
@@ -174,74 +174,8 @@ func test_what_the_enemy_knows() -> void:
 		same(b.view(1).fords, PackedInt32Array([-1, -1]), "and no trace of the ford itself")
 
 
-func _noise(b: Battle, u: Unit, e: Unit) -> Dictionary:
+func _at(b: Battle, u: Unit, e: Unit) -> Dictionary:
 	return {Battle.helper(u.side): Order.specialist(b.specialists[u.side].who, u.id, e.hex)}
-
-
-## Side 0 has Corporal Roke below an enemy that looks west.
-func _quiet_field() -> Array:
-	var b := field({}, {"specialists": [["roke"], []]})
-	var e := put(b, 1, "rifles", 9, 4)
-	var roke := put(b, 0, "rifles", 9, 8)
-	_with(b, "roke", roke)
-	return [b, roke, e]
-
-
-func test_a_noise_turns_an_enemy_until_it_is_hit() -> void:
-	var f := _quiet_field()
-	var b: Battle = f[0]
-	var e: Unit = f[2]
-	b.resolve(_noise(b, f[1], e))
-	same([e.facing, e.fooled], [4, 3], "one side towards him")
-	same(_kinds(b, "noise").size(), 1, "and that is an event")
-	b.resolve({})
-	same(e.facing, 4, "it stays that way")
-	var gun := put(b, 0, "mg", 8, 2)
-	var before := e.suppression
-	b.after_beat = func() -> void:
-		if b.beat == 2:
-			same(e.suppression, before + 2 * 3, "the first volley comes from the side")
-			same([e.facing, e.fooled], [3, -1], "then it turns back")
-	yes(not b.map.in_front(e.hex, 4, gun.hex), "the gun stands beside its front")
-	b.resolve({})
-
-
-func test_who_takes_no_notice_of_a_noise() -> void:
-	for how: String in ["pinned", "target", "far", "vehicle", "moves", "towards him"]:
-		var f := _quiet_field()
-		var b: Battle = f[0]
-		var e: Unit = f[2]
-		var orders := _noise(b, f[1], e)
-		match how:
-			"pinned": e.suppression = 11
-			"target": put(b, 0, "mortar", 8, 4)
-			"far": f[1].hex = b.map.at(9, 9)
-			"vehicle": e.type = UnitType.all[UnitType.TANK]
-			"moves": orders[e.id] = Order.along(way(b, [Vector2i(10, 4)]))
-			"towards him": e.facing = b.map.toward(e.hex, f[1].hex)
-		b.resolve(orders)
-		same(_kinds(b, "noise").size(), 0, how)
-		same(b.specialists[0].used, how != "far", "he has done it all the same, unless it is too far: " + how)
-
-
-func test_a_new_order_ends_the_noise() -> void:
-	var f := _quiet_field()
-	var b: Battle = f[0]
-	b.resolve(_noise(b, f[1], f[2]))
-	b.resolve({f[2].id: Order.hold(3)})
-	same([f[2].facing, f[2].fooled], [3, -1], "its commander turns it back")
-
-
-func test_the_enemy_knows_of_a_noise_but_not_from_whom() -> void:
-	for near: bool in [false, true]:
-		var f := _quiet_field()
-		var b: Battle = f[0]
-		if not near:
-			b.map = field({Vector2i(9, 8): "f", Vector2i(9, 7): "f", Vector2i(8, 7): "f", Vector2i(10, 7): "f", Vector2i(8, 8): "f", Vector2i(10, 8): "f"}).map
-		b.look()
-		b.resolve(_noise(b, f[1], f[2]))
-		var known := b.view(1).specialists[0]
-		same([known.used, known.unit], [true, f[1].id if near else -1], "in sight: %s" % near)
 
 
 ## Side 0 has Ines Tarn, two hexes behind an enemy that looks west.
@@ -255,7 +189,7 @@ func _behind() -> Array:
 
 
 func _officer(f: Array) -> Dictionary:
-	return _noise(f[0], f[1], f[2]).merged({f[1].id: Order.along(way(f[0], [Vector2i(10, 4)]))})
+	return _at(f[0], f[1], f[2]).merged({f[1].id: Order.along(way(f[0], [Vector2i(10, 4)]))})
 
 
 func test_without_its_officer_a_unit_gets_no_order() -> void:
@@ -288,3 +222,14 @@ func test_when_she_cannot_take_the_officer() -> void:
 			"gone": orders[f[2].id] = Order.along(way(b, [Vector2i(8, 4)]))
 		b.resolve(orders)
 		same([_kinds(b, "officer").size(), b.specialists[0].used], [0, false], "not when: " + how)
+
+
+func test_an_enemy_you_do_not_know_of_is_not_in_the_forecast() -> void:
+	var f := _behind()
+	var b: Battle = f[0]
+	var far := put(b, 1, "mortar", 15, 4)
+	b.look()
+	yes(not b.known[0].has(far.id) or not b.known[0][far.id].seen, "nobody sees the other one")
+	same(Forecast.make(b, 0, _officer(f), {}, {}).outcomes.get(f[2].id, "").left(17), "Loses its officer", "so it promises the officer")
+	b.resolve(_officer(f))
+	same(_kinds(b, "officer").size(), 0, "but the other one sees her")

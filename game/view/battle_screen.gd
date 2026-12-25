@@ -184,8 +184,6 @@ func _witnessed(e: Dictionary) -> bool:
 		return e.seen or battle.unit(e.unit).side == 0
 	if e.t == "found":
 		return battle.attacker() == 0
-	if e.t == "noise":
-		return e.side == 1 or (_frames[1].has(e.unit) and _frames[1][e.unit].seen)
 	if e.t == "ford":
 		return e.side == 0 or board.wades.any(func(seen: Array) -> bool: return e.hex in seen)
 	if e.t == "lane":
@@ -662,8 +660,6 @@ func _tell(expected: Array[Dictionary]) -> String:
 			said.append("no signal came for " + battle.unit(e.unit).name)
 		elif e.t == "signal" and e.side == 1:
 			said.append("the enemy fired a signal")
-		elif e.t == "noise" and e.side == 1:
-			said.append("a noise made %s turn" % battle.unit(e.unit).name)
 		elif e.t == "officer":
 			said.append("%s lost its officer" % (battle.unit(e.unit).name if e.side == 1 else "the enemy %s" % battle.unit(e.unit).type.name.to_lower()))
 		elif e.t == "ford" and e.side == 1:
@@ -676,9 +672,9 @@ func _tell(expected: Array[Dictionary]) -> String:
 			said.append("%s manned the %s" % [battle.unit(e.unit).name if battle.unit(e.unit).side == 0 else "the enemy", UnitType.all[e.kind].name.to_lower()])
 		elif e.t == "gun_left" and battle.unit(e.unit).side == 0 and battle.unit(e.unit).alive:
 			said.append(battle.unit(e.unit).name + " left its gun behind")
-	var noise: Order = orders.get(Battle.helper(0))
-	if noise != null and noise.target >= 0 and battle.specialists[0].act() == "noise" and not _story.any(func(e: Dictionary) -> bool: return e.t == "noise" and e.side == 0):
-		said.append("%s made a noise, but you saw nobody turn" % battle.specialists[0].name())
+	var act: Order = orders.get(Battle.helper(0))
+	if act != null and act.target >= 0 and battle.specialists[0].act() == "officer" and not battle.specialists[0].used:
+		said.append("%s couldn't get to the officer, but can try again" % battle.specialists[0].name())
 	var called := _story.filter(func(e: Dictionary) -> bool: return e.t == "arrive" and e.has("token"))
 	var ours := called.filter(func(e: Dictionary) -> bool: return e.token.side == 0).size()
 	if ours > 0:
@@ -1183,7 +1179,6 @@ func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
 		foot = mine.type.foot
 		if mine.broken or battle.leaderless(mine):
 			_refresh()
-			_said.text = battle.problem(mine, order_of(mine))
 			return
 	else:
 		foot = board.tokens[id].kind >= 0 and UnitType.all[board.tokens[id].kind].foot
@@ -1486,24 +1481,25 @@ func _show_specialist() -> void:
 		return
 	var h := _act_hex()
 	var with := battle.unit(s.unit)
-	_aide.text = "      %s%s" % [s.name(), ": gone" if not with.alive else ": done" if s.used else ": this turn" if h >= 0 else ""]
+	_aide.text = "%s%s" % [s.name(), ": gone" if not with.alive else ": done" if s.used else ": this turn" if h >= 0 else ""]
 	_aide.disabled = _state != "plan" or s.used or not with.alive
 	_aide.queue_redraw()
 	if h >= 0 and s.act() == "ford":
 		board.fords = PackedInt32Array([h])
 		board.notes.append({"hex": h, "text": "Ford, this turn"})
-	elif h >= 0 and s.act() == "officer":
-		board.notes.append({"hex": h, "text": "Take its officer", "below": false})
 	elif h >= 0:
-		board.notes.append({"hex": h, "text": "Noise", "below": false})
-		var there := battle.view(0).unit_at(h, 1)
-		var to := s.turned(battle.view(0), h) if there != null else -1
-		if to >= 0:
-			board.tokens[there.id].facing = to
+		board.notes.append({"hex": h, "text": "Take its officer", "below": false})
 	if aiming == "specialist":
 		board.reach = {}
 		for at in s.works_on(battle.view(0)):
 			board.reach[at] = true
+
+
+## One line above buttons, or else three.
+func _fit_said() -> void:
+	_said.autowrap_mode = TextServer.AUTOWRAP_OFF if _buttons.visible else TextServer.AUTOWRAP_WORD_SMART
+	_said.max_lines_visible = 1 if _buttons.visible else 3
+	_said.custom_minimum_size.y = 23 if _buttons.visible else 72
 
 
 func _show_act_bar() -> void:
@@ -1525,6 +1521,7 @@ func _show_act_bar() -> void:
 		_said.text = "Now move her unit behind that enemy. The forecast says if it works"
 	_buttons.visible = battle.turn == 1 and _people.get_child_count() > 1
 	_people.visible = _buttons.visible
+	_fit_said()
 	for i in _people.get_child_count():
 		Look.paint(_people.get_child(i), _people.get_child(i).get_meta("who") == s.who)
 
@@ -1715,9 +1712,7 @@ func _show_bar() -> void:
 	_fuse.visible = false
 	_people.visible = false
 	_buttons.visible = not useful.is_empty()
-	_said.autowrap_mode = TextServer.AUTOWRAP_OFF if _buttons.visible else TextServer.AUTOWRAP_WORD_SMART
-	_said.max_lines_visible = 1 if _buttons.visible else 3
-	_said.custom_minimum_size.y = 23 if _buttons.visible else 72
+	_fit_said()
 	_said.text = ""
 	_go.disabled = _state == "wait"
 	_show_hint()
@@ -2037,9 +2032,7 @@ func _build() -> void:
 			_charge = b
 		elif item[0] == "Specialist":
 			_aide = b
-			b.draw.connect(func() -> void:
-				if _specialist() != null:
-					Portrait.draw(b, Vector2(32, b.size.y / 2), 23, _specialist().who, 0, 0.55 if b.disabled else 1.0))
+			Portrait.button(b, func() -> int: return _specialist().who if _specialist() != null else -1)
 		elif item[0] == "Call in units":
 			_supplies = b
 		elif item[0] == "Whole map":
@@ -2167,10 +2160,10 @@ func _build_bar() -> void:
 	_people = HBoxContainer.new()
 	_people.add_theme_constant_override("separation", 6)
 	for who in Specialist.choices(battle.data, 0, battle.conditions):
-		var b := Look.button("        %s" % Specialist.all[who].name, 21)
+		var b := Look.button(Specialist.all[who].name, 21)
 		b.custom_minimum_size = Vector2(0, 62)
 		b.set_meta("who", who)
-		b.draw.connect(func() -> void: Portrait.draw(b, Vector2(34, b.size.y / 2), 22, who, 0))
+		Portrait.button(b, func() -> int: return who)
 		b.pressed.connect(func() -> void: _set_specialist(who, _specialist().unit, -1))
 		_people.add_child(b)
 	line.add_child(_people)

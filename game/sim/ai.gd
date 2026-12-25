@@ -30,8 +30,7 @@ const TRIES := 4  ## Places it looks at to close the way home of the enemy.
 const BAG := "Close the bag"
 const REOPEN := "Reopen the way"
 const OFFICER := 12  ## What it is worth that an enemy can't get an order, which the turns it plays ahead don't show.
-const NOISE_GAIN := 6  ## What a noise must do on average over the guesses, because it works once.
-const NOISES := 2  ## Enemies it tries a noise on.
+const OFFICERS := 2  ## Places it tries for that.
 const FORD_GAIN := 18  ## The movement points a ford must save.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
@@ -125,10 +124,6 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	for u in _friends:
 		if _v.leaderless(u):
 			orders.erase(u.id)
-	if helper != null and helper.act() == "noise":
-		var noise := _noise(orders, guesses)
-		if noise != null:
-			orders[Battle.helper(_side)] = noise
 	return orders
 
 
@@ -900,7 +895,7 @@ func _find_ford() -> PackedInt32Array:
 	return found
 
 
-## The specialist's unit goes to the bank, and the two rifles units that can be there first come along.
+## The specialist's unit goes to the bank.
 func _go_to_ford(busy: Dictionary) -> Dictionary:
 	var orders := {}
 	if _crossing.is_empty():
@@ -948,32 +943,6 @@ func _join() -> Order:
 	return Order.specialist(s.who, s.unit)
 
 
-## A noise at an enemy that a friend will be close to, when the plan goes better with it. Null for nothing.
-func _noise(orders: Dictionary, guesses: Array[Dictionary]) -> Order:
-	var s := _v.specialists[_side]
-	if _v.turn == 1:
-		return _join()
-	if s.used:
-		return null
-	var tries := PackedInt32Array()
-	for h in s.works_on(_v):
-		if _friends.any(func(u: Unit) -> bool:
-				var o: Order = orders.get(u.id, u.order)
-				return u.type.barrage == 0 and _v.map.gap(o.path[-1] if o.moves() and not o.path.is_empty() else u.hex, h) <= u.type.range_max):
-			tries.append(h)
-	if tries.is_empty():
-		return null
-	var most := _worth_of(orders, guesses) + NOISE_GAIN * guesses.size()
-	var best: Order = null
-	for h in tries.slice(0, NOISES):
-		var o := Order.specialist(s.who, s.unit, h)
-		var worth := _worth_of(orders.merged({Battle.helper(_side): o}), guesses)
-		if worth >= most:
-			most = worth
-			best = o
-	return best
-
-
 func _worth_of(orders: Dictionary, guesses: Array[Dictionary]) -> int:
 	return guesses.reduce(func(n: int, g: Dictionary) -> int: return n + _play(orders, g), 0)
 
@@ -1001,7 +970,7 @@ func _officer(orders: Dictionary, guesses: Array[Dictionary]) -> Dictionary:
 	tries.sort()
 	var most := _worth_of(orders, guesses) - OFFICER * guesses.size()
 	var best := {}
-	for t: Array in tries.slice(0, NOISES):
+	for t: Array in tries.slice(0, OFFICERS):
 		var more := {u.id: _go(u, t[1], t[3], false)}
 		if t[0] <= u.type.speed * Battle.BEATS and s.problem(_v, t[2]) == "":
 			more[Battle.helper(_side)] = Order.specialist(s.who, s.unit, t[2])

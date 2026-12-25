@@ -3,9 +3,6 @@
     "does": "Until the end of the turn, one river hex next to his unit is a ford for your foot units, at half speed.",
     "face": {"hat": "cap", "hair": "b8b2a2", "beard": true, "coat": "4f5a4c", "band": "6b6a5a"}},
   {"id": "tarn", "name": "Ines Tarn", "act": "officer", "about": "A surveyor who walked these hills alone for years. She is there before anyone looks up.",
-    "does": "Her unit has to end the turn next to an enemy foot unit, outside its front, with nobody else looking. She takes its officer: it can't get a new order next turn.",
-    "face": {"hat": "scarf", "hair": "3b3029", "beard": false, "coat": "4c4a52", "band": "6d5f55"}},
-  {"id": "roke", "name": "Corporal Roke", "act": "noise", "about": "Used to work in a theatre, behind the scenes. He can sound like a whole platoon.",
-    "does": "A steady enemy foot unit within 4 hexes that has nobody to fire at turns one hex side towards him, until it is hit.",
-    "face": {"hat": "helmet", "hair": "4a3a28", "beard": false, "coat": "5d5842", "band": "57604a"}}
+    "does": "Ends the turn next to an enemy foot unit, outside its front and unseen by others: that enemy gets no new order next turn.",
+    "face": {"hat": "scarf", "hair": "3b3029", "beard": false, "coat": "4c4a52", "band": "6d5f55"}}
 ]

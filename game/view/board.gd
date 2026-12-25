@@ -390,10 +390,6 @@ func _schedule(n: int) -> Dictionary:
 			e.start = maxf(t, b.settled)
 		elif (e.t == "cache" and e.has("side")) or e.t in ["found", "pulled"]:
 			e.start = b.walk
-		elif e.t == "noise":
-			e.start = 0.0
-	if b.events.any(func(e: Dictionary) -> bool: return e.t == "noise"):
-		t = maxf(t, LEAVING)
 	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["out", "arrive", "surrender", "manned", "prize", "officer"] and e.has("start")):
 		t = maxf(t, b.settled) + LEAVING
 	elif b.events.any(func(e: Dictionary) -> bool: return e.t in ["cache", "found", "pulled"] and e.has("start")):
@@ -463,7 +459,7 @@ func action() -> Rect2:
 					hexes[h] = true
 				if now.has(e.unit) and now[e.unit].seen:
 					hexes[e.from] = true
-			if e.beat == n and e.t in ["fire", "barrage", "smoke", "signal", "blast", "manned", "noise", "officer"]:
+			if e.beat == n and e.t in ["fire", "barrage", "smoke", "signal", "blast", "manned", "officer"]:
 				hexes[e.get("to", e.get("hex", -1))] = true
 				if e.t == "fire" and now.has(e.unit) and now[e.unit].seen:
 					hexes[e.from] = true
@@ -1119,8 +1115,6 @@ func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, 
 			_label(at(e.hex), [Vector2(0, -58), Vector2(0, 46)], {"blast": "The bridge is gone", "found": "Finds the charge", "pulled": "The charge is pulled out"}[e.t], Look.AMBER, Look.INK, 17)
 		"officer":
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 42)], "Its officer is gone", Look.AMBER, Look.INK, 17)
-		"noise":
-			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 42)], "Hears a noise", Look.AMBER, Look.INK, 17)
 		"cache":
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "You take the supplies" if e.side == 0 else "Enemy takes the supplies", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
 		"manned":
