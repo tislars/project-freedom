@@ -645,7 +645,7 @@ func _tour() -> void:
 	if "menu" in OS.get_cmdline_user_args():
 		await _menu()
 		await _exits("sorrel", 1)
-		await _exits("tessel", 1)
+		await _exits("tessel", 2)
 		await _long_fuse()
 		await _codewords()
 		quit()
