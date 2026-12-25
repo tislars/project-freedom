@@ -107,6 +107,8 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 			u.dug_in = side == 1 and scenario.get("enemy_waits", false)
 			_number(u, number)
 			_enrol(u, e.slice(3))
+			if side == 1 and scenario.has("post") and u.name == scenario.post.name:
+				u.dug_in = u.type.foot and not b.conditions.no_digging
 		var ids := 100 * (side + 1)  # Apart from the others, so they don't tell how many units the enemy has.
 		for r: Dictionary in scenario.get("reinforcements", []):
 			if int(r.side) != side:

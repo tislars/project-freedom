@@ -92,7 +92,7 @@ func _post(d: Dictionary, mark: String) -> String:
 		return ""
 	var unit: Array = line[one]
 	if mark == "late":
-		d.post = {"name": unit[3], "hex": [unit[1], unit[2]], "until": d.turns}
+		d.post = {"name": unit[3], "hex": [unit[1], unit[2]], "until": UNTIL}
 		return ". His %s waits in reserve" % unit[3]
 	var map := BattleMap.new(d.rows)
 	var taken := line.map(func(e: Array) -> int: return map.at(int(e[1]), int(e[2])))
