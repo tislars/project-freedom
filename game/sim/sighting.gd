@@ -15,6 +15,7 @@ var heading: int = -1
 var on: int = -1  ## The tank it rode on when it was last seen, by unit id.
 var lane := PackedInt32Array()  ## The hexes it was seen firing at as a fire lane.
 var cut: int = 0  ## Ends of turns in a row that it was cut off, as far as this side can tell.
+var skills := PackedStringArray()  ## What it can do that others can't. Seen together with its type.
 var turn: int = 0  ## When this was last true.
 var seen: bool = false  ## In sight right now.
 var told: bool = false  ## Only known from the radio post or prisoners, so this could be anything.
@@ -36,6 +37,7 @@ func copy() -> Sighting:
 	s.on = on
 	s.lane = lane
 	s.cut = cut
+	s.skills = skills
 	s.turn = turn
 	s.seen = seen
 	s.told = told

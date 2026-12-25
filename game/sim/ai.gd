@@ -140,6 +140,13 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 			if _weigh(rode) >= _weigh(ends) + RIDE_WORTH:
 				orders = ride
 				ends = rode
+	var swing := _swing(orders, guesses[-1])
+	if not swing.is_empty():
+		swing = orders.merged(swing, true)
+		var swung := _ends(swing, guesses)
+		if _weigh(swung) > _weigh(ends):
+			orders = swing
+			ends = swung
 	var flight := _flight(orders, guesses, Array(ends).reduce(func(sum: int, s: int) -> int: return sum + s, 0))
 	if flight != null:
 		orders[Battle.flyer(_side)] = flight
@@ -515,6 +522,9 @@ func _drafts() -> Array:
 		var storm := _storm_plan(targets[i])
 		if not storm.is_empty():
 			list.append(["Storm " + targets[i].name, storm])
+			var onward := _storm_onward(targets[i], storm)
+			if not onward.is_empty():
+				list.append(["Storm %s and go on" % targets[i].name, onward])
 			var careful := _on_signal(targets[i], storm)
 			if not careful.is_empty():
 				list.append(["Storm %s on a signal" % targets[i].name, careful])
@@ -634,7 +644,7 @@ func _ride(orders: Dictionary) -> Dictionary:
 		var ride: Order = null
 		for u in _friends:
 			var way: Order = orders.get(u.id)
-			if not u.type.rides or _sent.has(u.id) or _v.map.gap(u.hex, tank.hex) != 1 or way == null or not way.moves() or way.path.is_empty() or way.type == Order.ASSAULT:
+			if not u.rides() or _sent.has(u.id) or _v.map.gap(u.hex, tank.hex) != 1 or way == null or not way.moves() or way.path.is_empty() or way.type == Order.ASSAULT:
 				continue
 			var to := way.path[-1]
 			var walked := _v.map.gap(_v.ahead(u, way, false)[-1], to)
@@ -663,6 +673,27 @@ func _with_lanes() -> PackedInt32Array:
 			for h in e.order.path:
 				cost[h] += LANE_FEAR
 	return cost
+
+
+## Machine guns that learned it and stay in this plan swing round on the beat that an enemy comes into range outside
+## their front, if none is in it. guess: what the enemy does.
+func _swing(orders: Dictionary, guess: Dictionary) -> Dictionary:
+	var guns := _friends.filter(func(u: Unit) -> bool: return u.can(Skill.SWING) and not u.broken and u.on < 0 and not _sent.has(u.id) and (orders.get(u.id, u.order) as Order).type in [Order.HOLD, Order.AMBUSH])
+	var found := {}
+	if guns.is_empty() or _foes.is_empty():
+		return found
+	var b := _v.copy()
+	b.after_beat = func() -> void:
+		for gun: Unit in guns:
+			var u := b.unit(gun.id)
+			var near := b.units.filter(func(e: Unit) -> bool: return e.alive and not e.broken and e.side != _side and b.map.gap(e.hex, u.hex) <= u.type.range_max)
+			if found.has(u.id) or not u.alive or u.broken or near.is_empty() or near.any(func(e: Unit) -> bool: return b.map.in_front(u.hex, u.facing, e.hex)):
+				continue
+			found[u.id] = Order.swing(b.map.toward(u.hex, near[0].hex), b.beat)
+	b.resolve(orders.merged(guess))
+	b.after_beat = Callable()
+	thought += 1
+	return found
 
 
 # --- Stopped halfway ---
@@ -771,6 +802,8 @@ func _hold_plan() -> Dictionary:
 				s += 25
 			if h == u.hex:
 				s += 6
+			elif _v.trenches.has(h):
+				s += 8  # As good as cover.
 			if u.type.vehicle:
 				s = -cost[h] / 4 - absi(z - 2) * 5
 			if s > best:
@@ -875,6 +908,27 @@ func _storm_plan(target: Unit) -> Dictionary:
 	var orders := _flank_plan(target, 1, true)
 	orders[stormer.id] = Order.along(BattleMap.route(_floods[stormer.id][1], target.hex), Order.ASSAULT, Battle.BEATS + 1 - best).manning(target.type.gun)
 	return orders
+
+
+## The same storm by raiders, but early enough to walk on this turn to a hex that is closer to what this side is after.
+## Empty when others storm, or when there is no such hex.
+func _storm_onward(target: Unit, storm: Dictionary) -> Dictionary:
+	for id: int in storm:
+		var u := _v.unit(id)
+		var o: Order = storm[id]
+		if o.type != Order.ASSAULT or not u.can(Skill.FOLLOW):
+			continue
+		var best := _zone_gap(target.hex)
+		var to := -1
+		for h in _v.map.near.slice(target.hex * 6, target.hex * 6 + 6):
+			if h >= 0 and _zone_gap(h) < best and _v.map.step_cost(target.hex, h, true) > 0 and _v.unit_at(h) == null:
+				best = _zone_gap(h)
+				to = h
+		if to < 0:
+			return {}
+		var beats := ceili(float(_v.map.step_cost(target.hex, to, true)) / u.type.speed)
+		return storm.merged({id: Order.along(o.path + PackedInt32Array([to]), Order.ASSAULT, maxi(1, o.start - beats))}, true)
+	return {}
 
 
 ## One foot unit storms a steady enemy from behind, within a few turns. It keeps out of sight as far as it can, and
@@ -1180,9 +1234,23 @@ func _go_to_survivors(busy: Dictionary) -> Dictionary:
 	return orders
 
 
-## What units do on the side in every plan: man empty guns and go to survivors.
+## Machine guns that learned it take over from a pinned friend next to them.
+func _relieve(busy: Dictionary) -> Dictionary:
+	var orders := {}
+	for u in _friends:
+		if not u.can(Skill.RELIEVE) or u.broken or u.pinned() or u.on >= 0 or busy.has(u.id):
+			continue
+		for f in _friends:
+			if f.pinned() and f.on < 0 and _v.map.gap(u.hex, f.hex) == 1 and _v.problem(u, Order.relieve(f.hex)) == "":
+				orders[u.id] = Order.relieve(f.hex)
+				break
+	return orders
+
+
+## What units do on the side in every plan: man empty guns, relieve friends and go to survivors.
 func _errands(busy: Dictionary) -> Dictionary:
 	var orders := _man_guns(busy)
+	orders.merge(_relieve(busy.merged(orders)))
 	orders.merge(_go_to_survivors(busy.merged(orders)))
 	return orders
 

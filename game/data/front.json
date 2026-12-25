@@ -14,11 +14,11 @@
   "hold_weeks": 2,
   "recruits": [["rifles", "5th Rifles"], ["mg", "4th Machine gun"], ["rifles", "6th Rifles"], ["rifles", "7th Rifles"], ["mg", "5th Machine gun"]],
   "columns": [
-    [{"at": 3, "units": [["rifles", "1st Rifles"], ["mg", "1st Machine gun"], ["mortar", "1st Mortars"]]},
+    [{"at": 3, "units": [["rifles", "1st Rifles", 3], ["mg", "1st Machine gun", 3], ["mortar", "1st Mortars"]]},
      {"at": 0, "units": [["rifles", "2nd Rifles"], ["mg", "2nd Machine gun"]]},
      {"at": 3, "units": [["tank", "1st Tanks"], ["tank", "2nd Tanks"]]},
      {"at": 3, "units": [["rifles", "3rd Rifles"], ["rifles", "4th Rifles"], ["mg", "3rd Machine gun"]], "week": 3}],
-    [{"at": 5, "units": [["rifles", "1st Rifles"], ["mg", "1st Machine gun"], ["mortar", "1st Mortars"]]},
+    [{"at": 5, "units": [["rifles", "1st Rifles", 3], ["mg", "1st Machine gun", 3], ["mortar", "1st Mortars"]]},
      {"at": 2, "units": [["rifles", "2nd Rifles"], ["mg", "2nd Machine gun"]]},
      {"at": 5, "units": [["tank", "1st Tanks"], ["tank", "2nd Tanks"]]},
      {"at": 5, "units": [["rifles", "3rd Rifles"], ["rifles", "4th Rifles"], ["mg", "3rd Machine gun"]], "week": 3}]

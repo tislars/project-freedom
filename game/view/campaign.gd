@@ -65,8 +65,7 @@ func phase() -> String:
 
 
 func commander() -> Dictionary:
-	var all: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
-	return all[posmod(front.seed_value / 3, all.size())]
+	return front.leader()
 
 
 ## Does the enemy hold the radio post? Then it plans after you, because it hears where one of your columns goes.
@@ -97,6 +96,30 @@ func regroup(id: int, names: Array, to: int) -> String:
 				orders.erase(key)
 		save()
 	return no
+
+
+## Your unit with this name.
+func veteran(unit_name: String) -> Array:
+	return _find(mine, unit_name)
+
+
+static func _find(f: Front, unit_name: String) -> Array:
+	for c in f.columns + f.away:
+		for u: Array in c.units:
+			if c.side == 0 and u[1] == unit_name:
+				return u
+	return []
+
+
+## Can this unit choose a path? It can still change its mind until the march.
+func can_choose(unit_name: String) -> bool:
+	return _find(front, unit_name) in front.ready_to_learn(0)
+
+
+func choose(unit_name: String, path: String) -> void:
+	if can_choose(unit_name) and Skill.paths(veteran(unit_name)[0]).any(func(p: Dictionary) -> bool: return p.id == path):
+		veteran(unit_name)[4] = path
+		save()
 
 
 func march(enemy_orders: Dictionary) -> void:
