@@ -532,7 +532,7 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 
 **Measured:** the wish was about one gun changing hands per battle. **Automatic games don't reach it: 50 times in 189 games, about once in four.** Per game that is 0.18 on Halden, 0.07 on Kestrel, 0.31 on Orrin (45 games each, all conditions), 0.33 on Corvane and 0.59 on Ostrel (27 each, three conditions). Crews leave 1.4 to 4.6 guns per game, but a barrage often destroys them, units nearby are pinned or storming, or the battle ends first.
 
-Other rules hardly help. With a barrage that only destroys the gun on its middle hex it was 0.21 on the first three maps, against 0.19. Letting a unit man any gun at the end of the turn in which it arrives gave 0.25, against 0.20 in the same 81 games. In an earlier version, a longer way to a gun and guns that last four turns made no clear difference either. So the rules of the issue stayed.
+Other rules hardly help. On the first three maps it is 0.19. When the enemy prefers rifles over tanks for storming a gun it was 0.20, and 0.21 when a barrage also only destroys the gun on its middle hex. Letting a unit man any gun at the end of the turn in which it arrives gave 0.25, against 0.20 in the same 81 games. In an earlier version, a longer way to a gun and guns that last four turns made no clear difference either. So the rules of the issue stayed.
 
 The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 30 on Kestrel (29), 18 on Orrin (20), 12 of 27 on Corvane (11) and 17 on Ostrel (17). Thinking time on Halden and Orrin did not change (16 games each).
 
