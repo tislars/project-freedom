@@ -832,29 +832,31 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 - The pins stand beside *Execute*. The order buttons are 10 pixels narrower for that. The practice battle has no pins, but a signal costs a point there too.
 - The save has version 7. An older battle can have spent more than there is now, so it can't go on.
 
-**Measured:** 810 automatic games, 90 on each of nine maps, 18 per condition, on fresh seeds, against main on the same seeds. The player's side won 455 of them, and 452 on main. 98 games flipped its way and 95 the other (chance alone gives a difference of up to about 27).
+**Measured:** 1620 automatic games, 180 on each of nine maps, in all conditions, against main on the same seeds. The player's side won 902 of them, and 887 on main. On the other eight maps and in each condition over all maps, chance can explain the difference.
 
-| Map | Points, of 90 | Main | Condition | Points, of 162 | Main |
+| Map | Main, of 180 | Points | Condition | Main, of 324 | Points |
 | --- | --- | --- | --- | --- | --- |
-| Halden | 58 | 57 | Summer | 89 | 94 |
-| Kestrel | 61 | 66 | Rain | 96 | 92 |
-| Orrin | 52 | 54 | Fog | 83 | 85 |
-| Ostrel | 47 | 50 | Night | 75 | 78 |
-| Brannock | 44 | 41 | Winter | 112 | 103 |
-| Sorrel | 51 | 51 | | | |
-| Tessel | 44 | 40 | | | |
-| Veldon | 42 | 43 | | | |
-| Corvane | 56 | 50 | | | |
+| Halden | 100 | 119 | Summer | 186 | 186 |
+| Kestrel | 121 | 110 | Rain | 188 | 198 |
+| Orrin | 111 | 108 | Fog | 163 | 168 |
+| Ostrel | 102 | 104 | Night | 150 | 145 |
+| Brannock | 90 | 82 | Winter | 200 | 205 |
+| Sorrel | 99 | 99 | | | |
+| Tessel | 86 | 98 | | | |
+| Veldon | 86 | 86 | | | |
+| Corvane | 92 | 96 | | | |
 
-Chance can explain each of these. What each commander used per battle, main and then with points (270 games each):
+**Halden became easier in fog and rain, and that is not chance.** On 420 more games there, half of them from new starting positions, it went the same way. In all 600 games on Halden the player's side won 396 instead of 335; 128 games flipped its way and 67 the other. Nearly all of it comes from fog and rain, where it won 169 instead of 96 of 240. The automatic player gives new orders halfway 1.9 times per battle there instead of once. Probably bad sight brings more surprises, and so more reasons to stop. With a stopwatch for 2 points Halden is back where it was (113 of 210, against 116 on main and 141 with a price of 1), and Brannock, Corvane, Kestrel and Veldon stay as they are on main (218 of 420 against 214). The price is still 1, as issue 98 asks. Raising it is for Lars to decide: `stopwatch` in `data/command.json`.
+
+What each commander used per battle, on main and then with points (540 games each):
 
 | | Signals | New orders halfway | Papers | Planes that struck | First point paid |
 | --- | --- | --- | --- | --- | --- |
-| Varrick | 0.07, 0.05 | 0.72, 0.98 | none | 1.16, 0.72 | turn 2.7 |
-| Oslin | 0.03, 0.02 | 0.69, 0.91 | none | 1.17, 0.63 | turn 4.1 |
-| Threll | 0.05, 0.03 | 0.66, 0.80 | 0.22, 0.43 | 1.15, 0.66 | turn 2.8 |
+| Varrick | 0.08, 0.04 | 0.70, 0.95 | none | 1.16, 0.71 | turn 2.6 |
+| Oslin | 0.03, 0.02 | 0.69, 0.93 | none | 1.17, 0.63 | turn 4.0 |
+| Threll | 0.04, 0.03 | 0.69, 0.87 | 0.22, 0.42 | 1.17, 0.65 | turn 2.8 |
 
-Papers exist on two of the nine maps, where Threll now writes 1.9 instead of 1 per battle. About one point per side is left at the end. The enemy seldom fires signals, as before. Thinking per turn, 6 battles each on Halden, Orrin and Veldon, in turns with main on one machine: +4%, +4% and -1%.
+Papers exist on two of the nine maps, where Threll now writes 1.9 instead of 1 per battle. About one point per side is left at the end. The enemy seldom fires signals, as before. Thinking takes as long as on main: between 4% less and 4% more per turn in two rounds of 6 battles each on Halden, Orrin and Veldon.
 
 **Left out:** points that come back, a price for ordinary orders, and a count on the screen of what you saw the enemy use.
 
