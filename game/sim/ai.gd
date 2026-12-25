@@ -21,6 +21,7 @@ const FRONTAL := 10000  ## The same for the hexes in front of its target.
 const HOPE := 8  ## What a creep is worth that has begun, or that only ends after the turns it looks ahead.
 const CREEP_TARGETS := 5
 const CREEP_TURNS := 4
+const BLAST := 20  ## What the charge must do on average over the guesses before the AI sets the clock: a tank on the bridge in two of three.
 const CUT := 12  ## What it is worth that a unit is cut off.
 const EAGER := 10  ## Closing a bag pays off later than it looks ahead.
 const GIVES_UP := 8  ## How much sooner it goes for an enemy that is cut off.
@@ -104,6 +105,8 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	var wanted := _wanted()
 	if not wanted.is_empty():
 		orders[Battle.buyer(_side)] = Order.buy(wanted)
+	if _v.charge != null and _side != _v.attacker():
+		orders[Battle.fuser(_side)] = _fuse(orders, guesses)
 	return orders
 
 
@@ -391,6 +394,7 @@ func _drafts() -> Array:
 	var crews := _man_guns(works)
 	for d: Array in list:
 		_keep_way_clear(d[1])
+		_soldiers_first(d[1])
 		d[1].merge(works, true)
 		_add_crews(d[1], crews)
 		var guards: Array[Unit] = []
@@ -993,6 +997,81 @@ func _shell_order(u: Unit, _orders: Dictionary) -> Order:
 				best = s
 				spot = h
 	return Order.shell(spot, 2) if spot >= 0 else Order.hold()
+
+
+# --- The charge ---
+
+
+## The bridge for the charge, and the beat of this turn that catches the most. 0 when it pays to wait: too little on
+## the bridge, or more next turn. It doesn't wait when they could pull the charge out before that.
+func _fuse(orders: Dictionary, guesses: Array[Dictionary]) -> Order:
+	var c := _v.charge
+	var place := _busiest_bridge() if _v.turn == 1 else c.hex
+	if not c.live or c.clock > 0:
+		return Order.fuse(place, 0)
+	var catch: Array[int] = []
+	catch.resize(Charge.LONGEST + 1)
+	catch.fill(0)
+	var last := [Charge.LONGEST]
+	for g in guesses:
+		var b := _v.copy()
+		b.charge.hex = place
+		var n := [0]
+		b.after_beat = func() -> void:
+			n[0] += 1
+			if n[0] <= last[0]:
+				catch[n[0]] += _catch(b, place)
+			if not b.charge.live:
+				last[0] = mini(last[0], n[0])
+		for t in SOON:
+			b.resolve(orders.merged(g) if t == 0 else {})
+			thought += 1
+			if b.winner >= 0:
+				break
+	var best := 1
+	for n in range(2, last[0] + 1):
+		if catch[n] > catch[best]:
+			best = n
+	var least := 1 if last[0] <= Battle.BEATS else BLAST * guesses.size()
+	return Order.fuse(place, best if best <= Battle.BEATS and catch[best] >= least else 0)
+
+
+## What the charge would do now: enemies minus friends.
+func _catch(b: Battle, place: int) -> int:
+	var sum := 0
+	for u in b.units:
+		if u.alive and b.map.gap(u.hex, place) <= 1:
+			var v := u.type.worth * Charge.LOSS / 4 + 10 if u.hex == place else (10 if u.pinned() else 3)
+			sum += -v if u.side == _side else v
+	return sum
+
+
+## The bridge that the known enemies are closest to. The seed decides when that is the same.
+func _busiest_bridge() -> int:
+	var best := 1 << 30
+	var place := -1
+	for h in _v.charge.bridges:
+		var sum := 0
+		for e in _foes:
+			sum += _v.map.gap(e.hex, h)
+		if sum < best:
+			best = sum
+			place = h
+	return place
+
+
+## A careful attacker keeps its vehicles at a distance from a bridge that can have the charge, until its soldiers have
+## looked under it or half of the battle is over.
+func _soldiers_first(orders: Dictionary) -> void:
+	if _v.charge == null or not _v.charge.live or _side != _v.attacker() or not _leader.get("careful", false) or _must_attack():
+		return
+	for h in _v.charge.suspects():
+		for u in _friends:
+			var o: Order = orders.get(u.id)
+			if u.type.foot or o == null or not o.moves() or not h in o.path:
+				continue
+			var near := Array(o.path).find_custom(func(x: int) -> bool: return _v.map.gap(x, h) <= 1)
+			orders[u.id] = Order.along(o.path.slice(0, near), o.type, o.start) if near > 0 else Order.hold()
 
 
 # --- Judging ---
