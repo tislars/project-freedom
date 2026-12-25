@@ -12,6 +12,8 @@ const GUN_WAY := 12  ## How long an empty gun may take to reach, in beats.
 const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
+const LANE_FEAR := 12  ## The extra movement points a hex in a known fire lane counts for: two open hexes.
+const BLAST := 20  ## What the charge must do on average over the guesses before the AI sets the clock: a tank on the bridge in two of three.
 const CUT := 12  ## What it is worth that a unit is cut off.
 const EAGER := 10  ## Closing a bag pays off later than it looks ahead.
 const GIVES_UP := 8  ## How much sooner it goes for an enemy that is cut off.
@@ -29,7 +31,9 @@ var _v: Battle
 var _side: int
 var _taken: Dictionary
 var _floods: Dictionary = {}
+var _ways: Dictionary = {}  ## Enemy id to its way to the nearest place or exit.
 var _danger: PackedInt32Array
+var _raked: PackedInt32Array  ## The same for units without armour: known fire lanes are worse for them.
 var _target: Unit
 var _friends: Array[Unit]
 var _foes: Array[Unit]
@@ -57,8 +61,9 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 			if not _mine(p):
 				_aims.append_array(_v.places[p])
 	_danger = _threat(_foes)
+	_raked = _with_lanes()
 	for u in _friends:
-		_floods[u.id] = _v.map.flood(u.hex, u.type.foot, _around_friends(u) if _stuck(u) else _danger)
+		_floods[u.id] = _v.map.flood(u.hex, u.type.foot, _around_friends(u) if _stuck(u) else _risk(u))
 	var drafts := _drafts()
 	if _is_over(last_plan):
 		last_plan = ""
@@ -105,6 +110,8 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	var wanted := _wanted()
 	if not wanted.is_empty():
 		orders[Battle.buyer(_side)] = Order.buy(wanted)
+	if _v.charge != null and _side != _v.attacker():
+		orders[Battle.fuser(_side)] = _fuse(orders, guesses)
 	return orders
 
 
@@ -209,7 +216,7 @@ func _stuck(u: Unit) -> bool:
 
 ## The usual extra costs, and more for hexes where a friend stands still.
 func _around_friends(u: Unit) -> PackedInt32Array:
-	var cost := _danger.duplicate()
+	var cost := _risk(u).duplicate()
 	for f in _friends:
 		if f != u and (not f.walking() or _stuck(f)):
 			cost[f.hex] += 30
@@ -253,17 +260,9 @@ func _guesses() -> Array[Dictionary]:
 	var on := {}
 	var come := {}
 	for e in _foes:
-		stay[e.id] = Order.hold()
+		stay[e.id] = e.order if e.order.type == Order.LANE else Order.hold()
 		on[e.id] = carry_on(_v, e)
-		var flood := _v.map.flood(e.hex, e.type.foot)
-		var to := _v.zone[0]
-		for p in _v.places:
-			if flood[0][p[0]] < flood[0][to]:
-				to = p[0]
-		for h in _v.exits:
-			if flood[0][h] < flood[0][to]:
-				to = h
-		var way := BattleMap.route(flood[1], to)
+		var way := _come(e)
 		come[e.id] = Order.along(way) if e.type.barrage == 0 and not way.is_empty() else Order.hold()
 	if _v.pool[_side] >= 0:
 		_v.suppose(1 - _side, UnitType.TANK)
@@ -273,9 +272,27 @@ func _guesses() -> Array[Dictionary]:
 	return [stay, on, come]
 
 
+## The way of this enemy to the nearest place or exit.
+func _come(e: Unit) -> PackedInt32Array:
+	if _ways.has(e.id):
+		return _ways[e.id]
+	var flood := _v.map.flood(e.hex, e.type.foot)
+	var to := _v.zone[0]
+	for p in _v.places:
+		if flood[0][p[0]] < flood[0][to]:
+			to = p[0]
+	for h in _v.exits:
+		if flood[0][h] < flood[0][to]:
+			to = h
+	_ways[e.id] = BattleMap.route(flood[1], to)
+	return _ways[e.id]
+
+
 ## A known enemy goes on as it was: straight ahead if it moved, otherwise it stays.
 static func carry_on(b: Battle, u: Unit, dir: int = -1) -> Order:
 	if dir < 0:
+		if u.order.type == Order.LANE:
+			return u.order
 		dir = u.heading
 	if dir < 0 or u.broken:
 		return Order.hold()
@@ -324,12 +341,20 @@ func _drafts() -> Array:
 	var crews := _man_guns(works)
 	for d: Array in list:
 		_keep_way_clear(d[1])
+		_soldiers_first(d[1])
 		d[1].merge(works, true)
 		_add_crews(d[1], crews)
 		var guards: Array[Unit] = []
 		for p in _v.places.size():
 			if _v.owners[p] == _side:
 				_keep_garrison(d[1], _v.places[p], guards)
+	if list[0][0] == "Hold":
+		var idle := _lay_lanes(list[0][1], true)
+		if not idle.is_empty():
+			list[0][1] = idle
+		var lanes := _lay_lanes(list[0][1], false)
+		if not lanes.is_empty():
+			list.append(["Hold", lanes])
 	return list
 
 
@@ -401,6 +426,20 @@ func _threat(foes: Array[Unit]) -> PackedInt32Array:
 	return cost
 
 
+## The extra costs for this unit.
+func _risk(u: Unit) -> PackedInt32Array:
+	return _danger if u.type.vehicle else _raked
+
+
+func _with_lanes() -> PackedInt32Array:
+	var cost := _danger.duplicate()
+	for e in _foes:
+		if e.order.type == Order.LANE:
+			for h in e.order.path:
+				cost[h] += LANE_FEAR
+	return cost
+
+
 # --- Kinds of plans ---
 
 
@@ -456,6 +495,49 @@ func _advance_plan(fast: bool) -> Dictionary:
 		_taken[spot] = true
 		orders[u.id] = _go(u, spot, -1, false, fast and u.type.foot)
 	return orders
+
+
+## The same orders, but machine guns that stay where they are fire where known enemies will probably come. Empty
+## when none of them can. idle: only those without a known enemy in range to aim at.
+func _lay_lanes(plan_orders: Dictionary, idle: bool) -> Dictionary:
+	var orders := plan_orders.duplicate()
+	var traffic := PackedInt32Array()
+	var shut := {}
+	for f in _friends:
+		var o: Order = orders.get(f.id, f.order)
+		if f.type.vehicle:
+			continue
+		shut[f.hex] = true
+		if o.moves():
+			for h in o.path:
+				shut[h] = true
+	var found := false
+	for u in _friends:
+		var o: Order = orders.get(u.id, u.order)
+		if u.type.lane == 0 or u.broken or o.moves() or o.type == Order.LANE:
+			continue
+		if idle and _foes.any(func(e: Unit) -> bool: return _v.map.gap(u.hex, e.hex) <= u.type.range_max):
+			continue
+		if traffic.is_empty():
+			traffic = _traffic()
+		var lane := FireLane.best(_v, u, traffic, shut)
+		if lane != null:
+			orders[u.id] = lane
+			found = true
+	return orders if found else {}
+
+
+## Per hex, how many of the enemies this side knows of will probably pass on foot.
+func _traffic() -> PackedInt32Array:
+	var count := PackedInt32Array()
+	count.resize(_v.map.count)
+	for e in _foes:
+		if e.broken or e.type.vehicle or e.type.barrage > 0:
+			continue
+		var way := _come(e)
+		for h in way:
+			count[h] += 1
+	return count
 
 
 ## Everyone takes cover and waits in silence until the enemy is close.
@@ -867,6 +949,81 @@ func _shell_order(u: Unit, _orders: Dictionary) -> Order:
 				best = s
 				spot = h
 	return Order.shell(spot, 2) if spot >= 0 else Order.hold()
+
+
+# --- The charge ---
+
+
+## The bridge for the charge, and the beat of this turn that catches the most. 0 when it pays to wait: too little on
+## the bridge, or more next turn. It doesn't wait when they could pull the charge out before that.
+func _fuse(orders: Dictionary, guesses: Array[Dictionary]) -> Order:
+	var c := _v.charge
+	var place := _busiest_bridge() if _v.turn == 1 else c.hex
+	if not c.live or c.clock > 0:
+		return Order.fuse(place, 0)
+	var catch: Array[int] = []
+	catch.resize(Charge.LONGEST + 1)
+	catch.fill(0)
+	var last := [Charge.LONGEST]
+	for g in guesses:
+		var b := _v.copy()
+		b.charge.hex = place
+		var n := [0]
+		b.after_beat = func() -> void:
+			n[0] += 1
+			if n[0] <= last[0]:
+				catch[n[0]] += _catch(b, place)
+			if not b.charge.live:
+				last[0] = mini(last[0], n[0])
+		for t in SOON:
+			b.resolve(orders.merged(g) if t == 0 else {})
+			thought += 1
+			if b.winner >= 0:
+				break
+	var best := 1
+	for n in range(2, last[0] + 1):
+		if catch[n] > catch[best]:
+			best = n
+	var least := 1 if last[0] <= Battle.BEATS else BLAST * guesses.size()
+	return Order.fuse(place, best if best <= Battle.BEATS and catch[best] >= least else 0)
+
+
+## What the charge would do now: enemies minus friends.
+func _catch(b: Battle, place: int) -> int:
+	var sum := 0
+	for u in b.units:
+		if u.alive and b.map.gap(u.hex, place) <= 1:
+			var v := u.type.worth * Charge.LOSS / 4 + 10 if u.hex == place else (10 if u.pinned() else 3)
+			sum += -v if u.side == _side else v
+	return sum
+
+
+## The bridge that the known enemies are closest to. The seed decides when that is the same.
+func _busiest_bridge() -> int:
+	var best := 1 << 30
+	var place := -1
+	for h in _v.charge.bridges:
+		var sum := 0
+		for e in _foes:
+			sum += _v.map.gap(e.hex, h)
+		if sum < best:
+			best = sum
+			place = h
+	return place
+
+
+## A careful attacker keeps its vehicles at a distance from a bridge that can have the charge, until its soldiers have
+## looked under it or half of the battle is over.
+func _soldiers_first(orders: Dictionary) -> void:
+	if _v.charge == null or not _v.charge.live or _side != _v.attacker() or not _leader.get("careful", false) or _must_attack():
+		return
+	for h in _v.charge.suspects():
+		for u in _friends:
+			var o: Order = orders.get(u.id)
+			if u.type.foot or o == null or not o.moves() or not h in o.path:
+				continue
+			var near := Array(o.path).find_custom(func(x: int) -> bool: return _v.map.gap(x, h) <= 1)
+			orders[u.id] = Order.along(o.path.slice(0, near), o.type, o.start) if near > 0 else Order.hold()
 
 
 # --- Judging ---

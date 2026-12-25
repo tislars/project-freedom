@@ -2,14 +2,14 @@ class_name Order
 extends RefCounted
 ## What a unit is told to do. Never changed after it is given: a new wish is a new order.
 
-enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, MAN = 11, FLIGHT = 15 }
+enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, FUSE = 13, FLIGHT = 15 }
 
-const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "", "Man the gun"]
+const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "Fire lane", "Man the gun"]
 
 enum { ARRIVED, PINNED, ENTERED }  ## What a signal is given for.
 
 var type: int = HOLD
-var path := PackedInt32Array()  ## The hexes to enter, without the one the unit is on. For BUY, the kinds of units.
+var path := PackedInt32Array()  ## The hexes to enter, without the one the unit is on. For BUY, the kinds of units. For LANE, the hexes to fire at.
 var start: int = 1  ## The beat it starts on. For shells, the beat they land.
 var facing: int = -1  ## For hold and ambush. -1 keeps the current one. For a plane, where it flies to.
 var target: int = -1  ## The hex shells land on, where the bridge comes, or the first one that a plane strikes.
@@ -57,6 +57,14 @@ static func bridge(hex: int) -> Order:
 	return o
 
 
+## Fires at these hexes instead of at enemies, until another order.
+static func lane(hexes: PackedInt32Array, face: int) -> Order:
+	var o := hold(face)
+	o.type = LANE
+	o.path = hexes
+	return o
+
+
 ## Takes over the empty gun on its hex.
 static func man(face: int = -1) -> Order:
 	var o := hold(face)
@@ -78,6 +86,16 @@ static func flight(mark: int, dir: int) -> Order:
 	o.type = FLIGHT
 	o.target = mark
 	o.facing = dir
+	return o
+
+
+## Puts the charge under this bridge, to go off on this beat of this turn or the next (7 to 12). 0: not yet. A turn's
+## orders have it under Battle.fuser(side) instead of a unit.
+static func fuse(bridge_hex: int, beat: int) -> Order:
+	var o := Order.new()
+	o.type = FUSE
+	o.target = bridge_hex
+	o.start = beat
 	return o
 
 

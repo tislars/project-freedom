@@ -432,6 +432,45 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 **Consequences:** many units that are cut off are destroyed or pushed back before they can surrender, or fall back through a hex that is only watched. If you want more surrenders, let a broken unit that is cut off stay where it is.
 
+## ADR-041: Fire lanes
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** a machine gun could only fire at an enemy that it sees, so in fog or at a road nobody has come down yet it did nothing. Issue #94 lets it fire at ground.
+
+**Decision:**
+- `Order.LANE` holds three connected hexes in `path` and the front in `facing`. The rules of where a lane can lie are in `fire_lane.gd`, the suppression per beat is `lane` in `units.json`.
+- Your own men are hit too, as the issue suggests. A pinned gun keeps its lane at full strength, because the issue names no exception.
+- A lane counts as fire from the front, so it can break a unit that is cut off (ADR-039).
+- The gun turns to its lane by itself, so laying one is a single drag.
+- A side knows an enemy lane from the moment it sees that gun fire along it. The lane is kept with the contact (`Sighting.lane`), so the forecast, the AI and the map use it. When the gun is out of sight, the player only sees dust where it hits their own units, and nothing is remembered.
+- When the AI holds, a gun without a known enemy in range lays a lane where the enemies it knows of will probably walk. If there are none, it stays in ambush. Other guns get a lane in one extra draft of *Hold*. Lanes stay off hexes where its own soldiers and scouts are or will pass.
+- For units without armour, a hex in a known enemy lane costs the AI 12 more movement points.
+
+**Measured:** AI against AI, on the same fresh seeds with and without lanes, both with *Cut off* and before *Leave the gun* and the long fuse.
+
+| Defender won | Without lanes | With lanes |
+| --- | --- | --- |
+| Hold Kestrel, summer | 67 of 100 | 67 of 100 |
+| Hold Kestrel, fog | 56 of 100 | 60 of 100 |
+| Take Halden, summer | 43 of 100 | 45 of 100 |
+| Take Halden, fog | 123 of 300 | 123 of 300 |
+
+The limit in the issue was 10 points more for the defender, so the lane stays three hexes long.
+
+**Tried first:** the AI also laid lanes on the ways from your edge to each place, without knowing of anybody there. On Halden in fog the defender then won 176 of 300, against 133 without lanes. These did not solve it, or not fully:
+
+| Halden in fog | Defender won |
+| --- | --- |
+| Lanes of two hexes | 175 of 300 |
+| The attacker ignores the lanes it knows | 176 of 300 |
+| No lanes on the first turn, or never instead of an ambush | 156 of 300, both |
+| Only where a known enemy may come (chosen) | 133 of 300 |
+
+So the attacker did not become timid. The enemy thinks 8% longer per turn on Halden and 1% shorter on Kestrel (80 games each). In the 200 games that were compared, all 28 that went from a win to a loss opened with *Hold*. In the seven looked at in detail, both guns laid a lane on the first turn instead of waiting in ambush. Why that helps the defender is not known. Those 200 games had only four pairs of opening plans, so one opening weighs heavily in the result.
+
+**Consequences:** the enemy lays lanes in few battles: 25 of 324, over nine maps in summer and fog. More of them needs a better sense of where you may come, without giving up the ambush. The AI only uses lanes while holding, not to cover an attack. A person may place them better than the AI does.
+
 ## ADR-042: Codewords
 
 **Status:** Proposed, to be judged by Lars on the tablet
@@ -453,9 +492,9 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 **Consequences:** a new kind of plan needs a word per commander, or the test fails. A word must never change once it is released, or it breaks the codebooks of players. Whether this is fun or homework can't be measured: play three battles, and then say what each word meant.
 
-## ADR-043: The rules of the long front, as a trial
+## ADR-043: The long front replaces the run
 
-**Status:** Proposed. A trial of the rules without a screen: whether this replaces the run of seven battles is for Lars to decide
+**Status:** Proposed, to be judged by Lars on the tablet. It replaces the run of seven battles in ADR-005 and the save per run in ADR-012
 
 **Context:** issue 109 proposes a campaign of six regions and five weeks, and asks for 100 automatic campaigns before anything is drawn. It has to change if more than half of the battles are worse than 2 against 1, or if most campaigns are decided by week 3.
 
@@ -493,6 +532,18 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 **Consequences:** the trial passes, but not by much: 40 of 100 leaves about 10 either way. The side ahead after week 3 still won 90 of 100 campaigns, so a comeback is rare even when the campaign goes on. A campaign has 5.5 battles, and a battle costs the winner about 30% of its strength and the loser 60 to 90%, which is why a lead grows. 29 campaigns reached week 5, 53 ended at a railhead and 32 because one side had too few units left. Between equal sides an attack on Corvane by the enemy wins more often (45 of 58) than one by the player (35 of 76), which has not been looked into. All of this is computer against computer. The battle AI has no plan of its own for delaying or breaking out.
 
 `FrontAI` estimates battles with the odds in `front.json`, taken from real battles of these trials. When the rules of a battle change, they need another look, with `make campaigns` and `REAL=1`.
+
+**The playable part:**
+- `Campaign` holds the front, your draft and the save. `FrontScreen` runs the week, and `FrontMap` draws it. The map only gets `Front.view(0)`, and the arrows of a march come from the view before and after it. The report uses `Front.news`, which leaves out what the enemy did out of sight.
+- The land is painted by the same code as a battle, from `data/theatre.json`.
+- Splitting and joining happen in a copy of the front. The enemy plans from the front as it was when the week began, also when it plans last.
+- The task of each battle is fixed at the march. Before, the result of one battle could open a way back and change the task of another that had already begun.
+- A battle gets its scenario and its own save file. The campaign takes the result as soon as the last turn is decided, before the battle save goes away. So leaving at any moment repeats a turn at most.
+- `AutoBattle` fights the battles you don't lead on a worker thread, after yours. After leaving, it starts over with the same result.
+
+**Measured:** the same 100 campaigns with real battles, on new seeds, before and after fixing the tasks: side 0 won 46 and 45, and 42 and 44 were decided by week 3. In both, 13% of the battles were worse than 2 to 1, and the side ahead after week 3 won 95. So the trial still passes. Of the 100, 34 ended at a railhead, 52 because one side had too few units and 14 by the count. This counts a railhead only when it was held long enough, which the numbers above don't. In four campaigns on a computer the slowest of 20 battles by the computer took 1.5 seconds, and a plan for a week 0.15. The tablet has not been measured. It made plans faster than that computer before (ADR-020).
+
+**Left out:** the enemy doesn't split or join its columns, though the rules allow it. You can't watch the computer's battles.
 
 ## ADR-044: The signal
 
@@ -559,3 +610,25 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 **Left out:** planes that scout or shoot at each other, guns against planes, a sound of their own (it is the engine of the scouts, played deeper), and a place in How to play, because the bar explains it when you draw a line.
 
 **Consequences:** `Battle.grounded()` is the one check and `Battle._book()` the one payment, for the shared command points of issue 98. Damage without a unit at risk bends the idea of the game: what to look at is whether you still need your units to make a strike count.
+
+## ADR-050: The long fuse
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** one charge under a bridge, and a clock that can't be stopped once it runs (issue 101). It is tried on *Delay at Tessel* only.
+
+**Decision:**
+- A map with `charge` in its data has one, and lists the bridges it can be under. `Charge` holds where it is, its clock and what the attacker has looked at.
+- Choosing the bridge and setting the clock are one order of a side, under a key of its own (`Battle.fuser`), as with buying (ADR-036). So the save, the draft, the forecast and the study view need no new format. Its start is the beat, 1 to 12, or 0 for not yet. Until the defender chooses, the charge is under the first bridge.
+- The attacker's view says that there is a charge, and where only after one of its units on foot stood next to it. It never says that a clock runs. The defender's view doesn't say that it was found.
+- The blast counts at the same moment as the fire of its beat, so before anyone can pull the charge out on that beat.
+- The wreck makes a new map, as a new bridge does. Vehicles and soldiers no longer reach the same places then, so a tank behind a wreck can be cut off while soldiers beside it aren't.
+- As a defender the AI plays its plan against its guesses and counts who stands on and around the bridge on each of twelve beats. It sets the clock for the best beat of this turn, if that is good enough and next turn isn't better. It takes what it can get when the charge would be pulled out this turn.
+- `careful` in `data/commanders.json` makes the vehicles of Maj. Oslin wait for his soldiers at a bridge that can have the charge.
+- While you set the clock, the map shows where everyone would be on that beat. The bar has twelve beats, and you slide along them.
+
+**Measured:** 495 automatic games on *Delay at Tessel* in all conditions, per way to use the charge. The defender won 219 (44%) when it never went off, 250 (51%) always early, on turn 1, beat 6, 250 (51%) always late, on turn 4, beat 4, and 242 (49%) when the AI chose. Without this change it won 206 (42%). The chance error of a difference is about 3 points. So early and late are worth the same, and neither always wins. The choice of the AI is no better than a fixed moment. An earlier run of 90 games seemed to say that it was, but more games didn't confirm it. With the caution of Maj. Oslin the defender won 91 of 165 against him, without it 100, which is within the chance error too. When the AI chose, the charge went off in 289 games and was pulled out in 117. Thinking takes the same time as before (9 games each on one machine). All games were played before *Leave the gun* (ADR-046) came in.
+
+**Left out:** engineers who place charges, and engineers of the AI who repair the bridge: no map with a charge has engineers. The screen for a player who attacks a bridge with a charge, because no map has that.
+
+**Consequences:** setting the clock for next turn is never better than waiting a turn and setting it then, with more knowledge. The rule allows both, as the issue asks. If you never use the second half of the bar, the clock should need at least six beats. On *Delay at Tessel* the exit is on the far side of the river, so a blast behind tanks doesn't cut them off there. That needs a map where the enemy has to stay.

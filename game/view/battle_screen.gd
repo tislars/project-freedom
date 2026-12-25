@@ -4,14 +4,18 @@ extends Control
 
 signal closed
 signal again(map_id: String, seed_value: int)
+signal ended(battle: Battle)  ## As soon as somebody has won, before the last turn plays.
 
 const SAVE := "user://battle.json"
 const VERSION := 6  ## Goes up when a rule or a map changes: replaying an old save would give another battle.
+const LANE_HELP := "Drag over three hexes next to each other"
 
 var battle: Battle
 var map_id: String
 var seed_value: int
 var show_forecast: bool = true
+var scenario: Dictionary = {}  ## A battle of the campaign instead of the one in the map's own data. It can't be played again.
+var save_path: String = SAVE
 
 var board: Board
 var lens: Lens
@@ -22,7 +26,7 @@ var read: Dictionary = {}
 var forecast: Forecast
 var plans: Array = []  ## The names of the enemy's plans, turn by turn.
 var history: Array = []  ## The orders of both sides, turn by turn. Together with the seed, this is the save.
-var aiming: String = ""  ## "barrage", "smoke", "bridge", "signal" or "flight" while waiting for a target.
+var aiming: String = ""  ## "barrage", "smoke", "bridge", "fire lane", "signal" or "flight" while waiting for a target. "charge" while setting its clock.
 var _signaller: int = -1  ## While aiming a signal: who gives it, or -1 while that is still the question.
 var enemy_plan: String = ""
 var _plan_before: String = ""  ## What the enemy was doing when it made this plan. A reload must start from the same.
@@ -68,6 +72,10 @@ var _hint: PanelContainer
 var _hint_text: Label
 var _beat_buttons: Array[Button] = []
 var _flare: Button  ## Starts an order on a signal.
+var _fuse: HBoxContainer  ## The clock of the charge: not yet, and the beats of this turn and the next.
+var _fuse_buttons: Array[Button] = []
+var _then: Battle  ## Where everyone would be when it goes off, or null.
+var _charge: Button  ## Opens that clock.
 var _said: Label
 var _air: Button  ## Starts and ends drawing the line of a plane, while no unit is selected.
 var _no_air: Button  ## Takes that plane back.
@@ -91,7 +99,7 @@ var _codes: PanelContainer  ## The codebook, while it is the open menu.
 func start(id: String, new_seed: int, saved: Dictionary = {}) -> void:
 	map_id = id
 	seed_value = new_seed
-	battle = Battle.create(Battle.load_data(id), new_seed)
+	battle = Battle.create(scenario if not scenario.is_empty() else Battle.load_data(id), new_seed)
 	_build()
 	for turn: Dictionary in saved.get("turns", []):
 		_run(_orders_from(turn))
@@ -131,7 +139,11 @@ func _run(all: Dictionary) -> void:
 		board.empties.append(battle.gun_seen[0].duplicate())
 	battle.resolve(all)
 	battle.after_beat = Callable()
-	_story = _dressed(battle).filter(_witnessed)
+	_story = _dressed(battle)
+	for e in _story:
+		if e.t == "lane":
+			_blur_lane(e)
+	_story = _story.filter(_witnessed)
 	_traces.add(battle, played, _frames, _story)
 
 
@@ -147,14 +159,29 @@ func _dressed(b: Battle) -> Array[Dictionary]:
 	return all
 
 
+## Leaves of a fire lane only what the player can notice: who was hit in sight, and of a gun out of sight only the hexes
+## where it hits your own units.
+func _blur_lane(e: Dictionary) -> void:
+	var now := _frames[e.beat]
+	var seen := func(id: int) -> bool: return now.has(id) and now[id].seen
+	e.hits = Array(e.hits).filter(seen)
+	if not seen.call(e.unit):
+		e.hits = e.hits.filter(func(id: int) -> bool: return now[id].side == 0)
+		e.path = PackedInt32Array(e.hits.map(func(id: int) -> int: return now[id].hex))
+
+
 ## May the player know that this happened? An enemy that surrenders must be in sight. One that comes in or takes a
 ## cache does so in secret, unless its hex was in sight just before, and the unit is in sight after. Whoever
 ## mans a gun must be in sight before and after. That a crew left one shows only on the map, if the player sees it lie there.
 func _witnessed(e: Dictionary) -> bool:
+	if e.t == "found":
+		return battle.attacker() == 0
 	if e.t == "surrender":
 		return _frames[-1].has(e.unit) and _frames[-1][e.unit].seen
 	if e.t in ["flight", "strike"]:
 		return e.side == 0 or part_in_sight(e, board.sights[e.beat - 1], board.sights[e.beat])
+	if e.t == "lane":
+		return not e.path.is_empty()
 	if e.t in ["starts", "waited"]:
 		return battle.unit(e.unit).side == 0  # Who waited for a signal is a secret too.
 	if e.t in ["gun_left", "manned"] and battle.unit(e.unit).side == 1:
@@ -363,7 +390,8 @@ func _execute() -> void:
 		_save()
 		_think()
 	else:
-		DirAccess.remove_absolute(SAVE)
+		ended.emit(battle)
+		DirAccess.remove_absolute(save_path)
 	_play()
 	_show_action()
 
@@ -410,6 +438,7 @@ func _study() -> void:
 		b.resolve(all)
 		b.after_beat = Callable()
 		chapter.story = _dressed(b)
+		chapter.wreck = _wreck_of(b)
 		_chapters.append(chapter)
 	_open_chapter(0)
 
@@ -426,6 +455,7 @@ func _open_chapter(i: int) -> void:
 	board.depots = c.depots
 	board.empties = c.empties
 	board.bridges = c.bridges
+	board.wreck = c.wreck
 	board.owners = c.owners
 	_turn.text = "Turn %d of %d" % [i + 1, battle.last_turn()]
 	_show_word()
@@ -443,6 +473,7 @@ func _end_study() -> void:
 	board.lead = 0.0
 	board.owners = battle.owners
 	board.bridges = battle.bridges
+	board.wreck = _wreck_of(battle)
 	board.running = false
 	board.clock = -1
 	_close.hide()
@@ -462,6 +493,7 @@ func _play() -> void:
 	_bar.hide()
 	_hint.hide()
 	_supplies.hide()
+	_charge.hide()
 	if _shopping() or _reading():
 		_menu.hide()
 	_show_word()
@@ -469,6 +501,8 @@ func _play() -> void:
 	_pause.text = "Pause"
 	pace = FramePace.new()
 	board.bridges = _bridges_before
+	board.wreck = _wreck_of(battle)
+	board.charge = {}
 	board.play(_frames, _story)
 	_sound.follow(board, battle, _frames, _story)
 
@@ -528,6 +562,9 @@ func _over() -> void:
 	box.custom_minimum_size.x = 400
 	_menu_button(box, "Look at the field", func() -> void: pass)
 	_menu_button(box, "Study it with the enemy's plan", _study)
+	if not scenario.is_empty():
+		_menu_button(box, "Back to the campaign", func() -> void: closed.emit())
+		return
 	_menu_button(box, "Again, other starting positions", func() -> void: again.emit(map_id, seed_value / 100 * 100 + (seed_value % 100 + 1) % 99))
 	_menu_button(box, "Again, same enemy", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Choose another battle", func() -> void: closed.emit())
@@ -548,30 +585,34 @@ func _save() -> void:
 	var draft := {}
 	for id: int in orders:
 		draft[str(id)] = (orders[id] as Order).to_dict()
-	var text := JSON.stringify({"version": VERSION, "map": map_id, "seed": seed_value, "plan": enemy_plan if _state == "watch" else _plan_before, "turns": history, "plans": plans, "draft": draft})
-	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE)
+	store(save_path, {"version": VERSION, "map": map_id, "seed": seed_value, "plan": enemy_plan if _state == "watch" else _plan_before, "turns": history, "plans": plans, "draft": draft})
+
+
+## Writes a save in one go: whatever happens halfway, the old one is still there.
+static func store(path: String, what: Dictionary) -> void:
+	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(text)
+	f.store_string(JSON.stringify(what))
 	f.close()
-	DirAccess.rename_absolute(SAVE + ".new", SAVE)
+	DirAccess.rename_absolute(path + ".new", path)
 
 
-static func saved_game() -> Dictionary:
-	var d := _saved()
+static func saved_game(path: String = SAVE) -> Dictionary:
+	var d := stored(path)
 	return d if d.get("version") == float(VERSION) else {}
 
 
 ## There is a battle from an earlier version, which can't go on under the new rules.
-static func outdated_save() -> bool:
-	var d := _saved()
+static func outdated_save(path: String = SAVE) -> bool:
+	var d := stored(path)
 	return not d.is_empty() and d.get("version") != float(VERSION)
 
 
-static func _saved() -> Dictionary:
-	if not FileAccess.file_exists(SAVE):
+static func stored(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
 		return {}
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return d if d is Dictionary else {}
 
 
@@ -606,6 +647,10 @@ func _tell(expected: Array[Dictionary]) -> String:
 			said.append("the enemy fired a signal")
 		elif e.t == "strike" and e.side == 1:
 			said.append("an enemy plane struck")
+		elif e.t == "blast":
+			said.append("the %s went up" % _bridge_name(e.hex))
+		elif e.t == "pulled":
+			said.append("the charge under the %s was pulled out" % _bridge_name(e.hex))
 		elif e.t == "manned":
 			said.append("%s manned the %s" % [battle.unit(e.unit).name if battle.unit(e.unit).side == 0 else "the enemy", UnitType.all[e.kind].name.to_lower()])
 		elif e.t == "gun_left" and battle.unit(e.unit).side == 0 and battle.unit(e.unit).alive:
@@ -923,7 +968,7 @@ func _show_flight(mark: int, dir: int, text: String, next: bool) -> void:
 
 func _show_air() -> void:
 	var on := aiming == "flight"
-	_air.visible = _state == "plan" and board.selected < 0 and battle.grounded(0) == ""
+	_air.visible = _state == "plan" and aiming != "charge" and board.selected < 0 and battle.grounded(0) == ""
 	_no_air.visible = _air.visible and orders.has(Battle.flyer(0))
 	_air.text = "Done" if on else "Plane\n%d left" % battle.air[0]
 	Look.paint(_air, on or _no_air.visible)
@@ -961,7 +1006,7 @@ func give(u: Unit, o: Order) -> void:
 		_refresh()
 		_said.text = no
 		return
-	orders[u.id] = o.aimed_at(_aim_of(u))
+	orders[u.id] = o if o.type == Order.LANE else o.aimed_at(_aim_of(u))
 	_sound.make("pencil")
 	_save()
 	_refresh()
@@ -980,6 +1025,8 @@ func _can_aim(u: Unit, id: int) -> bool:
 	if (u.type.hard if foe.vehicle else u.type.soft) == 0:
 		return false
 	var o := order_of(u)
+	if o.type == Order.LANE:
+		return false
 	var on_the_way := o.moves() and not o.path.is_empty()
 	var from: int = o.path[-1] if on_the_way else u.hex
 	var to: int = board.tokens[id].hex
@@ -1007,7 +1054,18 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 			_draw_flight(o.target if o != null else h, h, true)
 			return
 		aiming = ""
+	if battle.charge != null and h in battle.charge.bridges and board.token_at(h) < 0 and _can_blow():
+		if aiming != "charge":
+			_on_charge()
+		elif battle.turn == 1:
+			_set_fuse(h, _fuse_order().start)
+		return
 	var u := _chosen()
+	if u != null and aiming == "fire lane" and board.reach.has(h):
+		_said.text = LANE_HELP
+		return
+	if u != null and aiming == "fire lane":
+		aiming = ""
 	if u != null and aiming == "signal":
 		_choose_signal(u, h)
 		return
@@ -1042,6 +1100,18 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 	_refresh()
 	if id < 0:
 		_what.text = _ground_text(h)
+
+
+func _on_laid(path: PackedInt32Array) -> void:
+	var u := _chosen()
+	if u == null:
+		return
+	if path.size() < FireLane.LENGTH:
+		_said.text = LANE_HELP
+		board.queue_redraw()
+		return
+	aiming = ""
+	give(u, Order.lane(path, FireLane.facing_for(battle.map, u.hex, u.facing, path)))
 
 
 ## First who gives the signal, then what for: an enemy, a place, or the end of its own path.
@@ -1181,6 +1251,9 @@ func _on_order(kind: int) -> void:
 			aiming = "bridge"
 			_refresh()
 			_said.text = "Tap the river next to this unit"
+		Order.LANE:
+			aiming = "fire lane"
+			_refresh()
 		Order.MAN:
 			give(u, now.manning(not now.mans) if now.moves() else Order.man(u.facing if now.facing < 0 else now.facing))
 
@@ -1208,6 +1281,122 @@ func _on_flare() -> void:
 	_refresh()
 
 
+# --- The charge ---
+
+
+static func _wreck_of(b: Battle) -> int:
+	return b.charge.wreck if b.charge != null else -1
+
+
+func _bridge_name(h: int) -> String:
+	return battle.data.charge[battle.charge.bridges.find(h)][0]
+
+
+## Is there a charge of yours that hasn't gone off?
+func _can_blow() -> bool:
+	return battle.charge != null and battle.charge.live and battle.attacker() == 1 and _state == "plan"
+
+
+## Where the charge is and when it goes off, with what you chose this turn.
+func _fuse_order() -> Order:
+	return orders.get(Battle.fuser(0), Order.fuse(battle.charge.hex, battle.charge.clock))
+
+
+func _on_charge() -> void:
+	aiming = "charge" if aiming != "charge" else ""
+	board.selected = -1
+	_refresh()
+
+
+func _set_fuse(h: int, n: int) -> void:
+	var now := _fuse_order()
+	var o := Order.fuse(h, n)
+	if (now.target == h and now.start == n) or battle.charge.problem(o, battle.turn) != "":
+		return
+	orders[Battle.fuser(0)] = o
+	_sound.make("pencil")
+	_save()
+	_refresh()
+
+
+## The finger slides along the beats.
+func _on_fuse_slid(e: InputEvent, from: Button) -> void:
+	if not e is InputEventMouseMotion or not e.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		return
+	var x := (from.get_global_transform() * (e as InputEventMouseMotion).position).x
+	for i in _fuse_buttons.size():
+		var there := _fuse_buttons[i].get_global_rect()
+		if x >= there.position.x and x < there.end.x:
+			_set_fuse(_fuse_order().target, i)
+
+
+static func _when_text(beat: int) -> String:
+	return "beat %d" % beat if beat <= Battle.BEATS else "next turn, beat %d" % (beat - Battle.BEATS)
+
+
+static func _moment_text(beat: int) -> String:
+	return ("on " if beat <= Battle.BEATS else "") + _when_text(beat)
+
+
+## The mark on the bridge. While you set the clock, everyone stands where they would be at that moment.
+func _show_charge() -> void:
+	_charge.visible = _can_blow()
+	board.charge = {}
+	_then = null
+	if not _can_blow():
+		return
+	var o := _fuse_order()
+	_charge.text = "Charge: " + ("not set" if o.start == 0 else _when_text(o.start))
+	board.charge = {"hex": o.target, "text": "Your charge" if o.start == 0 else "Goes off " + _moment_text(o.start)}
+	if aiming != "charge":
+		return
+	if battle.turn == 1:
+		for h in battle.charge.bridges:
+			board.reach[h] = true
+	if o.start == 0 or not show_forecast:
+		return
+	board.ghosts = []
+	board.notes = []
+	_then = Forecast.at_beat(battle, 0, orders, assumed, read, o.start)
+	for u in _then.units:
+		if u.alive and board.tokens.has(u.id) and u.hex != board.tokens[u.id].hex:
+			board.ghosts.append(_token_of(u))
+
+
+## Who would be caught, by what you know.
+func _caught() -> String:
+	var o := _fuse_order()
+	var on := ""
+	var near: PackedStringArray = []
+	for u in _then.units:
+		if u.alive and battle.map.gap(u.hex, o.target) <= 1:
+			var who := ("your " if u.side == 0 else "enemy ") + ("unknown vehicle" if u.name == "Engine noise" else u.type.name.to_lower())
+			if u.hex == o.target:
+				on = who
+			else:
+				near.append(who)
+	return "On the bridge then, as far as you know: %s. Next to it: %s" % [on if on != "" else "nobody", Forecast._list(near) if not near.is_empty() else "nobody"]
+
+
+func _show_fuse_bar() -> void:
+	var o := _fuse_order()
+	var runs := battle.charge.clock > 0
+	_name.text = "Your charge"
+	_info.text = "Under the %s\nThe enemy may look for it" % _bridge_name(o.target)
+	_what.text = "It goes off %s. Nothing can stop the clock" % _moment_text(o.start) if runs else "Choose the beat it goes off. That is final once you execute"
+	if not runs and battle.turn == 1:
+		_what.text = "Tap a bridge to choose where it is, now or never. Then choose the beat it goes off, now or on a later turn"
+	_said.text = "Whoever is on the bridge loses %d strength and breaks. The hexes around it get %d suppression, friends too" % [Charge.LOSS, Charge.SHOCK] if _then == null else _caught()
+	_buttons.visible = not runs
+	_fuse.visible = not runs
+	if not runs:
+		_said.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_said.max_lines_visible = 1
+		_said.custom_minimum_size.y = 23
+	for i in _fuse_buttons.size():
+		Look.paint(_fuse_buttons[i], i == o.start)
+
+
 # --- Showing it all ---
 
 
@@ -1218,6 +1407,8 @@ func _refresh(full: bool = true) -> void:
 	board.ghosts = []
 	board.notes = []
 	board.shells = []
+	board.lanes = []
+	board.laning = aiming == "fire lane"
 	board.signals = []
 	board.sites = []
 	board.entries = []
@@ -1226,6 +1417,7 @@ func _refresh(full: bool = true) -> void:
 	board.caches = []
 	board.guns = battle.gun_seen[0].duplicate()
 	board.bridges = battle.bridges
+	board.wreck = _wreck_of(battle)
 	board.reach = {}
 	board.smoke = battle.smoke
 	board.sight = battle.in_sight(0) if _state != "over" else PackedByteArray()
@@ -1270,6 +1462,11 @@ func _refresh(full: bool = true) -> void:
 			board.notes.append({"hex": o.target, "text": ("Smoke" if o.type == Order.SMOKE else "Shells") + (", on signal" if o.waits() else ", beat %d" % o.start), "below": false})
 		elif o.type == Order.BRIDGE:
 			board.sites.append(o.target)
+		elif o.type == Order.LANE:
+			if not (board.laning and u.id == board.selected):
+				board.lanes.append({"from": u.hex, "path": o.path, "side": 0})
+				board.notes.append({"hex": o.path[1], "text": "Fire lane"})
+			board.tokens[u.id].facing = o.facing
 		elif o.facing >= 0:
 			board.tokens[u.id].facing = o.facing
 		if o.waits() and battle.unit(o.signaller).alive:
@@ -1279,6 +1476,11 @@ func _refresh(full: bool = true) -> void:
 		var aim := _aim_of(u)
 		if board.tokens.has(aim) and board.tokens[aim].seen:
 			board.aims.append({"from": o.path[-1] if o.moves() and not o.path.is_empty() else u.hex, "to": board.tokens[aim].hex, "strong": u.id == board.selected})
+	for id: int in battle.known[0]:
+		var s: Sighting = battle.known[0][id]
+		if not s.lane.is_empty() and not assumed.has(id):
+			board.lanes.append({"from": s.hex, "path": s.lane, "side": 1})
+			board.notes.append({"hex": s.lane[1], "text": "Enemy fire lane", "foe": true})
 	for id: int in assumed.keys():
 		if not board.tokens.has(id):
 			assumed.erase(id)
@@ -1295,6 +1497,7 @@ func _refresh(full: bool = true) -> void:
 		_show_forecast()
 	elif not show_forecast:
 		forecast = null
+	_show_charge()
 	_show_bar()
 	_show_supplies()
 	board.queue_redraw()
@@ -1359,6 +1562,8 @@ func _show_bar() -> void:
 				useful = [Order.HOLD, Order.BARRAGE, Order.SMOKE]
 			if u.type.builds and not _banks(u).is_empty():
 				useful = [Order.HOLD, Order.AMBUSH, Order.BRIDGE]
+			if u.type.lane > 0:
+				useful = [Order.HOLD, Order.AMBUSH, Order.LANE]
 			if u.type.mans and battle.guns.has(u.hex):
 				useful.append(Order.MAN)
 	for kind: int in _order_buttons:
@@ -1367,6 +1572,7 @@ func _show_bar() -> void:
 		b.text = "Stop" if kind == Order.HOLD and on_the_way else Order.NAMES[kind]
 		Look.paint(b, Order.NAMES[kind].to_lower() == aiming if aiming != "" else (o != null and (kind == o.type or (kind == Order.MAN and o.mans))))
 	_beats.visible = false
+	_fuse.visible = false
 	_buttons.visible = not useful.is_empty()
 	_said.autowrap_mode = TextServer.AUTOWRAP_OFF if _buttons.visible else TextServer.AUTOWRAP_WORD_SMART
 	_said.max_lines_visible = 1 if _buttons.visible else 3
@@ -1395,20 +1601,23 @@ func _show_bar() -> void:
 		if board.tokens.has(aim) and board.tokens[aim].seen:
 			_said.text = "Fires at the enemy %s first when it can. Tap that enemy again to let go" % UnitType.all[board.tokens[aim].kind].name.to_lower()
 		_match_ups(u, true)
-		board.turning = not on_the_way and not o.shells() and o.type != Order.BRIDGE and not u.broken
+		board.turning = not on_the_way and not o.shells() and not o.type in [Order.BRIDGE, Order.LANE] and aiming != "fire lane" and not u.broken
 		_show_beats(u, o)
 		if board.turning and aiming == "":
 			_light_reach(u)
 		if aiming != "":
 			_what.text = {
 				"barrage": "Tap where the shells should land. They hit seven hexes, friends too",
+				"fire lane": "Drag over three hexes. Everyone who crosses them or stands there in the open is hit, friends too",
 				"smoke": "Tap where the smoke should come. It hides seven hexes until the end of next turn",
 				"bridge": "Tap the river next to this unit. The bridge is ready at the end of the turn, unless they are pinned",
 				"signal": "Tap the unit that gives the signal. Until then %s waits and doesn't fire" % u.name if _signaller < 0 else "When does %s fire the signal? Tap one of these:" % battle.unit(maxi(0, _signaller)).name}[aiming]
 			for h in PackedInt32Array() if aiming == "signal" else _banks(u) if aiming == "bridge" else PackedInt32Array(range(battle.map.count)):
 				var d := battle.map.gap(u.hex, h)
-				if d >= u.type.min_range and d <= u.type.range_max:
+				if d >= u.type.min_range and d <= u.type.range_max and (aiming != "fire lane" or FireLane.covers(battle.map, u, h)):
 					board.reach[h] = true
+	elif aiming == "charge" and _can_blow():
+		_show_fuse_bar()
 	elif id >= 0 and board.tokens.has(id):
 		var t: Dictionary = board.tokens[id]
 		_name.text = "Unknown vehicle" if t.kind < 0 else "Enemy " + UnitType.all[t.kind].name.to_lower()
@@ -1427,7 +1636,7 @@ func _show_bar() -> void:
 			_said.text = "Cut off: fire from the front can break it. If it is broken when a turn ends, and still cut off, it surrenders" if t.cut else UnitType.all[t.kind].beat
 	else:
 		_name.text = "Your orders"
-		var idle := battle.units.filter(func(x: Unit) -> bool: return x.side == 0 and x.alive and not orders.has(x.id) and not x.walking() and not x.broken).size()
+		var idle := battle.units.filter(func(x: Unit) -> bool: return x.side == 0 and x.alive and not orders.has(x.id) and not x.walking() and not x.broken and x.order.type != Order.LANE).size()
 		_info.text = "%d units without a new order\nThey stay and hold" % idle if idle > 0 else "Every unit has an order"
 		_what.text = "Tap a unit, then drag from it to move it"
 		if _report != "" and orders.is_empty():
@@ -1455,7 +1664,7 @@ func _storms_gun(u: Unit, o: Order) -> bool:
 func _banks(u: Unit) -> PackedInt32Array:
 	var found := PackedInt32Array()
 	for h in battle.map.near.slice(u.hex * 6, u.hex * 6 + 6):
-		if h >= 0 and battle.map.kinds[h] == "~":
+		if h >= 0 and battle.map.kinds[h] in ["~", "w"]:
 			found.append(h)
 	return found
 
@@ -1505,6 +1714,8 @@ func _order_text(u: Unit, o: Order) -> String:
 			if o.mans and _storms_gun(u, o):
 				return "Storms the enemy and mans its gun, ready at the end of the turn. Only works if that unit is pinned or broken by then"
 			return "Storms the enemy. This only works if that unit is pinned or broken by then"
+		Order.LANE:
+			return "Fires at these three hexes on beats 2, 4 and 6, and at nothing else, until it gets another order"
 		Order.BRIDGE:
 			return "Builds a bridge. It is ready at the end of the turn, if they are not pinned then"
 		Order.MAN:
@@ -1558,6 +1769,8 @@ func _ground_text(h: int) -> String:
 	var t: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://data/terrain.json")) as Dictionary)[battle.map.kinds[h]]
 	if battle.map.kinds[h] == "~":
 		return "Frozen river. Soldiers can cross it, slowly. Vehicles can't" if battle.conditions.ice else "River. Can only be crossed at a bridge"
+	if battle.map.kinds[h] == "w":
+		return "Wrecked bridge. Soldiers can cross it, slowly. Vehicles can't. Engineers can repair it"
 	t.wheels = battle.map.wheel_cost[h]
 	return "%s%s. Cover %d%s%s" % [("Smoke. " if battle.smoke.has(h) else "") + ("" if board.sight.is_empty() or board.sight[h] == 1 else "Out of sight. "), t.name, int(t.cover), ". Blocks the view" if t.blocks else "", ". Vehicles are %s here" % ("twice as fast" if t.road else "slow") if t.road or t.wheels > 6 else ""]
 
@@ -1596,6 +1809,7 @@ func _build() -> void:
 	board.large = lens.whole < 1
 	board.tapped.connect(_on_tapped)
 	board.drawn.connect(_on_drawn)
+	board.laid.connect(_on_laid)
 	board.slid.connect(func(from: Vector2, to: Vector2, done: bool) -> void:
 		lens.move(lens.zoom, from, to)
 		if done:
@@ -1633,7 +1847,7 @@ func _build() -> void:
 	corner.grow_horizontal = GROW_DIRECTION_BEGIN
 	corner.position += Vector2(-18, 16)
 	corner.add_theme_constant_override("separation", 8)
-	for item: Array in [["Radio", _on_strip], ["Call in units", _on_supplies], ["Whole map", func() -> void:
+	for item: Array in [["Charge", _on_charge], ["Radio", _on_strip], ["Call in units", _on_supplies], ["Whole map", func() -> void:
 			if lens.zoom > lens.whole:
 				lens.reset()
 			else:
@@ -1653,6 +1867,8 @@ func _build() -> void:
 			_strip = b
 			for s: String in ["normal", "hover", "pressed", "disabled"]:
 				b.add_theme_stylebox_override(s, Look.box(Look.PAPER.lightened(0.55), Look.LINE, 14))
+		elif item[0] == "Charge":
+			_charge = b
 		elif item[0] == "Call in units":
 			_supplies = b
 		elif item[0] == "Whole map":
@@ -1735,7 +1951,7 @@ func _build_bar() -> void:
 	line.add_theme_constant_override("separation", 6)
 	main.add_child(line)
 	_buttons = line
-	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE, Order.MAN]:
+	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE, Order.LANE, Order.MAN]:
 		var b := Look.button(Order.NAMES[kind], 21)
 		b.custom_minimum_size = Vector2(130, 62)
 		b.pressed.connect(_on_order.bind(kind))
@@ -1762,6 +1978,21 @@ func _build_bar() -> void:
 	_flare.draw.connect(func() -> void: Look.flare(_flare, _flare.size / 2, 1.5))
 	_beats.add_child(_flare)
 	line.add_child(_beats)
+	_fuse = HBoxContainer.new()
+	_fuse.add_theme_constant_override("separation", 3)
+	for i in Charge.LONGEST + 1:
+		if i in [1, Battle.BEATS + 1]:
+			var turn := Look.label("  This\n  turn " if i == 1 else "  Next\n  turn ", 17)
+			turn.size_flags_vertical = SIZE_SHRINK_CENTER
+			_fuse.add_child(turn)
+		var b := Look.button("Not yet" if i == 0 else str((i - 1) % Battle.BEATS + 1), 21)
+		b.custom_minimum_size = Vector2(62, 62)
+		b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+		b.pressed.connect(func() -> void: _set_fuse(_fuse_order().target, i))
+		b.gui_input.connect(_on_fuse_slid.bind(b))
+		_fuse.add_child(b)
+		_fuse_buttons.append(b)
+	line.add_child(_fuse)
 
 	_air = Look.button("Plane", 21)
 	_no_air = Look.button("Take back", 21)
@@ -1871,7 +2102,8 @@ func _on_menu() -> void:
 			_refresh())
 	_menu_button(box, Settings.effects_text(), func() -> void: Weather.set_calm(not Weather.calm))
 	_volumes = Settings.volume_row(box, func() -> void: _sound.make("paper"))
-	_menu_button(box, "Start this battle again", func() -> void: again.emit(map_id, seed_value))
+	if scenario.is_empty():
+		_menu_button(box, "Start this battle again", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Leave (you can continue later)", func() -> void: closed.emit())
 
 

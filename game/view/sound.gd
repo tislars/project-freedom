@@ -116,6 +116,8 @@ static func when(board: Board, e: Dictionary) -> float:
 static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionary) -> PackedStringArray:
 	if e.t in ["flight", "strike"]:
 		return ["plane" if e.t == "flight" else "shells"]
+	if e.t == "blast":
+		return ["cannon", "shells", "drum"]
 	if not e.has("unit"):
 		return []
 	var u := battle.unit(e.unit)
@@ -123,6 +125,8 @@ static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionar
 	match e.t:
 		"fire":
 			return [WEAPON[u.type.id]] if seen.call(now) else []
+		"lane":
+			return ["mg"] if seen.call(now) else []
 		"barrage", "smoke":
 			# Where shells and smoke fall is no secret: both sides see it on the map.
 			var fall := "shells" if e.t == "barrage" else "smoke"
