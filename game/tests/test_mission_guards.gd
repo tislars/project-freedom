@@ -56,8 +56,8 @@ func test_the_ghost_is_right_when_nothing_disturbs() -> void:
 		for s in m.soldiers:
 			s.strength = 0 if s.side == Squad.OURS else s.strength
 		if i % 4 > 0:  # One is on its way to something, and back.
-			m._suspect(m.soldiers[3 + i % 4].group, m.level.at(9, 6 + Odds.draw(i, 9) % 3))
-		m._settle()
+			Notice.suspect(m, m.soldiers[3 + i % 4].group, m.level.at(9, 6 + Odds.draw(i, 9) % 3))
+		Notice.settle(m)
 		for t in 6:
 			var ghosts := {}
 			for s in m.soldiers:
@@ -184,7 +184,7 @@ func test_who_finds_you_in_its_own_turn_waits_with_shooting() -> void:
 func test_a_guard_stays_within_15_hexes_of_its_post() -> void:
 	var m := fresh()
 	var guard := theirs(m, "enemy_rifleman", 2, 7, 0)
-	m._suspect(guard.group, m.level.at(30, 7))
+	Notice.suspect(m, guard.group, m.level.at(30, 7))
 	for t in 3:
 		m.end_turn()
 		yes(m.level.distance(guard.hex, guard.post) <= 15, "turn %d" % t)
@@ -192,7 +192,7 @@ func test_a_guard_stays_within_15_hexes_of_its_post() -> void:
 			same(guard.hex, m.level.at(17, 7), "it goes as far as it may")
 	var patrol := theirs(m, "enemy_rifleman", 2, 9, 0)
 	patrol.route = [Vector2i(patrol.hex, -1)]
-	m._suspect(patrol.group, m.level.at(22, 9))
+	Notice.suspect(m, patrol.group, m.level.at(22, 9))
 	m.end_turn()
 	m.end_turn()
 	same(patrol.hex, m.level.at(22, 9), "a patrol goes all the way")

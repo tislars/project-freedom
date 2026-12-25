@@ -1,0 +1,5 @@
+# Only waits and takes loners, and then has to go in after all.
+mission village_fight
+seed 1
+wait 8
+fight 20

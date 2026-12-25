@@ -11,10 +11,10 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | Class | What it is |
 | --- | --- |
 | `Mission` | The whole state: `soldiers`, `turn`, `side` (whose turn), `over` ("", "won", "lost"), `level`. The only class that changes anything |
-| `Squad` | One soldier: `id`, `side` (`OURS` 0, `THEIRS` 1), `name`, `type`, `hex`, `facing`, `strength`, `pinned` (not 0: pinned), `watching`, `lane` (hexes), `moved`, `acted`, `is_out()`. Yours: `exposed`. Theirs: `group` |
+| `Squad` | One soldier: `id`, `side` (`OURS` 0, `THEIRS` 1), `name`, `type`, `hex`, `facing`, `strength`, `pinned` (not 0: pinned), `watching`, `lane` (hexes), `moved`, `acted`, `is_out()`. Yours: `exposed`, `is_down()`, `fallen` (was down once), `fate` ("", "home" or "lost"). Theirs: `group` |
 | `Group` | One enemy, or two who walk together: `mark` ("", "?" or "!") and `place`, where that was |
 | `SquadType` | Fixed values from `data/squads.json`: `strength`, `speed`, `reach`, `actions` |
-| `Level` | The place, never changes: `centre(hex)` in cm, `hex_at(point)`, `can_stand`, `distance`, `clear(a, b)` for sight, `cover(target, from)`, `house[hex]` (-1 outside) and `houses` (ids), `ground`, `places`, `edges` |
+| `Level` | The place. A mission gets another one when something is opened or broken, so always ask `m.level`: `centre(hex)` in cm, `hex_at(point)`, `can_stand`, `distance`, `clear(a, b)` for sight, `cover(target, from)`, `house[hex]` (-1 outside) and `houses` (ids), `ground`, `places`, `edges` |
 | `Reach` | `hexes`, `has(hex)`, `pace(hex)` "sneak" or "walk", `path(hex)` |
 
 ## Ask: changes nothing, draws no number
@@ -22,18 +22,24 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | Call | Gives |
 | --- | --- |
 | `reach(id)` | `Reach`, empty when he can't move now. 2 hexes when pinned |
-| `targets(id, from = -1, action = "shoot")` | A tag for each enemy your side knows: `id`, and a plan (below) |
-| `actions(id, from = -1)` | The bar: `action, name, problem, tip, left` (-1: no limit). With `problem` "" it has at least one target |
-| `places(id, action, from = -1)` | For actions on the ground: the targets that make sense. `"grenades"`: hexes where it hits an enemy you know. `"distract"`: hexes where one hears the stone. `"lane"`: each lane that can lie there |
+| `targets(id, from = -1, action = "shoot")` | A tag for each enemy your side knows: `id`, and a plan (below). For `"rescue"`: for each friend who is down |
+| `actions(id, from = -1)` | The bar: `action, name, problem, tip, left` (-1: no limit). With `problem` "" it has at least one target. *Rescue* is only in it while someone is down, *Set off* while there is a charge, *Big charge* (`"work"`) until it lies there, *Leave* when he would stand on an exit. So an engineer can have more than six |
+| `places(id, action, from = -1)` | For actions on the ground: the targets that make sense. `"grenades"`: hexes where it hits an enemy you know. `"distract"`: hexes where one hears the stone. `"lane"`: each lane that can lie there. `"charge"` and `"open"`: hexes next to him. `"set_off"`: the hexes of charges that can go off. `"work"` and `"leave"`: his own hex |
 | `lane_target(hex, direction)` | The target of a lane that starts on a hex. `Plans.lane_hexes(m, target)` gives its 6 hexes |
 | `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats, hidden, noise, hears, eyes`. For `"move"` the target is the hex |
 | `known(side)` | Who that side knows of and is still in the fight. **Draw only these enemies** |
 | `remembered()` | Enemies you saw before and don't see now: `id, hex, facing, turn` of the last time |
+| `objective()` | What has to be done: `kind`, `state` ("", "done", "failed"), `hexes` it is about, `get_out` 1 if everyone has to leave after it, `exits` (hexes where they can). And `count, over` (break_out), `ready` 1 when the big charge lies there (blow_up), `held`, who can be freed: `name, type, hex, facing` (free) |
+| `lamp()` | The lamp, empty in a mission without alarm. `state` "quiet", "suspicious" or "alarm", `signs` of `signs_most`, `report`: your turns until they all report, 0 at the end of this one, -1 when you don't know. In the alarm `unseen` of `unseen_most` turns. `wave`: your turns until the reinforcements come, -1 when none do. `flag`: the hex where they think you are, or -1 |
+| `orders(id)` | An enemy that was observed, also when he is out of view: `role` ("" or "reserve"), `route` (`hex, facing`, one for each turn; facing -1 is where he walks), `looks` (a facing for each turn, if he stands and looks round), `alarm_post` (-1: he stays). Otherwise empty |
+| `fates()` | What became of each of yours, as in the event `end`: `id, fate`. "" for who is still in it |
+| `ahead(events = [])` | "" when the next turn may run by itself, otherwise why not in a few words. Give it the events of the last `end_turn()` |
+| `down()` | Yours who lie there and can be rescued: `id, hex, turns` that are left, with this one. He is `is_out()`, but his hex is taken |
 | `is_hidden(id)` | Whether one of yours is hidden, as far as you can know |
 | `red(id)` | The red of an enemy you know: `dark` (sees you in the open) and `light` (notices you), lists of hexes. Changes when it turns, moves or gets a **!** |
 | `ghosts()` | Where each enemy you know will be after its next turn if nothing disturbs it: `id, path, hex, facing` |
 
-**A plan:**
+**A plan:** (the one of `"work"` also has `turns`, how many he still has to work, before holding there for one turn of the enemy)
 - `problem`: "" when it can be done, otherwise at most two words: "Too far", "No view", "Not pinned", "Not hidden", "Not near", "Has moved", "Has acted", "None left", "No target". `tip` is a sentence that says what would help: "Storm needs a pinned enemy, or to come unseen. Brandt can pin him."
 - `chance`: 100 is *SURE*. `why`: the one reason to show, "behind a low wall", "pinned, from the side", "hidden".
 - `if_unseen`: 1 when it is only sure while nobody you don't know of sees him. Show "if unseen". It is the one case in which the result can differ.
@@ -46,7 +52,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 
 ## Do: returns a list of events
 
-`move(id, hex)`, `turn_to(id, facing)`, `act(id, action, target)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm` and `takedown` is a soldier, of `grenades` and `distract` a hex, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
+`move(id, hex)`, `turn_to(id, facing)`, `act(id, action, target)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm`, `takedown`, `rescue` and `observe` is a soldier, of `grenades`, `distract`, `charge` and `set_off` a hex, of `open` the hex behind what is closed, of `work` and `leave` anything, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
 
 | `kind` | Fields |
 | --- | --- |
@@ -56,18 +62,35 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `suppress`, `storm`, `takedown` | `id`, `target`, `from`, `at`, `facing`. What it does follows as `pinned` or `hurt` |
 | `grenade` | `id`, `from`, `at` (hex), `facing`, `left` |
 | `stone` | `id`, `from`, `at`, `facing` |
+| `charge` | `id`, `from`, `at`, `facing`, `left`. It lies there, see `m.charges` (`hex`, `turn`) |
+| `blast` | `id` who set it off, `at`, `hexes` where it goes off, `job` 1 for the big one. What it does follows |
+| `open` | `id`, `from`, `at` (the hex behind it), `facing`, `what`: "wire", "hedge" or "locked_door". He starts, it is open next turn |
+| `opened` | `what`: `kind` "cut" (a hole in wire or a hedge), "unlock" (a door), "blast" (walls and lines within 1.6 m are gone), each with `x` and `y` in cm. Or "gone", a bridge, with `hexes`. All of them so far are in `m.changes` |
+| `work` | `id`, `from`, `at`, `facing`, `left`: turns of work after this one. With 0 he only has to hold there |
+| `ready` | `id`, `at`. The big charge lies there, anyone can set it off |
+| `job` | `state` "done" or "failed", when there is still a way out to go. Otherwise `end` follows at once |
+| `freed` | `id` of a new soldier of yours, `at`, `name` |
+| `home` | `id`, `at`, `how`: "edge", he walked off, or "slip", he slipped away. He is `is_out()` now |
 | `lane` | `id`, `hexes`, `facing`. It lies there until your next turn, or until he is pinned |
 | `lane_fires` | `id`, `target`, `from`, `at`. Then `pinned` |
 | `hurt` | `id`, `at`, `damage`, `strength` |
 | `pinned`, `free` | `id`. Down, and up again |
 | `watch` | `id`, `facing`. An enemy that waits for who moves in its front |
-| `out` | `id`, `at`. He falls |
+| `out` | `id`, `at`. He falls. One of yours: he is gone for good |
+| `down` | `id`, `at`, `turns` you have to rescue him. One of yours, for the first time |
+| `rescued` | `id`, `target`, `from`, `at`, `facing`, `strength` he is back with. He can act next turn |
 | `spotted`, `lost` | `id`, `at`. An enemy comes into view (`facing`, `new` 1 for the first time), or goes out of it |
 | `exposed`, `hidden` | `id`, one of yours. They know of him, and no longer |
 | `noise` | `level`, `at`, `reach`. Yours only |
+| `observe` | `id`, `target`, `from`, `at`, `facing`. Now `orders()` tells |
+| `alarm` | `state`, `flag`. The lamp changes |
+| `sign` | `signs`: they miss a group |
+| `call`, `report` | `id`, `at`. One you see calls the others, or reports |
+| `flag` | `at`. In the alarm they think you are somewhere else now |
+| `wave` | The reinforcements are there. Those in view follow as `spotted` |
 | `mark` | `id`, `mark`, `at`. One for each soldier of the group. "" when it gives up looking |
 | `side` | `side`, `turn`. That side's turn begins |
-| `end` | `won` 1 or 0. After this nothing can be done |
+| `end` | `won` 1 or 0, `soldiers`: what became of each of yours, `id, fate` "home", "wounded" (home, but was down) or "lost". After this nothing can be done |
 
 New rules add new kinds, so skip a kind you don't know.
 
@@ -79,8 +102,52 @@ New rules add new kinds, so skip a kind you don't know.
 
 ## A mission file
 
-`game/data/missions/<id>.json`: `name`, `level` (a file in `data/levels/`), `win` (`{"kind": "all_out"}`: all enemies out. You lose when all of yours are), `soldiers` and `enemies`, each with `type`, `hex` [column, row] and `facing`, and yours with a `name`.
+`game/data/missions/<id>.json`: `name`, `level` (a file in `data/levels/`), `win` (below), `soldiers` and `enemies`, each with `type`, `hex` [column, row] and `facing`, and yours with a `name`, and a `strength` if that isn't full.
+
+| `win` | Won when |
+| --- | --- |
+| `{"kind": "all_out"}` | all enemies are out |
+| `{"kind": "take", "place": "mill"}` | one of yours ends your turn on the place, and still stands on it after the enemy's |
+| `{"kind": "blow_up", "place": "bridge"}` | the big charge has gone off. Hexes of the place on a `bridge` are water after it, and who stands on them is gone |
+| `{"kind": "free", "place": "cell", "soldiers": [{"name", "type", "hex", "facing"}]}` | as `take`. At least one of them must get home |
+| `{"kind": "break_out", "edge": "west", "count": 3}` | so many went over that edge |
+
+- `"get_out": true`: after the job everyone still has to get out, by an edge or by slipping away. That is so for the last three unless it says `false`, and not for the first two unless it says `true`.
+- `"exits": ["west"]`: the edges of the level where they can leave. Without it: all of them.
+- You lose when nobody of yours is left in it and the job isn't done, or nobody got home. If the job has become impossible it is "failed", and the others can still walk off.
 
 - An enemy can have `route`, its stops as [column, row] or [column, row, facing], one for each turn, starting where it stands. Or `looks`, a facing for each turn. After the last comes the first.
 - Enemies with the same `group` share what they notice.
+- `"alarm": {}`: the enemy calls, reports, misses who is gone and has an alarm. Without it each group is on its own. `"alarm": {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group"}]}` are the reinforcements: they appear on `hex` and go to `goal`.
+- An enemy with `"role": "reserve"` searches and attacks. A patrol with `"alarm_post": [column, row, facing]` goes there in the alarm, without one it stays where it is.
 - `"open": true`: everyone knows everyone from the start, and nobody can hide.
+
+## A way through a mission, as a test
+
+`game/tests/routes/<mission>_<way>.txt` is a way written down turn by turn. `test_mission_routes.gd` plays all of them with the real rules. A mission with `_quiet`, `_ambush`, `_open` and `_wait` is also held to the rules for a mission map: the three win, never have two turns in a row without an action, and do better than waiting.
+
+```
+# Behind his back.
+mission halden
+seed 7
+turn 1
+  Corin sneak 16,5
+  Marek move 9,8 ; work
+turn 2
+  expect Guard unaware
+  Corin sneak 18,5 ; takedown Guard
+  ? Harker shoot best
+fight 5
+expect won
+expect losses 0
+```
+
+- `turn 3` ends turns until it is turn 3. After `#` and a space comes a remark.
+- **Going:** `move 9,8` goes there, `sneak 9,8` too but it is wrong if that is a walk, `towards 9,8` and `creep 9,8` go as far as they can this turn, `face 3` turns.
+- **Doing:** any action by the name it has in the rules: `shoot`, `suppress`, `storm`, `takedown`, `observe`, `rescue` with a soldier, `grenades`, `distract`, `charge`, `open` with a hex, `lane 9,8 0` with a direction, `work`, `leave`, and `set_off` with or without a hex.
+- **A soldier** is a name, a number as `#5`, or the hex where he is. `best` is the best chance there is. So give enemies a `name` in the mission file.
+- **`?`** in front: it is fine if this can't be done.
+- **`expect`**: `won`, `lost`, `going`, `alarm quiet`, `marks 0`, `losses 0`, `turns 8` (at most), `job done`, or of a soldier `hidden`, `exposed`, `standing`, `out`, `down`, `home`, `unaware`, `?`, `!` or his hex.
+- `fight 5`: for at most 5 turns a simple commander plays, who knows only what your side knows and does the job if he can. `wait 5`: he only waits, and takes loners in silence.
+
+`game/tools/route.sh halden_quiet maps` tells the whole story, with a map in letters for each turn. Also what your side doesn't know, because it is for making missions. `seed=8` tries another seed, `seeds=20` gives one line for each of 20.

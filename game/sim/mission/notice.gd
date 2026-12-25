@@ -1,0 +1,161 @@
+class_name Notice
+extends RefCounted
+## Who notices whom: yours who come into view, and what a group of the enemy sees, hears and finds. It changes the mission and tells of it as events.
+## What a sense makes of someone is in Senses. A group reacts when an action is over, see settle().
+
+
+## Whether an enemy is in view of any of yours.
+static func _is_in_view(m: Mission, s: Squad) -> bool:
+	return m.is_open or m.soldiers.any(func(o: Squad) -> bool: return o.side == Squad.OURS and not o.is_out() and m.sees(o.hex, s.hex, s.is_low()))
+
+
+## Takes in an enemy that is in view. True when you never saw it before.
+static func look_at(m: Mission, s: Squad) -> bool:
+	if s.is_out() or not _is_in_view(m, s):
+		return false
+	var is_new := s.last_hex < 0
+	var was := s.spotted
+	s.spotted = true
+	s.last_hex = s.hex
+	s.last_facing = s.facing
+	s.last_turn = m.turn
+	if not was and not m.is_open:
+		m._say({"kind": "spotted", "id": s.id, "at": s.hex, "facing": s.facing, "new": 1 if is_new else 0})
+	return is_new
+
+
+## In the enemy's turn you also lose who goes out of view.
+static func follow(m: Mission, s: Squad) -> void:
+	if _is_in_view(m, s):
+		look_at(m, s)
+	elif s.spotted:
+		m._say({"kind": "lost", "id": s.id, "at": s.last_hex})
+		s.spotted = false
+
+
+## An enemy looks where it faces now.
+static func sense(m: Mission, watcher: Squad, react: bool = true) -> void:
+	if watcher.is_out() or m.is_open:
+		return
+	for s in m.soldiers:
+		if s.side == Squad.OURS and not s.is_out():
+			perceive(m, watcher, s)
+	if m.alarm:
+		_find_bodies(m, watcher)
+	if react:
+		settle(m)
+
+
+## A body that nobody has missed yet makes it go and look. It is a sign once it has told of it.
+static func _find_bodies(m: Mission, watcher: Squad) -> void:
+	if watcher.group.body != "" or watcher.group.mark == "!":
+		return
+	for s in m.soldiers:
+		if s.side == Squad.THEIRS and s.is_out() and not s.group.counted and m.level.can_stand(s.hex) and not m._is_alive(s.group) \
+				and m.level.distance(watcher.hex, s.hex) <= int(Senses.numbers.light) and m.level.in_front(watcher.hex, watcher.facing, s.hex) and m.sees(watcher.hex, s.hex, true):
+			watcher.group.body = s.group.name
+			watcher.group.body_at = s.hex
+			m._noticed[watcher.group] = s.hex
+			return
+
+
+static func perceive(m: Mission, watcher: Squad, s: Squad) -> void:
+	if m.is_open:
+		return
+	var what := Senses.perceives_now(m, watcher, s)
+	if watcher.group.knows.has(s.id) and m.sees(watcher.hex, s.hex, s.is_low()):
+		watcher.group.knows[s.id] = s.hex
+		watcher.group.place = s.hex
+		watcher.group.news = true
+	if what != Senses.NOTHING:
+		m._in_red[s.id] = true
+	if what == Senses.SEEN:
+		expose(m, s)
+		know(m, watcher.group, s.hex, s)
+	elif what == Senses.NOTICED:
+		m._noticed[watcher.group] = s.hex
+
+
+## A group knows that you are there, and with `s` also who and where. `by_itself` is false when it only sees friends fight.
+static func know(m: Mission, g: Group, place: int, s: Squad = null, by_itself: bool = true) -> void:
+	if m.is_open or not m._is_alive(g):
+		return
+	g.news = g.news or by_itself
+	if s and s.exposed and not g.knows.has(s.id):
+		g.knows[s.id] = s.hex
+	g.place = place
+	if g.mark != "!":
+		g.mark = "!"
+		m._turning[g] = true
+		if m.side == Squad.THEIRS:
+			g.found = m.turn
+		say_mark(m, g)
+
+
+## Something is there. The second time, in a later round, it knows.
+static func suspect(m: Mission, g: Group, place: int) -> void:
+	if m.is_open or not m._is_alive(g):
+		return
+	if g.mark != "!" and g.noticed > 0 and g.noticed < m.turn:
+		know(m, g, place)
+		return
+	g.place = place
+	if g.mark == "!":
+		g.news = true
+		return
+	g.noticed = m.turn
+	for s in m.soldiers:
+		if s.group == g:
+			s.errand = "go"
+	m._turning[g] = true
+	if g.mark != "?":
+		g.mark = "?"
+		say_mark(m, g)
+
+
+static func say_mark(m: Mission, g: Group) -> void:
+	for s in m.soldiers:
+		if s.group == g and not s.is_out():
+			m._say({"kind": "mark", "id": s.id, "mark": g.mark, "at": s.hex})
+
+
+## After an action: who noticed something reacts, and turns to it.
+static func settle(m: Mission) -> void:
+	for g: Group in m._noticed:
+		suspect(m, g, m._noticed[g])
+	m._noticed = {}
+	for g: Group in m._turning:
+		for s in m.soldiers:
+			if s.group == g and not s.is_out():
+				m._aim(s, g.place, true)
+	m._turning = {}
+
+
+## The friends of an enemy that falls: its own group, and who sees it.
+static func miss(m: Mission, fallen: Squad) -> void:
+	for other in m._enemies():
+		if other.group == fallen.group or (m.level.distance(other.hex, fallen.hex) <= int(Senses.numbers.light)
+				and m.level.in_front(other.hex, other.facing, fallen.hex) and m.sees(other.hex, fallen.hex, false)):
+			know(m, other.group, fallen.hex)
+
+
+static func expose(m: Mission, s: Squad) -> void:
+	if s.side == Squad.OURS and not s.exposed and not s.is_out():
+		s.exposed = true
+		if not m.is_open:
+			m._say({"kind": "exposed", "id": s.id})
+
+
+static func noise(m: Mission, noise: int, at: int, by: Squad) -> void:
+	if noise == 0 or m.is_open:
+		return
+	m._say({"kind": "noise", "level": noise, "at": at, "reach": Senses.carries(noise)})
+	for other in m._enemies():
+		if not Senses.hears(m, other, noise, at):
+			continue
+		if by.attacked and at == by.hex and m.sees(other.hex, by.hex, false):
+			know(m, other.group, at, by)  # It looks up, and sees who does it.
+		elif noise >= 3:
+			know(m, other.group, at)
+		else:
+			suspect(m, other.group, at)

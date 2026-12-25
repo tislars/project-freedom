@@ -106,7 +106,7 @@ Never below 5 or above 100. So: at someone behind a low wall 45%, from his side 
 
 ### Down
 
-- One of your units at 0 strength is **down** for two of your turns. Nobody shoots at it.
+- One of your units at 0 strength is **down** for two of your turns. Nobody shoots at it, and nobody can walk over it.
 - A friend next to it can **rescue** it: it is back with 3 strength and can act next turn.
 - **Too late means gone for good. So does going down twice in one mission,** and being down when the mission ends.
 - An enemy at 0 is out, and leaves a body.
@@ -135,6 +135,8 @@ And what only they can do:
 | | | | **Open the way** | Cut wire, a hedge or a locked door next to you. Ready next turn | 0 or 2 |
 
 *Later.* A **tank** fills a street at this scale. It comes first as an enemy: rare, loud, and something to avoid or blow up. A **mortar** has no place in a level this small, but **smoke** may come as a grenade. Their rules are written when they are built.
+
+A charge can go off from the turn after it was placed, and setting it off is the action of that unit. It doesn't give you away: they only hear where it was. It breaks walls, hedges and wire that stand within a hex of it, also when someone is behind them. Engineers set off their own.
 
 *Next to you* is one step away, so never across a wall, a hedge or wire. Suppress and grenades don't reach behind the wall of a house. A grenade needs a clear way to its hex, also through a window. A machine gun of the enemy suppresses when it can pin two, or has no shot better than 45%.
 
@@ -214,6 +216,7 @@ This is what stops you from waiting in a wood and taking them one by one.
 - **Each group that is gone gives one sign:** when it misses its report, or when its body is found. Whichever comes first.
 - **One sign: suspicious.** The reserve goes to look where the lost group last reported.
 - **Two signs, or a call: alarm.**
+- Who finds a body goes to look as after a stone, and tells of it at the start of the next enemy turn, like a call. So you can still stop him. The reserve then goes to the body.
 
 *Example.* You take a patrol on turn 2. On turn 4 it doesn't report, and two men come looking. If you take them too, two more reports are missing on turn 8, and that is the alarm. By turn 11 fresh troops stand at the objective. You have won four small fights, and the real one has become harder.
 
@@ -226,14 +229,15 @@ This is what stops you from waiting in a wood and taking them one by one.
 | **Alarm** | Guards stay, patrols go to their alarm posts, the reserve attacks the place where you were last seen or heard, and reinforcements come by road in 3 turns |
 
 - Only the reserve ever attacks you. Reinforcements go to the objective. So waiting at the edge of the map brings you nothing.
-- After 3 turns in which nobody sees or hears you, the alarm drops to suspicious. It never becomes quiet again, and all stay at their posts. Losses until then are known and count no more.
+- After 3 turns in which nobody sees or hears you, the alarm drops to suspicious. It never becomes quiet again, and all stay at their posts. Losses until then are known and count no more: two new signs make a new alarm. The reserve goes back to its place.
+- Reinforcements that were called still come.
 - *Later:* a second and last wave, if the alarm lasts or sounds again.
 
 **The alarm is a change of play, not a failure.** It closes the quiet way. But patrols leave the outer map, the reserve leaves its place, noise no longer costs anything, and you have three turns before the lorries come. It never lowers a reward.
 
 ### What the enemy knows, and what you know
 
-- Each group acts only on what it saw and heard itself, and on what was called in.
+- Each group acts only on what it saw and heard itself, and on what was called in. A call tells who was seen, and where.
 - You see a faint ghost of where each seen group will be after its next turn, if nothing disturbs it. *Observe* shows the whole route.
 - A preview only knows the groups you know. It then says "if unseen". That is the one case in which *sure* can turn out not to be.
 
@@ -260,9 +264,10 @@ In this order: is the alarm still on · calls · reports · reinforcements arriv
 | **Free** | As *Take*. The unit held there is then yours, and has to get out too |
 | **Break out** | Get a number of units over the marked edge |
 
-- **Anyone on foot can do the job.** Engineers place the big charge in one action, others need two turns. It doesn't use up their own charges.
-- **Slip away.** Once the job is done, every unit that is hidden at the end of the enemy's turn is home. The others break contact first, or walk off the map.
-- **Leaving is always possible** over a marked edge, for the rest of the mission. If everyone leaves and the job isn't done, the mission has failed.
+- **Anyone on foot can do the job.** Engineers place the big charge in one action, others need two turns. It doesn't use up their own charges. Two turns means the same person, on the same hex. A bridge that goes takes everyone on it along.
+- **Slip away.** Once the job is done, every unit that is hidden at the end of the next turn of the enemy is home. The others break contact first, or walk off the map.
+- Leaving is an action, on a hex of the edge.
+- **Leaving is always possible** over a marked edge, for the rest of the mission. If everyone leaves and the job isn't done, the mission has failed. So it has when nobody comes home, or when so many are lost that the job is no longer possible. The others can then still walk off.
 - **Who stays behind is lost.** So the last question is often: go back for Corin, or not?
 
 ### Rules for a mission map

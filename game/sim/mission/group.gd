@@ -8,10 +8,19 @@ var place: int = -1  ## Where that was.
 var noticed: int = 0  ## The turn it noticed something for the first time, 0 for never.
 var found: int = 0  ## The turn in which it found you by itself, in its own turn. It doesn't shoot in that one.
 var knows: Dictionary = {}  ## Who of yours it knows of: id -> the hex where it saw him last.
+# For the alarm.
+var role: String = ""  ## "reserve", or "wave" for reinforcements. The others stand guard or walk a route.
+var news: bool = false  ## It saw or heard you since its last call.
+var reported: int = -1  ## Where it was when it last reported.
+var body: String = ""  ## A group that is gone, of which it found a body. It tells at the start of its turn.
+var body_at: int = -1
+var counted: bool = false  ## It is gone, and that is known.
+var observed: bool = false  ## You know its route and its alarm post.
 
 
 func to_dict() -> Dictionary:
-	return {"name": name, "mark": mark, "place": place, "noticed": noticed, "found": found,
+	return {"name": name, "mark": mark, "place": place, "noticed": noticed, "found": found, "role": role, "news": news, "reported": reported,
+			"body": body, "body_at": body_at, "counted": counted, "observed": observed,
 			"knows": knows.keys().map(func(id: int) -> Array: return [id, knows[id]])}
 
 
@@ -22,6 +31,13 @@ static func from_dict(d: Dictionary) -> Group:
 	g.place = int(d.place)
 	g.noticed = int(d.noticed)
 	g.found = int(d.found)
+	g.role = d.role
+	g.news = d.news
+	g.reported = int(d.reported)
+	g.body = d.body
+	g.body_at = int(d.body_at)
+	g.counted = d.counted
+	g.observed = d.observed
 	for pair: Array in d.knows:
 		g.knows[int(pair[0])] = int(pair[1])
 	return g

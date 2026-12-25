@@ -10,17 +10,21 @@
   "actions": {
     "shoot": {"noise": 3},
     "distract": {"range": 8, "noise": 2},
-    "rescue": {"range": 1, "strength": 3, "noise": 0},
+    "rescue": {"range": 1, "strength": 3, "turns": 2, "noise": 0},
     "storm": {"range": 1, "damage": 6, "noise": 2},
     "grenades": {"uses": 2, "range": 6, "blast": 1, "damage": 3, "noise": 3},
     "suppress": {"blast": 2, "noise": 3},
     "lane": {"length": 6, "noise": 0, "noise_fired": 3},
     "observe": {"noise": 0},
     "takedown": {"range": 1, "damage": 6, "noise": 0},
-    "charge": {"uses": 2, "range": 1, "blast": 1, "damage": 8, "blast_far": 2, "damage_far": 4, "noise": 0, "noise_blast": 3},
+    "charge": {"uses": 2, "range": 1, "blast": 1, "damage": 8, "blast_far": 2, "damage_far": 4, "noise": 0},
+    "set_off": {"noise": 3},
+    "work": {"turns": 2, "turns_engineer": 1, "noise": 0},
+    "leave": {"noise": 0},
     "open": {"range": 1, "turns": 1, "noise": 0, "noise_door": 2}
   },
   "senses": {"dark": 4, "light": 8, "noise": [0, 4, 10, 999]},
+  "alarm": {"report": 4, "signs": 2, "calm": 3, "wave": 3, "apart": 4},
   "moving": {"walk": {"noise": 1}, "sneak": {"noise": 0}, "crawl": {"noise": 0, "most": 2}},
   "odds": {
     "base": 75, "least": 5, "most": 100, "enemy_shoots_from": 45,

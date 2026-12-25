@@ -20,6 +20,9 @@ var uses: Dictionary = {}  ## Action -> how often it can still do it, for action
 var lane: PackedInt32Array = []  ## The hexes of its fire lane.
 var watching: bool = false  ## It shoots at the first enemy that moves in its front.
 var attacked_by: PackedInt32Array = []  ## Who attacked it since its last turn.
+var fallen: bool = false  ## It was down once. The next time is the last. Only for yours, like the next three.
+var down_till: int = 0  ## It lies there to be rescued until the end of this turn, 0 when it isn't down.
+var fate: String = ""  ## "home" when it is out of there, "lost" when it is gone for good.
 var exposed: bool = false  ## The enemy knows it is there. Only for yours.
 var spotted: bool = false  ## You know where it is. Only for theirs, like the next three.
 var last_hex: int = -1  ## Where you saw it last, -1 for never.
@@ -30,6 +33,7 @@ var post: int  ## Where it belongs.
 var post_facing: int
 var route: Array[Vector2i] = []  ## The stops of a patrol, one for each turn: the hex, and where it looks there or -1. A guard has none.
 var looks: PackedInt32Array = []  ## Where a guard looks, one for each turn. Empty: always the same way.
+var alarm_post := Vector2i(-1, -1)  ## Where a patrol goes in the alarm: the hex, and where it looks there.
 var step: int = 0  ## Which stop or look it is at, or on its way to.
 var errand: String = ""  ## "go" to see what it noticed, "back" to its post or route.
 # These start again when a turn of its own side starts.
@@ -40,8 +44,18 @@ var acted: bool = false
 var attacked: bool = false
 
 
+## It does nothing any more: down, lost or already home.
 func is_out() -> bool:
-	return strength <= 0
+	return strength <= 0 or fate != ""
+
+
+func is_down() -> bool:
+	return down_till > 0
+
+
+## Whether it takes up its hex. Who is down does too, but nobody else who is out.
+func is_there() -> bool:
+	return not is_out() or is_down()
 
 
 ## Whether it keeps its head down: crops and bushes only hide who does.
@@ -69,8 +83,8 @@ func start_turn() -> void:
 func to_dict() -> Dictionary:
 	return {"side": side, "type": type.id, "name": name, "hex": hex, "facing": facing, "strength": strength,
 			"pinned": pinned, "uses": uses.duplicate(), "lane": Array(lane), "watching": watching, "attacked_by": Array(attacked_by),
-			"exposed": exposed, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn,
-			"group": group.name if group else "", "post": post, "post_facing": post_facing, "looks": Array(looks), "step": step, "errand": errand,
+			"exposed": exposed, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn,
+			"group": group.name if group else "", "post": post, "post_facing": post_facing, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand,
 			"route": route.map(func(stop: Vector2i) -> Array: return [stop.x, stop.y]),
 			"pace": pace, "steps": steps, "moved": moved, "acted": acted, "attacked": attacked}
 
@@ -90,6 +104,9 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.watching = d.watching
 	s.attacked_by = PackedInt32Array(d.attacked_by)
 	s.exposed = d.exposed
+	s.fallen = d.fallen
+	s.down_till = int(d.down_till)
+	s.fate = d.fate
 	s.spotted = d.spotted
 	s.last_hex = int(d.last_hex)
 	s.last_facing = int(d.last_facing)
@@ -97,6 +114,7 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.post = int(d.post)
 	s.post_facing = int(d.post_facing)
 	s.looks = PackedInt32Array(d.looks)
+	s.alarm_post = Vector2i(int(d.alarm_post[0]), int(d.alarm_post[1]))
 	s.step = int(d.step)
 	s.errand = d.errand
 	for stop: Array in d.route:
