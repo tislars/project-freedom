@@ -78,4 +78,6 @@ right = x·cos35 − y·sin35            (x east, y south)
 down  = (x·sin35 + y·cos35)·sin50 − z·cos50
 ```
 
-`view/mission/projection.gd` and `tools/draw/` use this same formula, and a test compares them on a few points.
+`view/mission/projection.gd` and `tools/draw/camera.py` use this same formula. `tools/draw/check_camera.py` compares it with Blender itself, and `test_drawn_levels.gd` keeps the outcome.
+
+**After a change to a level file: `make levels`.** A test fails when the pictures belong to an older file. The drawing is in `game/view/mission/levels/<name>/`: tiles of the level, one picture of each house cut open, and `height.png`, how high everything is in steps of 5 cm. Only for the drawing are `ridge`, `roof` (`tile` or `slate`), `chimney`, `lit` (at night), and `"church": true` for a high house with tall windows and a bell tower.

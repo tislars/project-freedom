@@ -8,7 +8,7 @@ DEBUG_KEYSTORE := -v $(KEYS_VOLUME):/keys:ro \
 	-e GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
 GODOT := $(RUN) godot --headless --path game
 
-.PHONY: help image import test balance tour sprites maps web apk
+.PHONY: help image import test balance tour sprites maps levels web apk
 
 help: ## List targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-9s %s\n", $$1, $$2}'
@@ -34,6 +34,10 @@ sprites: import ## Render the 3D units again to game/view/miniatures.png
 
 maps: import ## Paint the pictures of the maps for the menu again, after a change to a map
 	$(RUN) sh -c 'xvfb-run -a -s "-screen 0 640x480x24" godot --path game --rendering-driver opengl3 --audio-driver Dummy -s tools/maps.gd'
+
+levels: ## Draw the levels that were changed again. ARGS="village --time night" for one, SOLDIERS=1 for the soldiers
+	docker build -t $(IMAGE)-draw tools/draw
+	$(DOCKER) $(IMAGE)-draw python tools/draw/$(if $(SOLDIERS),draw_soldiers,draw_level).py $(ARGS)
 
 web: import ## Web build in out/web/
 	@rm -rf out/web && mkdir -p out/web

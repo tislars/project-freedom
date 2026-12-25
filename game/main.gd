@@ -32,7 +32,10 @@ func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	RenderingServer.set_default_clear_color(Color("4d4f36"))
 	get_tree().quit_on_go_back = false
-	home()
+	if SpeedTest.wanted():
+		speed_test()
+	else:
+		home()
 
 
 func _notification(what: int) -> void:
@@ -57,6 +60,13 @@ func _swap(to: Control) -> void:
 		_screen.queue_free()
 	_screen = to
 	add_child(to)
+
+
+## Only in a build made to measure the tablet (#158).
+func speed_test() -> void:
+	var test := SpeedTest.new()
+	_swap(test)
+	test.closed.connect(home)
 
 
 func open(id: String, seed_value: int, saved: Dictionary = {}) -> void:

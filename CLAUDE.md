@@ -26,6 +26,6 @@ Read `docs/GAME-DESIGN.md` before changing how the game plays, and `docs/DECISIO
 
 ## Commands
 
-Everything runs in Docker: `make test`, `make balance` (AI against AI), `make tour` (plays the real screen, pictures in `out/`), `make sprites` (renders the 3D units again), `make maps` (paints the menu's map pictures again, needed after changing a map), `make web`, `make apk`. Run `test` and `tour` before every commit that touches `game/`.
+Everything runs in Docker: `make test`, `make balance` (AI against AI), `make tour` (plays the real screen, pictures in `out/`), `make sprites` (renders the 3D units again), `make maps` (paints the menu's map pictures again, needed after changing a map), `make levels` (draws the levels of the new game again with Blender, needed after changing a file in `data/levels/`), `make web`, `make apk`. Run `test` and `tour` before every commit that touches `game/`.
 
 GitHub Actions runs `test` and every part of the tour on each pull request. Long runs can go there too, see `.github/workflows/checks.yml`. Measure thinking time and build the APK here: the machines there differ, and the signing key is only here.

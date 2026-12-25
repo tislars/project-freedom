@@ -1137,7 +1137,7 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 
 ## ADR-064: The look is a field sketch, watercolour by day and chalk at night
 
-**Status:** Accepted for the style, chosen by Lars. Proposed for how it is made, until #158 has measured it on the tablet
+**Status:** Accepted for the style, chosen by Lars. The way it is made is built and works, but stays proposed until #158 has measured its speed on the tablet
 
 **Context:** Lars liked the scale and the walking soldiers of the sample, but not its art style. He brought an ink sketch with a style guide, saw it in [four versions](mockups/README.md), and chose pen and watercolour, with chalk for night missions.
 
@@ -1148,9 +1148,15 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 - Simple shapes and no faces. Doors are brown, windows are dark, or yellow when lit.
 - Day and night are the same level and the same soldiers, drawn by another setting of one script.
 
-**Proposed way to make it:** the camera is fixed, without perspective, 50° down and 35° round. So a level can be drawn beforehand in Blender: colour, lines, hatching and shadows become one picture, and soldiers become small sheets of frames. The tablet draws only pictures and dots.
+**How it is made:** the camera is fixed, without perspective, 50° down and 35° round. So a level is drawn beforehand in Blender (`tools/draw/`, `make levels`): colour, lines, hatching and shadows become one picture, and soldiers become sheets of frames. The tablet draws only pictures and dots.
 
+- **From the level file to pictures.** Blender only measures what is where, `ink.py` draws. A full level takes about 6 minutes, all soldiers a quarter of an hour. A test fails when a level was changed and not drawn again.
+- **96 pixels a metre** for the level, 80 for soldiers, as tiles of 1024. The largest level is about 7800 × 5700 pixels, but the empty corners aren't kept.
+- **What stands in front is found per pixel.** One grey picture says how high everything is, in steps of 5 cm. Where the level is higher than the soldier is at that pixel, it stands in front of him, and only a faint shape of him is left. That needs no separate layers, and works for walls, trees and crops alike.
+- **Each house has a second picture,** cut open, with its own heights. So one roof opens, or turns pale, while the others stay.
+- The grain of the paper is added on the tablet. That keeps a level under 4 MB in the repository. The import makes ASTC textures (4 × 4) of it, because the coarser kinds smear thin ink. That is 56 MB for a full level and 124 MB for all soldiers by day and night, or about 20 and 56 MB zipped. How much the APK grows has not been measured.
+- **Limits:** at most 100 draw calls and 150 MB of picture memory. Measured with *The village*, all 8 kinds of soldiers and 14 people: 22 calls at normal zoom, 64 with everything in view, and 143 MB. More than one level or both times of day in memory doesn't fit.
 - **There is no view from straight above.** It would need a second set of pictures for every level.
 - Lamplight will make you easier to see at night. That rule comes after the first playable (design, section 7). Until then light is only for show.
 
-**Consequences:** the camera can't turn. Roofs that open and walls that are blown up need a second picture of that part. What stands in front of a soldier must be a separate layer, or he walks over it. Making a level means placing simple shapes, not painting. A soldier needs frames for each pose in each direction, so the number of poses costs memory. The old painted map, miniatures and map pictures aren't used by the new game.
+**Consequences:** the camera can't turn. Walls that are blown up will need a second picture of that part, as roofs have now. Making a level means placing simple shapes, not painting. A soldier needs frames for each pose in each direction, so the number of poses costs memory. The old painted map, miniatures and map pictures aren't used by the new game.
