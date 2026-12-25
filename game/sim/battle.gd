@@ -44,6 +44,7 @@ var owner: int:  ## Who has what the battle is about: the attacker with all the 
 var held: int = 0  ## Turns in a row the attacker has stood alone in as many places as it needs.
 var winner: int = -1
 var viewer: int = -1  ## The side whose view this is, -1 for the battle itself.
+var charge: Charge  ## Under a bridge, on maps that have one. Else null.
 var smoke: Dictionary = {}  ## Hex to the last turn there is smoke on it. Both sides see it.
 var known: Array[Dictionary] = [{}, {}]  ## Per side: unit id to Sighting.
 var watching: bool = true  ## Whether to keep track of what the sides know.
@@ -177,6 +178,11 @@ func mark_places() -> void:
 	for e: Array in data.get("exits", []):
 		exits.append(map.at(int(e[0]), int(e[1])))
 	zone.append_array(exits)
+	if data.has("charge"):
+		charge = Charge.new()
+		for c: Array in data.charge:
+			charge.bridges.append(map.at(int(c[1]), int(c[2])))
+		charge.hex = charge.bridges[0]
 	doors[attacker()].append_array(exits)
 	for r: Dictionary in data.get("reinforcements", []):
 		for a: Array in r.area:
@@ -228,6 +234,7 @@ func copy() -> Battle:
 	b.held = held
 	b.viewer = viewer
 	b.winner = winner
+	b.charge = charge.copy() if charge != null else null
 	b.smoke = smoke.duplicate()
 	b.watching = watching
 	for u in units:
@@ -324,7 +331,7 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 	if o.type == Order.BRIDGE:
 		if not u.type.builds:
 			return "Only engineers can do that"
-		if o.target < 0 or o.target >= map.count or map.gap(u.hex, o.target) != 1 or map.kinds[o.target] != "~":
+		if o.target < 0 or o.target >= map.count or map.gap(u.hex, o.target) != 1 or not map.kinds[o.target] in ["~", "w"]:
 			return "A bridge needs a river right next to this unit"
 	if o.type == Order.MAN:
 		if not u.type.mans:
@@ -435,6 +442,75 @@ func _collect() -> void:
 		_say("cache", {"unit": u.id, "hex": h})
 
 
+# --- The charge ---
+
+
+## The key in a turn's orders under which this side chooses the bridge for its charge, and sets the clock.
+static func fuser(side: int) -> int:
+	return -3 - side
+
+
+func _set_charge(o: Order) -> void:
+	if o != null and charge.problem(o, turn) == "":
+		charge.hex = o.target
+		charge.clock = o.start
+
+
+## Blows up the bridge when it is time. Returns the hits, to count at the same moment as the fire of this beat.
+func _blast() -> Array:
+	var hits: Array = []
+	if charge == null or charge.clock != beat:
+		return hits
+	for u in units:
+		if u.alive and u.hex == charge.hex:
+			hits.append([u, Charge.LOSS, Unit.BROKEN, false])
+		elif u.alive and map.gap(u.hex, charge.hex) == 1:
+			hits.append([u, 0, Charge.SHOCK, false])
+	map = map.with_wreck(charge.hex)
+	guns.erase(charge.hex)
+	charge.wreck = charge.hex
+	charge.live = false
+	charge.clock = 0
+	_say("blast", {"hex": charge.hex, "to": charge.hex})
+	return hits
+
+
+## The attacker's soldiers look under every bridge next to them, and pull out a charge that they have found.
+func _search() -> void:
+	if charge == null or not charge.live:
+		return
+	var busy := false
+	for u in units:
+		if not u.alive or u.broken or u.side != attacker() or not u.type.foot:
+			continue
+		for h in charge.bridges:
+			if map.gap(u.hex, h) <= 1 and not h in charge.searched:
+				charge.searched.append(h)
+				if h == charge.hex:
+					_say("found", {"unit": u.id, "hex": h})
+		busy = busy or (u.hex == charge.hex and not u.pinned())
+	charge.pulling = charge.pulling + 1 if busy else 0
+	if charge.pulling >= Charge.PULL:
+		charge.live = false
+		charge.clock = 0
+		_say("pulled", {"hex": charge.hex})
+
+
+## What this side knows of the charge. b: its view of the battle.
+func _charge_for(side: int, b: Battle) -> Charge:
+	var c := charge.copy()
+	if side == attacker():
+		c.clock = 0
+		if charge.live and not charge.hex in charge.searched:
+			c.hex = -1
+	else:
+		c.searched = PackedInt32Array()
+		var u := b.unit_at(charge.hex, attacker())
+		if u == null or not u.fired:
+			c.pulling = 0
+	return c
+
+
 # --- Empty guns ---
 
 
@@ -474,6 +550,8 @@ func resolve(orders: Dictionary) -> void:
 	events.clear()
 	for side in 2:
 		_buy(side, orders.get(buyer(side)))
+	if charge != null:
+		_set_charge(orders.get(fuser(1 - attacker())))
 	var stood := {}
 	for u in units:
 		if not u.alive:
@@ -490,7 +568,8 @@ func resolve(orders: Dictionary) -> void:
 		if b % 2 == 0:
 			_volley()
 		else:
-			_land_shells([])
+			_land_shells(_blast())
+		_search()
 		_signal(stood)
 		if watching:
 			look()
@@ -590,6 +669,9 @@ func _step() -> bool:
 			u.points = 0 if u.broken else u.points
 			continue
 		var cost := map.step_cost(u.hex, to, u.type.foot)
+		if cost == 0:  # The bridge is gone.
+			_stop(u)
+			continue
 		if u.points >= cost:
 			u.points = mini(u.points, cost + u.type.speed)
 			goal[i] = to
@@ -820,7 +902,7 @@ func match_up(u: Unit, e: Unit) -> String:
 
 
 func _volley() -> void:
-	var hits: Array = []  # [target, damage, suppression, from the front]
+	var hits := _blast()  # [target, damage, suppression, from the front]
 	var shooters: Array[Unit] = []
 	for u in units:
 		if not u.alive or u.broken or u.moved or u.type.barrage > 0 or u.order.waits() or u.order.type == Order.RUSH or u.order.type == Order.BRIDGE or u.order.type == Order.MAN:
@@ -942,7 +1024,7 @@ func _finish(stood: Dictionary) -> void:
 		if u.type.foot and waits and u.hex == stood[u.id] and u.heading < 0 and not u.broken and not conditions.no_digging:
 			u.dug_in = true
 		if u.order.type == Order.BRIDGE and not u.pinned():
-			if map.kinds[u.order.target] == "~":
+			if map.kinds[u.order.target] in ["~", "w"]:
 				map = map.with_bridge(u.order.target)
 				bridges.append(u.order.target)
 				_say("bridge", {"unit": u.id, "hex": u.order.target})
@@ -963,6 +1045,8 @@ func _finish(stood: Dictionary) -> void:
 	for h: int in smoke.keys():
 		if smoke[h] <= turn:
 			smoke.erase(h)
+	if charge != null and charge.clock > 0:
+		charge.clock -= BEATS
 	for book: Dictionary in [guns, gun_seen[0], gun_seen[1]]:
 		for h: int in book.keys():
 			if book[h].until <= turn:
@@ -1219,6 +1303,8 @@ func view(side: int) -> Battle:
 		u.heading = s.heading
 		if b.unit_at(s.hex) == null:
 			b.units.append(u)
+	if charge != null:
+		b.charge = _charge_for(side, b)
 	return b
 
 

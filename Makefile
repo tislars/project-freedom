@@ -24,7 +24,7 @@ test: import ## Test the rules, the AI and the maps
 	@$(DOCKER) -e TESTS $(IMAGE) game/tools/test.sh
 
 balance: import ## Play AI against AI on all maps, in all conditions
-	$(DOCKER) -e MAPS -e WEATHER -e GAMES -e FROM -e FORCE $(IMAGE) game/tools/balance.sh
+	$(DOCKER) -e MAPS -e WEATHER -e GAMES -e FROM $(IMAGE) game/tools/balance.sh
 
 campaigns: import ## Play campaigns of the long front, computer against computer. REAL=1 for real battles
 	$(DOCKER) -e REAL -e GAMES -e FROM -e TAG $(IMAGE) game/tools/campaigns.sh
