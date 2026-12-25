@@ -89,13 +89,15 @@ static func smoke(on: CanvasItem, map: BattleMap, how: Dictionary) -> void:
 		var points := PackedVector2Array([at])
 		var depth := PackedColorArray([Color(how[h], 0, 0, 1)])
 		var corners := PackedInt32Array()
+		# The cloud of smoke pots billows past its hex, or the tank on it would cover it.
+		var wide := 1.0 if range(h * 6, h * 6 + 6).any(func(i: int) -> bool: return how.has(map.near[i])) else 2.1
 		for d in 6:
 			var side := map.near[h * 6 + d]
 			var next := map.near[h * 6 + (d + 1) % 6]
 			var a := -d * PI / 3
-			points.append(at + Vector2.from_angle(a) * Ground.W / 2)
+			points.append(at + Vector2.from_angle(a) * Ground.W / 2 * wide)
 			depth.append(Color(how[h], 0, 0, 1.0 if how.has(side) else 0.0))
-			points.append(at + Vector2.from_angle(a - PI / 6) * Ground.W / sqrt(3.0))
+			points.append(at + Vector2.from_angle(a - PI / 6) * Ground.W / sqrt(3.0) * wide)
 			depth.append(Color(how[h], 0, 0, 1.0 if how.has(side) and how.has(next) else 0.0))
 		for i in 12:
 			corners.append_array([0, i + 1, (i + 1) % 12 + 1])

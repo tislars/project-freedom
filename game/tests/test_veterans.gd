@@ -24,12 +24,12 @@ func test_every_skill_is_complete() -> void:
 		for s: Dictionary in p.skills:
 			yes(not known.has(s.id) and s.text != "", s.name)
 			known[s.id] = true
-	for type: String in ["rifles", "mg"]:
+	for type: String in ["rifles", "mg", "scouts", "tank"]:
 		same(Skill.paths(type).size(), 2, "two paths for " + type)
 	same([1, 2, 3, 4, 5].map(func(n: int) -> int: return Skill.learned(n, "raiders").size()), [0, 1, 1, 2, 2], "after two battles, and after four")
 	same(Array(Skill.learned(9, "")), [], "nothing without a path")
 	for d: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json")):
-		for type: String in ["rifles", "mg"]:
+		for type: String in ["rifles", "mg", "scouts", "tank"]:
 			yes(Skill.paths(type).any(func(p: Dictionary) -> bool: return p.id == d.paths[type]), "%s has a taste for %s" % [d.name, type])
 
 
@@ -346,6 +346,283 @@ func test_a_gun_that_rides_along_is_there_with_the_tanks() -> void:
 	same(ends[0].units[1].on, -1, "off again")
 
 
+# --- Shadows ---
+
+
+## Scouts in a wood, 3 hexes from an enemy machine gun, guide shells on beat 5.
+func _hideout(skilled: bool) -> Battle:
+	var b := field({Vector2i(6, 5): "f"})
+	_teach(put(b, 0, "scouts", 6, 5), ["lie_low"] if skilled else [])
+	put(b, 0, "mortar", 3, 5)
+	var gun := put(b, 1, "mg", 9, 5)
+	b.look()
+	b.resolve({1: Order.guided(gun.id, gun.hex, 5)})
+	return b
+
+
+func test_lying_low_saves_scouts_in_front_of_a_gun() -> void:
+	var ends := _both(_hideout)
+	same(ends[0].units[0].strength, 10, "nobody fires at them")
+	yes(ends[1].units[0].strength < 10 or ends[1].units[0].suppression > 0, "otherwise the gun does")
+	same([ends[0].known[1].has(0), ends[1].known[1].has(0)], [false, true], "because it doesn't know of them")
+	yes(ends[0].units[2].strength < 10, "and their shells land")
+
+
+func test_when_scouts_lie_low() -> void:
+	var b := field({Vector2i(6, 5): "f"})
+	var scouts := _teach(put(b, 0, "scouts", 6, 5), ["lie_low"])
+	var foe := put(b, 1, "rifles", 9, 5)
+	same(b.can_see(foe, scouts), false, "in cover")
+	foe.hex = b.map.at(7, 5)
+	yes(b.can_see(foe, scouts), "from the next hex")
+	foe.hex = b.map.at(9, 5)
+	scouts.fired = true
+	yes(b.can_see(foe, scouts), "not when they fire")
+	scouts.fired = false
+	scouts.heading = 0
+	yes(b.can_see(foe, scouts), "not when they have just come")
+	scouts.heading = -1
+	scouts.hex = b.map.at(6, 6)
+	yes(b.can_see(foe, scouts), "not in the open")
+
+
+func test_a_contact_that_can_lie_low_tells_nothing_by_staying_or_going() -> void:
+	for side in 2:
+		var views := [true, false].map(func(there: bool) -> Array:
+			var b := field({Vector2i(6, 5): "f", Vector2i(6, 8): "f"})
+			var scouts := _teach(put(b, side, "scouts", 6, 5), ["lie_low", "read_on"])
+			scouts.heading = 0
+			put(b, 1 - side, "rifles", 9, 5, 3)
+			b.look()
+			yes(b.known[1 - side][0].seen, "seen when they came")
+			scouts.heading = -1
+			if not there:
+				scouts.hex = b.map.at(0, 11)
+			b.turn += 1
+			b.look()
+			var s: Sighting = b.known[1 - side].get(0)
+			var v := b.view(1 - side)
+			return [s != null, s != null and s.seen, s.hex if s != null else -1, v.units.map(func(u: Unit) -> Array: return [u.id, u.hex, u.fired])])
+		same(views[0], views[1], "whether they are there or not")
+		same(views[0].slice(0, 2), [true, false], "it stays an old contact")
+
+
+func _watched(skilled: bool) -> Dictionary:
+	var b := field()
+	_teach(put(b, 0, "scouts", 4, 5), ["lie_low", "read_on"] if skilled else [])
+	put(b, 0, "mortar", 5, 8)
+	var foe := put(b, 1, "rifles", 10, 5)
+	b.look()
+	var goes := Order.along(way(b, [Vector2i(9, 5), Vector2i(9, 6), Vector2i(10, 6)]))
+	return {"b": b, "foe": foe, "order": goes, "read": b.read(0, {foe.id: goes})}
+
+
+func test_reading_on_shows_where_the_shells_should_land() -> void:
+	var with := _watched(true)
+	var foe: Unit = with.foe
+	same(Array(with.read[foe.id].order.path), Array(with.order.path), "the whole way")
+	same(with.read[foe.id].has("men"), false, "not from prisoners")
+	var plain := _watched(false)
+	same(plain.read[foe.id].has("order"), false, "others see only the direction")
+	var goal: int = with.b.map.at(8, 6)
+	var forecast := func(from: Dictionary) -> Unit: return Forecast.make(from.b, 0, {1: Order.shell(goal, 5)}, {}, from.read).after.unit(foe.id)
+	same([forecast.call(with).strength < 10, forecast.call(plain).strength < 10], [true, false], "so only they know that shells there hit")
+	same(with.b.read(0, {foe.id: Order.hold()})[foe.id].has("order"), false, "nothing more of who stays")
+
+
+# --- Decoys ---
+
+
+## Everything this side knows, sees and is told of.
+static func _knowledge(b: Battle, side: int) -> Array:
+	var all := []
+	for id: int in b.known[side]:
+		var s: Sighting = b.known[side][id]
+		all.append([s.hex, s.kind, s.name, s.strength, s.suppression, s.broken, s.dug_in, s.facing, s.heading, s.on, Array(s.lane), s.cut, Array(s.skills), s.turn, s.seen, s.told, s.prisoners])
+	return all + b.view(side).units.filter(func(u: Unit) -> bool: return u.side != side).map(func(u: Unit) -> Array: return [u.kind, u.name, u.hex, u.facing, u.fired, u.heading, u.order.type])
+
+
+func test_noise_sounds_like_an_engine_that_comes_there() -> void:
+	for side in 2:
+		var knows := ["tank", "scouts", "noise"].map(func(what: String) -> Array:
+			var b := field()
+			var there := what == "noise"
+			var u := put(b, side, "tank" if what == "tank" else "scouts", 4 if there else 3, 5)
+			_teach(u, ["noise"] if there else [])
+			put(b, 1 - side, "rifles", 11, 5)
+			b.map = BattleMap.new(range(12).map(func(r: int) -> String: return "................" if r != 5 else "......ffff......"), b.conditions)
+			b.reports[1 - side] = 9 if side == 1 else 0
+			b.look()
+			var beats := []
+			b.after_beat = func() -> void: beats.append(_knowledge(b, 1 - side))
+			b.resolve({0: Order.noise(2) if there else Order.along(way(b, [Vector2i(4, 5)]), Order.MOVE, 1 if what == "tank" else 2)})
+			return [beats, _knowledge(b, 1 - side), Forecast.make(b, 1 - side, {}, {}, {}).lines])
+		same(knows[2], knows[0], "like tanks, on every beat, in the view and in the forecast")
+		same(knows[2], knows[1], "and like scouts")
+		same((knows[2][1] as Array).size(), 2, "one contact")
+		same(knows[2][1][0][1], -1, "of nobody knows what")
+
+
+## The enemy commander has one gun in the village. Rifles come from the south, and scouts wait in the north.
+func _feint(skilled: bool) -> Battle:
+	var b := field({}, {"places": [{"name": "Halden", "hexes": [[9, 5]]}]})
+	var scouts := _teach(put(b, 0, "scouts", 9, 0, 5), ["noise"] if skilled else [])
+	var rows := range(12).map(func(r: int) -> String: return "......fffffff..." if r in [1, 2] else (".........v......" if r == 5 else "................"))
+	b.map = BattleMap.new(rows, b.conditions)
+	put(b, 0, "rifles", 9, 11, 1)
+	put(b, 1, "mg", 9, 5, 4)
+	b.look()
+	b.resolve({scouts.id: Order.noise(2)} if skilled else {})
+	var ai := AI.new()
+	var theirs := ai.plan(b.view(1), 1, 1)
+	b.resolve(theirs)
+	return b
+
+
+func test_noise_turns_a_gun_away() -> void:
+	var ends := _both(_feint)
+	var north := func(b: Battle) -> bool: return b.map.in_front(b.units[2].hex, b.units[2].facing, b.map.at(9, 0))
+	same(ends.map(north), [true, false], "to where nobody comes from")
+
+
+func test_who_can_make_noise_and_when() -> void:
+	var b := field()
+	var scouts := put(b, 0, "scouts", 4, 5)
+	yes(b.problem(scouts, Order.noise(2)) != "", "not without the skill")
+	_teach(scouts, ["noise"])
+	same(b.problem(scouts, Order.noise(2)), "", "with it")
+	put(b, 1, "mortar", 15, 11)
+	b.begin({0: Order.hold()})
+	b.play(Battle.STOP)
+	b.redirect({0: Order.noise(1)})
+	b.play(Battle.BEATS)
+	same(_said(b, "move", 0).map(func(e: Dictionary) -> int: return e.beat), [4], "also in a stopped turn, once")
+	same([scouts.order.type, scouts.hex, scouts.heading], [Order.HOLD, b.map.at(4, 5), -1], "and they never moved")
+
+
+func _surprised(skilled: bool) -> Battle:
+	var b := field()
+	_teach(put(b, 0, "scouts", 6, 5), ["noise", "slip_away"] if skilled else [])
+	var foe := put(b, 1, "rifles", 9, 5)
+	put(b, 1, "tank", 9, 6)
+	b.look()
+	b.resolve({foe.id: Order.along(way(b, [Vector2i(8, 5)])), 2: Order.along(way(b, [Vector2i(8, 6)]))})
+	return b
+
+
+func test_slipping_away_saves_scouts() -> void:
+	var ends := _both(_surprised)
+	yes(ends[0].units[0].alive and ends[0].units[0].strength > ends[1].units[0].strength, "they lose less")
+	same(ends[0].map.gap(ends[0].units[0].hex, ends[0].map.at(6, 5)), 2, "two hexes back")
+	same(ends[1].units[0].hex, ends[1].map.at(6, 5), "others stay")
+
+
+func test_slipping_away_is_once_a_turn_and_not_from_a_move() -> void:
+	var b := field()
+	var scouts := _teach(put(b, 0, "scouts", 8, 5), ["noise", "slip_away"])
+	put(b, 1, "tank", 12, 5)
+	b.look()
+	b.resolve({1: Order.along(way(b, range(11, 4, -1).map(func(c: int) -> Vector2i: return Vector2i(c, 5))))})
+	yes(_said(b, "move", 0).size() <= 2, "once")
+	b = field()
+	scouts = _teach(put(b, 0, "scouts", 8, 5), ["noise", "slip_away"])
+	put(b, 1, "rifles", 11, 5)
+	b.look()
+	b.resolve({0: Order.along(way(b, [Vector2i(9, 5)]))})
+	same(scouts.hex, b.map.at(9, 5), "not when they go somewhere")
+
+
+# --- Breakers ---
+
+
+func _road(skilled: bool) -> Battle:
+	var b := field({}, {"places": [{"name": "Halden", "hexes": [[8, 5]]}]})
+	_teach(put(b, 0, "tank", 6, 5), ["roll_on"] if skilled else [])
+	put(b, 1, "rifles", 7, 5).suppression = 8
+	b.resolve({0: Order.along(way(b, [Vector2i(7, 5), Vector2i(8, 5)]), Order.ASSAULT)})
+	return b
+
+
+func test_rolling_on_over_pinned_men_takes_the_place_behind_them() -> void:
+	var ends := _both(_road)
+	same(ends.map(func(b: Battle) -> int: return b.owners[0]), [0, 1], "only with the skill")
+	var b := field({Vector2i(7, 5): "f"})
+	_teach(put(b, 0, "tank", 6, 5), ["roll_on"])
+	put(b, 1, "rifles", 7, 5).suppression = 8
+	b.resolve({0: Order.along(way(b, [Vector2i(7, 5), Vector2i(8, 5)]), Order.ASSAULT)})
+	same(b.units[0].hex, b.map.at(7, 5), "not in a wood")
+
+
+func _shot_at(skilled: bool) -> Battle:
+	var b := field()
+	var tank := _teach(put(b, 0, "tank", 6, 5), ["roll_on", "smoke_pots"] if skilled else [])
+	tank.suppression = 8
+	put(b, 1, "atgun", 10, 5)
+	b.look()
+	b.resolve({0: Order.pots()} if skilled else {0: Order.hold()})
+	return b
+
+
+func test_smoke_pots_save_a_pinned_tank() -> void:
+	var ends := _both(_shot_at)
+	same(ends[0].units[0].strength, 10, "in its smoke")
+	yes(ends[1].units[0].strength <= 4, "and otherwise it is as good as lost")
+	var b: Battle = ends[0]
+	yes(b.smoke.has(b.units[0].hex) and b.smoke.size() == 1, "one hex, also next turn")
+	yes(b.problem(b.units[0], Order.pots()) != "", "once per battle")
+	yes(b.copy().units[0].smoked and b.view(0).unit(0).smoked, "its own side knows")
+	same(b.view(1).units.filter(func(u: Unit) -> bool: return u.smoked).size(), 0, "the other isn't told")
+	yes(b.problem(ends[1].units[0], Order.pots()) != "", "not without the skill")
+
+
+# --- Hunters ---
+
+
+## Tanks drive to a gun and storm it on beat 6.
+func _drive(skilled: bool) -> Battle:
+	var b := field()
+	_teach(put(b, 0, "tank", 6, 5), ["on_the_move"] if skilled else [])
+	var foe := put(b, 1, "rifles", 11, 5)
+	foe.suppression = 4
+	b.look()
+	b.resolve({0: Order.along(way(b, range(7, 12).map(func(c: int) -> Vector2i: return Vector2i(c, 5))), Order.ASSAULT)})
+	return b
+
+
+func test_firing_on_the_move_opens_the_way() -> void:
+	var ends := _both(_drive)
+	same(_said(ends[0], "fire", 0).size(), 1, "once")
+	same([_said(ends[0], "stormed", 0).size(), _said(ends[1], "stormed", 0).size()], [1, 0], "so that its storm works")
+	yes(_said(ends[1], "repelled", 0).size() == 1, "which fails otherwise")
+
+
+func test_who_rushes_never_fires_on_the_way() -> void:
+	var b := field()
+	_teach(put(b, 0, "tank", 3, 5), ["on_the_move"])
+	put(b, 1, "rifles", 12, 5)
+	b.resolve({0: Order.along(way(b, range(4, 10).map(func(c: int) -> Vector2i: return Vector2i(c, 5))), Order.RUSH)})
+	same(_said(b, "fire", 0), [], "not even with the skill")
+
+
+## Rifles walk past a wood, and tanks come after them.
+func _bait(skilled: bool) -> Battle:
+	var b := field({Vector2i(5, 5): "f"})
+	var tank := _teach(put(b, 0, "tank", 5, 5), ["on_the_move", "wait_for_steel"] if skilled else [])
+	put(b, 1, "rifles", 8, 4)
+	put(b, 1, "tank", 10, 5)
+	b.look()
+	b.resolve({tank.id: Order.wait_for_steel(3) if skilled else Order.ambush(3), 2: Order.along(way(b, [Vector2i(9, 5), Vector2i(8, 5)]))})
+	return b
+
+
+func test_waiting_for_steel_keeps_the_ambush_for_the_tanks() -> void:
+	var ends := _both(_bait)
+	same(_said(ends[0], "fire", 0).map(func(e: Dictionary) -> int: return e.target)[0], 2, "first at the tanks")
+	same(_said(ends[1], "fire", 0).map(func(e: Dictionary) -> int: return e.target)[0], 1, "others give themselves away")
+	yes(ends[0].units[2].strength < ends[1].units[2].strength, "so the tanks lose more")
+	yes(ends[1].problem(ends[1].units[0], Order.wait_for_steel(3)) != "", "only with the skill")
+
+
 # --- The computer ---
 
 
@@ -435,7 +712,7 @@ func test_the_forecast_counts_on_skills_only_when_they_are_known() -> void:
 
 
 func test_the_new_orders_survive_a_save() -> void:
-	for o: Order in [Order.swing(4, 5), Order.relieve(37, 2)]:
+	for o: Order in [Order.swing(4, 5), Order.relieve(37, 2), Order.noise(3, 1), Order.pots(2), Order.wait_for_steel(3, 2)]:
 		same(Order.from_dict(JSON.parse_string(JSON.stringify(o.to_dict()))).to_dict(), o.to_dict(), Order.NAMES[o.type])
 
 

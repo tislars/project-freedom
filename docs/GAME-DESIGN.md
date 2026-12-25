@@ -100,6 +100,9 @@ Orders can cover several turns, and units keep following them. You only adjust w
 | Smoke | Mortars only, instead of a barrage: the same seven hexes fill with smoke until the end of the next turn |
 | Swing round | Veteran machine guns only: hold, and turn to a new front at the start of a beat you choose. See *Veterans* in section 7 |
 | Relieve | Veteran machine guns only: swap places with a friend on foot next to it. See *Veterans* in section 7 |
+| Noise | Veteran scouts only: hold, and let the engine roar on a beat you choose. See *Veterans* in section 7 |
+| Wait for steel | Veteran tanks only: an ambush that lets soldiers pass, until a vehicle comes. See *Veterans* in section 7 |
+| Smoke pots | Veteran tanks only, once per battle: hold, and hide in smoke from a beat you choose. See *Veterans* in section 7 |
 
 Any order can start on a later beat. Timing connects the plan: the mortars land on beat 2, the infantry moves in on beat 4.
 
@@ -381,8 +384,8 @@ You always know the terrain, the objective and who holds each location. Enemy un
 - **Sight** reaches 8 hexes, or 12 for scouts. Into a forest or village it reaches 3, or 5 for scouts, unless the unit there fired this turn. From a hill you see over everything, and everyone sees you.
 - **Units look where they face.** That reach holds for the three hex sides in front. Outside its front a unit sees a quiet enemy only within 2 hexes in the open and 1 in cover, scouts within 4 and 2. A unit on a hill sees all round, and whoever fires is seen from every side.
 - **The map shows your sight.** Ground where you would not see a quiet enemy is greyer and darker, and covered in fog when there is fog. A forest far away is therefore grey, even in the open. It changes during the turn as your units move, and says nothing about the enemy. A tap on such ground says "Out of sight".
-- **Engines** of tanks and scouts are heard only while they move.
-- **A contact disappears** after 3 turns, or as soon as you can see that its hex is empty.
+- **Engines** of tanks and scouts are heard only while they move, or when veteran scouts make noise.
+- **A contact disappears** after 3 turns, or as soon as you can see that its hex is empty. If it was scouts that can lie low there, only a unit next to that hex can see that.
 - **How far it can be:** tap an old contact, and a pale stain shows where it can be by now if it went as fast as it can. It grows each turn, and leaves out the ground you see.
 - **What an enemy sees:** tap an enemy in sight, and its view lies on the map. An eye marks each step of the selected unit's arrow that an enemy in sight would see there, facing as it does now.
 - **Both sides know the most units the other can have on the map.** The screen says "Enemies: you know of 6 of at most 10". The number follows from the largest force that the battle can start with, help that is due, and what you saw fall or know got out. In a supply battle it is always 10, so it never tells what was bought.
@@ -500,7 +503,7 @@ The enemy plans before you do, and sees only the regions next to its own. Whoeve
 
 ### Veterans
 
-A unit that survives learns something new to *do*, never a higher number. After two battles it chooses one of two paths and gets the first skill. After four it gets the second. For now only rifles and machine guns learn.
+A unit that survives learns something new to *do*, never a higher number. After two battles it chooses one of two paths and gets the first skill. After four it gets the second.
 
 | Unit | Path | First | Second |
 | --- | --- | --- | --- |
@@ -508,14 +511,21 @@ A unit that survives learns something new to *do*, never a higher number. After 
 | Rifles | Diggers | **Leave the trench.** When they leave a place where they were dug in, the next unit on foot of your side that comes there is dug in at once, until the end of the next turn | **Last out.** When they fall back, they still fire on beat 6 |
 | Machine gun | Watchmen | **Swing round.** It turns to a new front on a beat you choose, also when it is pinned | **Long lane.** A fire lane of four hexes |
 | Machine gun | Carriers | **Relieve.** It swaps places with a friend on foot next to it, also a pinned one, and takes over the trench and the front | **Ride along.** It can ride on tanks |
+| Scouts | Shadows | **Lie low.** While they hold still in cover and don't fire, they are seen only from the next hex | **Read on.** They see the whole way of a moving enemy they watch, not only its direction |
+| Scouts | Decoys | **Noise.** Standing still, their engine roars on a beat you choose, and is heard like any other | **Slip away.** Once per turn, when they stand still and see an enemy come within 2 hexes, they back off 2 hexes from the next beat |
+| Tanks | Breakers | **Roll on.** In the open they also drive on over pinned soldiers, not only broken ones | **Smoke pots.** Once per battle they hide in smoke on their own hex, until the end of the next turn, also when pinned |
+| Tanks | Hunters | **On the move.** They fire once per turn while they move, storm or fall back. Not when they rush | **Wait for steel.** Their ambush can let soldiers pass, until a vehicle comes |
 
 - **Every battle in its region counts for a unit,** also one that the computer fought, or that it came too late for.
 - The 1st Rifles and the 1st Machine gun of both sides have three battles behind them when the campaign starts. They choose in week 1, and get their second skill after one more battle.
 - You can change your choice until you execute the week. After that it is for good. A lost unit whose survivors were picked up keeps what it knows.
 - A gun crew that loses its gun loses the use of its skills, until it mans the same kind of gun again.
-- Swing round, Relieve and Long lane also work in a turn stopped by the stopwatch. Climbing on a tank doesn't.
-- **The enemy has veterans by the same rules.** Varrick trains raiders and carriers, Oslin diggers and watchmen, Threll raiders and watchmen. You see the mark, and what they can do, only once that unit is identified. He knows as little about yours.
+- Swing round, Relieve, Long lane, Noise, Smoke pots and Wait for steel also work in a turn stopped by the stopwatch. Climbing on a tank doesn't.
+- **The enemy has veterans by the same rules.** Varrick trains raiders, carriers, decoys and breakers, Oslin diggers, watchmen, shadows and hunters, Threll raiders, watchmen, decoys and hunters. You see the mark, and what they can do, only once that unit is identified. He knows as little about yours.
 - An enemy that moves into an empty trench ruins it, and nobody sees the trenches of the other side.
+- **Noise is one engine that comes to that hex on that beat.** Whoever hears it can't tell the difference on the map, in the forecast or in the playback. Noise twice from the same hex can make someone think.
+- Scouts that lie low still guide shells and still watch. An ambush within 1 hex keeps them from firing first.
+- The columns of the campaign have no scouts yet, so there only the tanks can learn these.
 
 *Example.* 2nd Rifles are diggers. They leave a wood, a machine gun walks in, and it is dug in at once.
 
@@ -547,7 +557,7 @@ The game saves after every order, march and battle. A campaign has one save, and
 
 ### Ideas for later
 
-None of this is built. Scouts and tanks could learn something too, see *Veterans*. Doctrines, one rule change for your whole force, could create a playstyle. Examples: units that are only identified within 2 hexes, or that fall back in good order. Whatever you unlock from campaign to campaign **adds variety, never strength**.
+None of this is built. Doctrines, one rule change for your whole force, could create a playstyle. Examples: units that are only identified within 2 hexes, or that fall back in good order. Whatever you unlock from campaign to campaign **adds variety, never strength**.
 
 ## 8. The opponent
 
@@ -595,7 +605,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | See the way home | Tap your unit: a thin pencil line shows it, around the enemies you know of. A unit that is cut off has a broken ring, and a hatched area shows roughly where its way is closed |
 | See what will happen, and why | Tap a unit that has a forecast |
 | Lay a fire lane | Tap a machine gun, then *Fire lane*, and drag over three of the lit hexes, or four for a veteran who can |
-| Use what a veteran learned | Its stripes show how much it knows, and the bar says what. Drag raiders through an enemy, and one hex on. Drag a carrier onto the friend next to it, or tap *Relieve*. Tap *Swing round*, then an arrow and a beat |
+| Use what a veteran learned | Its stripes show how much it knows, and the bar says what. Drag raiders through an enemy, and one hex on. Drag a carrier onto the friend next to it, or tap *Relieve*. Tap *Swing round*, *Noise* or *Smoke pots*, then an arrow and a beat. Tap *Wait for steel*, then a distance |
 | Set the timing | Slide along the six beats at the bottom |
 | Wait for a signal | Tap the light after beat 6, then the unit that gives it. Then tap an enemy (when it is pinned), a place (when an enemy comes there), or that unit again (at the end of its path) |
 | Stop a turn when things go wrong | Tap the watch at the top to turn it on. When the turn stops, a thin ring of light shows what you didn't foresee. Choose *Go on* or *New orders*. *Take back* undoes the new orders |

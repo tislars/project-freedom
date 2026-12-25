@@ -4,7 +4,7 @@ extends SceneTree
 ## --fuse=2.4 sets the charge for turn 2, beat 4, whatever the AI wants, and --fuse=never leaves it. --bridge=0 is the first.
 ## --helpers=pell+tarn gives side 0 Old Pell and side 1 Ines Tarn. --helpers=no+no leaves everyone at home.
 ## --satchel=1 lets side 0 write papers as Capt. Threll does.
-## --vets=1 or 2 gives two rifles units and a machine gun of each side that many skills. The enemy's follow from its
+## --vets=1 or 2 gives two rifles units, a machine gun, scouts and tanks of each side that many skills. The enemy's follow from its
 ## commander, and those of side 0 from each commander in turn. How often they were used is printed.
 ## In a supply battle --buy0=... and --buy1=... let a side call in units in a fixed way instead of by the AI's choice.
 ## --force=0 plays with chosen forces: the enemy takes a list of its commander, and the player one of all nine lists in
@@ -195,7 +195,7 @@ func _train(b: Battle, g: int, many: int) -> void:
 	var leaders: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
 	for side in 2:
 		var paths: Dictionary = (b.commander if side == 1 else leaders[g % leaders.size()]).paths
-		var left := {"rifles": 2, "mg": 1}
+		var left := {"rifles": 2, "mg": 1, "scouts": 1, "tank": 1}
 		for u in b.units:
 			if u.side == side and left.get(u.type.id, 0) > 0:
 				left[u.type.id] -= 1
@@ -210,7 +210,12 @@ func _count_skills(b: Battle, orders: Dictionary, backs: Array, used: Dictionary
 			add.call(b.unit(id).side, Skill.SWING)
 		elif (orders[id] as Order).type == Order.RELIEVE:
 			add.call(b.unit(id).side, Skill.RELIEVE)
+		elif (orders[id] as Order).type == Order.NOISE:
+			add.call(b.unit(id).side, Skill.NOISE)
+		elif (orders[id] as Order).steel:
+			add.call(b.unit(id).side, Skill.WAIT_FOR_STEEL)
 	var stormed := {}
+	var ran := {}
 	for e in b.events:
 		var u := b.unit(e.get("unit", -1))
 		if e.t == "stormed":
@@ -219,8 +224,15 @@ func _count_skills(b: Battle, orders: Dictionary, backs: Array, used: Dictionary
 				add.call(u.side, Skill.PRISONERS)
 		elif e.t == "move" and stormed.has(e.unit):
 			stormed[e.unit] += 1
-			if stormed[e.unit] == 2 and u.can(Skill.FOLLOW):
-				add.call(u.side, Skill.FOLLOW)
+			if stormed[e.unit] == 2 and (u.can(Skill.FOLLOW) or u.can(Skill.ROLL_ON)):
+				add.call(u.side, Skill.FOLLOW if u.can(Skill.FOLLOW) else Skill.ROLL_ON)
+		elif e.t == "smoke" and e.from == e.to:
+			add.call(u.side, Skill.SMOKE_POTS)
+		elif e.t == "fire" and u.can(Skill.ON_THE_MOVE) and b.events.any(func(m: Dictionary) -> bool: return m.t == "move" and m.unit == e.unit and m.beat == e.beat):
+			add.call(u.side, Skill.ON_THE_MOVE)
+		elif e.t == "move" and e.from != e.to and u.can(Skill.SLIP_AWAY) and not ran.has(e.unit) and not (orders.get(e.unit, Order.hold()) as Order).moves():
+			ran[e.unit] = true
+			add.call(u.side, Skill.SLIP_AWAY)
 		elif e.t == "fire" and e.beat == Battle.BEATS and e.unit in backs and u.can(Skill.LAST_OUT):
 			add.call(u.side, Skill.LAST_OUT)
 		elif e.t == "off" and u.can(Skill.RIDE_ALONG):
@@ -230,6 +242,8 @@ func _count_skills(b: Battle, orders: Dictionary, backs: Array, used: Dictionary
 	for u in b.units:
 		if u.alive and u.dug_in and u.heading >= 0 and b.trenches.has(u.hex):
 			add.call(u.side, Skill.TRENCH)
+		if u.alive and b._lies_low(u) and not b.known[1 - u.side].get(u.id, Sighting.new()).seen and b.units.any(func(e: Unit) -> bool: return e.side != u.side and e.alive and b.can_see_hex(e, u.hex, true)):
+			add.call(u.side, Skill.LIE_LOW)
 
 
 ## The nine lists of all commanders: name to types.

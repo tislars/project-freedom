@@ -432,6 +432,15 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 			return no
 	if o.type == Order.AMBUSH and u.type.barrage > 0:
 		return "Mortars can't set an ambush"
+	if o.steel and (o.type != Order.AMBUSH or not u.can(Skill.WAIT_FOR_STEEL)):
+		return "Only tanks that learned it can wait for vehicles"
+	if o.type == Order.NOISE and not u.can(Skill.NOISE):
+		return "Only scouts that learned it can make noise"
+	if o.type == Order.POTS:
+		if not u.can(Skill.SMOKE_POTS):
+			return "Only tanks that learned it have smoke pots"
+		if u.smoked:
+			return "These tanks have used their smoke pots"
 	if o.type == Order.BRIDGE:
 		if not u.type.builds:
 			return "Only engineers can do that"
@@ -533,7 +542,7 @@ func give(u: Unit, o: Order) -> void:
 	if not same_way:
 		u.points = 0
 	# The same ambush again, perhaps with another target, doesn't get its first volley back.
-	u.sprung = u.sprung and o.type == Order.AMBUSH and u.order.type == Order.AMBUSH and o.reach == u.order.reach and o.facing == u.order.facing
+	u.sprung = u.sprung and o.type == Order.AMBUSH and u.order.type == Order.AMBUSH and o.reach == u.order.reach and o.steel == u.order.steel and o.facing == u.order.facing
 	u.order = o
 	u.aim = o.aim
 	u.step = 0
@@ -1046,6 +1055,8 @@ func play(until: int) -> void:
 		beat = b
 		_use_skills()
 		_move()
+		_roar()
+		_slip_away()
 		if b % 2 == 0:
 			_volley(_stood)
 		else:
@@ -1076,7 +1087,7 @@ func _pay_planes() -> void:
 	booked = [{}, {}]
 
 
-## At the start of a beat: guns swing round, and who falls back gets ready to fire on the last one.
+## At the start of a beat: guns swing round, tanks light their smoke pots, and whoever fires on the way gets ready.
 func _use_skills() -> void:
 	_covering.clear()
 	for u in units:
@@ -1087,6 +1098,57 @@ func _use_skills() -> void:
 			u.order = Order.hold()
 		elif u.order.type == Order.FALL_BACK and beat == BEATS and u.can(Skill.LAST_OUT):
 			_covering.append(u.id)
+		elif u.order.type == Order.POTS and beat >= u.order.start:
+			smoke[u.hex] = turn + 1
+			u.smoked = true
+			u.order = Order.hold()
+			_say("smoke", {"unit": u.id, "from": u.hex, "to": u.hex})
+		elif u.can(Skill.ON_THE_MOVE) and not u.fired and u.walking() and u.order.type in [Order.MOVE, Order.ASSAULT, Order.FALL_BACK]:
+			_covering.append(u.id)
+
+
+## Scouts that make noise count as an engine that came to this hex on this beat, in every way (ADR-006).
+func _roar() -> void:
+	for u in units:
+		if u.alive and u.order.type == Order.NOISE and beat >= u.order.start:
+			u.order = Order.hold()
+			u.moved = true
+			_say("move", {"unit": u.id, "from": u.hex, "to": u.hex})
+
+
+## Scouts that stood still this turn go 2 hexes back, from the next beat, when an enemy that they see comes within 2.
+func _slip_away() -> void:
+	if beat == BEATS:
+		return
+	for u in units:
+		if not u.can(Skill.SLIP_AWAY) or not u.alive or u.broken or u.pinned() or u.on >= 0 or u.heading >= 0 or u.walking():
+			continue
+		for e in units:
+			if e.side != u.side and e.alive and e.moved and e.on < 0 and not e.broken and map.gap(u.hex, e.hex) <= 2 and can_see(u, e):
+				var way := _way_back(u, e.hex)
+				if not way.is_empty():
+					u.order = Order.along(way, Order.MOVE, beat + 1)
+					u.step = 0
+					u.points = 0
+				break
+
+
+## Two free hexes that lead furthest from this place, and then closest to home. Empty if there are none.
+func _way_back(u: Unit, from: int) -> PackedInt32Array:
+	var home := map.home[u.side * 2 + (1 if u.type.foot else 0)]
+	var best := map.gap(u.hex, from) * 1000
+	var way := PackedInt32Array()
+	for a in map.near.slice(u.hex * 6, u.hex * 6 + 6):
+		if a < 0 or map.step_cost(u.hex, a, u.type.foot) == 0 or _on[a] >= 0:
+			continue
+		for b in map.near.slice(a * 6, a * 6 + 6):
+			if b < 0 or map.step_cost(a, b, u.type.foot) == 0 or _on[b] >= 0:
+				continue
+			var s := map.gap(b, from) * 1000 - mini(home[b], 999)
+			if s > best:
+				best = s
+				way = PackedInt32Array([a, b])
+	return way
 
 
 ## Will a foot unit storm this turn? Only then does it matter who has noticed whom.
@@ -1401,7 +1463,7 @@ func _assault(i: int) -> void:
 			u.facing = dir
 		_jolt(rider(u))
 		return
-	var overrun := u.type.vehicle and e.broken and e.type.foot and not map.kinds[to] in ["f", "v"]
+	var overrun := u.type.vehicle and (e.broken or (e.pinned() and u.can(Skill.ROLL_ON))) and e.type.foot and not map.kinds[to] in ["f", "v"]
 	var follows := u.can(Skill.FOLLOW)
 	var next: int = u.order.path[u.step + 1] if (overrun or follows) and u.step + 1 < u.order.path.size() else -1
 	var back := -1
@@ -1610,7 +1672,13 @@ func _hears(u: Unit, e: Unit) -> bool:
 func can_see(u: Unit, e: Unit) -> bool:
 	if e.on >= 0:
 		e = unit(e.on)  # Riders are seen with their tank.
+	if not e.skills.is_empty() and _lies_low(e) and map.gap(u.hex, e.hex) > 1:
+		return false
 	return can_see_hex(u, e.hex, _hides(e.hex) and not e.fired, e.fired)
+
+
+func _lies_low(e: Unit) -> bool:
+	return e.can(Skill.LIE_LOW) and _hides(e.hex) and not e.fired and not e.broken and e.heading < 0 and not e.walking()
 
 
 ## Is a quiet unit on this hex only seen from nearby?
@@ -1713,6 +1781,8 @@ func _target(u: Unit) -> Unit:
 		if not e.alive or e.side == u.side or e.on >= 0:
 			continue
 		var d := map.gap(u.hex, e.hex)
+		if u.order.steel and not u.sprung and not e.type.vehicle:
+			continue
 		if d > reach or not map.in_front(u.hex, u.facing, e.hex) or not can_see(u, e):
 			continue
 		var power := attack(u, e)
@@ -2054,7 +2124,7 @@ func look() -> void:
 			elif book.has(e.id):
 				var s: Sighting = book[e.id]
 				s.seen = false
-				if turn - s.turn > MEMORY or _looks_at(side, s.hex):
+				if turn - s.turn > MEMORY or _finds_empty(side, s, s.hex):
 					book.erase(e.id)
 					lost[side][e.id] = s
 		for h: int in cache_seen[side].keys():
@@ -2116,6 +2186,14 @@ func _looks_at(side: int, h: int) -> bool:
 	return false
 
 
+## Does this side see that the enemy it knew of is not on this hex? Of one that can lie low there, only from the next hex,
+## whether it is there or not.
+func _finds_empty(side: int, s: Sighting, h: int) -> bool:
+	if not (Skill.LIE_LOW in s.skills and _hides(h)):
+		return _looks_at(side, h)
+	return units.any(func(u: Unit) -> bool: return u.side == side and u.alive and map.gap(u.hex, h) <= 1)
+
+
 ## Where this enemy can be by now if it went as fast as it can: not where this side would see it.
 func whereabouts(side: int, s: Sighting) -> PackedInt32Array:
 	var type := UnitType.all[s.kind if s.kind >= 0 else UnitType.SCOUTS]
@@ -2123,7 +2201,7 @@ func whereabouts(side: int, s: Sighting) -> PackedInt32Array:
 	var sight_now := in_sight(side)
 	var hexes := PackedInt32Array()
 	for h in map.count:
-		if cost[h] <= (type.speed + 1) * BEATS * (turn - s.turn) and sight_now[h] == 0:
+		if cost[h] <= (type.speed + 1) * BEATS * (turn - s.turn) and (sight_now[h] == 0 or (Skill.LIE_LOW in s.skills and not _finds_empty(side, s, h))):
 			hexes.append(h)
 	return hexes
 
@@ -2247,20 +2325,17 @@ func tank_of(side: int, id: int) -> int:
 
 ## The enemy orders whose first step this side can read, because its scouts watch the unit: id to
 ## {type, direction}. The destination stays unknown, unless this side took men of that unit last turn. Then "order" is
-## the whole order, but for the signal it may wait for.
+## the whole order, but for the signal it may wait for, and "men" is true. Scouts that learned to read on give "order"
+## of a unit that moves.
 func read(side: int, enemy_orders: Dictionary) -> Dictionary:
 	var found := {}
 	for e in units:
 		if e.side == side or not e.alive or e.broken:
 			continue
 		if talkers[side].get(e.id, -1) == turn - 1 and known[side].has(e.id):
-			var o := Order.from_dict((enemy_orders.get(e.id, e.order) as Order).to_dict())
-			if not enemy_orders.has(e.id):
-				o.path = e.rest_of_path() if o.moves() else o.path
-			if o.waits():
-				o = o.on_beat(1)
+			var o := _whole_order(e, enemy_orders)
 			var goes := o.moves() and not o.path.is_empty()
-			found[e.id] = {"type": o.type, "dir": map.toward(e.hex, o.path[mini(2, o.path.size() - 1)]) if goes else -1, "order": o}
+			found[e.id] = {"type": o.type, "dir": map.toward(e.hex, o.path[mini(2, o.path.size() - 1)]) if goes else -1, "order": o, "men": true}
 			continue
 		for u in units:
 			if u.side == side and u.alive and not u.broken and u.kind == UnitType.SCOUTS and can_see(u, e):
@@ -2270,5 +2345,17 @@ func read(side: int, enemy_orders: Dictionary) -> Dictionary:
 				if o.moves() and not way.is_empty():
 					dir = map.toward(e.hex, way[mini(2, way.size() - 1)])
 				found[e.id] = {"type": o.type, "dir": dir}
-				break
+				if dir < 0:
+					break
+				if u.can(Skill.READ_ON):
+					found[e.id].order = _whole_order(e, enemy_orders)
+					break
 	return found
+
+
+## What is left of its order, or its new one, without the signal that it may wait for.
+func _whole_order(e: Unit, enemy_orders: Dictionary) -> Order:
+	var o := Order.from_dict((enemy_orders.get(e.id, e.order) as Order).to_dict())
+	if not enemy_orders.has(e.id):
+		o.path = e.rest_of_path() if o.moves() else o.path
+	return o.on_beat(1) if o.waits() else o
