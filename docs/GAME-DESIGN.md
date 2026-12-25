@@ -102,7 +102,7 @@ Never below 5 or above 100. So: at someone behind a low wall 45%, from his side 
 
 ### Pinned
 
-**The only state there is.** A pinned unit crawls at most 2 hexes, shoots at −50, and can't turn or watch. It lasts until the end of the first turn of its own side that it *began* pinned. A second pin adds nothing.
+**The only state there is.** A pinned unit crawls at most 2 hexes, shoots at −50, and can't turn or watch. It lasts until the end of the first turn of its own side that it *began* pinned. A second pin adds nothing. Nobody is up again halfway a turn: a gun that is pinned loses its fire lane, but can still suppress.
 
 ### Down
 
@@ -136,6 +136,8 @@ And what only they can do:
 
 *Later.* A **tank** fills a street at this scale. It comes first as an enemy: rare, loud, and something to avoid or blow up. A **mortar** has no place in a level this small, but **smoke** may come as a grenade. Their rules are written when they are built.
 
+*Next to you* is one step away, so never across a wall, a hedge or wire. Suppress and grenades don't reach behind the wall of a house. A grenade needs a clear way to its hex, also through a window. A machine gun of the enemy suppresses when it can pin two, or has no shot better than 45%.
+
 Your units have no overwatch: waiting for the enemy to walk into a shot is what we want to leave behind. The fire lane is the one exception, and you choose where it lies.
 
 **Plans for two**
@@ -160,7 +162,7 @@ Your units have no overwatch: waiting for the enemy to walk into a shot is what 
 
 ### What they see
 
-A group looks to its front. Walls of houses block the view, doors and windows let it through. Behind it, it sees nothing.
+A group looks to its front: 60° to either side. Walls of houses block the view, doors and windows let it through. Behind it, it sees nothing.
 
 | You are… | Dark red, 1-4 hexes | Light red, 5-8 hexes |
 | --- | --- | --- |

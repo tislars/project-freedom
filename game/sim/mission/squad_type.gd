@@ -37,6 +37,11 @@ func sneak() -> int:
 	return (speed + 1) / 2
 
 
+## How far anyone gets who is pinned.
+static func crawl() -> int:
+	return int(data.moving.crawl.most)
+
+
 ## A number of an action, such as number("storm", "damage").
 static func number(action: String, what: String) -> int:
 	return int(data.actions[action][what])

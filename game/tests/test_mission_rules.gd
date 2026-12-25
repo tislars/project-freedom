@@ -163,14 +163,14 @@ func test_range_and_view() -> void:
 		var near := theirs(m, "enemy_rifleman", want[1], 5)
 		var far := theirs(m, "enemy_rifleman", want[1] + 1, 5)
 		same(m.preview(s.id, "shoot", near.id).problem, "", want[0] + " in range")
-		same(m.preview(s.id, "shoot", far.id).problem, "%d away, range %d" % [want[1] + 1, want[1]], want[0] + " out of range")
+		same(m.preview(s.id, "shoot", far.id).tip, "%d away, range %d." % [want[1] + 1, want[1]], want[0] + " out of range")
 		same(m.act(s.id, "shoot", far.id).size(), 0, "and it doesn't fire")
 	same(SquadType.all.gunner.reach, 16, "the machine gun")
 	var walled := fresh({"lines": [{"kind": "wall", "points": [[960, 0], [960, 1720]], "gaps": []}]})
 	var s := ours(walled, "rifleman", 2, 4)
 	var enemy := theirs(walled, "enemy_rifleman", 9, 4)
-	same(walled.preview(s.id, "shoot", enemy.id).problem, "Not in view", "no shot through a wall")
-	same(walled.preview(s.id, "shoot", s.id).problem, "No enemy there", "not at yourself")
+	same(walled.preview(s.id, "shoot", enemy.id).problem, "No view", "no shot through a wall")
+	same(walled.preview(s.id, "shoot", s.id).problem, "No target", "not at yourself")
 
 
 func test_through_a_window() -> void:
@@ -184,16 +184,16 @@ func test_through_a_window() -> void:
 	same(m.preview(s.id, "shoot", enemy.id).chance, 75, "deeper in the room")
 	enemy.hex = m.level.at(7, 5)
 	s.hex = m.level.at(2, 7)
-	same(m.preview(s.id, "shoot", enemy.id).problem, "Not in view", "beside the window")
+	same(m.preview(s.id, "shoot", enemy.id).problem, "No view", "beside the window")
 
 
 func test_crops_hide_who_keeps_low() -> void:
 	var m := fresh({"ground": [{"kind": "crops", "points": [[1000, 500], [1800, 500], [1800, 800], [1000, 800]]}]})
 	var s := ours(m, "rifleman", 2, 4)
 	var enemy := theirs(m, "enemy_rifleman", 8, 4)
-	same(m.preview(s.id, "shoot", enemy.id).problem, "Not in view", "still in the crops")
+	same(m.preview(s.id, "shoot", enemy.id).problem, "No view", "still in the crops")
 	enemy.pace = "sneak"
-	same(m.preview(s.id, "shoot", enemy.id).problem, "Not in view", "sneaking")
+	same(m.preview(s.id, "shoot", enemy.id).problem, "No view", "sneaking")
 	enemy.pace = "walk"
 	same(m.preview(s.id, "shoot", enemy.id).chance, 60, "walking")
 	enemy.pace = ""
@@ -268,7 +268,7 @@ func test_the_enemy_needs_45() -> void:
 	var numbers := Odds.numbers
 	Odds.numbers = numbers.duplicate()
 	Odds.numbers.base = 44
-	same(kinds(m.end_turn()), ["side", "side"], "44% is not enough")
+	same(kinds(m.end_turn()), ["side", "watch", "side"], "44% is not enough, so it watches")
 	Odds.numbers.base = 45
 	same(kinds(m.end_turn()).slice(0, 2), ["side", "shot"], "45% is")
 	Odds.numbers = numbers
@@ -281,7 +281,7 @@ func test_who_is_out_does_nothing() -> void:
 	theirs(m, "enemy_rifleman", 10, 4).strength = 0
 	same(kinds(m.end_turn()), ["side", "side"], "no shot")
 	s.strength = 0
-	same([m.move(s.id, m.level.at(4, 4)).size(), m.preview(s.id, "move", m.level.at(4, 4)).problem], [0, "Out of the fight"], "no move")
+	same([m.move(s.id, m.level.at(4, 4)).size(), m.preview(s.id, "move", m.level.at(4, 4)).problem], [0, "Is out"], "no move")
 
 
 # Previews
@@ -299,7 +299,7 @@ func test_a_preview_says_who_can_shoot_there() -> void:
 	var shot := m.preview(s.id, "shoot", front.id, m.level.at(3, 4))
 	same([shot.problem, shot.chance, shot.path, shot.threats], ["", 75, shown.path, shown.threats], "move and shoot")
 	same(m.targets(s.id, m.level.at(3, 4)).map(func(t: Dictionary) -> int: return t.chance), [75, 75, 0], "the tags from there")
-	same(m.preview(s.id, "shoot", front.id, m.level.at(15, 0)).problem, "Can't get there", "too far")
+	same(m.preview(s.id, "shoot", front.id, m.level.at(15, 0)).problem, "Too far", "too far")
 
 
 func test_preview_and_result_agree() -> void:
@@ -348,11 +348,17 @@ func test_preview_and_result_agree() -> void:
 		# Who only moves is shot at in the enemy's turn with the chances the preview of the move gave.
 		if stay.problem != "":
 			continue
+		var changed := {}  # Who moved or was pinned earlier in that turn.
 		for e in copy.end_turn():
+			if e.kind in ["pinned", "move"]:
+				changed[e.id] = true
 			if e.kind == "shot" and e.target == s.id:
 				enemy_shots += 1
 				var threat: Array = stay.threats.filter(func(t: Dictionary) -> bool: return t.id == e.id)
-				same(threat.size() == 1 and threat[0].chance == e.chance and threat[0].why == e.why, true, "%d: the threat" % i)
+				if changed.has(s.id):
+					same(threat.size() == 1 and e.chance == mini(100, threat[0].chance + 25), true, "%d: the threat, once pinned" % i)
+				elif not changed.has(e.id):
+					same(threat.size() == 1 and threat[0].chance == e.chance and threat[0].why == e.why, true, "%d: the threat" % i)
 	yes(shots > 200 and enemy_shots > 50, "enough really happened: %d shots, %d by the enemy" % [shots, enemy_shots])
 
 
