@@ -39,8 +39,9 @@ const OFFICERS := 2  ## Places it tries for that.
 const FORD_GAIN := 18  ## The movement points a ford must save.
 const SCATTER := "Scatter"
 const LINES := 3  ## Flights it tries.
-const FLIGHT := 8  ## What a flight must be worth to ask for one.
-const WORTH := 20  ## What new orders halfway must gain, because a side can do that only once.
+const FLIGHT := 4  ## What a flight must be worth to ask for one, on top of its command points.
+const WORTH := 20  ## What new orders halfway must gain, on top of their command points.
+const POINT := 4  ## What a command point is worth at the start of the battle, to who has no character.
 const NEAREST := 3  ## Units it then considers, besides mortars.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
@@ -60,6 +61,7 @@ var _foes: Array[Unit]
 var _leader: Dictionary
 var _crossing: PackedInt32Array  ## Where the specialist goes for a ford: [unit id, bank, river hex]. Empty when it saves nothing.
 var _plane: Dictionary  ## The enemy's plane that it hears coming, on the line it fears. {} without one.
+var _point: int  ## What a command point is worth to it now. Nothing at the end of the battle.
 var _far_creep: bool  ## The storm of a creep comes after the turns it looks ahead.
 var _ghost: Unit  ## The most dangerous lost enemy, where it would hurt most. null without one.
 var _ghost_order: Order
@@ -71,6 +73,7 @@ var _aims: PackedInt32Array  ## The hexes this side goes for or stays close to.
 func _take_in(view: Battle, side: int, leader: Dictionary) -> void:
 	_v = view
 	_leader = leader
+	_point = int(leader.get("point", POINT)) * (view.last_turn() - view.turn) / view.last_turn()
 	_side = side
 	_expects = _v.data.get("expects", {}) if side == 1 else {}
 	_friends = []
@@ -154,7 +157,13 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		if _weigh(swung) > _weigh(ends):
 			orders = swing
 			ends = swung
-	var flight := _flight(orders, guesses, Array(ends).reduce(func(sum: int, s: int) -> int: return sum + s, 0))
+	var papers := Satchel.draft(_v, _side, seed_value) if _leader.get("writes", false) else null
+	var spare := _v.command[_side] - Command.cost(_v, _side, orders)
+	if papers != null and spare < Command.price("satchel"):
+		papers = null
+	elif papers != null:
+		spare -= Command.price("satchel")
+	var flight := _flight(orders, guesses, Array(ends).reduce(func(sum: int, s: int) -> int: return sum + s, 0)) if spare >= Command.price("flight") else null
 	if flight != null:
 		orders[Battle.flyer(_side)] = flight
 	var wanted := _wanted()
@@ -170,7 +179,6 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	for u in _friends:
 		if _v.leaderless(u):
 			orders.erase(u.id)
-	var papers := Satchel.draft(_v, _side, seed_value) if _leader.get("writes", false) else null
 	if papers != null:
 		orders[Battle.satcheler(_side)] = papers
 	return orders
@@ -377,7 +385,7 @@ func _flight(orders: Dictionary, guesses: Array[Dictionary], total: int) -> Orde
 			total -= _score(b)
 		else:
 			moments.append(b)
-	var best := FLIGHT * guesses.size() - 1
+	var best := (FLIGHT + Command.price("flight") * _point) * guesses.size() - 1
 	var found: Order = null
 	for line in Flight.worst(moments, 1 - _side).slice(0, LINES):
 		var gain := -total
@@ -1305,7 +1313,7 @@ func _officer(orders: Dictionary, guesses: Array[Dictionary]) -> Dictionary:
 func _reserve() -> Dictionary:
 	if not Satchel.believed(_v, _side):
 		return {}
-	var s: Satchel = _v.satchels[1 - _side]
+	var s: Satchel = _v.finds[_side]
 	var near := func(h: int) -> bool: return Satchel._gap(_v, h, s.place) <= Satchel.CLOSE
 	var best := (s.found + Satchel.LASTS - _v.turn + 1) * Battle.BEATS
 	var who: Unit = null
@@ -1717,6 +1725,8 @@ func _score(b: Battle) -> int:
 	var s := 0
 	if b.winner >= 0:
 		s = 400 if b.winner == _side else -400
+	else:
+		s = (b.command[_side] - _v.command[_side]) * _point
 	var gaps: Array[int] = []
 	for u in b.units:
 		var v := 0

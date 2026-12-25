@@ -20,7 +20,7 @@ func _found(trust: int = 3) -> Battle:
 	return b
 
 
-func test_one_satchel_per_battle() -> void:
+func test_who_can_carry_papers() -> void:
 	var b := _field()
 	var scouts := put(b, 0, "scouts", 2, 5)
 	var enemy := put(b, 1, "rifles", 14, 5)
@@ -32,8 +32,6 @@ func test_one_satchel_per_battle() -> void:
 	same(Satchel.problem(b, 0, Order.satchel(scouts.id, 1)), "", "fine")
 	b.resolve({Battle.satcheler(0): Order.satchel(scouts.id, 1)})
 	same(b.satchels[0].place, 1, "written")
-	b.resolve({Battle.satcheler(0): Order.satchel(scouts.id, 0)})
-	same(b.satchels[0].place, 1, "only once")
 	yes(Satchel.problem(field(), 0, Order.satchel(0, 0)) != "", "not on a map with one place")
 
 
@@ -88,13 +86,13 @@ func test_the_main_force_elsewhere_gives_the_lie_away() -> void:
 	for place in 2:
 		for many: int in [3, 4]:
 			var b := _found()
-			b.satchels[0].place = place
+			b.finds[1].place = place
 			for i in many:
 				put(b, 0, "rifles", 9 + i, 3)
 			put(b, 1, "rifles", 14, 2)
 			b.resolve({})
 			var caught := place == 1 and many == 4
-			same([b.satchels[0].caught, b.trust[1]], [caught, 1 if caught else 3], "%d units, place %d" % [many, place])
+			same([b.finds[1].caught, b.trust[1]], [caught, 1 if caught else 3], "%d units, place %d" % [many, place])
 			same(Satchel.believed(b, 1), not caught, "drops the story")
 
 
@@ -115,7 +113,7 @@ func test_no_reserve_leaves_a_place_empty_or_an_enemy_alone() -> void:
 	var s := Satchel.new()
 	s.place = 1
 	s.found = 1
-	b.satchels[0] = s
+	b.finds[1] = s
 	b.turn = 2
 	var orders := ai.plan(b.view(1), 1, 5)
 	same(orders.get(rifles.id, Order.hold()).moves(), false, "the only guard")
@@ -138,7 +136,7 @@ func test_the_reserve_goes_in_every_plan() -> void:
 				var s := Satchel.new()
 				s.place = g % 3
 				s.found = b.turn - 1 if b.turn > 1 else 0
-				b.satchels[1 - side] = s
+				b.finds[side] = s
 				b.trust[side] = 3
 			var orders := {}
 			for side in 2:
@@ -157,13 +155,13 @@ func test_nobody_learns_too_much() -> void:
 	var mine: Satchel = b.view(0).satchels[0]
 	same([mine.place, mine.carrier, mine.found, mine.there.size()], [1, 0, 0, 0], "yours, but not that they have it")
 	same(b.view(0).trust[1], 0, "nor what he thinks of it")
-	var theirs: Satchel = b.view(1).satchels[0]
-	same([theirs.place, theirs.carrier, theirs.found], [1, -1, 1], "they know what it says")
+	var theirs: Satchel = b.view(1).finds[1]
+	same([theirs.place, theirs.carrier, theirs.written, theirs.found], [1, -1, 0, 1], "they know what it says")
 	var c := _field()
 	var scouts := put(c, 0, "scouts", 2, 5)
 	put(c, 1, "rifles", 14, 5)
 	c.resolve({Battle.satcheler(0): Order.satchel(scouts.id, 1)})
-	same(c.view(1).satchels[0], null, "not found, so unknown")
+	same([c.view(1).satchels[0], c.view(1).finds[1]], [null, null], "not found, so unknown")
 
 
 ## The same battle, found and not found: the view of the player and the forecast are the same.
@@ -171,6 +169,7 @@ func test_the_player_sees_no_difference() -> void:
 	var b := _found()
 	var c := b.copy()
 	c.satchels[0].found = 0
+	c.finds[1] = null
 	var texts := []
 	for x: Battle in [b, c]:
 		var f := Forecast.make(x, 0, {}, {}, {})
@@ -192,9 +191,9 @@ func test_the_forecast_warns_that_they_find_it() -> void:
 func test_a_copy_and_a_save_keep_it() -> void:
 	var b := _found()
 	var c := b.copy()
-	c.satchels[0].caught = true
+	c.finds[1].caught = true
 	c.trust[1] = 0
-	same([b.satchels[0].caught, b.trust[1]], [false, 3], "apart")
+	same([b.finds[1].caught, b.trust[1]], [false, 3], "apart")
 	var o := Order.from_dict(JSON.parse_string(JSON.stringify(Order.satchel(7, 1).to_dict())))
 	same([o.type, o.aim, o.target], [Order.SATCHEL, 7, 1], "the order")
 

@@ -13,6 +13,7 @@ const AROUND := 5  ## How near to a place they are to count there.
 
 var place: int
 var carrier: int = -1  ## By unit id. In a view, only of your own.
+var written: int = 0  ## On which turn. In a view, only of your own.
 var found: int = 0  ## On which turn. In a view, only of the other side's.
 var caught: bool = false  ## The finder saw that it isn't true.
 var there := PackedInt32Array()  ## The finder's units that were near that place already, by id.
@@ -22,6 +23,7 @@ func copy() -> Satchel:
 	var s := Satchel.new()
 	s.place = place
 	s.carrier = carrier
+	s.written = written
 	s.found = found
 	s.caught = caught
 	s.there = there
@@ -37,8 +39,8 @@ static func text(b: Battle, side: int, p: int) -> String:
 static func problem(b: Battle, side: int, o: Order) -> String:
 	if b.places.size() < 2:
 		return "There is only one place to write about"
-	if b.satchels[side] != null:
-		return "You have written your papers for this battle"
+	if b.command[side] < Command.price("satchel"):
+		return "You don't have the command points for papers"
 	if o.target < 0 or o.target >= b.places.size():
 		return "There is no such place"
 	var u := b.unit(o.aim)
@@ -47,13 +49,17 @@ static func problem(b: Battle, side: int, o: Order) -> String:
 	return ""
 
 
+## Pays for papers. They take the place of older ones that nobody has found. The other side keeps what it did find, so the
+## writer never learns which of the two it was.
 static func write(b: Battle, side: int, o: Order) -> void:
 	if o == null or problem(b, side, o) != "":
 		return
 	var s := Satchel.new()
 	s.place = o.target
 	s.carrier = o.aim
+	s.written = b.turn
 	b.satchels[side] = s
+	b.command[side] -= Command.price("satchel")
 
 
 ## Is an enemy next to the carrier of this side's papers, or is it broken or lost?
@@ -74,6 +80,7 @@ static func search(b: Battle) -> void:
 		for e in b.units:
 			if e.side != side and e.alive and _gap(b, e.hex, s.place) <= CLOSE:
 				s.there.append(e.id)
+		b.finds[1 - side] = s
 		b._say("papers", {"unit": s.carrier, "side": 1 - side, "hex": b.unit(s.carrier).hex})
 
 
@@ -83,7 +90,7 @@ static func judge(b: Battle) -> void:
 	for side in 2:
 		if not counts(b, side) or b.trust[side] == 0:
 			continue
-		var s: Satchel = b.satchels[1 - side]
+		var s: Satchel = b.finds[side]
 		var near: Array[int] = []
 		near.resize(b.places.size())
 		near.fill(0)
@@ -100,7 +107,7 @@ static func judge(b: Battle) -> void:
 
 ## Has this side found papers that still count?
 static func counts(b: Battle, side: int) -> bool:
-	var s: Satchel = b.satchels[1 - side]
+	var s: Satchel = b.finds[side]
 	return s != null and s.found > 0 and not s.caught and b.turn > s.found and b.turn <= s.found + LASTS
 
 
@@ -109,27 +116,33 @@ static func believed(b: Battle, side: int) -> bool:
 	return counts(b, side) and b.trust[side] >= BELIEVES
 
 
-## What this side knows of the papers. It doesn't know whether its own were found.
-static func seen_by(b: Battle, side: int) -> Array[Satchel]:
-	var list: Array[Satchel] = [null, null]
-	for writer in 2:
-		var s: Satchel = b.satchels[writer]
-		if s == null or (writer != side and s.found == 0):
-			continue
-		list[writer] = s.copy()
-		if writer == side:
-			list[writer].found = 0
-			list[writer].caught = false
-			list[writer].there = PackedInt32Array()
-		else:
-			list[writer].carrier = -1
-	return list
+## What the writer knows of its papers: not whether they were found.
+static func as_written(s: Satchel) -> Satchel:
+	if s == null:
+		return null
+	var known := s.copy()
+	known.found = 0
+	known.caught = false
+	known.there = PackedInt32Array()
+	return known
 
 
-## The papers a commander writes now, or null while no enemy he knows of is close. view: his own. The unit closest to
-## that enemy carries them. The seed decides if they name the place with the most of his units, or with the fewest.
+## What the finder knows of them: not who carried them, or since when.
+static func as_found(s: Satchel) -> Satchel:
+	if s == null:
+		return null
+	var known := s.copy()
+	known.carrier = -1
+	known.written = 0
+	return known
+
+
+## The papers a commander writes now, or null while no enemy he knows of is close, or while older ones may still count.
+## view: his own. The unit closest to that enemy carries them. The seed decides if they name the place with the most of
+## his units, or with the fewest.
 static func draft(view: Battle, side: int, seed_value: int) -> Order:
-	if view.places.size() < 2 or view.satchels[side] != null:
+	var last := view.satchels[side]
+	if view.places.size() < 2 or view.command[side] < Command.price("satchel") or (last != null and view.turn <= last.written + LASTS):
 		return null
 	var best := RISK + 1
 	var carrier := -1

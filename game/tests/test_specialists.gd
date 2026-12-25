@@ -285,3 +285,16 @@ func test_nobody_acts_from_a_tank() -> void:
 	yes(field_b.specialists[0].reaches(field_b, f[2]), "on foot she is there")
 	f[1].on = put(field_b, 0, "tank", 10, 4).id
 	yes(not field_b.specialists[0].reaches(field_b, f[2]), "but not on a tank")
+
+
+func test_a_side_that_lost_her_unit_can_look_ahead() -> void:
+	var b := field()
+	var with := put(b, 0, "rifles", 5, 5)
+	var foe := put(b, 1, "rifles", 6, 5)
+	b.specialists[0] = Specialist.new()
+	b.specialists[0].unit = with.id
+	b.look()
+	with.alive = false
+	var view := b.view(0)
+	same(view.unit(with.id), null, "her unit isn't in the view any more")
+	same(view.specialists[0].reaches(view, view.unit(foe.id)), false, "so she takes no officer")

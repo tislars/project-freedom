@@ -600,7 +600,7 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 
 **Left out:** two orders for one unit ("if he comes this way, go there, otherwise stay"), an ambush or a turn that waits for a signal, and an enemy that signals from the end of a path or an area.
 
-**Consequences:** the check on the limit is in `Battle._signal_problem()` and the payment in `Battle._signal()`, one place each, for the shared command points of issue 98. Automatic games can't say whether a person will use it every turn. That is what to look at in three battles: if you do, it is too cheap.
+**Consequences:** the check on the limit is in `Battle._signal_problem()` and the payment in `Battle._signal()`, one place each, which command points use (ADR-052). They replaced the two signals per battle, and what a side has left is now a secret. Automatic games can't say whether a person will use it every turn. That is what to look at in three battles: if you do, it is too cheap.
 
 ## ADR-045: Combined arms
 
@@ -707,7 +707,7 @@ So no list wins more than 60% over both sides. On one side alone some do: mortar
 **Decision:**
 - A line follows one of the six hex directions. The marked hex and the direction are then the whole order, and the edge, the line and the beat follow from them. Lines at a free angle would need rounding, and would strike hexes that the drawn line doesn't clearly cover. So no line runs straight from north to south.
 - All three hexes are hit on the beat on which the plane reaches the marked one.
-- The order goes under `Battle.flyer(side)`, like buying. `Battle.booked` holds it until the end of the turn, and only then it is paid for, so a stopped turn (ADR-049) tells the other side nothing. The warning of engines ends when a side has seen the strike: `Battle.engines()`. `Battle.flights` holds the planes of this turn and `Battle.air` what is left. A view gives the other side only the edge (ADR-006). How many flights are left is no secret, because both hear each one.
+- The order goes under `Battle.flyer(side)`, like buying. `Battle.booked` holds it until the end of the turn, and only then it is paid for, so a stopped turn (ADR-049) tells the other side nothing. The warning of engines ends when a side has seen the strike: `Battle.engines()`. `Battle.flights` holds the planes of this turn. A view gives the other side only the edge (ADR-006). Command points (ADR-052) replaced the two flights per battle that all of this was measured with.
 - A plane sees nothing for its side. An enemy strike out of your sight isn't shown at all, unlike shells.
 - In fog, planes can fly from turn 4, when it has lifted.
 - The enemy asks for a plane after it chose its plan. It plays that plan once more against each guess, takes at most three lines that hit most, and keeps the best if it is worth enough. When it hears a plane, it puts the worst line from that edge into one of its three guesses, or two for a careful commander, and that one likes the new plan "Scatter": the best plan, but whoever stands in the open on the feared line goes into cover. So there is one extra draft plan, only on those turns.
@@ -734,7 +734,7 @@ Choosing a plan takes 3 to 5% more played turns (3 battles on each map). The fas
 
 **Left out:** planes that scout or shoot at each other, guns against planes, a sound of their own (it is the engine of the scouts, played deeper), and a place in How to play, because the bar explains it when you draw a line.
 
-**Consequences:** `Battle.grounded()` is the one check and `Battle._book()` the one payment, for the shared command points of issue 98. Damage without a unit at risk bends the idea of the game: what to look at is whether you still need your units to make a strike count.
+**Consequences:** `Battle.grounded()` is the one check and `Battle._pay_planes()` the one payment, of command points (ADR-052). Damage without a unit at risk bends the idea of the game: what to look at is whether you still need your units to make a strike count.
 
 ## ADR-049: The stopwatch
 
@@ -760,7 +760,7 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 
 **Left out:** earning a second one, choosing another beat than the third, and stopping for a friend that blocks the way or a signal that doesn't come.
 
-**Consequences:** the example of the issue doesn't come out as written: an anti-tank gun that has hit the tanks once pins them on beat 4, before they have moved back a hex. The payment is in one place, `Battle.redirect()`, and the check in `Battle.stops`, for the command points of issue 98. Code that looks at a battle halfway has to ask `Battle.stopped()`.
+**Consequences:** the example of the issue doesn't come out as written: an anti-tank gun that has hit the tanks once pins them on beat 4, before they have moved back a hex. The payment is in one place, `Battle.redirect()`. Command points (ADR-052) replaced the one stopwatch per battle, and what a side has left is now a secret. Code that looks at a battle halfway has to ask `Battle.stopped()`.
 
 ## ADR-050: The long fuse
 
@@ -816,6 +816,54 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 
 **Consequences:** the campaign treats a withdrawal as a lost battle whose survivors live. If it should cost less than that, it has to read `withdrawn`. A new prize needs a kind that `_claim()` knows. Lars has to judge whether a turn 4 that depends on the seed feels open or like a dice roll.
 
+## ADR-052: Command points
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** every special thing had a limit per battle of its own: two signals, one stopwatch, one satchel, two flights. Issue 98 replaces them with one budget, so there is one question: which plan do you pay for?
+
+**Decision:**
+- The points and the prices are data, in `data/command.json`: 3 points, or 4 in a battle of 12 turns or more. `Battle.command` has what each side has left. The limits per battle are gone. Those within a turn stay.
+- **New orders halfway a turn cost 2, not 1 as issue 98 says.** That is the choice of the coordinator, for Lars to judge. At a price of 1 the player's side won 396 of 600 games on Halden, against 335 on main, and in fog and rain 169 of 240 against 96. The automatic player then stopped 1.9 turns per battle there instead of one. That breaks the rule that no map may move more than chance. At 2, Halden is level with main. It is one number, `stopwatch` in `data/command.json`.
+- A side pays at the moment something happens. That gives a fixed order: papers when the turn starts, signals by beat, new orders after beat 3, and a plane at the end of the turn, when it comes. On the same beat the first unit in `Battle.units` goes first.
+- A plan may cost more than there is. Refusing that would depend on the order in which you give your orders, and "whichever signal comes first" is a plan of its own. `Command.cost` says the most a plan can cost, and the screen warns. A unit whose signal can't be paid waits in vain, and the forecast says why. A plane that can't be paid stays away (event `no_plane`, hidden for the enemy's). Only new orders in a stopped turn that wait for a signal are refused with less than three points, because the stop itself takes two.
+- **What the enemy has left is a secret.** Signals, stopwatches and flights were public counts, but papers are not. A view has -1 for the other side, so the AI, the forecast and the screen can't tell more than what they saw happen.
+- **A second satchel is always allowed.** Refusing one while the old papers count would tell the writer that they were found. So what a side wrote (`satchels`) and what a side found (`finds`) are apart. New papers replace the ones that were carried, and whoever found the old ones keeps them until they run out or he finds the new ones.
+- **The AI** gives a point a value, `point` in `commanders.json`, that falls to nothing at the last turn. What a plan spends in the turns it plays ahead is taken off its score, so a signal that doesn't go up is free there too. A plane has to gain its two points plus 4. Varrick has 2, Threll 4, Oslin 8, and the automatic player 4. Threll pays for papers before a plane, and writes new papers once his last ones are more than 3 turns old.
+- **What a specialist does costs nothing** (ADR-054). It already happens at most once per battle, and only on maps that have one, so a price would limit it twice. It would also take points from the choice that this budget is about. Skills of veterans (ADR-056) are free too, except where they use something that has a price, such as a signal.
+- The pins stand beside *Execute*. The order buttons are 10 pixels narrower for that. The practice battle has no pins, but a signal costs a point there too.
+- The save has version 7. An older battle can have spent more than there is now, so it can't go on.
+
+**Measured:** 1710 automatic games against main on the same seeds, most of them from new starting positions. The player's side won 960 of them, and 958 on main; 201 games flipped its way and 199 the other. Chance can explain the difference on every map and in every condition. Brannock, Corvane, Kestrel and Veldon were played before veterans came in.
+
+| Map | Games | Main | Points | Condition | Games | Main | Points |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Halden | 210 | 116 | 113 | Summer | 342 | 206 | 194 |
+| Kestrel | 105 | 65 | 66 | Rain | 342 | 197 | 185 |
+| Orrin | 270 | 171 | 173 | Fog | 342 | 174 | 181 |
+| Ostrel | 270 | 161 | 162 | Night | 342 | 153 | 163 |
+| Brannock | 105 | 52 | 51 | Winter | 342 | 228 | 237 |
+| Sorrel | 270 | 150 | 138 | | | | |
+| Tessel | 270 | 146 | 156 | | | | |
+| Veldon | 105 | 48 | 53 | | | | |
+| Corvane | 105 | 49 | 48 | | | | |
+
+Kestrel, Orrin and Ostrel, which had become too easy, stay as easy: 401 of 645 won, against 397 on main. The budget doesn't solve that, so those maps still need their own tuning.
+
+What each commander used per battle, on main and then with points (about 570 games each):
+
+| | Signals | New orders halfway | Papers | Planes that struck | First point paid |
+| --- | --- | --- | --- | --- | --- |
+| Varrick | 0.06, 0.03 | 0.70, 0.52 | none | 1.15, 0.64 | turn 2.7 |
+| Oslin | 0.03, 0.01 | 0.66, 0.51 | none | 1.18, 0.56 | turn 4.3 |
+| Threll | 0.03, 0.02 | 0.62, 0.42 | 0.22, 0.46 | 1.16, 0.52 | turn 3.0 |
+
+Papers exist on two of the nine maps, where Threll now writes 2.1 instead of 1 per battle. About one point per side is left at the end. The enemy seldom fires signals, as before. Thinking took as long as on main, between 4% less and 4% more per turn, in two rounds of 6 battles each on Halden, Orrin and Veldon. That was with a stopwatch for 1 point, and before veterans.
+
+**Left out:** points that come back, a price for ordinary orders, and a count on the screen of what you saw the enemy use.
+
+**Consequences:** a new special thing needs a price in `data/command.json`, a check before it is planned, a payment when it happens, and a line in `Command.cost`. Automatic games can't tell whether you feel the choice. What to look at on the tablet is whether you ever regret a point.
+
 ## ADR-053: The lost satchel
 
 **Status:** Proposed, to be judged by Lars on the tablet
@@ -845,7 +893,7 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 
 **Left out:** trust that carries over to the next battle. The issue says that a liar who is caught isn't believed next time, but with one satchel per battle that needs a memory between battles, which free battles don't have. The campaign could keep it.
 
-**Consequences:** with command points (issue 98) the limit of one per battle becomes a price of 1. `Satchel.problem` is the place for that. A second satchel in a battle also makes the lost trust count within the battle.
+**Consequences:** with command points (ADR-052) the limit of one per battle became a price of 1. A second satchel in a battle also makes the lost trust count within the battle.
 
 ## ADR-054: Specialists
 

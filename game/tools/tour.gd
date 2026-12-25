@@ -1012,7 +1012,7 @@ func _signals() -> void:
 	await _shot_of_signal(b, "15-light")
 	b.board.clock = 99
 	await ready_to_plan(b)
-	check(b.battle.signals[0] == 1, "one signal left")
+	check(b.battle.command[0] == 2 and not b._pins.visible, "the signal is paid, and the practice battle shows no points")
 	main.open("halden", 0)
 	b = main._screen
 	await ready_to_plan(b)
@@ -1099,7 +1099,7 @@ func _stopwatch() -> void:
 	b.orders = BattleScreen.from_pairs(saved.half.again)
 	b._refresh()
 	await execute(b)
-	check(b._state == "watch" and b.battle.stops[0] == 0 and b.history.size() == 1 and b.board.beat() >= 3, "the turn goes on from beat 3")
+	check(b._state == "watch" and b.battle.command[0] == 1 and b.history.size() == 1 and b.board.beat() >= 3, "the turn goes on from beat 3")
 	check(b._story.any(func(e: Dictionary) -> bool: return e.t == "radio" and e.unit == tank.id), "the radio is heard")
 	check(not b._undo.visible and b._pause.visible and b._skip.visible, "with the usual buttons")
 	b.board.running = false
@@ -1110,9 +1110,10 @@ func _stopwatch() -> void:
 	b.board.running = true
 	b.board.clock = 99
 	await ready_to_plan(b)
-	check(not b._armed and b._timer.visible and b._replay.visible and not b._undo.visible, "and it is used")
+	check(not b._armed and b._timer.visible and b._replay.visible and not b._undo.visible, "and it is off again")
+	b.battle.command[0] = 1
 	await press(b._timer)
-	check(not b._armed and b._said.text.begins_with("You have used"), "a tap says so")
+	check(not b._armed and b._said.text.begins_with("You don't have the command points"), "a tap says that one point is not enough")
 	await shot("16-used")
 	await _stopped_and_left()
 
@@ -1141,7 +1142,7 @@ func _stopped_and_left() -> void:
 	await wait(0.2)
 	check(b._state == "stop" and [b.battle.turn, b._snapshot(), b._why, b.enemy_plan] == before, "the battle goes on in the same stopped turn")
 	await press(b._go_on)
-	check(b.battle.stops[0] == 1 and b._armed, "going on is free")
+	check(b.battle.command[0] == 3 and b._armed, "going on is free")
 	b.board.clock = 99
 	await ready_to_plan(b)
 
@@ -1354,7 +1355,7 @@ func _hidden_veterans() -> void:
 		var hidden := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1 and not (b.battle.known[0].has(u.id) and b.battle.known[0][u.id].kind >= 0))
 		check(hidden.size() > 0, "%d enemies that nobody has identified" % hidden.size())
 		b.enemy_orders = {}
-		b.battle.stops[1] = 0
+		b.battle.command[1] = 0
 		if i == 1:
 			for u: Unit in hidden:
 				u.skills = PackedStringArray(["trench", "last_out"] if u.kind == UnitType.RIFLES else ["swing", "long_lane"])
@@ -1476,7 +1477,14 @@ func _planes() -> void:
 	check(b.orders[key].target == b.battle.map.at(14, 8) and b.orders[key].facing == 0, "the mark slides along the line")
 	await tap(at(b, 15, 8))
 	check(b.orders[key].target == b.battle.map.at(15, 8), "a tap on the line does too")
+	check(b._pins.get_global_rect().position.x >= b._air.get_global_rect().end.x and b._info.text.contains("Costs 2 of your 3 points"), "with its price")
 	await shot("20-line")
+	b._armed = true
+	b._refresh()
+	check(b._said.text.begins_with("This plan can cost 4 command points, and you have 3"), "a warning when it can cost too much: " + b._said.text)
+	await shot("23-plane-too-much")
+	b._armed = false
+	b._refresh()
 	check(Order.from_dict(BattleScreen.saved_game().draft[str(key)]).target == b.battle.map.at(15, 8), "it is in the save")
 	var before: Dictionary = b.orders.duplicate()
 	touch(0, at(b, 5, 3), true)
@@ -1511,7 +1519,7 @@ func _planes() -> void:
 	b.board.clock = 99
 	await ready_to_plan(b)
 	check(b._what.text.contains("an enemy plane struck"), "the report: " + b._what.text)
-	check(b.battle.air == PackedInt32Array([1, 1]), "one left on both sides")
+	check(b.battle.command == PackedInt32Array([1, 1]), "both sides paid two points")
 	await shot("20-after")
 	main.open("orrin", 100)
 	b = main._screen
@@ -1735,6 +1743,23 @@ func _satchel() -> void:
 	b = main._screen
 	await ready_to_plan(b)
 	check(b._written() == PackedInt32Array([scouts.id, 1]), "a saved battle keeps the papers")
+	b.board.selected = -1
+	b._refresh()
+	check(b._pins.visible and b._said.text.begins_with("Can cost 1 of your 4 command points"), "it says what the plan can cost: " + b._said.text)
+	await shot("23-points")
+	b.battle.command[0] = 2
+	await press(b._timer)
+	b._refresh()
+	check(b._said.text.begins_with("This plan can cost 3 command points, and you have 2"), "and warns when that is too much: " + b._said.text)
+	await shot("23-too-much")
+	await press(b._timer)
+	b.battle.command[0] = 4
+	b._refresh()
+	var shown := _readable(b)
+	b.battle.command[1] = 0
+	b._refresh()
+	check(_readable(b) == shown, "nothing on the screen tells what the enemy has left")
+	b.battle.command[1] = 4
 	# The fullest bar: a path away from an enemy in sight.
 	var foe: Unit = b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1)[0]
 	foe.hex = b.battle.map.at(12, 7)
@@ -1743,8 +1768,25 @@ func _satchel() -> void:
 	await drag(b, [Vector2i(9, 7), Vector2i(8, 7), Vector2i(7, 7)])
 	await process_frame
 	check(b._order_buttons[Order.FALL_BACK].visible and b._write.visible and b._flare.visible, "four orders, the papers and the beats together")
-	check(b._flare.get_global_rect().end.x <= b._go.get_global_rect().position.x and b._bar.get_global_rect().end.x <= 1582.5, "and they fit: the bar ends at %d of 1582" % b._bar.get_global_rect().end.x)
+	check(b._flare.get_global_rect().end.x <= b._pins.get_global_rect().position.x and b._bar.get_global_rect().end.x <= 1582.5, "and they fit: the bar ends at %d of 1582" % b._bar.get_global_rect().end.x)
 	await shot("21-bar")
+	# And a machine gun that can relieve and ride: five orders, the papers and the beats to get off on.
+	var side: Array = b.battle.units.filter(func(u: Unit) -> bool: return u.side == 0)
+	var gun: Unit = side.filter(func(u: Unit) -> bool: return u.kind == UnitType.MG)[0]
+	var tank: Unit = side.filter(func(u: Unit) -> bool: return u.kind == UnitType.TANK)[0]
+	var friend: Unit = side.filter(func(u: Unit) -> bool: return u.kind == UnitType.RIFLES)[0]
+	gun.skills = PackedStringArray(["relieve", "ride_along"])
+	gun.hex = b.battle.map.at(5, 8)
+	tank.hex = b.battle.map.at(6, 8)
+	friend.hex = b.battle.map.at(4, 8)
+	b.battle.look()
+	b.orders.erase(gun.id)
+	b.board.selected = gun.id
+	b.give(gun, Order.ride(tank.id))
+	await process_frame
+	check(b._order_buttons.values().filter(func(x: Button) -> bool: return x.visible).size() == 5 and b._write.visible and b._beats.visible, "five orders, the papers and the beats of a machine gun")
+	check(b._beats.get_global_rect().end.x <= b._pins.get_global_rect().position.x and b._bar.get_global_rect().end.x <= 1582.5, "and they fit too: the beats end at %d, the pins start at %d" % [b._beats.get_global_rect().end.x, b._pins.get_global_rect().position.x])
+	await shot("21-bar-gun")
 	# Twins: only in one of them the enemy has found the papers. Capt. Threll trusts nobody, so he does nothing with them.
 	var texts: Array = [[], []]
 	for i in 2:
@@ -1756,6 +1798,7 @@ func _satchel() -> void:
 		s.carrier = 7
 		s.found = i
 		b.battle.satchels[0] = s
+		b.battle.finds[1] = s if i == 1 else null
 		for turn in 2:
 			b._plan()
 			await ready_to_plan(b)
@@ -1968,7 +2011,7 @@ func _secrets() -> void:
 		twins.append(b)
 		await ready_to_plan(b)
 		b.enemy_orders.erase(Battle.buyer(1))
-		b.battle.stops[1] = 0  # With more units on their way the enemy may give other new orders halfway, by the rules.
+		b.battle.command[1] = 0  # With more units on their way the enemy may give other new orders halfway, by the rules.
 		if i == 1:
 			b.battle.pool[1] = 77
 			b.enemy_orders[Battle.buyer(1)] = Order.buy(PackedInt32Array([UnitType.RIFLES, UnitType.RIFLES, UnitType.RIFLES, UnitType.MG]))

@@ -44,7 +44,7 @@ func test_it_comes_next_turn_and_strikes_three_hexes() -> void:
 		u.facing = 0
 	_call(b, 0, 8, 5, 0)
 	same(_said(b, "strike"), [], "not this turn")
-	same(b.air, PackedInt32Array([1, 2]), "one flight used")
+	same(b.command, PackedInt32Array([1, 3]), "two points paid when it comes")
 	for u in b.units:
 		u.dug_in = false
 		u.strength = 10
@@ -98,21 +98,23 @@ func test_a_machine_gun_keeps_the_column_there() -> void:
 	same(lost, [0, 2], "on beat 4 only a pinned column is still there")
 
 
-func test_two_flights_and_not_in_bad_weather() -> void:
+func test_as_many_as_you_can_pay_and_not_in_bad_weather() -> void:
 	var b := field()
 	put(b, 0, "rifles", 1, 1)
 	put(b, 1, "rifles", 14, 10)
+	b.command[0] = 4
 	for i in 3:
 		_call(b, 0, 8, 5, 0)
-	same(b.air[0], 0, "two per battle")
+	same(b.command[0], 0, "two planes for four points")
 	same(b.flights[0], {}, "no third")
-	same(b.grounded(0), "You have no flights left in this battle", "and it says so")
+	same(b.grounded(0), "You don't have the command points for a plane", "and it says so")
+	same(field({}, {"enemy_waits": true}).grounded(0), "There are no planes in this battle", "nor in the practice battle")
 	for weather: String in ["rain", "fog", "night"]:
 		b = field({}, {}, weather)
 		put(b, 0, "rifles", 1, 1)
 		put(b, 1, "rifles", 14, 10)
 		_call(b, 0, 8, 5, 0)
-		same([b.air[0], b.flights[0]], [2, {}], "none in " + weather)
+		same([b.command[0], b.flights[0]], [3, {}], "none in " + weather)
 		b.turn = 3
 		same(b.grounded(0) == "", weather == "fog", "on turn 4 the fog has lifted: " + weather)
 	same(field({}, {}, "winter").grounded(0), "", "winter is fine")
@@ -120,7 +122,7 @@ func test_two_flights_and_not_in_bad_weather() -> void:
 	same(b.grounded(0), "It would come after the last turn", "not after the end")
 	b = field()
 	b.resolve({Battle.flyer(0): Order.flight(-1, 0)})
-	same(b.air[0], 2, "nowhere is no flight")
+	same(b.command[0], 3, "nowhere is no flight")
 
 
 func test_a_view_knows_only_the_edge() -> void:
@@ -130,7 +132,7 @@ func test_a_view_knows_only_the_edge() -> void:
 	_call(b, 0, 8, 5, 1)
 	same(b.view(1).flights[0], {"edge": "south"}, "the other side hears engines")
 	same(b.view(0).flights[0], {"edge": "south", "mark": b.map.at(8, 5), "dir": 1}, "its own side knows the line")
-	same(b.view(1).air, PackedInt32Array([1, 2]), "how many are left is no secret")
+	same(b.view(1).command, PackedInt32Array([-1, 3]), "nor what its owner has left")
 	var f := Forecast.make(b, 1, {}, {}, {})
 	yes(f.unsure and f.lines[0].contains("from the south"), "the forecast warns: %s" % f.lines)
 	yes(not f.after.events.any(func(e: Dictionary) -> bool: return e.t in ["flight", "strike"]), "without telling where")
@@ -262,10 +264,10 @@ func test_a_stopped_turn_tells_nobody_about_a_new_plane() -> void:
 		b.begin({Battle.flyer(side): Order.flight(b.map.at(8, 5), 0)})
 		b.play(Battle.STOP)
 		var other := b.view(1 - side)
-		same([other.booked, other.flights, other.air], [[{}, {}] as Array[Dictionary], [{}, {}] as Array[Dictionary], PackedInt32Array([2, 2])], "side %d keeps it to itself" % side)
+		same([other.booked, other.flights, other.command[side]], [[{}, {}] as Array[Dictionary], [{}, {}] as Array[Dictionary], -1], "side %d keeps it to itself" % side)
 		same([b.view(side).booked[side].mark, b.copy().booked[side].mark], [b.map.at(8, 5), b.map.at(8, 5)], "but knows it, and a copy too")
 		b.play(Battle.BEATS)
-		same([b.view(1 - side).flights[side], b.air[side], b.booked], [{"edge": "west"}, 1, [{}, {}] as Array[Dictionary]], "after the turn the engines are heard")
+		same([b.view(1 - side).flights[side], b.command[side], b.booked], [{"edge": "west"}, 1, [{}, {}] as Array[Dictionary]], "after the turn the engines are heard")
 
 
 func test_nobody_asks_for_a_plane_in_a_stopped_turn() -> void:
@@ -277,7 +279,7 @@ func test_nobody_asks_for_a_plane_in_a_stopped_turn() -> void:
 	yes(b.grounded(0) != "", "it says so")
 	b.redirect({Battle.flyer(0): Order.flight(b.map.at(8, 5), 0)})
 	b.play(Battle.BEATS)
-	same([b.flights[0], b.air[0], b.stops[0]], [{}, 2, 1], "nothing happened")
+	same([b.flights[0], b.command[0]], [{}, 3], "nothing happened")
 
 
 func test_a_plane_strikes_once_around_a_stop() -> void:
@@ -343,5 +345,5 @@ func test_a_stopped_battle_with_planes_replays() -> void:
 		struck += _said(b, "strike").size()
 		var saved: Array = JSON.parse_string(JSON.stringify(BattleScreen.pairs(orders)))
 		other.resolve(BattleScreen.from_pairs(saved))
-		same([other.events, other.flights, other.air], [b.events, b.flights, b.air], "turn %d" % (i + 1))
+		same([other.events, other.flights, other.command], [b.events, b.flights, b.command], "turn %d" % (i + 1))
 	yes(struck > 0, "planes came")
