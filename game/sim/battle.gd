@@ -120,6 +120,8 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 			b.coming.append(group)
 	if scenario.has("supplies"):
 		b._stock(seed_value)
+	elif scenario.get("shuffled", false):
+		b._shuffle_ids(seed_value)
 	if scenario.has("telegram"):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value + 5000  # Not the dice of the codewords.
@@ -148,12 +150,20 @@ static func _name(u: Unit, n: int) -> void:
 	u.name = "%d%s %s" % [n, end, u.type.name]
 
 
-## Gives both sides their supplies, and shows both the caches. The ids and numbers of units are in an order that
-## follows from the seed, so they don't tell the enemy how many there are.
+## Gives both sides their supplies, and shows both the caches.
 func _stock(seed_value: int) -> void:
 	pool.fill(int(data.supplies.start))
 	for c: Array in data.supplies.caches:
 		caches.append(map.at(int(c[0]), int(c[1])))
+	for side in 2:
+		for h in caches:
+			cache_seen[side][h] = turn
+	_shuffle_ids(seed_value)
+
+
+## Puts the ids and numbers of units in an order that follows from the seed, so they don't tell the enemy how many
+## there are.
+func _shuffle_ids(seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	for side in 2:
@@ -164,8 +174,6 @@ func _stock(seed_value: int) -> void:
 			ids[i] = ids[j]
 			ids[j] = id
 		_ids[side] = ids
-		for h in caches:
-			cache_seen[side][h] = turn
 	for u in units:
 		_enlist(u)
 

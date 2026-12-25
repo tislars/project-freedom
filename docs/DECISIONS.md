@@ -659,6 +659,41 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 
 **Consequences:** code can't assume that a unit has the type it started with. Playback keeps the type per frame. Everything that lists unit types for sale has to skip those without a cost.
 
+## ADR-047: Choose your force
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** issue 108 asks for a mode in which both sides choose their units after seeing the map, the weather and the enemy's commander. The enemy takes one of three lists. The player knows the three, not which one.
+
+**Decision:**
+- Free choice, not three ready-made forces. That would take away the bet on the ground and the man, which is what this mode is about. Favourites under a name save the work of choosing again.
+- A map has this mode when its data has `force`: the player's starting area, and good places per type for both sides. So the same map can be in more than one mode, and the menu now remembers the chosen mode. Limits, the price of the anti-tank gun and the lists are in `data/forces.json`. The anti-tank gun has no `cost` in the unit data, because that would put it on sale in supply battles.
+- `Force.battle` turns a chosen force and a seed into a battle. The save has the force beside the seed and the orders, so it stays version 6 and replays exactly.
+- The battle's data, which every view shares, holds the three lists without places, and of the player only the most units there can be. Ids and numbers of units are shuffled, as in a supply battle. So neither a view nor "1st Tanks" tells which list it is.
+- Plus puts a unit on a good place, and dragging moves it, so placing is a choice and not a chore.
+- The lists belong to a commander who defends, because the enemy defends on both maps.
+- The enemy marches up. With both sides at 100 supplies and the enemy dug in where it stands in the ordinary battle, the attacker won only 73 of 990 automatic games. Fewer supplies for the enemy would break the rule that both have the same. So most of its units start behind the villages.
+
+**Measured:** 1,980 automatic games on both maps in all conditions, with every list on both sides. The player's side won 511 of 990 on Halden and 486 of 990 on Ostrel.
+
+| List | Won, of all | As the player | As the enemy |
+| --- | --- | --- | --- |
+| Varrick 1: 3 tanks, scouts, 2 rifles | 56% of 404 | 49% | 65% |
+| Varrick 2: 3 tanks, machine gun, 2 rifles | 53% of 464 | 60% | 47% |
+| Varrick 3: tank, 2 machine guns, 5 rifles | 56% of 452 | 54% | 59% |
+| Oslin 1: mortar, anti-tank gun, 2 machine guns, 4 rifles | 46% of 496 | 45% | 47% |
+| Oslin 2: 2 anti-tank guns, 3 machine guns, 3 rifles | 45% of 420 | 38% | 52% |
+| Oslin 3: tank, mortar, 2 machine guns, 3 rifles | 55% of 404 | 65% | 43% |
+| Threll 1: 2 mortars, 2 machine guns, 3 rifles | 46% of 424 | 67% | 25% |
+| Threll 2: tank, 2 anti-tank guns, machine gun, scouts, 3 rifles | 39% of 428 | 16% | 64% |
+| Threll 3: 2 tanks, mortar, machine gun, 2 rifles | 52% of 468 | 58% | 47% |
+
+So no list wins more than 60% over both sides. On one side alone some do: mortars are good for the attacker, and anti-tank guns are good for the defender and nearly useless for the attacker. On one map the difference is larger still: Varrick 1 won 76% as the enemy on Ostrel, and Threll 1 won 78% as the player on Halden. Reading that is the bet this mode is about, so the prices stay as they are. Varrick 1 had three rifles and no scouts at first, and won 59.9% of 404 games before the telegram came to these maps.
+
+**Left out:** other maps, lists for an enemy that attacks, keeping where units stand in a favourite, and an enemy that chooses its list by the weather.
+
+**Consequences:** a map gets this mode by adding `force` to its data, and lists have to be balanced again when a price or a unit changes: `ARGS="--force=0" make balance` sums up per list. A list for an attacker needs places of its own.
+
 ## ADR-050: The long fuse
 
 **Status:** Proposed, to be judged by Lars on the tablet

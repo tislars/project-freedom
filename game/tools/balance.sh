@@ -1,5 +1,5 @@
 #!/bin/sh
-# Plays AI against AI on every map in all conditions, four processes at a time, and sums up. GAMES=9 per process. ARGS="--fuse=2.4" goes to simulate.gd.
+# Plays AI against AI on every map in all conditions, four processes at a time, and sums up. GAMES=9 per process. ARGS="--fuse=2.4" goes to simulate.gd. ARGS="--force=0" plays with chosen forces, and also sums up per list.
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p ../out && rm -f ../out/sim-*.log
 for m in ${MAPS:-halden kestrel orrin}; do for w in ${WEATHER:-summer rain fog night winter}; do echo "$m $w"; done; done |
@@ -13,4 +13,6 @@ for m in ${MAPS:-halden kestrel orrin}; do
 done
 echo "maps" && cat ../out/sim-*.log | sums 1
 echo "commanders" && cat ../out/sim-*.log | sums 4
+cat ../out/sim-*.log | awk '$1 == "force" { split($4, w, "="); n[$2]++; m[$3]++; if (w[2] == 0) a[$2]++; else d[$3]++ }
+	END { for (k in n) printf "  %-10s won %3d of %3d: %3d of %3d as the player, %3d of %3d as the enemy\n", k, a[k] + d[k], n[k] + m[k], a[k], n[k], d[k], m[k] }' | sort
 grep -ho 'slowest_plan=[0-9]*ms' ../out/sim-*.log | sort -t= -k2 -n | tail -1
