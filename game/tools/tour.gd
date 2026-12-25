@@ -632,6 +632,11 @@ func _tour() -> void:
 		await _large()
 		quit()
 		return
+	if "papers" in OS.get_cmdline_user_args():
+		Weather.set_calm(true)
+		await _satchel()
+		quit()
+		return
 	if "telegram" in OS.get_cmdline_user_args():
 		await _telegram()
 		await _radio_post()
@@ -824,6 +829,7 @@ func _tour() -> void:
 	await _signals()
 	await _stopwatch()
 	await _guns()
+	await _survivors()
 	await _two_places()
 	await _reinforcements()
 	await _cut_off()
@@ -1200,6 +1206,95 @@ func _guns() -> void:
 	await shot("18-end")
 
 
+## Both sides lose a unit. You pick up your own men, take the enemy's prisoner, and then lose some to the enemy.
+func _survivors() -> void:
+	main.open("millbrook", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var map := b.battle.map
+	var lost := b.battle.add(0, UnitType.RIFLES, map.at(10, 7), 0)
+	lost.name = "4th Rifles"
+	lost.strength = 1
+	var foe := b.battle.add(1, UnitType.RIFLES, map.at(11, 9), 3)
+	foe.strength = 1
+	var hidden: Array[Unit] = []
+	for place: Vector2i in [Vector2i(17, 3), Vector2i(17, 11), Vector2i(19, 7)]:
+		hidden.append(b.battle.add(1, UnitType.TANK, map.at(place.x, place.y), 3))
+	b.battle.unit(0).hex = map.at(9, 6)
+	b.battle.unit(0).strength = 6
+	b.battle.look()
+	for u in hidden:
+		b.battle.known[0].erase(u.id)
+	b._refresh()
+	b.orders[0] = Order.hold(0)
+	await execute(b)
+	var ends := b._story.filter(func(e: Dictionary) -> bool: return e.t == "destroyed")
+	check(ends.size() == 2 and b.battle.wounded.size() == 2, "both sides lose a unit, and its survivors lie there")
+	await _shot_at(b, ends[-1], 0.95, "22-lost")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.board.lying.size() == 2 and b.board.notes.any(func(n: Dictionary) -> bool: return n.text == "4th Rifles") and b.board.notes.any(func(n: Dictionary) -> bool: return n.text == "Enemy survivors"), "you see both, and who your own are")
+	await tap(at(b, 11, 9))
+	check(b._what.text.begins_with("Enemy survivors, until turn 3"), "a tap explains them: " + b._what.text)
+	await wait(0.4)
+	await tap(at(b, 10, 7))
+	check(b._what.text.begins_with("Survivors of 4th Rifles, until turn 3") and _fits(b._what), "your own too, and it fits: " + b._what.text)
+	await shot("22-tap")
+	b.battle.unit(3).suppression = 6
+	for u in hidden:
+		b.battle.known[0].erase(u.id)
+	await drag(b, [Vector2i(9, 6), Vector2i(9, 7), Vector2i(10, 7)])
+	await drag(b, [Vector2i(9, 9), Vector2i(10, 9), Vector2i(11, 9)])
+	check(b.forecast.outcomes.get(0, "").contains("icks up survivors") and b.forecast.outcomes.get(1, "").contains("akes prisoners"), "the forecast: %s" % b.forecast.outcomes)
+	await shot("22-plan")
+	b.battle.unit(3).broken = true
+	b.enemy_orders = {}
+	await execute(b)
+	var took := b._story.filter(func(e: Dictionary) -> bool: return e.t == "picked_up")
+	check(took.size() == 2, "both are picked up")
+	await _shot_at(b, took[0], 0.5, "22-pick-up")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b._what.text.contains("picked up survivors of 4th Rifles"), "the report: " + b._what.text)
+	var told := b.board.tokens.values().filter(func(t: Dictionary) -> bool: return t.get("prisoners", false))
+	check(told.size() <= Battle.TOLD and not told.is_empty() and b._what.text.contains("prisoners told where"), "%d contacts from prisoners" % told.size())
+	await shot("22-told")
+	# An enemy takes survivors out of sight: they stay on your map, and nothing is said.
+	var men := b.battle.add(0, UnitType.RIFLES, map.at(21, 8), 0)
+	men.name = "5th Rifles"
+	men.alive = false
+	men.strength = 0
+	b.battle._leave_survivors(men, false)
+	hidden[2].hex = men.hex
+	for id: int in [0, 1, 2]:
+		b.battle.unit(id).hex = map.at(1, 4 + id * 2)
+	b.battle.known[0].clear()
+	b.enemy_orders = {}
+	b.orders = {}
+	await execute(b)
+	check(b.battle.wounded.is_empty() and not b._story.any(func(e: Dictionary) -> bool: return e.t == "picked_up"), "the enemy takes them, and you don't see it")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.board.lying.size() == 1 and not b._what.text.contains("captured"), "so they are still on your map: " + b._what.text)
+	# Under a unit, with a gun on the same hex, and both next to each other.
+	b.battle.unit(0).hex = map.at(5, 6)
+	for h: int in [map.at(5, 6), map.at(8, 6)]:
+		b.battle.guns[h] = {"kind": UnitType.MG, "facing": 0, "side": 0, "until": b.battle.turn + 3}
+		b.battle.wounded[100 + h] = {"hex": h, "side": 0, "kind": 0, "name": "4th Rifles", "until": b.battle.turn + 1}
+		b.battle.wounded[600 + h] = {"hex": h, "side": 1, "kind": 0, "name": "4th Rifles", "until": b.battle.turn}
+	b.battle.look()
+	b.board.lying = b._lying(b.battle, b.battle.wounded_seen[0])
+	b.board.guns = b.battle.gun_seen[0].duplicate()
+	b.board.tokens = b._snapshot()
+	b.board.queue_redraw()
+	await shot("22-crowded")
+
+
+## Is all of this one line in view?
+func _fits(l: Label) -> bool:
+	return l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x <= l.size.x
+
+
 ## Stops the playback this far into an event, in parts of what a manned gun takes.
 func _shot_at(b: BattleScreen, e: Dictionary, part: float, name: String) -> void:
 	b.board.running = false
@@ -1301,6 +1396,108 @@ func _two_places() -> void:
 	check(b.board.owners.count(0) == 1, "studying shows who held which place")
 	await wait(1.0)
 	await shot("7-two-places-study")
+
+
+## Papers for the enemy to find, written on the screen, and papers of the enemy.
+func _satchel() -> void:
+	main.open("ostrel", 1)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var scouts := b.battle.unit(7)
+	await tap(at(b, 9, 7))
+	check(b._write.visible and minf(b._write.size.x, b._write.size.y) >= Look.TOUCH, "a unit can carry papers where there are two places")
+	await press(b._write)
+	await shot("21-write-empty")
+	await press(button(b._menu, "Wickmoor"))
+	check(b.orders[Battle.satcheler(0)].aim == scouts.id and b.orders[Battle.satcheler(0)].target == 1, "a tap on a place writes the papers")
+	check(_readable(b).contains("The attack comes at Wickmoor.") and _readable(b).contains(Sheet.WARNING), "the sheet says so, and that papers can lie")
+	await shot("21-write")
+	await press(button(b._menu, "Don't write it"))
+	check(not b.orders.has(Battle.satcheler(0)), "you can take it back")
+	await press(b._write)
+	await press(button(b._menu, "Wickmoor"))
+	await press(button(b._menu, "Done"))
+	var save := BattleScreen.saved_game()
+	main.open(save.map, int(save.seed), save)
+	b = main._screen
+	await ready_to_plan(b)
+	check(b._written() == PackedInt32Array([scouts.id, 1]), "a saved battle keeps the papers")
+	# The fullest bar: a path away from an enemy in sight.
+	var foe: Unit = b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1)[0]
+	foe.hex = b.battle.map.at(12, 7)
+	b.battle.look()
+	b._refresh()
+	await drag(b, [Vector2i(9, 7), Vector2i(8, 7), Vector2i(7, 7)])
+	await process_frame
+	check(b._order_buttons[Order.FALL_BACK].visible and b._write.visible and b._flare.visible, "four orders, the papers and the beats together")
+	check(b._flare.get_global_rect().end.x <= b._go.get_global_rect().position.x and b._bar.get_global_rect().end.x <= 1582.5, "and they fit: the bar ends at %d of 1582" % b._bar.get_global_rect().end.x)
+	await shot("21-bar")
+	# Twins: only in one of them the enemy has found the papers. Capt. Threll trusts nobody, so he does nothing with them.
+	var texts: Array = [[], []]
+	for i in 2:
+		main.open("ostrel", 6)
+		b = main._screen
+		await ready_to_plan(b)
+		var s := Satchel.new()
+		s.place = 1
+		s.carrier = 7
+		s.found = i
+		b.battle.satchels[0] = s
+		for turn in 2:
+			b._plan()
+			await ready_to_plan(b)
+			await tap(b.board.get_global_transform() * b.board.at(b.battle.unit(7).hex))
+			texts[i].append(_readable(b))
+			b._execute()
+			b.board.running = false
+			texts[i].append(_readable(b))
+			b.board.clock = 99
+			b.board.running = true
+			await ready_to_plan(b)
+	check(texts[0] == texts[1], "nothing on the screen tells that the enemy found your papers")
+	# The enemy finds yours next to your scouts, and you find his.
+	main.open("ostrel", 1)
+	b = main._screen
+	await ready_to_plan(b)
+	foe = b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1)[0]
+	foe.hex = b.battle.map.at(10, 7)
+	b.battle.look()
+	b.orders = {Battle.satcheler(0): Order.satchel(7, 1)}
+	b.enemy_orders = {Battle.satcheler(1): Order.satchel(foe.id, 0)}
+	b._refresh()
+	check(not b._story.any(func(e: Dictionary) -> bool: return e.t == "papers") and "\n".join(b.forecast.lines).contains("find your papers"), "the forecast warns")
+	b._execute()
+	var mine := b._story.filter(func(e: Dictionary) -> bool: return e.t == "papers")
+	check(b.battle.satchels[0].found == 1 and mine.size() == 1 and mine[0].side == 0, "you see that you find papers, and not that he does")
+	b.board.running = false
+	b.board.clock = Sound.when(b.board, mine[0]) + 0.4
+	b.board.queue_redraw()
+	await shot("21-find")
+	b.board.running = true
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b._menu.visible and _readable(b).contains("We hold Ostrel with everything we have.") and _readable(b).contains(Sheet.WARNING), "the papers are on the table")
+	await shot("21-found")
+	await press(button(b._menu, "Done"))
+	await shot("21-found-later")
+	while b._state != "over":
+		if b._state == "plan":
+			b._execute()
+			b.board.clock = 99
+		await process_frame
+	b._menu.hide()
+	# Units were moved by hand above, so study a battle in which the scouts really drive to the enemy.
+	var fresh := Battle.create(b.battle.data, 1)
+	var flood := fresh.map.flood(fresh.unit(7).hex, false)
+	var to: Unit = fresh.units.filter(func(u: Unit) -> bool: return u.side == 1)[0]
+	var beside := Array(fresh.map.near.slice(to.hex * 6, to.hex * 6 + 6)).filter(func(h: int) -> bool: return h >= 0)
+	beside.sort_custom(func(x: int, y: int) -> bool: return flood[0][x] < flood[0][y])
+	b.history[0] = {"7": Order.along(BattleMap.route(flood[1], beside[0])).to_dict(), str(Battle.satcheler(0)): Order.satchel(7, 1).to_dict()}
+	b._study()
+	b._open_chapter(1)
+	await wait(0.3)
+	check(b._watch_label.text.contains("He believed your papers"), "studying tells it")
+	await shot("21-study")
 
 
 ## A battle over an exit, played to the end by an AI through the same screen.

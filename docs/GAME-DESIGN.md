@@ -122,7 +122,7 @@ Once per battle you can stop a turn halfway, when things go wrong, and give two 
 
 ### Fire
 
-- Every unit has 10 **strength**. At 0 it is destroyed, for good.
+- Every unit has 10 **strength**. At 0 it is destroyed. Its survivors can still be picked up, see *Survivors*.
 - Volleys are fired on beats 2, 4 and 6 by units that did not change hex on that beat.
 - A unit fires only at what it can see, in range, within its front: the three hex sides it faces.
 - **Damage = attack − protection**, never below 0. Protection is the cover of the terrain plus digging in. Vehicles use their armour instead.
@@ -206,6 +206,19 @@ Machine guns, mortars and anti-tank guns are things on the map, apart from their
 - Both sides remember an empty gun as they last saw it, like a supply cache. Your own you always remember.
 - The enemy sends the nearest unit that can man a gun it knows of, unless one of yours is closer, and it mans the guns it storms.
 
+### Survivors
+
+A unit that is shot to zero isn't simply gone. Its survivors lie on that hex for two more turns.
+
+- **An unbroken, unpinned unit that ends its turn there picks them up,** whatever its type. It needs no order, and nobody carries them anywhere.
+- **Your own** give that unit 2 strength, up to 10. In the campaign the lost unit lives on, see section 7.
+- **The enemy's** talk. You learn where the two nearest enemies are that you have no trace of, as contacts, but not what they are.
+- **A unit that is destroyed while it is cut off, or that surrenders, falls into enemy hands at once.** The enemy then hears the same, without going there, unless it didn't see it happen.
+- You see the enemy's survivors only while you see their hex. Your own stay on your map. If the enemy takes them out of your sight, you notice only when you see the hex.
+- They block nothing, and fire does nothing to them. When an empty gun lies on the same hex, whoever mans it also picks them up at the end of that turn.
+- Units that flee over the edge or leave over an exit have no survivors.
+- The computer sends the unit that can be there first, within a turn and a half, unless an enemy it knows of is closer. The enemy commanders differ: Oslin does the same, Varrick leaves them where they are, and Threll lays an ambush right next to them.
+
 ### Reinforcements
 
 Some battles bring more units while they last. They are there at the start of a known turn, in a marked entry area, facing the objective and ready for orders.
@@ -287,7 +300,7 @@ You always know the terrain, the objective and who holds each location. Enemy un
 | Level | What you see | How you get it |
 | --- | --- | --- |
 | Unknown | Nothing | – |
-| Contact | "Something is here" | Vehicles heard within 8 hexes, a unit seen earlier, or one that moves while you have the radio post |
+| Contact | "Something is here" | Vehicles heard within 8 hexes, a unit seen earlier, one that prisoners told about, or one that moves while you have the radio post |
 | Identified | Type, strength, facing | A unit of yours can see it |
 | Read | Also its order and direction, but not its destination | Scouts watching it |
 
@@ -299,7 +312,7 @@ You always know the terrain, the objective and who holds each location. Enemy un
 - **How far it can be:** tap an old contact, and a pale stain shows where it can be by now if it went as fast as it can. It grows each turn, and leaves out the ground you see.
 - **What an enemy sees:** tap an enemy in sight, and its view lies on the map. An eye marks each step of the selected unit's arrow that an enemy in sight would see there, facing as it does now.
 - **Both sides know the most units the other can have on the map.** The screen says "Enemies: you know of 6 of at most 10". The number follows from the largest force that the battle can start with, help that is due, and what you saw fall or know got out. In a supply battle it is always 10, so it never tells what was bought.
-- **Clues are never false,** except one word of Capt. Threll per battle (see *Codewords*). They can be incomplete or out of date, and a contact shows how old it is.
+- **Clues are never false,** except papers (see *The satchel*) and one word of Capt. Threll per battle (see *Codewords*). Whatever your own troops see or hear is true. Papers always say on their label that they can lie. They can be incomplete or out of date, and a contact shows how old it is.
 - **How many units got out is known to both sides,** because it decides the battle. Which unit it was, you only learn if you see it go. Otherwise an older contact of it stays on the map until it disappears by the rules above.
 - **Enemy units have no number** while you play. "4th Rifles" would tell how many there are.
 - **The enemy lives by the same rules.** It sees only what its troops see, so you can hide, bluff and feint.
@@ -310,10 +323,21 @@ The enemy commander has a word for each kind of plan: hold, trap, flank, storm, 
 
 - **The word never says which unit or which place.** You learn what it means by watching what happens, and you pencil that in. The game doesn't confirm it during the battle. Studying the battle afterwards shows what each word you heard stood for.
 - **Each commander keeps the same words for good,** so your codebook grows from battle to battle.
-- **Capt. Threll lies once per battle,** with the word for another kind of plan. You know that, but not on which turn. It can be a turn on which you didn't listen, or one after the battle ended. Studying shows the lie if you heard it. This is the only clue in the game that can be false.
+- **Capt. Threll lies once per battle,** with the word for another kind of plan. You know that, but not on which turn. It can be a turn on which you didn't listen, or one after the battle ended. Studying shows the lie if you heard it.
 - **Only you have this.** The enemy can't listen to you, and the codebook says so.
 
 The practice battle has no codewords, because the enemy makes no plan there.
+
+### The satchel
+
+On maps with two or more places you can write papers for the enemy to find, once per battle: "The attack comes at Harsk", or "We hold Harsk with everything we have" when you defend. They don't have to be true.
+
+- **One of your units carries them.** They are found when an unbroken enemy comes within 1 hex, or when that unit breaks, is stormed or is lost.
+- **What they say counts for 3 turns** after the turn on which they are found.
+- **Each commander has a trust, from 0 to 4:** Col. Varrick 3, Maj. Oslin 2, Capt. Threll 1. With 2 or more he acts: one reserve goes to within 3 hexes of that place and stays there as long as the papers count. A reserve has no known enemy within 2 hexes, and doesn't guard a place alone. Without a reserve that can be there in time, nobody goes.
+- **A lie can be caught.** If he has at least four of your units in sight within 5 hexes of another place, more than at the place in the papers, his trust drops by 2 and he drops the story. Scouts and broken units don't count. The trust is that of one battle.
+- **You never hear that they were found,** or that he believes them. You can see your carrier meet an enemy, and a reserve that leaves. Studying the battle tells it.
+- **Capt. Threll writes them too.** When your units find his papers you see what they say, but not whether it is true.
 
 ### Who beats whom
 
@@ -390,7 +414,7 @@ The enemy plans before you do, and sees only the regions next to its own. Whoeve
 - The units have the strength they arrived with. Who stood in the region defends. In a region that nobody holds, the larger side has to take it.
 - A column that comes over a second road comes in on turn 4, from that side of the map.
 - A side with less than half the units of the other gets another task: **delay**, or **break out** when it attacks or has no way back. Whoever breaks out saves its units and leaves the region.
-- A destroyed unit is lost for good. A unit that left the map, or came too late, is not.
+- A destroyed unit is lost for good, unless its own side picks up the survivors during that battle. Then it comes back to the railhead with its name and strength 3, but misses the next week. It counts for the limit of ten units. A unit that left the map, or came too late, is not lost.
 - A battle can't be played again. You can leave it and continue later.
 
 ### Supply, prisoners and new units
@@ -439,10 +463,12 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It does not cheat.** No hidden information, and no view of your orders.
 - **It uses backs, and minds its own.** One of its foot units can creep up on an enemy, to storm it from behind within four turns if nobody has noticed it.
 - **It fears what it can't see.** A contact that disappears stays with it as a suspicion: what it was, where, and how far it can have walked since. It tests its best plans against the most dangerous one, at the place within reach where it would hurt most. Then it can set a rear guard, or send a scout to look. So a unit you show and pull back can tie one of its units down. It uses only what its own troops have seen.
+- **It can be fooled.** It acts on papers that its own troops found, by the trust of its commander (see *The satchel*).
 - **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke, ambushes and creeping up. They play by the same rules, but prefer other plans.
 - **It combines.** It can pin a unit and storm it in the same turn, on a fixed beat or on a signal, whichever holds up best, and its engineers build a bridge where that saves a long way around.
 - **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires where units of yours that it knows of will probably walk, but never where its own troops are or will pass. If it knows of nobody who may come, it stays in ambush. Its soldiers walk around a lane it has seen.
 - **It cuts off, and gets out.** When one unit can close the way home of two or more enemies within two turns, it considers *Close the bag*: that unit goes there and the others keep the enemy busy. When its own units are cut off, it considers *Reopen the way*.
+- **It minds survivors, each commander in his own way.** Maj. Oslin fetches them, Col. Varrick leaves them, and Capt. Threll waits next to them for whoever comes.
 - **It can stop a turn too.** When something unexpected happens to it, it compares going on with new orders for the units close by: turn to it, fall back, attack it or shell it. It only uses its stopwatch when that gains enough.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
 - **It weighs the prize of the telegram** like a cache, and sends one unit. Col. Varrick always goes for it. Maj. Oslin only goes when no enemy in sight has that spot under fire.
@@ -476,6 +502,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Look closer | Pinch, then move the map with one finger. While zoomed in, only a drag from the selected unit gives an order. A double tap on the ground, or *Whole map*, goes back. In a normal battle you never need it to play |
 | Find your way on a large map | It opens at your troops, and one finger moves it. *Whole map* shows all of it; from there *Your troops*, or a double tap on a place, goes back in. Only a drag from the selected unit gives an order. Hold the arrow near the edge of the screen, and the map moves along |
 | Read the codebook | Tap the strip of paper with the word on the radio, then a word to pencil in what you think it means. This pauses a turn that plays |
+| Write a satchel | Tap the unit that carries it, then the sheet of paper beside its orders, then a place. You can take it back until you execute |
 | Call in units, in a supply battle | Tap the button with your supplies, then plus or minus at a kind of unit. You can take it back until you execute |
 | Choose your units before a battle | Plus or minus at a kind of unit. Drag a unit to where it starts, or tap it and then the place. On top of another unit, they change places |
 | Ask about a side objective | Tap its question mark |

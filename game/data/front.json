@@ -9,6 +9,7 @@
   "hopeless": 3,
   "prison": 2,
   "back_at": 5,
+  "picked_up": 3,
   "railheads": [3, 5],
   "hold_weeks": 2,
   "recruits": [["rifles", "5th Rifles"], ["mg", "4th Machine gun"], ["rifles", "6th Rifles"], ["rifles", "7th Rifles"], ["mg", "5th Machine gun"]],
