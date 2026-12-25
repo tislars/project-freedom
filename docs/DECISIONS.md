@@ -444,23 +444,32 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 - A lane counts as fire from the front, so it can break a unit that is cut off (ADR-039).
 - The gun turns to its lane by itself, so laying one is a single drag.
 - A side knows an enemy lane from the moment it sees that gun fire along it. The lane is kept with the contact (`Sighting.lane`), so the forecast, the AI and the map use it. When the gun is out of sight, the player only sees dust where it hits their own units, and nothing is remembered.
-- When the AI holds, a gun without a known enemy in range lays a lane over the busiest hexes: the ways from your edge to each place, and those of the enemies it knows. Other guns get a lane in one extra draft of *Hold*. Lanes stay off hexes where its own soldiers and scouts are or will pass.
+- When the AI holds, a gun without a known enemy in range lays a lane where the enemies it knows of will probably walk. If there are none, it stays in ambush. Other guns get a lane in one extra draft of *Hold*. Lanes stay off hexes where its own soldiers and scouts are or will pass.
 - For units without armour, a hex in a known enemy lane costs the AI 12 more movement points.
 
-**Measured:** AI against AI, on the same seeds with and without lanes, both with *Cut off*.
+**Measured:** AI against AI, on the same fresh seeds with and without lanes, both with *Cut off* and before *Leave the gun*.
 
 | Defender won | Without lanes | With lanes |
 | --- | --- | --- |
-| Hold Kestrel, summer | 73 of 100 | 66 of 100 |
-| Hold Kestrel, fog | 53 of 100 | 64 of 100 |
-| Take Halden, summer | 148 of 300 | 149 of 300 |
-| Take Halden, fog | 133 of 300 | 176 of 300 |
+| Hold Kestrel, summer | 67 of 100 | 67 of 100 |
+| Hold Kestrel, fog | 56 of 100 | 60 of 100 |
+| Take Halden, summer | 43 of 100 | 45 of 100 |
+| Take Halden, fog | 123 of 300 | 123 of 300 |
 
-The limit in the issue was 10 points more for the defender. Per map it holds: 2 points on Kestrel, 7 on Halden. **In fog alone it does not: 14 points on Halden and 11 on Kestrel.** The issue's remedy, a lane of two hexes, was tried and does not help: on Halden in fog the defender then won 175 of 300. So the lane stays three hexes long.
+The limit in the issue was 10 points more for the defender, so the lane stays three hexes long.
 
-On Halden in fog the whole shift is in games where the defender opens with *Hold*. In 200 of the 300 games this was looked up: the attacker won 32 of 83 such games without lanes and 5 of 83 with them, and 75 of 117 of the others in both. In 30 of these games the lanes hit nobody, so the damage is not the reason. Why the attacker does worse is not known. In the seven of those games with a lane, the guns laid it on the first turn, where they would otherwise wait in ambush, and the attacker then chose other plans.
+**Tried first:** the AI also laid lanes on the ways from your edge to each place, without knowing of anybody there. On Halden in fog the defender then won 176 of 300, against 133 without lanes. These did not solve it, or not fully:
 
-**Consequences:** taking Halden in fog is harder, which Lars has to judge. 100 games leave about 14 points either way for a difference between two versions, 300 games about 8. The AI only uses lanes while holding, not to cover an attack. A person may place them better than the AI does.
+| Halden in fog | Defender won |
+| --- | --- |
+| Lanes of two hexes | 175 of 300 |
+| The attacker ignores the lanes it knows | 176 of 300 |
+| No lanes on the first turn, or never instead of an ambush | 156 of 300, both |
+| Only where a known enemy may come (chosen) | 133 of 300 |
+
+So the attacker did not become timid. Every game that went from a win to a loss began with the same first turn: both guns laid a lane there instead of waiting in ambush. Why that helps the defender is not known. The AI has only four pairs of opening plans on Halden in fog, so one opening weighs heavily in the result.
+
+**Consequences:** the enemy lays lanes in few battles: 25 of 324, over nine maps in summer and fog. More of them needs a better sense of where you may come, without giving up the ambush. The AI only uses lanes while holding, not to cover an attack. A person may place them better than the AI does.
 
 ## ADR-042: Codewords
 
