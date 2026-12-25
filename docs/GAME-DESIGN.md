@@ -295,7 +295,7 @@ On maps with two or more places you can write papers for the enemy to find, once
 
 - **One of your units carries them.** They are found when an unbroken enemy comes within 1 hex, or when that unit breaks, is stormed or is lost.
 - **What they say counts for 3 turns** after the turn on which they are found.
-- **Each commander has a trust, from 0 to 4:** Col. Varrick 3, Maj. Oslin 2, Capt. Threll 1. With 2 or more he acts: one reserve goes to within 3 hexes of that place and stays there as long as the papers count. A reserve has no known enemy within 4 hexes, and doesn't guard a place alone. Without a reserve that can be there in time, nobody goes.
+- **Each commander has a trust, from 0 to 4:** Col. Varrick 3, Maj. Oslin 2, Capt. Threll 1. With 2 or more he acts: one reserve goes to within 3 hexes of that place and stays there as long as the papers count. A reserve has no known enemy within 2 hexes, and doesn't guard a place alone. Without a reserve that can be there in time, nobody goes.
 - **A lie can be caught.** If he has at least four of your units in sight within 5 hexes of another place, more than at the place in the papers, his trust drops by 2 and he drops the story. Scouts and broken units don't count. The trust is that of one battle.
 - **You never hear that they were found,** or that he believes them. You can see your carrier meet an enemy, and a reserve that leaves. Studying the battle tells it.
 - **Capt. Threll writes them too.** When your units find his papers you see what they say, but not whether it is true.

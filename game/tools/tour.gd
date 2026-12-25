@@ -1166,7 +1166,7 @@ func _satchel() -> void:
 	await drag(b, [Vector2i(9, 7), Vector2i(8, 7), Vector2i(7, 7)])
 	await process_frame
 	check(b._order_buttons[Order.FALL_BACK].visible and b._write.visible and b._flare.visible, "four orders, the papers and the beats together")
-	check(b._flare.get_global_rect().end.x <= b._go.get_global_rect().position.x and b.get_global_rect().encloses(b._go.get_global_rect()), "and they fit: %d of %d" % [b._flare.get_global_rect().end.x, b._go.get_global_rect().position.x])
+	check(b._flare.get_global_rect().end.x <= b._go.get_global_rect().position.x and b._bar.get_global_rect().end.x <= 1582.5, "and they fit: the bar ends at %d of 1582" % b._bar.get_global_rect().end.x)
 	await shot("21-bar")
 	# Twins: only in one of them the enemy has found the papers. Capt. Threll trusts nobody, so he does nothing with them.
 	var texts: Array = [[], []]

@@ -1013,7 +1013,7 @@ func _on_write() -> void:
 	if u == null or _state != "plan":
 		return
 	var leader := battle.commander
-	var box := _open_menu("Write a satchel", "%s carries it. The enemy finds it when he comes within 1 hex, or when this unit breaks or is stormed. If he believes it, one of his reserves goes there. It counts for %d turns.\nOne satchel per battle. You won't hear if it was found.\n%s trusts papers %d out of 4. He acts on them from %d." % [u.name, Satchel.LASTS, leader.name, int(leader.trust), Satchel.BELIEVES])
+	var box := _open_menu("Write a satchel", "%s will carry it. The enemy finds it when he comes within 1 hex, or when this unit breaks or is stormed. If he believes it, one of his reserves goes there. It counts for %d turns.\nOne satchel per battle. You won't hear if it was found.\n%s trusts papers %d out of 4. He acts on them from %d." % [u.name, Satchel.LASTS, leader.name, int(leader.trust), Satchel.BELIEVES])
 	_papers = _menu
 	var now := _written()
 	var place := now[1] if not now.is_empty() and now[0] == u.id else -1
@@ -2021,7 +2021,7 @@ func _build_bar() -> void:
 	_buttons = line
 	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE, Order.LANE, Order.MAN]:
 		var b := Look.button(Order.NAMES[kind], 21)
-		b.custom_minimum_size = Vector2(130, 62)
+		b.custom_minimum_size = Vector2(124, 62)
 		b.pressed.connect(_on_order.bind(kind))
 		line.add_child(b)
 		_order_buttons[kind] = b

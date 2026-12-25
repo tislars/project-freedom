@@ -644,3 +644,25 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 **Left out:** an enemy that breaks off, a page in How to play, question marks on the map pictures of the menu, and the telegram in battles of the campaign.
 
 **Consequences:** the campaign treats a withdrawal as a lost battle whose survivors live. If it should cost less than that, it has to read `withdrawn`. A new prize needs a kind that `_claim()` knows. Lars has to judge whether a turn 4 that depends on the seed feels open or like a dice roll.
+
+## ADR-053: The lost satchel
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** nothing let you mislead the enemy on purpose, except by moving troops. Issue 102 lets one of your units carry papers about one place, for the enemy to find.
+
+**Decision:**
+- `Satchel` holds the place, the carrier, the turn it was found and whether the lie was caught. Writing one is an order of a side under a key of its own (`Battle.satcheler`), as with buying (ADR-036). So the save, the draft and the study view need no new format.
+- Trust is data: `trust` in `data/commanders.json`, and `writes` for who writes papers. During a battle it is in `Battle.trust`. The screen where you write shows the trust he starts with, because it is part of his known character.
+- A view holds your own papers without whether they were found, and the enemy's only once your side found them, without who carried them. So the forecast, the radio and the playback can't tell more. The forecast only warns when an enemy you know of will come next to the carrier.
+- Acting on papers is not a plan of its own: the same reserve order goes into every draft. So it needs no codeword, the radio says nothing new, and no extra draft has to be played out. The best plan is chosen with the reserve on its way.
+- A reserve is any unit but scouts and mortars that isn't broken or pinned, has no known enemy within RESERVE hexes, doesn't guard a place alone, and can be there in time. The one that is there first goes. Units that were already near that place when the papers were found don't count.
+- The papers fit the side: an attacker names where it comes, a defender what it holds.
+- May the enemy lie to you as well: yes, as the issue proposes. Capt. Threll writes once per battle, as soon as an enemy he knows of is within 6 hexes. The seed decides whether he names the place with the most of his units nearby (one in three) or the fewest.
+- You judge papers yourself, so his are shown for 3 turns whatever you see.
+
+MEASURED
+
+**Left out:** trust that carries over to the next battle. The issue says that a liar who is caught isn't believed next time, but with one satchel per battle that needs a memory between battles, which free battles don't have. The campaign could keep it.
+
+**Consequences:** with command points (issue 98) the limit of one per battle becomes a price of 1. `Satchel.problem` is the place for that. A second satchel in a battle also makes the lost trust count within the battle.
