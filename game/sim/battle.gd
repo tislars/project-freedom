@@ -717,7 +717,7 @@ func resolve(orders: Dictionary) -> void:
 	for side in 2:
 		_buy(side, orders.get(buyer(side)))
 		_break_off(side, orders.get(quitter(side)))
-	beat = 0
+	beat = 1
 	for side in 2:
 		_use_specialist(side, orders)
 	if charge != null:

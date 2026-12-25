@@ -26,6 +26,7 @@ var _rows: Array[Button] = []  ## One per battle in the list.
 var _choices: Dictionary = {}  ## Condition id to its button.
 var _detail: VBoxContainer
 var _picture: TextureRect
+var _along: Label  ## The specialists of both sides.
 var _ask: Control  ## The question before a saved battle is given up.
 
 
@@ -334,6 +335,9 @@ func _show_battle(id: String) -> void:
 	var brief := Look.label(d.brief, 24)
 	brief.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.add_child(brief)
+	_along = Look.label("", 22, Look.body)
+	_along.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail.add_child(_along)
 	var sky := HBoxContainer.new()
 	sky.add_theme_constant_override("separation", 6)
 	_detail.add_child(sky)
@@ -360,6 +364,16 @@ func _choose(id: String) -> void:
 	for key: String in _choices:
 		Look.paint(_choices[key], key == id or _choices.size() == 1)
 	_picture.texture = MapPicture.of(_battle, id if id in can else can[0])
+	var said: PackedStringArray = []
+	for side in 2:
+		var names := Array(Specialist.choices(Battle.load_data(_battle), side, Conditions.named(id if id in can else can[0]))).map(func(who: int) -> String: return Specialist.all[who].name)
+		if not names.is_empty():
+			said.append(("One of them can come along: %s." if side == 0 and names.size() > 1 else "%s comes along." if side == 0 else "The enemy has %s along.") % " or ".join(names))
+		var stay := names.filter(func(n: String) -> bool: return not n in Array(Specialist.choices(Battle.load_data(_battle), side, Conditions.named("winter"))).map(func(who: int) -> String: return Specialist.all[who].name))
+		if id == "" and not stay.is_empty():
+			said.append("%s stays at home when the river is frozen." % stay[0])
+	_along.text = " ".join(said)
+	_along.visible = not said.is_empty()
 
 
 # --- Starting ---

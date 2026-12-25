@@ -22,6 +22,8 @@ const SIGNAL := 1.3  ## A light goes up.
 const BLAST := 1.6  ## A bridge goes up.
 const LEAVING := 1.4  ## Units go out over an exit.
 const SHUT := 2  ## Hexes around the middle of where the way home is closed.
+const FACE := Vector2(-24, 20)  ## Where the portrait of a specialist sits on the base of a unit.
+const FACE_SIZE := 15.0
 const PAUSE := 0.55  ## After an important moment.
 
 var map: BattleMap
@@ -39,6 +41,8 @@ var smoke: Dictionary = {}  ## Hexes with smoke now.
 var bridges: PackedInt32Array  ## Built during the battle.
 var wreck: int = -1  ## The bridge that was blown up.
 var charge: Dictionary = {}  ## {hex, text}: the charge of the player that is still there.
+var fords := PackedInt32Array()  ## Where foot units of the player can wade this turn.
+var wades: Array = []  ## For every frame of the playback, the fords that the player can see.
 var sites: PackedInt32Array  ## Where a bridge will be built.
 var entries: Array[Dictionary] = []  ## {hexes, side, text}: where units come in later.
 var caches: Array[Dictionary] = []  ## {hex, seen}: supplies for whoever comes first.
@@ -384,6 +388,10 @@ func _schedule(n: int) -> Dictionary:
 			e.start = maxf(t, b.settled)
 		elif (e.t == "cache" and e.has("side")) or e.t in ["found", "pulled"]:
 			e.start = b.walk
+		elif e.t == "noise":
+			e.start = 0.0
+	if b.events.any(func(e: Dictionary) -> bool: return e.t == "noise"):
+		t = maxf(t, LEAVING)
 	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["out", "arrive", "surrender", "manned", "prize"] and e.has("start")):
 		t = maxf(t, b.settled) + LEAVING
 	elif b.events.any(func(e: Dictionary) -> bool: return e.t in ["cache", "found", "pulled"] and e.has("start")):
@@ -453,7 +461,7 @@ func action() -> Rect2:
 					hexes[h] = true
 				if now.has(e.unit) and now[e.unit].seen:
 					hexes[e.from] = true
-			if e.beat == n and e.t in ["fire", "barrage", "smoke", "signal", "blast", "manned"]:
+			if e.beat == n and e.t in ["fire", "barrage", "smoke", "signal", "blast", "manned", "noise"]:
 				hexes[e.get("to", e.get("hex", -1))] = true
 				if e.t == "fire" and now.has(e.unit) and now[e.unit].seen:
 					hexes[e.from] = true
@@ -488,6 +496,8 @@ func _draw() -> void:
 		for h in map.count:
 			if map.gap(h, s.to) <= 1:
 				draw_colored_polygon(Ground.hex_shape(at(h), 2), Color(0.85, 0.86, 0.84, 0.4) if s.smoke else Color(Look.FOE, 0.28))
+	for h in fords:
+		_ford(at(h))
 	for l in lanes:
 		_lane(l.path, Look.FOE_LIGHT if l.side == 1 else Look.AMBER, l.from)
 	if laning and _dragging:
@@ -648,6 +658,16 @@ func _pencil(way: PackedInt32Array) -> void:
 	var line := Look.smooth(points)
 	draw_polyline(line, Color(Look.INK, 0.8), 6.5, true)
 	draw_polyline(line, Look.ORDER, 2.5, true)
+
+
+## A row of stones across the river, with ripples.
+func _ford(p: Vector2) -> void:
+	draw_colored_polygon(Ground.hex_shape(p, 4), Color("cfe0dc", 0.22))
+	for i in 5:
+		var c := p + Vector2(-32 + i * 16, 5 if i % 2 == 0 else -5)
+		draw_arc(c + Vector2(0, 2), 9, 0.2, PI - 0.2, 8, Color("e8f0f2", 0.75), 1.8, true)
+		draw_circle(c, 6.5, Color("2a2a24"), true, -1, true)
+		draw_circle(c - Vector2(0, 1), 5.2, Color("a59c86"), true, -1, true)
 
 
 func _crate(p: Vector2, seen: bool) -> void:
@@ -811,6 +831,8 @@ func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 	_base(p, t, alpha)
 	_figure(p, t, alpha)
 	_status(p, t, alpha)
+	if t.has("aide"):
+		Portrait.draw(self, p + FACE, FACE_SIZE, t.aide, t.side, alpha * (0.55 if t.get("aide_done", false) else 1.0))
 
 
 ## A light rim around a dark one: one of the two stands out on any ground.
@@ -897,6 +919,9 @@ func _draw_playback() -> void:
 	var was: Dictionary = frames[number - 1]
 	var now: Dictionary = frames[number]
 	var go := smoothstep(0.0, maxf(0.01, plays.walk), t)
+	if not wades.is_empty():
+		for h: int in wades[number]:
+			_ford(at(h))
 	_entries()
 	_side_objectives()
 	if not depots.is_empty():
@@ -1076,6 +1101,8 @@ func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, 
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "You have it" if e.side == 0 else "The enemy has it", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
 		"blast", "found", "pulled":
 			_label(at(e.hex), [Vector2(0, -58), Vector2(0, 46)], {"blast": "The bridge is gone", "found": "Finds the charge", "pulled": "The charge is pulled out"}[e.t], Look.AMBER, Look.INK, 17)
+		"noise":
+			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 42)], "Hears a noise", Look.AMBER, Look.INK, 17)
 		"cache":
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "You take the supplies" if e.side == 0 else "Enemy takes the supplies", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
 		"manned":

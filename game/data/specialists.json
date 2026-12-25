@@ -1,6 +1,8 @@
 [
   {"id": "pell", "name": "Old Pell", "act": "ford", "about": "Forty years a ferryman. He knows where the river can be waded.",
-    "does": "Until the end of the turn, one river hex next to his unit is a ford for your foot units, at half speed."},
+    "does": "Until the end of the turn, one river hex next to his unit is a ford for your foot units, at half speed.",
+    "face": {"hat": "cap", "hair": "b8b2a2", "beard": true, "coat": "4f5a4c", "band": "6b6a5a"}},
   {"id": "roke", "name": "Corporal Roke", "act": "noise", "about": "Used to work in a theatre, behind the scenes. He can sound like a whole platoon.",
-    "does": "A steady enemy foot unit within 4 hexes that has nobody to fire at turns one hex side towards him, until it is hit."}
+    "does": "A steady enemy foot unit within 4 hexes that has nobody to fire at turns one hex side towards him, until it is hit.",
+    "face": {"hat": "helmet", "hair": "4a3a28", "beard": false, "coat": "5d5842", "band": "57604a"}}
 ]

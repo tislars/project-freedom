@@ -107,7 +107,28 @@ func test_who_comes_along_with_whom() -> void:
 	same(b.specialists[0].unit, mg.id, "the choice of turn 1 counts")
 	b.resolve({Battle.helper(0): Order.specialist(0, was)})
 	same(b.specialists[0].unit, mg.id, "after that he stays there")
-	same(Battle.create(data, 400).specialists[0], null, "nobody needs him when the river is frozen")
+	same(Battle.create(data, 400).specialists[0].name(), "Corporal Roke", "nobody needs him when the river is frozen")
+	data.specialists = [["pell"], []]
+	same(Battle.create(data, 400).specialists[0], null, "and then there may be nobody")
+
+
+func test_nothing_tells_with_which_unit_the_enemy_has_someone() -> void:
+	var told: Array[String] = []
+	for i in 2:
+		var b := Battle.create(Battle.load_data("orrin"), 0)
+		var foot := b.units.filter(func(u: Unit) -> bool: return u.side == 1 and u.type.foot)
+		var text := ""
+		for t in 2:
+			var view := b.view(0)
+			var s := view.specialists[1]
+			text += str([s.who, s.unit, s.used, view.fords, view.noises])
+			var f := Forecast.make(b, 0, {}, {}, {})
+			text += str([f.lines, f.outcomes, f.reasons, f.unsure])
+			b.resolve({Battle.helper(1): Order.specialist(Specialist.index("roke"), foot[i].id)})
+			text += str(b.events)
+		same(b.specialists[1].unit, foot[i].id, "it is with another unit")
+		told.append(text)
+	same(told[0], told[1], "view, forecast and events")
 
 
 func test_a_broken_unit_in_the_river_gets_out() -> void:

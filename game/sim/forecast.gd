@@ -187,6 +187,8 @@ func _tell(side: int) -> void:
 				text[id] = "Bridge ready"
 			"out":
 				text[id] = "Gets out"
+			"noise":
+				text[id] = "Turns"
 			"manned":
 				text[id] = "Mans the gun"
 			"repelled":
@@ -211,7 +213,7 @@ func _tell(side: int) -> void:
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
-			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Mans the gun": "it has the gun at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire."}.get(outcomes[u.id], "")
+			var done: String = {"Turns": "it hears a noise, and turns one hex side towards it until it is hit.", "Bridge ready": "the bridge is ready at the end of this turn.", "Mans the gun": "it has the gun at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire."}.get(outcomes[u.id], "")
 			reasons[u.id] = "Forecast: " + (done if done != "" else _reason(u, side, loss))
 			if done != "" and loss > 0:
 				outcomes[u.id] += ", -%d" % loss

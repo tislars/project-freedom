@@ -637,6 +637,12 @@ func _tour() -> void:
 		await _radio_post()
 		quit()
 		return
+	if "specialists" in OS.get_cmdline_user_args():
+		Weather.set_calm(true)
+		await _specialists()
+		await _whose_unit()
+		quit()
+		return
 	if "front" in OS.get_cmdline_user_args():
 		Weather.set_calm(true)
 		await _front()
@@ -1269,7 +1275,7 @@ func _readable(b: BattleScreen) -> String:
 	var words := b.find_children("*", "Label", true, false) + b.find_children("*", "Button", true, false)
 	var seen := words.filter(func(c: Control) -> bool: return c.is_visible_in_tree()).map(func(c: Control) -> String: return c.text)
 	var d := b.board
-	return str([seen, d.tokens, d.entries, d.caches, d.notes, d.ghosts, d.depots, d.frames, d.story, d.length(), b._sound._due, b._traces.marks])
+	return str([seen, d.tokens, d.entries, d.caches, d.notes, d.ghosts, d.depots, d.frames, d.story, d.fords, d.wades, d.length(), b._sound._due, b._traces.marks])
 
 
 ## The same battle twice, and only in one of them the enemy has other supplies and calls in units. In fog, so that
@@ -1946,3 +1952,175 @@ func _cut_off() -> void:
 	b._refresh()
 	check(b.board.shut == PackedInt32Array([mine[0].shut]) and b.board.way_home.is_empty(), "it says about where the way is closed")
 	await shot("14-cut-off")
+
+
+## Old Pell and Corporal Roke on the Orrin: who comes along, with whom, a ford, a noise, and a save in between.
+func _specialists() -> void:
+	main.battles()
+	main._show_battle("orrin")
+	main._choose("summer")
+	await wait(0.3)
+	check(main._along.text.contains("Old Pell or Corporal Roke") and main._along.text.contains("The enemy has Corporal Roke"), "the briefing names them: " + main._along.text)
+	await shot("17-briefing")
+	main._choose("winter")
+	check(not main._along.text.contains("Pell"), "no ferryman over ice: " + main._along.text)
+	main.open("orrin", 1)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var cell := func(c: int, r: int) -> int: return b.battle.map.at(c, r)
+	var guide := b.battle.unit_at(cell.call(9, 4), 0)
+	var rest := func() -> void: await wait(0.4)  # So two taps are no double tap.
+	check(b._aide.visible and b._aide.size.y >= Look.TOUCH, "he has a button: " + b._aide.text)
+	check(b.get_global_rect().encloses(b._aide.get_parent().get_global_rect()) and b._aide.get_global_rect().position.x > 420, "the buttons at the top fit")
+	check(b._what.text.contains("Old Pell"), "the bar tells that he comes along: " + b._what.text)
+	check(b._weather.text.contains("Corporal Roke is with them"), "and who the enemy has: " + b._weather.text)
+	await shot("17-start")
+	await press(b._aide)
+	check(b._people.is_visible_in_tree() and b._people.get_child_count() == 2, "you can choose who comes along")
+	check(b._people.get_children().all(func(x: Button) -> bool: return x.size.y >= Look.TOUCH), "with buttons for a finger")
+	await press(b._people.get_child(1))
+	check(b._specialist().name() == "Corporal Roke" and b._name.text == "Corporal Roke", "Corporal Roke")
+	await shot("17-roke")
+	await press(b._people.get_child(0))
+	await tap(at(b, 9, 4))
+	check(b._specialist().name() == "Old Pell" and b._specialist().unit == guide.id, "a tap on a foot unit sends him there")
+	check(b.board.tokens[guide.id].has("aide") and b.board.tokens.values().filter(func(t: Dictionary) -> bool: return t.has("aide")).size() == 1, "his portrait is on its base, and nowhere else")
+	await shot("17-pell")
+	await press(b._aide)
+	await drag(b, [Vector2i(9, 4), Vector2i(10, 4)])
+	b.enemy_orders = {}
+	b._execute()
+	b.board.clock = 99
+	await ready_to_plan(b)
+	await rest.call()
+	await drag(b, [Vector2i(10, 4), Vector2i(11, 4), Vector2i(12, 4)])
+	check(not b.orders.has(guide.id) or not cell.call(11, 4) in b.orders[guide.id].path, "no way into the river without him")
+	await rest.call()
+	await tap(at(b, 10, 4) + b.board.get_global_transform().basis_xform(Board.FACE))
+	check(b.aiming == "specialist" and b.board.reach.has(cell.call(11, 4)), "a tap on the portrait lights the river next to them")
+	await shot("17-where")
+	await rest.call()
+	await tap(at(b, 11, 4))
+	check(b._act_hex() == cell.call(11, 4) and b.board.fords.size() == 1, "a tap there makes a ford")
+	await press(b._aide)
+	await drag(b, [Vector2i(10, 4), Vector2i(11, 4), Vector2i(12, 4)])
+	check(b.order_of(guide).path == PackedInt32Array([cell.call(11, 4), cell.call(12, 4)]), "now the arrow goes through: %s" % [b.order_of(guide).path])
+	await shot("17-ford")
+	await press(b._aide)
+	await rest.call()
+	await tap(at(b, 11, 4))
+	check(b._act_hex() < 0 and not b.orders.has(guide.id), "taking it back takes the order through the river back")
+	await rest.call()
+	await tap(at(b, 11, 4))
+	await press(b._aide)
+	await drag(b, [Vector2i(10, 4), Vector2i(11, 4), Vector2i(12, 4)])
+	check(b._aide.text.contains("this turn"), "the button says so: " + b._aide.text)
+	var saved := BattleScreen.saved_game()
+	var tokens := str(b.board.tokens)
+	main.open("orrin", 1, saved)
+	b = main._screen
+	await ready_to_plan(b)
+	check(str(b.board.tokens) == tokens and b.board.fords.size() == 1 and b._specialist().unit == guide.id, "a continued battle is the same")
+	b.enemy_orders = {}
+	b._execute()
+	check(b.board.wades.filter(func(w: Array) -> bool: return not w.is_empty()).size() == 6, "the ford is there for all six beats")
+	b.board.running = false
+	b.board.clock = b.board._beats[4].from + 0.01
+	b.board.queue_redraw()
+	await wait(0.1)
+	await shot("17-wading")
+	b.board.running = true
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.battle.unit(guide.id).hex == cell.call(12, 4), "they are across")
+	check(b._aide.text.contains("done") and b._aide.disabled and b.board.fords.is_empty(), "and he has done his act: " + b._aide.text)
+	await shot("17-across")
+	await _noises()
+
+
+## A noise of ours, and one of theirs.
+func _noises() -> void:
+	main.open("orrin", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var map := b.battle.map
+	var roke := Specialist.index("roke")
+	var mine := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 0 and u.kind == UnitType.RIFLES)
+	var foe := b.battle.unit_at(map.at(14, 3), 1)
+	mine[0].hex = map.at(13, 6)
+	foe.facing = 3
+	# Nobody else near, so it has nobody to fire at.
+	foe.order = Order.ambush(1)
+	b.battle.look()
+	b.orders[Battle.helper(0)] = Order.specialist(roke, mine[0].id)
+	b._refresh()
+	await press(b._aide)
+	check(b.board.reach.is_empty() or not b.board.reach.has(foe.hex) or b.battle.view(0)._target(b.battle.view(0).unit(foe.id)) == null, "only who has nobody to fire at")
+	mine[0].hex = map.at(15, 6)
+	b.battle.look()
+	b._refresh()
+	check(b.board.reach.has(foe.hex), "an enemy that would hear it lights up")
+	await tap(b.board.get_global_transform() * b.board.at(foe.hex))
+	check(b._act_hex() == foe.hex and b.board.tokens[foe.id].facing != 3, "a tap chooses it, and it shows how it will turn")
+	check(b.forecast.outcomes.has(foe.id), "the forecast has it: %s" % [b.forecast.outcomes.get(foe.id, "")])
+	await shot("17-noise")
+	b.enemy_orders = {foe.id: Order.ambush(1)}
+	b._execute()
+	b.board.running = false
+	b.board.clock = 0.3
+	b.board.queue_redraw()
+	await wait(0.1)
+	await shot("17-hears")
+	check(b._story.any(func(e: Dictionary) -> bool: return e.t == "noise"), "the playback tells it")
+	b.board.running = true
+	b.board.clock = 99
+	await ready_to_plan(b)
+	# Now theirs, from a unit that we don't see.
+	var ours: Unit = mine[1]
+	var hidden := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1 and u.alive and u.type.foot and u != foe)[0] as Unit
+	ours.hex = map.at(9, 5)
+	hidden.hex = map.at(9, 9)
+	for u in b.battle.units:
+		if u.side == 0 and u != ours:
+			u.hex = map.at(0, 1 + b.battle.units.find(u))
+	b.battle.specialists[1].unit = hidden.id
+	b.battle.look()
+	b._refresh()
+	b.enemy_orders = {Battle.helper(1): Order.specialist(roke, hidden.id, ours.hex)}
+	b.orders = {ours.id: Order.ambush(1, 0)}
+	b._execute()
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b._report.contains("a noise made"), "the report tells that ours turned: " + b._report)
+
+
+## The same battle twice, and only in one of them the enemy has its specialist with another unit.
+func _whose_unit() -> void:
+	var twins: Array[BattleScreen] = []
+	var texts: Array = [[], []]
+	for i in 2:
+		var b := BattleScreen.new()
+		main.add_child(b)
+		b.start("orrin", 0)
+		twins.append(b)
+		await ready_to_plan(b)
+		var foot := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1 and u.type.foot)
+		b.enemy_orders = {Battle.helper(1): Order.specialist(Specialist.index("roke"), foot[i].id)}
+		b._refresh()
+		texts[i].append(_readable(b))
+		b._execute()
+		b.board.running = false
+		texts[i].append(_readable(b))
+		b.board.clock = 99
+		b.board.running = true
+		await ready_to_plan(b)
+		b.enemy_plan = twins[0].enemy_plan
+		b.read = twins[0].read
+		b._refresh()
+		texts[i].append(_readable(b))
+	check(twins[0].battle.specialists[1].unit != twins[1].battle.specialists[1].unit, "he is with another unit")
+	for n in 3:
+		check(texts[0][n] == texts[1][n], "nothing on the screen tells it: " + ["planning", "playback", "the next turn"][n])
+	for b in twins:
+		b.queue_free()
+	await process_frame
