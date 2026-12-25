@@ -1,6 +1,6 @@
 # Ideas for the next versions
 
-**Everything here is a proposal. Nothing is built, and nothing changes in the [design](GAME-DESIGN.md) until Lars says yes in the issue.** Lars asked for bigger ideas than the current rules and ADRs allow, so each idea says what it bends.
+**These were the proposals after v0.7. All are built in v0.8, except *Quiet hours*, *The Duchess* and *The long way round*, which Lars skipped for now.** The text below is as it was proposed. What was built can differ: the [design](GAME-DESIGN.md) has the rules, and the [ADRs](DECISIONS.md) say why. Lars asked for bigger ideas than the current rules and ADRs allow, so each idea says what it bends.
 
 Five designers each took an angle: Commandos, Hearts of Iron 4, Red Alert 2, XCOM, and "what only this game can do". Their 35 ideas went to two critics. One looked for exploits and dull choices, the other checked them against the code and the enemy's thinking. What follows is merged and corrected, plus what the critics missed in all of them.
 
@@ -43,7 +43,7 @@ Sizes: S is days, XL is a phase of its own. They are estimates.
 | A battle that turns | You know the objective from turn 1, and it never changes. So the last turns are often a formality. This gives a battle a second act. | M | Later | [#106](https://github.com/tislars/project-freedom/issues/106) |
 | The long way round | A unit can leave the map and come back somewhere else, two turns later. | M | Later | [#107](https://github.com/tislars/project-freedom/issues/107) |
 | Choose your force | You see the map, the weather and who commands the enemy. Then you choose which units you bring. | M | Next | [#108](https://github.com/tislars/project-freedom/issues/108) |
-| The long front | Replaces the planned run of seven battles. A small theatre, five weeks, two armies. You draw arrows between regions as you do in battle, and both sides move at once. Where arrows meet, you fight, with exactly the units that got there. | XL | Trial on paper now | [#109](https://github.com/tislars/project-freedom/issues/109) |
+| The long front | Replaces the planned run of seven battles. A small theatre, five weeks, two armies. You draw arrows between regions as you do in battle, and both sides move at once. Where arrows meet, you fight, with exactly the units that got there. | XL | In v0.8 | [#109](https://github.com/tislars/project-freedom/issues/109) |
 | Veterans | A unit that survives learns something new to *do*. Never a higher number. | L | Later | [#110](https://github.com/tislars/project-freedom/issues/110) |
 | Survivors | A unit that is shot to zero isn't simply gone. Its survivors lie on that hex for two turns. | M | Later | [#111](https://github.com/tislars/project-freedom/issues/111) |
 | His file on you | One enemy commander follows you through the campaign and writes down your habits. You can read his file. So you can also write in it. | M | Later | [#112](https://github.com/tislars/project-freedom/issues/112) |

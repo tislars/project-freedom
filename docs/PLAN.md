@@ -63,7 +63,7 @@ Included: rifles, machine guns, scouts, tanks, mortars and the anti-tank gun, an
 
 **Next, after phase 3.**
 
-After v0.7 Lars asked for bigger ideas for the game itself. They are in [IDEAS.md](IDEAS.md) and in the issues labelled `idea`. None is part of a phase until he picks it.
+After v0.7 Lars asked for bigger ideas for the game itself, and then to build them. Twenty of the 23 in [IDEAS.md](IDEAS.md) are in v0.8, and he still has to judge them on the tablet. *Quiet hours*, *The Duchess* and *The long way round* are skipped for now.
 
 The enemy must feel like someone with a plan (design, section 8). The three commanders and studying a battle afterwards are already in v0.5. What remains, in this order, because the study view is how we judge everything after it:
 
@@ -85,7 +85,7 @@ After playing v0.6, Lars also asked for longer battles, large maps and a mode wi
 
 | Phase | Scope | Gate |
 | --- | --- | --- |
-| 4 The campaign | The long front (ADR-043, in v0.8 as a first version), veterans, abilities, doctrines, unlocks | Lars finishes a campaign and starts another without being asked |
+| 4 The campaign | The long front (ADR-043) and veterans (ADR-056), both in v0.8 as a first version, abilities, doctrines, unlocks | Lars finishes a campaign and starts another without being asked |
 | 5 Content and polish | More doctrines, maps and commanders, difficulty levels, tutorial, balance through automatic games | Ten campaigns with clearly different playstyles, and none that always wins |
 
 ## Risks
