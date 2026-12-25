@@ -28,13 +28,16 @@ static func play(file: String, with_seed: int = -1, with_maps: bool = false) -> 
 	var text := FileAccess.get_file_as_string(file)
 	var mission := ""
 	var number := with_seed
+	var choice := {}
 	for line in text.split("\n"):
 		var words := line.get_slice("#", 0).split(" ", false)
 		if words.size() == 2 and words[0] == "mission":
 			mission = words[1]
 		elif words.size() == 2 and words[0] == "seed" and with_seed < 0:
 			number = words[1].to_int()
-	return on(Mission.start(mission, maxi(number, 0)), text, with_maps)
+		elif words.size() == 2 and words[0] in ["start", "set"]:
+			choice[words[0]] = words[1] if words[0] == "start" else words[1].to_int()
+	return on(Mission.start(mission, maxi(number, 0), choice), text, with_maps)
 
 
 ## Plays the text of a route on a mission that has started.
@@ -98,7 +101,7 @@ func _wrong(what: String) -> void:
 
 func _read(line: String) -> void:
 	var words := line.split(" ", false)
-	if words.is_empty() or words[0] in ["mission", "seed"]:
+	if words.is_empty() or words[0] in ["mission", "seed", "start", "set"]:
 		return
 	match words[0]:
 		"turn":
