@@ -1,6 +1,7 @@
 {
   "name": "The bridge guard", "level": "bridge_guard", "win": {"kind": "take", "place": "bridge"},
   "briefing": "Take the end of the bridge, and still stand there when they have had their turn.",
+  "goal": "Hold the bridge", "won": "The end of the bridge is yours.", "lost": "All four are out. The bridge stays theirs.",
   "soldiers": [
     {"name": "Corin", "type": "scout", "hex": [17, 21], "facing": 5},
     {"name": "Harker", "type": "rifleman", "hex": [14, 21], "facing": 5},

@@ -1055,7 +1055,7 @@ func _close_sheet() -> void:
 
 
 func _brief() -> void:
-	_open_sheet(MissionPage.make(mission.name, [data.get("brief", ""), "This is a trial: it isn't saved."], [["Start", _close_sheet], ["Back", closed.emit]]))
+	_open_sheet(MissionPage.make(mission.name, [data.get("briefing", ""), "This is a trial: it isn't saved."], [["Start", _close_sheet], ["Back", closed.emit]]))
 
 
 ## How it ended: who is hurt and who is lost, and no other numbers than the turn.

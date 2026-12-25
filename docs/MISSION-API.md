@@ -104,7 +104,7 @@ New rules add new kinds, so skip a kind you don't know.
 
 `game/data/missions/<id>.json`: `name`, `level` (a file in `data/levels/`), `win` (below), `soldiers` and `enemies`, each with `type`, `hex` [column, row] and `facing`, and yours with a `name`, and a `strength` if that isn't full.
 
-For the screen it also has `brief` (the job in one sentence), `goal` (the same in a few words, for under the lamp, `%d` is how many enemies are out) and `won` and `lost` (what the last page says).
+For the screen it also has `briefing` (the job in one sentence), `goal` (the same in a few words, for under the lamp, `%d` is how many enemies are out) and `won` and `lost` (what the last page says).
 
 | `win` | Won when |
 | --- | --- |
@@ -123,7 +123,6 @@ For the screen it also has `brief` (the job in one sentence), `goal` (the same i
 - `"alarm": {}`: the enemy calls, reports, misses who is gone and has an alarm. Without it each group is on its own. `"alarm": {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group"}]}` are the reinforcements: they appear on `hex` and go to `goal`.
 - An enemy with `"role": "reserve"` searches and attacks. A patrol with `"alarm_post": [column, row, facing]` goes there in the alarm, without one it stays where it is.
 - `"open": true`: everyone knows everyone from the start, and nobody can hide.
-- `"briefing"`: one or two sentences for the screen. The rules skip it.
 
 **Where yours start, and which routes the enemy walks.** Both are left out when there is nothing to choose.
 
