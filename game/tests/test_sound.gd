@@ -57,3 +57,9 @@ func test_every_unit_and_sound_has_its_files() -> void:
 
 func _heard(e: Dictionary, b: Battle, frame: Dictionary) -> Array:
 	return Array(Sound.heard(e, b, frame, frame))
+
+
+func test_new_orders_halfway_are_heard() -> void:
+	var b := field()
+	var foe := put(b, 1, "rifles", 9, 5)
+	same(_heard({"t": "radio", "unit": foe.id, "side": 1, "hex": foe.hex}, b, {}), ["radio"], "also of an enemy nobody knows of")

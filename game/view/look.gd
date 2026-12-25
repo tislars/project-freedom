@@ -82,6 +82,15 @@ static func flare(on: CanvasItem, p: Vector2, size: float) -> void:
 		on.draw_circle(p, (5.5 if ink[1] > 2 else 4.0) * size, ink[0], true, -1, true)
 
 
+## The sign of the stopwatch: a watch with one button, stopped halfway.
+static func watch(on: CanvasItem, p: Vector2, ink: Color) -> void:
+	on.draw_line(p + Vector2(0, -19), p + Vector2(0, -12), ink, 5.0)
+	on.draw_line(p + Vector2(-6, -20), p + Vector2(6, -20), ink, 4.0)
+	on.draw_circle(p + Vector2(0, 3), 15, ink, false, 3.5, true)
+	on.draw_line(p + Vector2(0, 3), p + Vector2(0, -6), ink, 3.0, true)
+	on.draw_line(p + Vector2(0, 3), p + Vector2(0, 11), ink, 3.0, true)
+
+
 ## A smooth line through these points.
 static func smooth(p: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array()

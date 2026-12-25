@@ -32,6 +32,8 @@ const REOPEN := "Reopen the way"
 const SCATTER := "Scatter"
 const LINES := 3  ## Flights it tries.
 const FLIGHT := 8  ## What a flight must be worth to ask for one.
+const WORTH := 20  ## What new orders halfway must gain, because a side can do that only once.
+const NEAREST := 3  ## Units it then considers, besides mortars.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
 var name: String = ""  ## The plan it chose.
@@ -55,13 +57,10 @@ var _ghost_from: int  ## Where that enemy was last.
 var _aims: PackedInt32Array  ## The hexes this side goes for or stays close to.
 
 
-## Orders for this side, unit id to Order. last_plan gets a small advantage, so the AI keeps to a plan.
-## leader: the commander, whose character changes how plans are weighed.
-func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", leader: Dictionary = {}) -> Dictionary:
+func _take_in(view: Battle, side: int, leader: Dictionary) -> void:
 	_v = view
 	_leader = leader
 	_side = side
-	last_plan = last_plan.get_slice(", ", 0)
 	_friends = []
 	_foes = []
 	for u in _v.units:
@@ -79,6 +78,13 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	_raked = _with_lanes()
 	for u in _friends:
 		_floods[u.id] = _v.map.flood(u.hex, u.type.foot, _around_friends(u) if _stuck(u) else _risk(u))
+
+
+## Orders for this side, unit id to Order. last_plan gets a small advantage, so the AI keeps to a plan.
+## leader: the commander, whose character changes how plans are weighed.
+func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", leader: Dictionary = {}) -> Dictionary:
+	_take_in(view, side, leader)
+	last_plan = last_plan.get_slice(", ", 0)
 	var drafts := _drafts()
 	if _is_over(last_plan):
 		last_plan = ""
@@ -99,6 +105,12 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		drafts.append(["Creep up on " + _target.name, (drafts[Array(scores).find(Array(scores).max())][1] as Dictionary).merged(creep, true)])
 		results.append(_ends(drafts[-1][1], guesses))
 		scores.append(_weigh(results[-1]) + _bonus(drafts[-1][0], last_plan))
+	var dodge := _dodge()
+	if not dodge.is_empty():
+		var top: Array = drafts[Array(scores).find(Array(scores).max())]
+		drafts.append([SCATTER, (top[1] as Dictionary).merged(dodge, true)])
+		results.append(_ends(drafts[-1][1], guesses))
+		scores.append(_weigh(results[-1]) + _bonus(top[0], last_plan) + _likes(SCATTER))
 	if _ghost != null:
 		_fear_the_lost(drafts, guesses, results, scores, last_plan)
 	var best := Array(scores).max() as int
@@ -296,9 +308,9 @@ func _is_over(last_plan: String) -> bool:
 ## The enemy's plane that it hears coming, on the line that would hurt most if everyone goes on as they were, or {}.
 ## It knows only the edge, so this is a guess.
 func _raid() -> Dictionary:
-	if _v.flights[1 - _side].is_empty():
+	if _v.engines(_side) == "":
 		return {}
-	var worst := Flight.worst([_v], _side, _v.flights[1 - _side].edge)
+	var worst := Flight.worst([_v], _side, _v.engines(_side))
 	return worst[0].merged(_v.flights[1 - _side]) if not worst.is_empty() else {}
 
 
@@ -339,24 +351,27 @@ func _flight(orders: Dictionary, guesses: Array[Dictionary], total: int) -> Orde
 	return found
 
 
-## Everyone in the open goes to the nearest cover, because a plane is coming. Empty without one, and for a commander
-## who goes on regardless.
-func _scatter_plan() -> Dictionary:
-	if _v.flights[1 - _side].is_empty() or _likes(SCATTER) < 0:
+## Whoever the plane would catch in the open goes to the nearest cover, while the others carry on with the best plan.
+## Empty without a plane, and for a commander who goes on regardless.
+func _dodge() -> Dictionary:
+	if _plane.is_empty() or _likes(SCATTER) < 0:
 		return {}
+	var struck := Flight.struck(_v.map, _plane.mark, _plane.dir)
+	var beat := Flight.beat(_v.map, _plane.mark, _plane.dir)
 	_taken = {}
 	for u in _friends:
 		_taken[u.hex] = true
 	var orders := {}
 	for u in _friends:
-		if u.broken or u.pinned() or _v.map.cover[u.hex] > 0:
+		var at := Flight.places(_v.map, u, 0)[beat - 1]
+		if u.broken or u.pinned() or _v.map.cover[at] > 0 or not at in struck:
 			continue
 		var cost: PackedInt32Array = _floods[u.id][0]
-		var best := u.type.speed * Battle.BEATS + 1
+		var best := u.type.speed * beat + 1
 		var spot := -1
 		for h in _v.map.count:
 			var s := cost[h] - _v.map.cover[h]
-			if s < best and _v.map.cover[h] > 0 and not _taken.has(h) and _foe_on(h) == null:
+			if s < best and _v.map.cover[h] > 0 and not h in struck and not _taken.has(h) and _foe_on(h) == null:
 				best = s
 				spot = h
 		if spot >= 0:
@@ -490,7 +505,7 @@ func _drafts() -> Array:
 	if _side == _v.attacker() or not _has_it():
 		list.append(["Advance", _advance_plan(false)])
 		list.append(["Advance fast", _advance_plan(true)])
-	for extra: Array in [[BAG, _bag_plan()], [REOPEN, _reopen_plan()], [SCATTER, _scatter_plan()]]:
+	for extra: Array in [[BAG, _bag_plan()], [REOPEN, _reopen_plan()]]:
 		if not extra[1].is_empty():
 			list.append(extra)
 	var works := _bridge()
@@ -595,6 +610,85 @@ func _with_lanes() -> PackedInt32Array:
 			for h in e.order.path:
 				cost[h] += LANE_FEAR
 	return cost
+
+
+# --- Stopped halfway ---
+
+
+## New orders for one or two units after something unexpected happened on these hexes, or none when going on is about
+## as good. Near units can turn to it, fall back or go for it, and mortars can shell it.
+func stop(view: Battle, side: int, near: PackedInt32Array, leader: Dictionary = {}) -> Dictionary:
+	_take_in(view, side, leader)
+	var gap := func(h: int) -> int: return Array(near).map(func(n: int) -> int: return _v.map.gap(h, n)).min()
+	var able := _friends.filter(func(u: Unit) -> bool: return not u.broken and not u.pinned())
+	able.sort_custom(func(a: Unit, b: Unit) -> bool: return gap.call(a.hex) * 10000 + a.id < gap.call(b.hex) * 10000 + b.id)
+	var target: Unit = null
+	for e in _foes:
+		if target == null or gap.call(e.hex) < gap.call(target.hex):
+			target = e
+	var attack := _flank_plan(target, 1, true) if target != null else {}
+	var tries: Array[Dictionary] = []
+	for u: Unit in able.slice(0, NEAREST):
+		if u.type.barrage > 0:
+			continue
+		if u.walking():
+			tries.append({u.id: Order.hold(_facing_from(u.hex))})
+		var back := _way_out(u)
+		if not back.is_empty():
+			tries.append({u.id: Order.along(back, Order.FALL_BACK)})
+		if attack.has(u.id):
+			tries.append({u.id: attack[u.id]})
+	for u: Unit in able:
+		if u.type.barrage > 0 and not u.fired and attack.has(u.id):
+			tries.append({u.id: attack[u.id]})
+	var guesses := _guesses().slice(0, 2)
+	_plane = _raid()
+	var now := _outlook({}, guesses)
+	var best := {}
+	var most := now
+	for again in Battle.REDIRECTED:
+		var first := best
+		for t in tries:
+			if first.has(t.keys()[0]):
+				continue
+			var both := first.merged(t)
+			var score := _outlook(both, guesses)
+			if score > most:
+				most = score
+				best = both
+		if best == first:
+			break
+	return best if most >= now + WORTH else {}
+
+
+## What comes of going on with these new orders, at the end of the next turn.
+func _outlook(orders: Dictionary, guesses: Array[Dictionary]) -> int:
+	var results := PackedInt32Array()
+	for i in guesses.size():
+		var b := _imagined(i)
+		for e in _foes:
+			b.give(b.unit(e.id), guesses[i][e.id])
+		b.redirect(orders)
+		b.play(Battle.BEATS)
+		if b.winner < 0:
+			b.resolve({})
+		thought += 1
+		results.append(_score(b))
+	return _weigh(results)
+
+
+## The way to the nearest hex this unit can reach soon that is out of the fire of known enemies, or empty.
+func _way_out(u: Unit) -> PackedInt32Array:
+	if _danger[u.hex] == 0:
+		return PackedInt32Array()
+	var cost: PackedInt32Array = _floods[u.id][0]
+	var best := u.type.speed * Battle.BEATS
+	var to := -1
+	for h in _v.map.count:
+		if _danger[h] == 0 and cost[h] - _v.map.cover[h] < best and _v.unit_at(h) == null:
+			best = cost[h] - _v.map.cover[h]
+			to = h
+	return BattleMap.route(_floods[u.id][1], to) if to >= 0 else PackedInt32Array()
 
 
 # --- Kinds of plans ---

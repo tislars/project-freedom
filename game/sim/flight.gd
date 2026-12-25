@@ -61,6 +61,7 @@ static func worst(moments: Array[Battle], side: int, from: String = "") -> Array
 		return list
 	var map := moments[0].map
 	var beats := _beats(map)
+	var passed := Battle.STOP if moments[0].stopped() else 0
 	var harm := {}  # mark * 6 + dir to what it does, all moments together.
 	for b in moments:
 		for u in b.units:
@@ -69,7 +70,7 @@ static func worst(moments: Array[Battle], side: int, from: String = "") -> Array
 			var value := PRESS + 2 * maxi(0, (HARD if u.type.vehicle else SOFT) - b._shelter(u))
 			if u.side != side:
 				value *= -2
-			var there := _places(map, u)
+			var there := places(map, u, passed)
 			for n in there.size():
 				if n > 0 and there[n] == there[n - 1]:
 					continue
@@ -82,7 +83,7 @@ static func worst(moments: Array[Battle], side: int, from: String = "") -> Array
 						if mark < 0:
 							break
 						var key := mark * 6 + dir
-						if beats[key] > n and beats[key] <= until + 1:
+						if beats[key] > maxi(n, passed) and beats[key] <= until + 1:
 							harm[key] = harm.get(key, 0) + value
 						mark = map.near[mark * 6 + (dir + 3) % 6]
 	var best := {}
@@ -117,15 +118,15 @@ static func _beats(map: BattleMap) -> PackedByteArray:
 	return all
 
 
-## Where this unit is on each beat if nothing stops it.
-static func _places(map: BattleMap, u: Unit) -> PackedInt32Array:
+## Where this unit is on each beat if nothing stops it. passed: the beats of this turn that are over.
+static func places(map: BattleMap, u: Unit, passed: int) -> PackedInt32Array:
 	var all := PackedInt32Array()
 	var at := u.hex
 	var step := u.step
 	var points := u.points
 	var goes := u.walking() and not u.pinned() and not u.broken
 	for b in range(1, Battle.BEATS + 1):
-		if goes and b >= u.order.start:
+		if goes and b > passed and b >= u.order.start:
 			points += u.type.speed
 			while step < u.order.path.size():
 				var cost := map.step_cost(at, u.order.path[step], u.type.foot)

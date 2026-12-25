@@ -195,8 +195,9 @@ func test_a_careful_commander_scatters() -> void:
 		wood[Vector2i(c, 5)] = "="
 		wood[Vector2i(c, 4)] = "f"
 	var names := []
+	var moved := []
 	for leader: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json")).slice(0, 2):
-		var b := field(wood)
+		var b := field(wood, {"places": [{"name": "Halden", "hexes": [[10, 4], [11, 4], [12, 4], [10, 5], [11, 5], [12, 5]]}]})
 		put(b, 0, "rifles", 1, 10)
 		for c in 3:
 			put(b, 1, "rifles", 10 + c, 5)
@@ -204,9 +205,12 @@ func test_a_careful_commander_scatters() -> void:
 		for u in b.units:
 			u.dug_in = false
 		var ai := AI.new()
-		ai.plan(b.view(1), 1, 3, "", leader)
+		var orders := ai.plan(b.view(1), 1, 3, "", leader)
+		if ai.name == AI.SCATTER:
+			moved = range(1, 4).filter(func(id: int) -> bool: return orders.has(id) and b.map.cover[(orders[id] as Order).path[-1]] > 0)
 		names.append([leader.name, ai.name == AI.SCATTER])
 	same(names, [["Col. Varrick", false], ["Maj. Oslin", true]], "one goes on, the other leaves the road")
+	same(moved, [1, 2, 3], "all three into cover")
 
 
 ## Rifles that see 8 hexes, and an enemy plane along the row: only the ground in sight shows it.
@@ -236,3 +240,98 @@ func test_a_plane_over_your_troops_makes_the_beat_no_longer_than_a_walk() -> voi
 	board.play(frames, b.events)
 	yes(board.length() < 6.0, "a turn with only a plane takes %.1f seconds" % board.length())
 	board.free()
+
+
+## Halfway a turn, the other side may not know that a plane was asked for: it hears that when the next turn begins.
+func test_a_stopped_turn_tells_nobody_about_a_new_plane() -> void:
+	for side in 2:
+		var b := field()
+		put(b, side, "rifles", 1, 1)
+		put(b, 1 - side, "rifles", 14, 10)
+		b.look()
+		b.begin({Battle.flyer(side): Order.flight(b.map.at(8, 5), 0)})
+		b.play(Battle.STOP)
+		var other := b.view(1 - side)
+		same([other.booked, other.flights, other.air], [[{}, {}] as Array[Dictionary], [{}, {}] as Array[Dictionary], PackedInt32Array([2, 2])], "side %d keeps it to itself" % side)
+		same([b.view(side).booked[side].mark, b.copy().booked[side].mark], [b.map.at(8, 5), b.map.at(8, 5)], "but knows it, and a copy too")
+		b.play(Battle.BEATS)
+		same([b.view(1 - side).flights[side], b.air[side], b.booked], [{"edge": "west"}, 1, [{}, {}] as Array[Dictionary]], "after the turn the engines are heard")
+
+
+func test_nobody_asks_for_a_plane_in_a_stopped_turn() -> void:
+	var b := field()
+	put(b, 0, "rifles", 1, 1)
+	b.look()
+	b.begin({})
+	b.play(Battle.STOP)
+	yes(b.grounded(0) != "", "it says so")
+	b.redirect({Battle.flyer(0): Order.flight(b.map.at(8, 5), 0)})
+	b.play(Battle.BEATS)
+	same([b.flights[0], b.air[0], b.stops[0]], [{}, 2, 1], "nothing happened")
+
+
+func test_a_plane_strikes_once_around_a_stop() -> void:
+	for c: int in [9, 13]:
+		var b := field()
+		var foe := put(b, 1, "rifles", c, 5)
+		put(b, 0, "rifles", 1, 1)
+		_call(b, 0, c, 5, 0)
+		var whole := b.copy()
+		whole.resolve({})
+		b.begin({})
+		b.play(Battle.STOP)
+		same(_said(b, "strike").size(), int(c == 9), "column %d by beat 3" % c)
+		var saved := b.copy()
+		for x: Battle in [b, saved]:
+			x.redirect({})
+			x.play(Battle.BEATS)
+			same(_said(x, "strike").size() + int(x == saved and c == 9), 1, "once in the turn")
+			same([x.unit(foe.id).strength, x.unit(foe.id).suppression], [whole.unit(foe.id).strength, whole.unit(foe.id).suppression], "the same end")
+
+
+func test_a_strike_in_sight_ends_the_warning() -> void:
+	for seen: bool in [true, false]:
+		var b := field()
+		put(b, 0, "rifles", 4 if seen else 1, 5 if seen else 1)
+		put(b, 1, "rifles", 14, 10)
+		_call(b, 1, 8, 5, 0)
+		same(b.engines(0), "west", "heard")
+		b.begin({})
+		b.play(Battle.STOP)
+		same(b.view(0).engines(0), "" if seen else "west", "after a strike in sight: %s" % seen)
+		same(b.view(1)._saw_strike[0], 0, "its own side isn't told who saw it")
+		same(Array(Forecast.make(b, 0, {}, {}, {}).lines).any(func(l: String) -> bool: return l.begins_with("An enemy plane")), not seen, "and the forecast agrees")
+
+
+func test_an_enemy_plane_is_unexpected() -> void:
+	var b := field()
+	var u := put(b, 0, "rifles", 8, 5)
+	put(b, 1, "rifles", 14, 10)
+	_call(b, 1, 8, 5, 0)
+	u.suppression = 5
+	var foreseen := Stopwatch.foresee(b, 0, {})
+	b.begin({})
+	b.play(Battle.STOP)
+	same(Stopwatch.surprises(b, 0, foreseen).map(func(s: Dictionary) -> String: return s.text), ["Pinned"], "the forecast couldn't say it")
+
+
+## The save has the orders of a turn, and the new ones halfway.
+func test_a_stopped_battle_with_planes_replays() -> void:
+	var b := Battle.create(Battle.load_data("halden"), 3)
+	var other := Battle.create(Battle.load_data("halden"), 3)
+	var struck := 0
+	for i in 6:
+		if b.winner >= 0:
+			break
+		var orders := {}
+		for side in 2:
+			orders.merge(AI.new().plan(b.view(side), side, 3))
+		b.begin(orders)
+		b.play(Battle.STOP)
+		b.redirect({})
+		b.play(Battle.BEATS)
+		struck += _said(b, "strike").size()
+		var saved: Array = JSON.parse_string(JSON.stringify(BattleScreen.pairs(orders)))
+		other.resolve(BattleScreen.from_pairs(saved))
+		same([other.events, other.flights, other.air], [b.events, b.flights, b.air], "turn %d" % (i + 1))
+	yes(struck > 0, "planes came")
