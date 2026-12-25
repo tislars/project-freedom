@@ -1,0 +1,467 @@
+class_name Playback
+extends Node
+## Plays the events of the rules one after another (docs/MISSION-API.md): aim, shot, hit, meaning. The mission itself has already moved on.
+## So it only believes the events, and skips a kind it doesn't know. A tap makes it three times as fast.
+
+signal said(text: String)  ## One line about what happens now.
+signal changed  ## A soldier shows something else: strength, a mark, pinned.
+signal _tick
+
+const FAST := 3.0
+const OWN_LIMIT := 2.7  ## Seconds that your own action takes at most.
+const THEIR_LIMIT := 8.5  ## The same for the enemy's turn.
+const MARCH := 2.4  ## The longest that anyone walks in one go.
+const FREE_KINDS: Array[String] = ["move", "turn", "spotted", "lost", "hidden", "free", "watch", "side"]  ## In the enemy's turn these happen side by side.
+
+var screen: MissionScreen
+var view: LevelView
+var effects: EffectsInk
+var ink: GroundInk
+var sound: MissionSound
+var playing: bool = false
+var hurried: bool = false
+var took: float = 0.0  ## Seconds that the last one took.
+var shots: Array[Dictionary] = []  ## The shots at yours since your turn ended, for the lines that stay.
+
+var _pace: float = 1.0
+var _home: Vector2  ## Where the player was looking.
+var _went: bool = false
+
+
+func _process(delta: float) -> void:
+	if playing:
+		took += delta
+	_tick.emit()
+
+
+func hurry() -> void:
+	if not hurried:
+		hurried = true
+		_apply_rate()
+
+
+func rate() -> float:
+	return _pace * (FAST if hurried else 1.0)
+
+
+func _apply_rate() -> void:
+	effects.rate = maxf(1.0, rate() * 0.7)
+	for one: SoldierView in screen.views.values():
+		one.speed = _walk_speed.get(one, 1.0) * rate()
+
+
+var _walk_speed: Dictionary = {}  ## SoldierView -> how much faster than in life he goes, so that a walk doesn't last too long.
+
+
+## Plays them all. `theirs` for the enemy's turn.
+func play(events: Array[Dictionary], theirs: bool = false) -> void:
+	playing = true
+	hurried = false
+	took = 0.0
+	_went = false
+	_home = view.looks_at()
+	_walk_speed = {}
+	_pace = 1.0
+	if theirs:
+		shots.clear()
+	var steps := _steps(events, theirs)
+	var long := 0.0
+	for step in steps:
+		long += _guess(step)
+	_pace = clampf(long / (THEIR_LIMIT if theirs else OWN_LIMIT), 1.0, 2.4)
+	_apply_rate()
+	for step in steps:
+		if step.size() == 1 and step[0].kind not in FREE_KINDS and step[0].kind != "mark":
+			await _one(step[0], theirs)
+		else:
+			await _together(step, theirs)
+	if _went and not view.is_held():
+		view.look_at_ground(_home, 0.3)
+	sound.hush(false)
+	playing = false
+	_walk_speed = {}
+	hurried = false
+	_pace = 1.0
+	_apply_rate()
+
+
+## What happens side by side is one step: every quiet move of the enemy's turn up to the first piece of news. Marks of one group too.
+func _steps(events: Array[Dictionary], theirs: bool) -> Array[Array]:
+	var steps: Array[Array] = []
+	var side := Squad.THEIRS if theirs else Squad.OURS
+	for e in events:
+		if e.kind == "side":
+			side = e.side
+		var free: bool = theirs and side == Squad.THEIRS and e.kind in FREE_KINDS
+		if not steps.is_empty():
+			var last: Dictionary = steps[-1][-1]
+			if free and last.kind in FREE_KINDS and last.kind != "side" and e.kind != "side":
+				steps[-1].append(e)
+				continue
+			if e.kind == "mark" and last.kind == "mark" and e.mark == last.mark:
+				steps[-1].append(e)
+				continue
+		steps.append([e])
+	return steps
+
+
+## About how long a step takes, to see whether everything fits.
+func _guess(step: Array) -> float:
+	if step.size() > 1 and step[0].kind != "mark":
+		var each := {}
+		for e: Dictionary in step:
+			each[e.get("id", -1)] = each.get(e.get("id", -1), 0.0) + _guess([e])
+		return minf(MARCH + 0.3, each.values().max())
+	var e: Dictionary = step[0]
+	match e.kind:
+		"move":
+			return minf(MARCH, _walk_time(e))
+		"shot":
+			return 1.0 if int(e.chance) >= 100 else 1.45
+		"suppress", "grenade":
+			return 1.1
+		"storm", "takedown", "stone", "lane_fires":
+			return 0.7
+		"side":
+			return 0.45
+		"hurt", "out", "end":
+			return 0.45
+		"mark":
+			return 0.5
+		"noise", "spotted", "lane":
+			return 0.3
+	return 0.08
+
+
+static func _walk_time(e: Dictionary) -> float:
+	return maxf(0.0, e.path.size() - 1) * Level.WIDE / (SoldierView.SNEAK_PACE if e.pace == "sneak" else SoldierView.WALK_PACE)
+
+
+func pause(seconds: float) -> void:
+	var left := seconds
+	while left > 0.0:
+		await _tick
+		left -= get_process_delta_time() * rate()
+
+
+## Quiet things of several soldiers at once. What one soldier does stays in its own row.
+func _together(step: Array, theirs: bool) -> void:
+	if step[0].kind == "side":
+		await _side(step[0])
+		return
+	if step[0].kind == "mark":
+		await _marks(step)
+		return
+	var rows := {}
+	for e: Dictionary in step:
+		rows.get_or_add(e.id, []).append(e)
+	var places: Array[Vector2] = []
+	for e: Dictionary in step:
+		if e.kind == "move":
+			places.append(Vector2(screen.mission.level.centre(e.path[-1])))
+	if theirs and not places.is_empty():
+		var middle := places[0]
+		for at in places:
+			if at.distance_to(view.looks_at()) < middle.distance_to(view.looks_at()):
+				middle = at
+		await _go_to([middle])
+	var left := [rows.size()]
+	for id: int in rows:
+		_row(rows[id], theirs, left)
+	while left[0] > 0:
+		await _tick
+
+
+func _row(row: Array, theirs: bool, left: Array) -> void:
+	for e: Dictionary in row:
+		await _one(e, theirs)
+	left[0] -= 1
+
+
+## A ? or ! jumps up above everyone of the group.
+func _marks(step: Array) -> void:
+	var places: Array = []
+	for e: Dictionary in step:
+		places.append(_at(e.at))
+	if step[0].mark != "":
+		await _go_to(places)
+	for e: Dictionary in step:
+		screen.shown[e.id].mark = e.mark
+		if e.mark != "":
+			screen.signs.pop(e.id)
+	changed.emit()
+	if step[0].mark == "":
+		return
+	sound.make("drum" if step[0].mark == "!" else "pencil", 1.5 if step[0].mark == "!" else 0.7)
+	said.emit("%s %s" % [screen.called(step[0].id, true), "knows you are there" if step[0].mark == "!" else "noticed something"] if step.size() == 1
+			else "%d of them %s" % [step.size(), "know you are there" if step[0].mark == "!" else "noticed something"])
+	await pause(0.5)
+
+
+func _side(e: Dictionary) -> void:
+	if e.side == Squad.THEIRS:
+		said.emit("The enemy's turn")
+		sound.make("paper", 0.9)
+		await pause(0.35)
+	else:
+		sound.make("paper", 1.1)
+
+
+func _at(hex: int) -> Vector2:
+	return Vector2(screen.mission.level.centre(hex))
+
+
+## Breast height above a hex, in the picture.
+func _breast(hex: int, high: float = 95.0) -> Vector2:
+	return LevelProjection.to_picture(_at(hex), high)
+
+
+## Brings these places into view, if they aren't.
+func _go_to(places: Array) -> void:
+	if view.is_held():
+		return
+	var room := screen.room().grow(-70)
+	var sum := Vector2.ZERO
+	var out := false
+	for at: Vector2 in places:
+		sum += at
+		out = out or not room.has_point(view.to_screen(LevelProjection.to_picture(at)))
+	if not out:
+		return
+	_went = true
+	view.look_at_ground(screen.centred(sum / places.size()), 0.35 / rate())
+	await pause(0.38)
+
+
+func _one(e: Dictionary, theirs: bool) -> void:
+	var who: SoldierView = screen.views.get(e.get("id", -1))
+	match e.kind:
+		"move":
+			await _move(e, who, theirs)
+		"turn", "watch":
+			if who:
+				who.turn(e.facing)
+				if e.kind == "watch":
+					who.take("aim")
+			await pause(0.06)
+		"shot":
+			await _shot(e, who)
+		"suppress", "lane_fires":
+			await _burst(e, who)
+		"storm", "takedown":
+			await _strike(e, who)
+		"grenade":
+			await _grenade(e, who)
+		"stone":
+			await _stone(e, who)
+		"lane":
+			who.turn(e.facing)
+			who.take("aim")
+			screen.show_lanes()
+			sound.make("pencil")
+			await pause(0.3)
+		"hurt":
+			await _hurt(e, who)
+		"pinned", "free":
+			screen.shown[e.id].pinned = e.kind == "pinned"
+			if who:
+				who.take("pinned" if e.kind == "pinned" else screen.rest_pose(e.id))
+				if e.kind == "pinned":
+					effects.add("word", who.position - Vector2(0, 60), {"text": "Pinned", "size": 28, "colour": "ink"})
+			changed.emit()
+			await pause(0.12)
+		"out":
+			if who:
+				who.take("fallen")
+				sound.make("drum")
+				effects.add("word", who.position - Vector2(0, 90), {"text": "Out", "colour": "ours" if who.side == "ours" else "theirs"})
+			said.emit("%s is out" % screen.called(e.id, true))
+			screen.shown[e.id].strength = 0
+			changed.emit()
+			await pause(0.4)
+		"spotted":
+			await _spotted(e)
+		"lost":
+			screen.shown[e.id].known = false
+			if who:
+				who.create_tween().tween_property(who, "modulate:a", 0.0, 0.2)
+			changed.emit()
+			await pause(0.1)
+		"exposed", "hidden":
+			screen.shown[e.id].hidden = e.kind == "hidden"
+			changed.emit()
+		"noise":
+			var far := float(e.reach) * Level.WIDE
+			ink.spread(_at(e.at), minf(far, 5200.0), (0.7 if e.level < 3 else 1.0) / rate())
+			await pause(0.18)
+		"end":
+			await pause(0.7)
+
+
+func _move(e: Dictionary, who: SoldierView, theirs: bool) -> void:
+	if who == null:
+		return
+	if not theirs or e.path.size() > 1:
+		await _go_to([_at(e.path[-1])])
+	var way := PackedVector2Array()
+	for hex: int in e.path.slice(1):
+		way.append(_at(hex))
+	if not theirs:
+		said.emit("%s %s" % [screen.called(e.id, true), "crawls" if who.pose == "pinned" else "sneaks" if e.pace == "sneak" else "walks"])
+	_walk_speed[who] = maxf(1.0, _walk_time(e) / MARCH)
+	who.speed = _walk_speed[who] * rate()
+	who.modulate.a = 1.0
+	if who.pose == "pinned":  # He crawls.
+		who.ground = way[-1]
+		await pause(0.3)
+	elif who.position.distance_to(LevelProjection.to_picture(way[-1])) > 1.0:
+		who.walk(way, e.pace == "sneak")
+		while who.walking():
+			await _tick
+	who.turn(e.facing)
+	if screen.mission.soldiers[e.id].side == Squad.OURS:
+		screen.open_roofs(e.id, e.path[-1])
+
+
+func _spotted(e: Dictionary) -> void:
+	screen.shown[e.id].known = true
+	var who := screen.meet(e.id, e.at, e.facing)
+	changed.emit()
+	if e.new == 1:
+		await _go_to([_at(e.at)])
+		sound.make("pencil", 0.8)
+		effects.add("word", who.position - Vector2(0, 150), {"text": "Enemy!", "colour": "theirs", "size": 32})
+		said.emit("%s comes into view" % screen.called(e.id, true))
+		await pause(0.45)
+
+
+func _shot(e: Dictionary, who: SoldierView) -> void:
+	var target: SoldierView = screen.views.get(e.target)
+	var sure := int(e.chance) >= 100
+	var from := _breast(e.from) if e.from >= 0 else _breast(e.at) + Vector2(-700, -420)
+	var to := _breast(e.at, 95.0 if target == null or target.pose not in SoldierView.LYING else 35.0)
+	var at_us: bool = screen.mission.soldiers[e.target].side == Squad.OURS
+	await _go_to([_at(e.at)] if e.from < 0 else [_at(e.from), _at(e.at)])
+	said.emit("%s %s at %s: %s" % [screen.called(e.id, true), "waited, and shoots" if e.watch == 1 else "shoots", screen.called(e.target), "sure" if sure else "%d%%" % e.chance])
+	if who:
+		who.turn(e.facing)
+		who.take("aim")
+	if at_us:
+		effects.add("word", to - Vector2(0, 90), {"text": "SURE" if sure else "%d%%" % e.chance, "colour": "theirs", "size": 40, "life": 1.0})
+	if sure:
+		await pause(0.18)
+	else:
+		sound.hush(true)
+		await pause(0.5)  # A short breath with nothing.
+	if who:
+		who.take("shoot")
+	sound.make(MissionSound.GUNS[who.kind] if who else "rifles")
+	var way := (to - from).normalized()
+	if e.from >= 0:
+		effects.add("flash", from + way * 40, {"way": way})
+	var miss := Vector2(way.y, -way.x) * 60 + way * 70 if e.hit == 0 else Vector2.ZERO
+	for i in 3:
+		effects.add("tracer", from + way * 60, {"to": to + miss + Vector2(randf_range(-10, 10), randf_range(-10, 10)), "age": -0.07 * i})
+	await pause(0.16)
+	if at_us and e.from >= 0:
+		shots.append({"from": from, "to": to + miss - way * (50.0 if e.hit == 1 else 0.0), "hit": e.hit == 1})
+	if e.hit == 1:
+		sound.make("drum", 1.3)
+		effects.add("blow", to)
+		effects.add("word", to - Vector2(0, 60), {"text": "-%d" % e.damage, "size": 46, "colour": "ours" if at_us else "theirs"})
+		screen.shown[e.target].strength = e.strength
+		changed.emit()
+		if target and target.pose not in SoldierView.LYING:
+			target.take("hit")
+		await pause(0.42)
+		if target and target.pose == "hit":
+			target.take(screen.rest_pose(e.target))
+	else:
+		effects.add("splinter", to + miss)
+		effects.add("word", to - Vector2(0, 105), {"text": "Missed" if sure else "Missed, %d%%" % e.chance, "size": 36})
+		await pause(0.5)
+	if who:
+		who.take(screen.rest_pose(e.id))
+
+
+## A machine gun that keeps heads down.
+func _burst(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.from), _at(e.at)] if e.from >= 0 else [_at(e.at)])
+	said.emit("%s %s" % [screen.called(e.id, true), "fires along the lane" if e.kind == "lane_fires" else "keeps %s down" % screen.called(e.target)])
+	if who:
+		who.turn(e.get("facing", LevelProjection.direction(_at(e.from), _at(e.at))))
+		who.take("shoot")
+	sound.make("mg")
+	var from := _breast(e.from)
+	var to := _breast(e.at, 60.0)
+	var way := (to - from).normalized()
+	for i in 5:
+		effects.add("flash", from + way * 40, {"way": way})
+		for j in 2:
+			var off := Vector2(randf_range(-120, 120), randf_range(-60, 60))
+			effects.add("tracer", from + way * 60, {"to": to + off, "age": -0.05 * j})
+			effects.add("splinter", to + off + Vector2(0, 40), {"age": -0.1, "life": 0.35})
+		await pause(0.13)
+	if who:
+		who.take(screen.rest_pose(e.id))
+
+
+## Storm and takedown: he leaps at him. The takedown is silent, and that is the reward.
+func _strike(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.at)])
+	said.emit("%s %s %s" % [screen.called(e.id, true), "storms" if e.kind == "storm" else "takes down", screen.called(e.target)])
+	sound.hush(e.kind == "takedown")
+	who.turn(e.facing)
+	who.take("strike")
+	var rest := _at(e.from)
+	var leap := who.create_tween()
+	leap.tween_property(who, "ground", rest.lerp(_at(e.at), 0.55), 0.16 / rate()).set_ease(Tween.EASE_IN)
+	await pause(0.18)
+	if e.kind == "storm":
+		sound.make("burst")
+	sound.make("drum", 1.0 if e.kind == "storm" else 0.8)
+	effects.add("blow", _breast(e.at))
+	await pause(0.2)
+	who.create_tween().tween_property(who, "ground", rest, 0.14 / rate())
+	await pause(0.15)
+	who.take(screen.rest_pose(e.id))
+
+
+func _grenade(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.from), _at(e.at)])
+	said.emit("%s throws a grenade" % screen.called(e.id, true))
+	who.turn(e.facing)
+	who.take("throw")
+	await pause(0.15)
+	effects.add("throw", _breast(e.from, 150.0), {"to": LevelProjection.to_picture(_at(e.at)), "life": 0.42})
+	await pause(0.45)
+	sound.make("shells")
+	effects.add("blast", LevelProjection.to_picture(_at(e.at)))
+	who.take(screen.rest_pose(e.id))
+	await pause(0.25)
+
+
+func _stone(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.from), _at(e.at)])
+	said.emit("%s throws a stone" % screen.called(e.id, true))
+	who.turn(e.facing)
+	who.take("throw")
+	await pause(0.12)
+	effects.add("throw", _breast(e.from, 150.0), {"to": LevelProjection.to_picture(_at(e.at)), "life": 0.4})
+	await pause(0.4)
+	sound.make("pencil", 0.6)
+	effects.add("puff", LevelProjection.to_picture(_at(e.at)))
+	who.take(screen.rest_pose(e.id))
+	await pause(0.1)
+
+
+func _hurt(e: Dictionary, who: SoldierView) -> void:
+	screen.shown[e.id].strength = e.strength
+	changed.emit()
+	if who:
+		effects.add("word", who.position - Vector2(0, 110), {"text": "-%d" % e.damage, "size": 46, "colour": who.side if who.side == "ours" else "theirs"})
+		if who.pose not in SoldierView.LYING:
+			who.take("hit")
+		await pause(0.25)
+		if who.pose == "hit":
+			who.take(screen.rest_pose(e.id))
