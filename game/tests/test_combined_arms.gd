@@ -350,6 +350,78 @@ func test_riders_who_got_off_get_no_new_orders() -> void:
 	yes(b.problem(b.units[1], Order.along(_east(b, 5, 6, 1))) != "", "they do nothing else this turn")
 
 
+## Your tanks with riders on them already, in the middle of an empty field.
+func _aboard(more: Dictionary = {}) -> Battle:
+	var b := field(_road(5), more)
+	put(b, 0, "tank", 5, 5)
+	put(b, 0, "rifles", 4, 5)
+	put(b, 1, "mortar", 15, 11)
+	b.units[1].hex = b.units[0].hex
+	b.units[1].on = 0
+	return b
+
+
+func test_a_lost_tank_and_lost_riders_leave_survivors() -> void:
+	var b := _aboard()
+	b._on.resize(b.map.count)
+	b._hurt(b.units[0], Unit.MAX_STRENGTH, 0, true)
+	b._hurt(b.units[1], Unit.MAX_STRENGTH, -1, true)
+	var h := b.map.at(5, 5)
+	same([b.wounded[0].hex, b.wounded[1].hex], [h, h], "both on the hex of the tank")
+
+
+func test_only_the_tank_picks_up_survivors() -> void:
+	for alone: bool in [false, true]:
+		var b := _aboard()
+		var tank := b.units[0]
+		var riders := b.units[1]
+		b.wounded[50] = {"hex": tank.hex, "side": 0, "kind": UnitType.RIFLES, "name": "3rd Rifles", "until": 9}
+		tank.strength = 5
+		riders.strength = 5
+		if alone:
+			tank.suppression = Unit.PINNED
+		b._pick_up(riders)
+		same(riders.strength, 5, "riders pick up nobody")
+		b._pick_up(tank)
+		same([tank.strength, b.wounded.is_empty()], [5, false] if alone else [7, true], "the tank does, unless it is pinned")
+
+
+func test_riders_on_the_hex_of_their_lost_tank_can_pick_up_its_men() -> void:
+	var b := _aboard()
+	b.units[1].on = -1
+	b.units[1].strength = 5
+	b.units[0].alive = false
+	b._leave_survivors(b.units[0], true)
+	b._pick_up(b.units[1])
+	same([b.units[1].strength, b.units[0].saved], [7, true], "they stand on the ground")
+
+
+func test_prisoners_do_not_tell_of_riders() -> void:
+	var b := _aboard()
+	b._talk(1, b.map.at(8, 5))
+	same([b.known[1].has(0), b.known[1].has(1)], [true, false], "one unit there")
+
+
+func test_papers_of_a_rider() -> void:
+	for far: int in [2, 1]:
+		var b := _aboard({"places": [{"name": "Halden", "hexes": [[12, 1]]}, {"name": "Harsk", "hexes": [[12, 10]]}]})
+		put(b, 1, "mortar", 5 + far, 5)
+		Satchel.write(b, 0, Order.satchel(1, 1))
+		Satchel.search(b)
+		same(b.satchels[0].found > 0, far == 1, "an enemy at %d from the tank" % far)
+
+
+func test_a_tank_with_new_orders_keeps_its_riders() -> void:
+	var b := _column()
+	b.begin({0: Order.along(_east(b, 2, 5, 12)), 1: Order.ride(0)})
+	b.play(Battle.STOP)
+	var at := b.units[0].hex % 16
+	b.redirect({0: Order.along(_east(b, at, 5, 1), Order.MOVE, 4)})
+	same(b.units[1].on, 0, "still on")
+	b.play(Battle.BEATS)
+	same([b.units[0].hex, b.units[1].hex, b.units[1].on], [b.map.at(at + 1, 5), b.map.at(at, 5), -1], "and off on beat 6, behind it")
+
+
 func test_everyone_fires_at_a_loaded_tank_first() -> void:
 	var b := field()
 	var tank := put(b, 0, "tank", 5, 5)

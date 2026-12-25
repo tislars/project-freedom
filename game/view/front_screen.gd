@@ -331,6 +331,8 @@ func _news() -> PackedStringArray:
 				said.append("%s captured at %s, without a way back.%s" % [("%s of yours" if e.side == 0 else "%s of the enemy") % _units(e.units) + (" was" if e.units == 1 else " were"), f.region_name(e.region), when])
 			"arrived":
 				said.append("A column of yours arrived at %s." % f.region_name(e.region))
+			"picked_up":
+				said.append("You picked up survivors of %s. %s." % [Forecast._list(PackedStringArray(e.names)), "Back in week %d, at strength %d" % [int(e.back) + 1, int(f.data.picked_up)] if e.back < int(f.data.weeks) else "Too late to fight again"])
 			"recruit":
 				said.append("%s came in by railway." % e.name)
 	if said.is_empty():
@@ -438,10 +440,10 @@ func _show_plan(f: Front) -> void:
 	var c := seen.column(_selected)
 	for p in seen.away:
 		if p.id == _selected:
-			_name.text = "Prisoners" if p.caught > 0 else "Reserves"
+			_name.text = "Picked up" if p.has("hurt") else ("Prisoners" if p.caught > 0 else "Reserves")
 			_info.text = _units((p.units as Array).size())
 			_what.text = ", ".join(p.units.map(func(u: Array) -> String: return u[1]))
-			_said.text = "They come to %s, as long as you hold it" % f.region_name(f.railhead(0))
+			_said.text = "They come to %s for week %d, as long as you hold it" % [f.region_name(f.railhead(0)), int(p.back) + 1]
 			return
 	if c.is_empty():
 		if _region >= 0:

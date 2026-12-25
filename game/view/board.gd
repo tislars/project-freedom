@@ -53,6 +53,8 @@ var sight: PackedByteArray  ## Per hex, 1 where the player sees the ground now. 
 var sights: Array[PackedByteArray] = []  ## The same for every frame of the playback.
 var smokes: Array[Dictionary] = []  ## Smoke for every frame of the playback.
 var depots: Array = []  ## The hexes with a supply cache for every frame of the playback, as far as the player knows.
+var lying: Array[Dictionary] = []  ## {id, hex, side, turns}: survivors of units that are lost.
+var litters: Array = []  ## The same for every frame of the playback.
 var empties: Array = []  ## The same guns for every frame of the playback.
 var way_home := PackedInt32Array()  ## The way back of the selected unit.
 var shut := PackedInt32Array()  ## Around where the way of units of the player is closed.
@@ -394,11 +396,11 @@ func _schedule(n: int) -> Dictionary:
 		t = maxf(t, b.settled) + RADIO
 	# Units leave the map after everything else, at the end of the turn.
 	for e: Dictionary in b.events:
-		if (e.t in ["out", "surrender"] and now.has(e.unit) and now[e.unit].seen) or e.has("token") or e.t in ["manned", "prize"]:
+		if (e.t in ["out", "surrender"] and now.has(e.unit) and now[e.unit].seen) or e.has("token") or e.t in ["manned", "prize", "picked_up", "captured"]:
 			e.start = maxf(t, b.settled)
 		elif (e.t == "cache" and e.has("side")) or e.t in ["found", "pulled", "papers"]:
 			e.start = b.walk
-	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["out", "arrive", "surrender", "manned", "prize"] and e.has("start")):
+	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["out", "arrive", "surrender", "manned", "prize", "picked_up", "captured"] and e.has("start")):
 		t = maxf(t, b.settled) + LEAVING
 	elif b.events.any(func(e: Dictionary) -> bool: return e.t in ["cache", "found", "pulled", "papers"] and e.has("start")):
 		t = maxf(t, b.walk + LEAVING)
@@ -472,7 +474,7 @@ func action() -> Rect2:
 					hexes[h] = true
 				if now.has(e.unit) and now[e.unit].seen:
 					hexes[e.from] = true
-			if e.beat == n and e.t in ["fire", "barrage", "smoke", "signal", "blast", "manned"]:
+			if e.beat == n and e.t in ["fire", "barrage", "smoke", "signal", "blast", "manned", "picked_up"]:
 				hexes[e.get("to", e.get("hex", -1))] = true
 				if e.t == "fire" and now.has(e.unit) and now[e.unit].seen:
 					hexes[e.from] = true
@@ -525,6 +527,9 @@ func _draw() -> void:
 		_crate(at(c.hex), c.seen)
 	for h: int in guns:
 		Miniatures.draw_empty(self, at(h), guns[h].kind, guns[h].facing, 1.0)
+	for men in lying:
+		if token_at(men.hex) < 0:
+			_stretcher(_place_of(men, guns), men, 1.0)
 	_flags()
 	_find_name_spots(tokens.values().map(func(t: Dictionary) -> int: return t.hex))
 	_place_names(false)
@@ -572,6 +577,9 @@ func _draw() -> void:
 		_sign(at(tokens[id].hex), tokens[id])
 		if guns.has(tokens[id].hex):
 			_gun_below(at(tokens[id].hex), guns[tokens[id].hex].kind)
+	for men in lying:
+		if token_at(men.hex) >= 0:
+			_men_below(at(men.hex), men)
 	for id in ids:
 		var word: String = tokens[id].get("word", "")
 		if word != "":
@@ -720,6 +728,31 @@ func _is_wrecked() -> bool:
 func _gun_below(p: Vector2, kind: int) -> void:
 	draw_circle(p + Vector2(-25, 22), 14, Color("1b1813"), true, -1, true)
 	draw_texture_rect(Look.icons[kind], Rect2(p + Vector2(-37, 10), Vector2(24, 24)), false)
+
+
+## Beside a gun on the same hex, and those of both sides apart.
+func _place_of(men: Dictionary, others: Dictionary) -> Vector2:
+	return at(men.hex) + Vector2(0, (-12 if men.side == 0 else 12) + (24 if others.has(men.hex) else 0))
+
+
+## A flat stretcher, with a dot for each turn that they still lie there.
+func _stretcher(p: Vector2, men: Dictionary, alpha: float) -> void:
+	for y: float in [-8.0, 8.0]:
+		draw_line(p + Vector2(-25, y), p + Vector2(25, y), Color("1b1813", alpha), 6.0, true)
+		draw_line(p + Vector2(-24, y), p + Vector2(24, y), Color("c9a86a", alpha), 3.0, true)
+	draw_rect(Rect2(p - Vector2(19, 9), Vector2(38, 18)), Color("f3ecd6", alpha))
+	draw_rect(Rect2(p - Vector2(17, 7), Vector2(34, 14)), Color(Look.MINE if men.side == 0 else Look.FOE, alpha))
+	for i in Battle.LIE_TURNS:
+		var c := p + Vector2(-7 + 14 * i, 0)
+		draw_circle(c, 5, Color("1b1813", alpha), true, -1, true)
+		draw_circle(c, 3.5, Color(Look.AMBER if i < men.turns else Color("5a5444"), alpha), true, -1, true)
+
+
+## A mark on a unit that covers survivors.
+func _men_below(p: Vector2, men: Dictionary) -> void:
+	draw_set_transform(p + Vector2(27, 14 if men.side == 0 else 28), 0.0, Vector2.ONE * 0.6)
+	_stretcher(Vector2.ZERO, men, 1.0)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _entry_names() -> void:
@@ -967,6 +1000,7 @@ func _draw_playback() -> void:
 		for h: int in empties[number - 1]:
 			if not lie.has(h) and t < plays.settled:
 				Miniatures.draw_empty(self, at(h), empties[number - 1][h].kind, empties[number - 1][h].facing, 1.0)
+	_draw_lying(number, t, plays)
 	_flags()
 	_find_name_spots(_visited)
 	_place_names(false)
@@ -1045,6 +1079,21 @@ func _draw_playback() -> void:
 ## Did a hit on its tank throw this rider off on this beat? Then it falls when that hit lands.
 func _thrown(id: int, was: Dictionary, now: Dictionary, plays: Dictionary) -> bool:
 	return plays.done.has(id) and was.has(id) and was[id].get("on", -1) >= 0 and now[id].get("on", -1) < 0
+
+
+## Survivors show once their unit is gone, and go with whoever picks them up.
+func _draw_lying(number: int, t: float, plays: Dictionary) -> void:
+	if litters.is_empty():
+		return
+	var before := (litters[number - 1] as Array).map(func(men: Dictionary) -> int: return men.id)
+	for men: Dictionary in litters[number]:
+		if not men.id in before and t < plays.done.get(men.id, 0.0):
+			continue
+		var alpha := 1.0
+		for e: Dictionary in plays.events:
+			if e.t == "picked_up" and e.lost == men.id:
+				alpha = 1.0 - smoothstep(0.3, 1.0, (t - e.start) / LEAVING)
+		_stretcher(_place_of(men, empties[number]), men, alpha)
 
 
 ## The men go to the gun, and a base in their colour slides under it.
@@ -1152,6 +1201,12 @@ func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, 
 		"manned":
 			var foe: bool = frames[-1][e.unit].side == 1
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Enemy mans the gun" if foe else "Mans the gun", Look.FOE if foe else Look.MINE, paper, 17)
+		"picked_up":
+			var foe: bool = frames[-1][e.unit].side == 1
+			var what := "picks up survivors" if foe == (e.from == 1) else "takes prisoners"
+			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Enemy " + what if foe else what.left(1).to_upper() + what.substr(1), Look.FOE if foe else Look.MINE, paper, 17)
+		"captured":
+			_label(at(e.hex), [Vector2(0, 40), Vector2(0, -52)], "Prisoners" if e.side == 1 else "Captured", Look.MINE if e.side == 1 else Look.FOE, paper, 17)
 		"arrive":
 			_label(at(e.hex), [Vector2(0, -38), Vector2(0, 40)], "New", Look.MINE if e.token.side == 0 else Look.FOE, paper, 15)
 		"destroyed", "left":
