@@ -618,18 +618,22 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 - **Guided shells** are a barrage with one more field, the enemy. Any scouts that hold still will do, and nobody has to be chosen. A tap on an enemy that such scouts see is guided by itself. If it goes wrong, the shells land where that enemy was.
 - **After a storm the attacker now always stops,** except in an overrun. Before, a path that went on behind the enemy was followed by anyone.
 - The enemy tries its best plan a second time with riders, and takes that if its look ahead says it is clearly better. Riding whenever it is faster made it lose more.
+- **The enemy rides only on a long approach:** riders get off at least 8 hexes from a place it is after (`AI.RIDE_SHORT`). Its look ahead counts every hex closer as a gain, but doesn't see the enemies that wait there unseen.
 
-**Measured:** in 810 automatic games, 90 per map, the player's side won 410 (51%). Without this change it won 406 (50%). The largest changes are Halden, from 49 to 40 of 90, and Delay at Tessel, from 40 to 48. The chance error of a difference per map is about 7 games. Halden also went down in an earlier run of the same games, from 46 to 39, so watch that one. Units rode in 283 of the 810 battles, but only in 6 on Ostrel, where no rifles start beside a tank.
+**Measured:** at first the AI rode right up to the places, and that cost battles. In 400 games on Halden the player's side won 167 instead of 196, mostly lost in fog and at night. Switching off one rule at a time in the same 160 games in fog and at night showed why:
 
-Riding doesn't make the AI stronger. How much better a plan must be before it rides (`AI.RIDE_WORTH`) was chosen by that, with 180 games per value and map, before units had a blind side:
+| Halden, fog and night | The player's side won, of 160 |
+|---|---|
+| All rules | 48 |
+| The AI doesn't ride | 69 |
+| Loaded tanks are not fired at first | 48 |
+| Attackers go on after a storm | 53 |
+| No overrun | 48 |
+| None of the four | 70 |
 
-| The player's side won | Never rides | 4 | 2 (chosen) |
-|---|---|---|---|
-| Halden, where the player's side rides | 84 | 84, no rides | 82, rides in 48 battles |
-| Kestrel, where mostly the enemy rides | 126 | 125 | 122 |
-| Tessel, where the enemy rides | 95 | 97 | 96, rides in 110 battles |
+A limit of 5 hexes solved Halden, but on Orrin the side that rode still won 20 instead of 36 of 43 battles. With 8 hexes, against main on new starting positions, the player's side won 231 of 400 on Halden (main 230; fog 27 and 29, night 40 and 40), and 398 of 720 on the other eight maps (main 390).
 
-At 1, in an earlier version, the side that rode on Halden won 74 instead of 96, and on Tessel the other side won 80 instead of 69. So 2 is the lowest value that costs nothing we could measure. Planning takes 4 to 10% longer. Guided shells and overruns are not in these numbers, because the AI doesn't plan them.
+The price is that the AI seldom rides: in 81 of those 1120 battles, nearly all on Tessel and The Sorrel gap. Even there it doesn't help. The side that rode won 9 battles fewer in those 81, which can be chance. Planning takes 4 to 10% longer. Guided shells and overruns are hardly in these numbers, because the AI doesn't plan them.
 
 **Left out:** machine guns and guns on tanks, a tank that waits for riders to come to it, an enemy that guides its shells or plans an overrun, and a choice of which scouts guide.
 
