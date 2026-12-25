@@ -168,7 +168,7 @@ if __name__ == '__main__':
     w, h = int(3840 * SCALE), int(2400 * SCALE); parts = []
     if WALK:
         R, U = V((math.cos(YAW), -math.sin(YAW), 0)), V((math.sin(YAW), math.cos(YAW), 0)) / math.sin(PITCH); cw, ch = 5.4, 5.0; per = w / 48
-        w, h = round(12 * cw * per), round(4 * ch * per); co.location = back * 80 + V((0, 0, 1.0))
+        w, h = round(12 * cw * per), round(4 * ch * per); cam.ortho_scale = 12 * cw; co.location = back * 80 + V((0, 0, 1.0))
         flat([(-90, -90), (90, -90), (90, 90), (-90, 90)], 0, 'none')
         for j, (side, sneak, yaw) in enumerate((('theirs', 0, 0), ('theirs', 0, 180), ('mine', 1, 90), ('mine', 1, -90))):
             for k in range(12): parts.append(person(None, side, walk(k / 12, bool(sneak)), yaw, R * (k - 5.5) * cw + U * (1.5 - j) * ch))
