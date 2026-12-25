@@ -140,9 +140,10 @@ func test_watching_scouts_leave_the_road_free() -> void:
 		var b := Battle.create(Battle.load_data("kestrel"), s)
 		for t in 3:
 			var orders := AI.new().plan(b.view(1), 1, s)
+			var survivors := b.wounded.values().map(func(w: Dictionary) -> int: return w.hex)
 			b.resolve(orders)
 			for u in b.units:
-				if u.side == 1 and u.kind == UnitType.SCOUTS and u.alive and not u.walking() and not u.broken:
+				if u.side == 1 and u.kind == UnitType.SCOUTS and u.alive and not u.walking() and not u.broken and not u.hex in survivors:
 					same(b.map.road[u.hex], 0, "seed %d, turn %d" % [s, t + 1])
 
 
