@@ -21,6 +21,20 @@ func test_who_comes_first_and_when() -> void:
 	same(_seen_moving("scouts"), {}, "scouts don't count")
 
 
+func test_men_on_a_tank_are_not_in_front() -> void:
+	var b := field()
+	var men := put(b, 0, "rifles", 6, 5)
+	var tank := put(b, 0, "tank", 6, 5)
+	put(b, 1, "rifles", 9, 5)
+	men.on = tank.id
+	men.moved = true
+	tank.moved = true
+	b.look()
+	var h := Habits.new()
+	h.see(b)
+	same(h.marks, {"pace": "early", "lead": "tanks"}, "the tank is")
+
+
 func test_only_what_his_troops_saw_at_that_moment_goes_in() -> void:
 	same(_seen_moving("rifles", 1, true), {}, "nobody looked that way")
 	var b := field()

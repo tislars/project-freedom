@@ -15,7 +15,7 @@ func see(b: Battle) -> void:
 	var seen: Array[Unit] = []
 	for u in b.units:
 		var s: Sighting = b.known[1].get(u.id)
-		if u.side == 0 and u.alive and not u.broken and u.kind != UnitType.SCOUTS and s != null and s.seen:
+		if u.side == 0 and u.alive and not u.broken and u.on < 0 and u.kind != UnitType.SCOUTS and s != null and s.seen:
 			seen.append(u)
 	if seen.size() > _most:
 		_most = seen.size()
