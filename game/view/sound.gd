@@ -10,7 +10,7 @@ const MIX := {  ## Name: [files, decibels, bus]. "Key" sounds push the "Field" b
 	"paper": [2, -15.0, "Master"], "pencil": [3, -19.0, "Master"], "radio": [2, -24.0, "Master"], "distant": [3, -19.0, "Field"],
 	"wind": [1, -27.0, "Field"], "rain": [1, -21.0, "Field"],
 }
-const WEAPON := {"rifles": "rifles", "engineers": "rifles", "scouts": "burst", "mg": "mg", "tank": "cannon", "atgun": "cannon"}
+const WEAPON := {"rifles": "rifles", "engineers": "rifles", "crew": "rifles", "scouts": "burst", "mg": "mg", "tank": "cannon", "atgun": "cannon"}
 const LOOPS := ["wind", "rain"]
 const ACTION := ["rifles", "burst", "mg", "cannon", "launch", "shells", "smoke", "tank", "scouts", "drum"]  ## Stop and pause with the playback.
 const BEFORE := 0.35  ## Seconds between the launch of a shell and its fall.

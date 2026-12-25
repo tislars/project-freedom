@@ -162,6 +162,8 @@ func _tell(side: int) -> void:
 				text[id] = "Bridge ready"
 			"out":
 				text[id] = "Gets out"
+			"manned":
+				text[id] = "Mans the gun"
 			"repelled":
 				text[id] = "Assault fails, beat %d" % e.beat
 			"signal":
@@ -180,7 +182,7 @@ func _tell(side: int) -> void:
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
-			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire."}.get(outcomes[u.id], "")
+			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Mans the gun": "it has the gun at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire."}.get(outcomes[u.id], "")
 			reasons[u.id] = "Forecast: " + (done if done != "" else _reason(u, side, loss))
 			if done != "" and loss > 0:
 				outcomes[u.id] += ", -%d" % loss
@@ -189,6 +191,9 @@ func _tell(side: int) -> void:
 		if e.t == "starts":
 			var more: String = reasons.get(e.unit, "").trim_prefix("Forecast: ")
 			reasons[e.unit] = "Forecast: signal on beat %d, so it starts on beat %d. %s" % [e.beat, e.beat + 1, more.left(1).to_upper() + more.substr(1)]
+	for e in after.events:
+		if e.t == "gun_left" and reasons.has(e.unit):
+			reasons[e.unit] += " Its gun stays behind."
 	_tell_blocked(side)
 	_tell_cut_off(side)
 	for mine in [false, true]:

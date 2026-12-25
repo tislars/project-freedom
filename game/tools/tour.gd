@@ -804,6 +804,7 @@ func _tour() -> void:
 	await shot("7-end")
 	await _blind_side()
 	await _signals()
+	await _guns()
 	await _two_places()
 	await _reinforcements()
 	await _cut_off()
@@ -939,6 +940,84 @@ func _shot_of_signal(b: BattleScreen, name: String) -> void:
 	var e: Dictionary = b._story.filter(func(x: Dictionary) -> bool: return x.t == "signal")[0]
 	b.board.running = false
 	b.board.clock = Sound.when(b.board, e) + Board.SIGNAL * 0.5 * b.board._beats[e.beat - 1].pace
+	b.board.queue_redraw()
+	await shot(name)
+	b.board.running = true
+
+
+## Storming an anti-tank gun and manning it, manning an empty gun, and the enemy doing the same.
+func _guns() -> void:
+	main.open("millbrook", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var foe := b.battle.unit(3)
+	b.battle._become(foe, UnitType.ANTI_TANK)
+	b.battle.unit(1).hex = b.battle.map.at(11, 7)
+	b.battle.look()
+	b._refresh()
+	await drag(b, [Vector2i(11, 7), Vector2i(12, 7)])
+	var man: Button = b._order_buttons[Order.MAN]
+	check(man.visible and man.size.x >= Look.TOUCH and man.size.y >= Look.TOUCH and b._flare.get_global_rect().end.x <= b._go.get_global_rect().position.x, "a storm on a gun offers to man it, and the bar still fits")
+	await press(man)
+	check(b.orders[1].mans and b._what.text.contains("mans its gun"), "chosen beforehand: " + b._what.text)
+	await press(b._beat_buttons[3])
+	check(b.orders[1].mans and b.orders[1].start == 4, "another beat keeps that choice")
+	await press(b._flare)
+	await tap(at(b, 9, 7))
+	await tap(at(b, 12, 7))
+	check(b.orders[1].mans and b.orders[1].waits(), "a signal too")
+	check(b.forecast.outcomes.get(1, "").begins_with("Mans the gun"), "the forecast: %s" % b.forecast.outcomes.get(1, ""))
+	await shot("18-storm")
+	await execute(b)
+	var there := b._story.filter(func(e: Dictionary) -> bool: return e.t == "manned")
+	check(there.size() == 1 and b.battle.unit(1).kind == UnitType.ANTI_TANK, "they have the gun")
+	var stormed: Dictionary = b._story.filter(func(e: Dictionary) -> bool: return e.t == "stormed")[0]
+	await _shot_at(b, stormed, 0.8, "18-stormed")
+	await _shot_at(b, there[0], 0.45, "18-manning")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b._what.text.contains("2nd Rifles manned the anti-tank gun") or b._what.text.contains("Rifles manned the anti-tank gun"), "the report: " + b._what.text)
+	await tap(b.board.get_global_transform() * b.board.at(b.battle.unit(1).hex))
+	check(b._said.text.contains("Now: anti-tank gun"), "their name stays, and the bar says what they are: " + b._said.text)
+	await shot("18-after")
+	# Three empty guns: one under your own unit, one under the enemy's crew, and one in the open.
+	var second := b.battle.unit(2)
+	foe.suppression = 0
+	foe.broken = false
+	var hexes := [second.hex, foe.hex, b.battle.map.at(7, 9)]
+	for i in 3:
+		b.battle.guns[hexes[i]] = {"kind": [UnitType.MG, UnitType.MORTAR, UnitType.ANTI_TANK][i], "facing": i, "side": 1, "until": b.battle.turn + 3}
+	b.battle.look()
+	b.board.selected = -1
+	b._refresh()
+	check(b.board.guns.size() == 3, "all three are on the map")
+	await tap(at(b, 7, 9))
+	check(b._what.text.begins_with("Empty gun: anti-tank gun"), "a tap explains it: " + b._what.text)
+	await wait(0.4)
+	await tap(b.board.get_global_transform() * b.board.at(second.hex))
+	check(man.visible, "a unit on a gun can man it")
+	await press(man)
+	check(b.orders[2].type == Order.MAN and b._what.text.begins_with("Takes over the machine gun"), "manning: " + b._what.text)
+	await tap(b.board.get_global_transform() * b.board.at(second.hex) + Vector2(20, -34))
+	check(b.orders[2].type == Order.MAN and b.orders[2].facing == 1, "and which way it will face")
+	await shot("18-plan")
+	b.enemy_orders = {foe.id: Order.man()}
+	b.orders[0] = Order.hold(3)
+	b.orders[1] = Order.hold(3)
+	await execute(b)
+	there = b._story.filter(func(e: Dictionary) -> bool: return e.t == "manned")
+	check(there.size() == 2 and foe.kind == UnitType.MORTAR and second.kind == UnitType.MG, "both sides man a gun")
+	await _shot_at(b, there[0], 0.35, "18-both")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b._what.text.contains("the enemy manned the mortars"), "the report: " + b._what.text)
+	await shot("18-end")
+
+
+## Stops the playback this far into an event, in parts of what a manned gun takes.
+func _shot_at(b: BattleScreen, e: Dictionary, part: float, name: String) -> void:
+	b.board.running = false
+	b.board.clock = Sound.when(b.board, e) + Board.LEAVING * part * b.board._beats[e.beat - 1].pace
 	b.board.queue_redraw()
 	await shot(name)
 	b.board.running = true
