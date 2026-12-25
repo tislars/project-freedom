@@ -1801,7 +1801,7 @@ func _order_text(u: Unit, o: Order) -> String:
 		Order.ASSAULT:
 			if o.mans and _storms_gun(u, o):
 				return "Storms the enemy and mans its gun, ready at the end of the turn. Only works if that unit is pinned or broken by then"
-			return "Storms the enemy. This only works if that unit is pinned or broken by then, or from behind if nobody has noticed yours" + (". In the open, tanks roll on over broken soldiers" if u.type.vehicle else "")
+			return "Storms the enemy. This only works if that unit is pinned or broken by then" + (". In the open, tanks roll on over broken soldiers" if u.type.vehicle else ", or from behind if nobody has noticed yours")
 		Order.RIDE:
 			return "Rides on %s. Tap the ground next to its way to choose where they get off" % battle.unit(o.who).name
 		Order.LANE:
