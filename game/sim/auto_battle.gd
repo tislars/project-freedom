@@ -8,6 +8,8 @@ var turn: int = 1  ## The turn being played, for whoever waits.
 var last_turn: int
 var stop: bool = false  ## Ends play() after the plan it is working on, without a winner.
 var won: int = -1
+var leader: Dictionary = {}
+var habits: Habits
 var left: Array[Dictionary] = []  ## See Front.survivors.
 var _battle: Battle
 var _seed: int
@@ -28,8 +30,10 @@ func play() -> void:
 			if stop:
 				return
 			var ai := AI.new()
-			orders.merge(ai.plan(_battle.view(side), side, _seed * 7 + side, last[side], _battle.commander if side == 1 else {}))
+			orders.merge(ai.plan(_battle.view(side), side, _seed * 7 + side, last[side], _battle.commander if side == 1 else leader))
 			last[side] = ai.name
+		if habits != null:
+			_battle.after_beat = func() -> void: habits.see(_battle)
 		_battle.resolve(orders)
 		turn = _battle.turn
 	left = Front.survivors(_battle)
