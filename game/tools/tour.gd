@@ -949,6 +949,7 @@ func _stopwatch() -> void:
 	await execute(b)
 	check(b._state == "watch" and b.battle.stops[0] == 0 and b.history.size() == 1 and b.board.beat() >= 3, "the turn goes on from beat 3")
 	check(b._story.any(func(e: Dictionary) -> bool: return e.t == "radio" and e.unit == tank.id), "the radio is heard")
+	check(not b._undo.visible and b._pause.visible and b._skip.visible, "with the usual buttons")
 	b.board.running = false
 	var radio: Dictionary = b._story.filter(func(e: Dictionary) -> bool: return e.t == "radio")[0]
 	b.board.clock = Sound.when(b.board, radio) + 0.3
@@ -1287,6 +1288,8 @@ func _supplies() -> void:
 	print("planning corvane: %d draw calls" % RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	check(b._turn.text.contains("Enemy reinforcements are possible") and not b._said.text.contains("reinforcements"), "the warning has its own place")
 	check(b._supplies.text == "Call in units: 40 supplies" and b.board.caches.size() == 3, "supplies and caches are visible")
+	var panel_end: float = (b._objective.get_parent().get_parent() as Control).get_global_rect().end.x
+	check(b._strip.get_global_rect().position.x > panel_end, "the buttons at the top leave %d pixels beside the panel" % (b._strip.get_global_rect().position.x - panel_end))
 	await shot("13-supplies")
 	await tap(b.board.get_global_transform() * b.board.at(b.battle.entry(0).area[0]))
 	check(b._what.text.begins_with("Units you call in arrive here"), "a tap on the entry explains it")

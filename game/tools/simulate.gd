@@ -48,7 +48,9 @@ func _init() -> void:
 					if b.turn == 1:
 						first[side] = bought[side]
 				plans[side] += ai.name + "; "
+			var start := Time.get_ticks_msec()
 			var foreseen := range(2).map(func(side: int) -> Dictionary: return Stopwatch.foresee(b, side, orders))
+			time += Time.get_ticks_msec() - start
 			b.begin(orders)
 			b.play(Battle.STOP)
 			var again := {}

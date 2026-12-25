@@ -442,6 +442,7 @@ func _resume(again: Dictionary) -> void:
 		DirAccess.remove_absolute(SAVE)
 	_play()
 	if stopped:
+		_turn.text = "Turn %d of %d" % [played, battle.last_turn()]
 		# From the end of beat 3, so the radio of whoever gave new orders is heard.
 		board.clock = board.after_moves(Battle.STOP)
 		_sound.skip(board.clock)
@@ -595,10 +596,7 @@ func _play() -> void:
 		_menu.hide()
 	_show_word()
 	_watch.show()
-	for button: Button in [_go_on, _redirect]:
-		button.hide()
-	for button: Button in [_pause, _skip]:
-		button.show()
+	_show_stopwatch()
 	board.halting = false
 	_pause.text = "Pause"
 	pace = FramePace.new()
@@ -1387,7 +1385,7 @@ func _show_stopwatch() -> void:
 	for button: Button in [_go_on, _redirect]:
 		button.visible = half and _state == "stop"
 	for button: Button in [_pause, _skip]:
-		button.visible = not half
+		button.visible = _state != "stop"
 
 
 ## From the unit that waits, past the one that gives the signal, to what that one looks out for.
