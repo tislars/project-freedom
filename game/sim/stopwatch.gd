@@ -50,3 +50,14 @@ static func answer(b: Battle, side: int, foreseen: Dictionary, leader: Dictionar
 ## The trouble that this side's own forecast tells of, with these orders of its own.
 static func foresee(b: Battle, side: int, orders: Dictionary) -> Dictionary:
 	return Forecast.make(b, side, orders, {}, {}).trouble if b.stops[side] > 0 else {}
+
+
+## Plays a turn between two computers, who can both stop it.
+static func play(b: Battle, orders: Dictionary) -> void:
+	var foreseen := range(2).map(func(side: int) -> Dictionary: return foresee(b, side, orders))
+	b.begin(orders)
+	b.play(Battle.STOP)
+	var again := answer(b, 0, foreseen[0])
+	again.merge(answer(b, 1, foreseen[1], b.commander))
+	b.redirect(again)
+	b.play(Battle.BEATS)
