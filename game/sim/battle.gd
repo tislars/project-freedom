@@ -45,6 +45,8 @@ var held: int = 0  ## Turns in a row the attacker has stood alone in as many pla
 var winner: int = -1
 var viewer: int = -1  ## The side whose view this is, -1 for the battle itself.
 var charge: Charge  ## Under a bridge, on maps that have one. Else null.
+var satchels: Array[Satchel] = [null, null]  ## The papers that each side wrote. In a view, what that side knows of them.
+var trust := PackedInt32Array([0, 0])  ## Per side, 0 to 4: how readily it believes papers. In a view, only its own.
 var smoke: Dictionary = {}  ## Hex to the last turn there is smoke on it. Both sides see it.
 var known: Array[Dictionary] = [{}, {}]  ## Per side: unit id to Sighting.
 var watching: bool = true  ## Whether to keep track of what the sides know.
@@ -80,6 +82,7 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 	b.map = BattleMap.new(scenario.rows, b.conditions)
 	var leaders: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
 	b.commander = leaders[posmod(int(scenario.get("commander", seed_value / 3)), leaders.size())]
+	b.trust[1] = int(b.commander.trust)
 	b.mark_places()
 	for side in 2:
 		var number := {}
@@ -227,6 +230,8 @@ func copy() -> Battle:
 	b.viewer = viewer
 	b.winner = winner
 	b.charge = charge.copy() if charge != null else null
+	b.satchels.assign(satchels.map(func(s: Satchel) -> Satchel: return s.copy() if s != null else null))
+	b.trust = trust.duplicate()
 	b.smoke = smoke.duplicate()
 	b.watching = watching
 	for u in units:
@@ -507,6 +512,14 @@ func _charge_for(side: int, b: Battle) -> Charge:
 	return c
 
 
+# --- The satchel ---
+
+
+## The key in a turn's orders under which this side writes its papers.
+static func satcheler(side: int) -> int:
+	return -13 - side
+
+
 # --- Empty guns ---
 
 
@@ -546,6 +559,7 @@ func resolve(orders: Dictionary) -> void:
 	events.clear()
 	for side in 2:
 		_buy(side, orders.get(buyer(side)))
+		Satchel.write(self, side, orders.get(satcheler(side)))
 	if charge != null:
 		_set_charge(orders.get(fuser(1 - attacker())))
 	var stood := {}
@@ -566,6 +580,7 @@ func resolve(orders: Dictionary) -> void:
 		else:
 			_land_shells(_blast())
 		_search()
+		Satchel.search(self)
 		_signal(stood)
 		if watching:
 			look()
@@ -1096,6 +1111,7 @@ func _finish(stood: Dictionary) -> void:
 		look()
 		for side in 2:
 			_judge_ways_home(side, shut[1 - side])
+		Satchel.judge(self)
 
 
 ## Which units are cut off now. A broken one that already was surrenders, but not on the last turn.
@@ -1296,6 +1312,8 @@ func view(side: int) -> Battle:
 	b.turn = turn
 	b.held = held
 	b.viewer = side
+	b.satchels = Satchel.seen_by(self, side)
+	b.trust[side] = trust[side]
 	b.smoke = smoke.duplicate()
 	b.watching = false
 	for u in units:

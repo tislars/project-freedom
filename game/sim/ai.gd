@@ -11,6 +11,7 @@ const FETCH := 15  ## How long a cache may take to reach: a turn is 6.
 const GUN_WAY := 12  ## How long an empty gun may take to reach, in beats.
 const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
+const CONTACT := 4  ## A unit with a known enemy this close is no reserve.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
 const LANE_FEAR := 12  ## The extra movement points a hex in a known fire lane counts for: two open hexes.
 const BLAST := 20  ## What the charge must do on average over the guesses before the AI sets the clock: a tank on the bridge in two of three.
@@ -67,6 +68,7 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	if last_plan != "" and _friends.any(func(u: Unit) -> bool: return u.walking()):
 		drafts.append([last_plan, _detours()])  # Carry on with the orders already given.
 		_add_crews(drafts[-1][1], _man_guns(_fetch()))
+		drafts[-1][1].merge(_reserve(), true)
 	var guesses := _guesses()
 	var scores := PackedInt32Array()
 	var best := -(1 << 30)
@@ -102,6 +104,9 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		orders[Battle.buyer(_side)] = Order.buy(wanted)
 	if _v.charge != null and _side != _v.attacker():
 		orders[Battle.fuser(_side)] = _fuse(orders, guesses)
+	var papers := Satchel.draft(_v, _side, seed_value) if _leader.get("writes", false) else null
+	if papers != null:
+		orders[Battle.satcheler(_side)] = papers
 	return orders
 
 
@@ -254,12 +259,15 @@ func _drafts() -> Array:
 	var works := _bridge()
 	works.merge(_fetch(), true)
 	var crews := _man_guns(works)
+	var reserve := _reserve()
 	for d: Array in list:
 		_keep_way_clear(d[1])
 		_soldiers_first(d[1])
 		d[1].merge(works, true)
 		_add_crews(d[1], crews)
+		d[1].merge(reserve, true)
 		var guards: Array[Unit] = []
+		guards.assign(reserve.keys().map(_v.unit))
 		for p in _v.places.size():
 			if _v.owners[p] == _side:
 				_keep_garrison(d[1], _v.places[p], guards)
@@ -624,6 +632,38 @@ func _bridge() -> Dictionary:
 		elif bank >= 0:
 			orders[u.id] = _go(u, bank, -1, false)
 	return orders
+
+
+## Sends a unit to the place in papers that this side found and believes: the one that can be near it first, of those
+## that no known enemy is close to and that don't guard a place alone.
+func _reserve() -> Dictionary:
+	if not Satchel.believed(_v, _side):
+		return {}
+	var s: Satchel = _v.satchels[1 - _side]
+	var near := func(h: int) -> bool: return Satchel._gap(_v, h, s.place) <= Satchel.CLOSE
+	var best := (s.found + Satchel.LASTS - _v.turn + 1) * Battle.BEATS
+	var who: Unit = null
+	var spot := -1
+	for u in _friends:
+		if u.broken or u.pinned() or u.type.barrage > 0 or u.kind == UnitType.SCOUTS or u.id in s.there:
+			continue
+		if near.call(u.hex):
+			return {u.id: Order.hold(_facing_from(u.hex))}
+		if _foes.any(func(e: Unit) -> bool: return not e.broken and _v.map.gap(e.hex, u.hex) <= CONTACT) or _guards_alone(u):
+			continue
+		var cost: PackedInt32Array = _floods[u.id][0]
+		for h in _v.map.count:
+			var time := cost[h] / u.type.speed
+			if time < best and near.call(h) and _v.unit_at(h) == null:
+				best = time
+				who = u
+				spot = h
+	return {who.id: _go(who, spot, -1, false)} if who != null else {}
+
+
+func _guards_alone(u: Unit) -> bool:
+	return _v.places.any(func(p: PackedInt32Array) -> bool:
+		return u.hex in p and not _friends.any(func(f: Unit) -> bool: return f != u and not f.broken and f.hex in p))
 
 
 ## Sends the unit that can be there first to each cache, unless that takes too long or a known enemy is closer.
