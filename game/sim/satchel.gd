@@ -74,13 +74,14 @@ static func search(b: Battle) -> void:
 		for e in b.units:
 			if e.side != side and e.alive and _gap(b, e.hex, s.place) <= CLOSE:
 				s.there.append(e.id)
-		b._say("papers", {"unit": s.carrier, "side": 1 - side})
+		b._say("papers", {"unit": s.carrier, "side": 1 - side, "hex": b.unit(s.carrier).hex})
 
 
 ## Whoever sees the main force of the writer at another place no longer believes it, and trusts him less.
+## You have no trust: you judge papers yourself.
 static func judge(b: Battle) -> void:
 	for side in 2:
-		if not counts(b, side):
+		if not counts(b, side) or b.trust[side] == 0:
 			continue
 		var s: Satchel = b.satchels[1 - side]
 		var near: Array[int] = []

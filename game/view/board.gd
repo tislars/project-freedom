@@ -381,11 +381,11 @@ func _schedule(n: int) -> Dictionary:
 	for e: Dictionary in b.events:
 		if (e.t in ["out", "surrender"] and now.has(e.unit) and now[e.unit].seen) or e.has("token") or e.t == "manned":
 			e.start = maxf(t, b.settled)
-		elif (e.t == "cache" and e.has("side")) or e.t in ["found", "pulled"]:
+		elif (e.t == "cache" and e.has("side")) or e.t in ["found", "pulled", "papers"]:
 			e.start = b.walk
 	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["out", "arrive", "surrender", "manned"] and e.has("start")):
 		t = maxf(t, b.settled) + LEAVING
-	elif b.events.any(func(e: Dictionary) -> bool: return e.t in ["cache", "found", "pulled"] and e.has("start")):
+	elif b.events.any(func(e: Dictionary) -> bool: return e.t in ["cache", "found", "pulled", "papers"] and e.has("start")):
 		t = maxf(t, b.walk + LEAVING)
 	b.length = maxf(t, b.settled) + 0.15 if t > 0 else QUIET
 	b.settled = maxf(b.settled, b.length * 0.5)
@@ -1045,6 +1045,8 @@ func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, 
 			_label(at(e.hex), [Vector2(0, -58), Vector2(0, 46)], {"blast": "The bridge is gone", "found": "Finds the charge", "pulled": "The charge is pulled out"}[e.t], Look.AMBER, Look.INK, 17)
 		"cache":
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "You take the supplies" if e.side == 0 else "Enemy takes the supplies", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
+		"papers":
+			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "You find papers" if e.side == 0 else "Enemy finds your papers", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
 		"manned":
 			var foe: bool = frames[-1][e.unit].side == 1
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Enemy mans the gun" if foe else "Mans the gun", Look.FOE if foe else Look.MINE, paper, 17)

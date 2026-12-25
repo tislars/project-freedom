@@ -1,5 +1,5 @@
 extends SceneTree
-# Twins: the same battle with and without a belief about each place, from turn `at`.
+## Twins: the same battle with and without a belief about each place, from turn `at`.
 func _plan(b: Battle, g: int, last: Array) -> Dictionary:
 	var orders := {}
 	for side in 2:
@@ -46,14 +46,11 @@ func _init() -> void:
 					if b.winner >= 0:
 						break
 					var orders := _plan(b, g, last_b)
+					# The same question to the same view: which unit goes because of the papers?
 					var ai := AI.new()
-					ai._v = b.view(1)
-					var r := -1
-					for id: int in orders:
-						if id >= 0 and b.unit(id).side == 1 and not id in s.there and b.unit(id).kind != UnitType.SCOUTS and b.unit(id).type.barrage == 0 and Satchel.believed(b, 1):
-							var w: Order = orders[id]
-							if w.moves() and not w.path.is_empty() and Satchel._gap(b, w.path[-1], p) <= Satchel.CLOSE and Satchel._gap(b, b.unit(id).hex, p) > Satchel.CLOSE:
-								r = id
+					ai.plan(b.view(1), 1, g * 7 + 1, "", b.commander)
+					var picked: Array = ai._reserve().keys()
+					var r: int = picked[0] if not picked.is_empty() and (orders[picked[0]] as Order).moves() else -1
 					if r >= 0 and sent < 0:
 						sent = r
 						left[0] = b.unit(r).hex
