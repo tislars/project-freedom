@@ -116,6 +116,7 @@ func test_nobody_knows_what_the_other_brought() -> void:
 	var small := _battle("ostrel", 0, ["tank", "tank", "tank", "rifles", "rifles", "rifles"])
 	same(JSON.stringify(small.view(1).data), JSON.stringify(_battle("ostrel", 0).view(1).data), "the enemy's data doesn't tell the player's force")
 	same((small.view(1).data.player[0] as Array).size(), 9, "only how many units it can be at most")
+	same([small.most_enemies(0), small.view(0).most_enemies(0), small.view(1).most_enemies(1)], [8, 8, 9], "the most units that each side can meet")
 	same((small.view(0).data.enemy as Array).map(func(l: Array) -> int: return l.size()).max(), 8, "the player knows the largest of the lists")
 
 
