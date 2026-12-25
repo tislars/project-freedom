@@ -34,7 +34,7 @@ static func make(battle: Battle, side: int, orders: Dictionary, assumed: Diction
 			all[e.id] = AI.carry_on(f.after, e)
 	if not f.before.flights[1 - side].is_empty():
 		f.unsure = true
-		f.lines.append("An enemy plane comes from the %s, and nobody knows where it will strike" % f.before.flights[1 - side].edge)
+		f.lines.append("An enemy plane comes from the %s. You don't know where it will strike" % f.before.flights[1 - side].edge)
 	f.after.resolve(all)
 	f._tell(side)
 	# Whether or not the enemy called something in, which this side can't know.

@@ -35,6 +35,10 @@ func add(battle: Battle, played: int, frames: Array[Dictionary], events: Array[D
 				var near := range(ground.houses.size()).filter(func(i: int) -> bool: return battle.map.gap(ground.houses[i].hex, e.to) <= 1 and not Village.LANDMARKS.has(ground.houses[i].shape))
 				if not near.is_empty():
 					marks.append(mark.merged({"kind": "house", "house": near[(played * 7 + e.to) % near.size()]}))
+			"strike":
+				for h: int in e.hexes:
+					if h >= 0 and not battle.map.kinds[h] in ["~", "b"]:
+						marks.append(mark.merged({"kind": "crater", "hex": h}))
 			"move", "destroyed":
 				var u := battle.unit(e.unit)
 				var seen: bool = u.side == 0 or [e.beat - 1, e.beat].any(func(i: int) -> bool: return frames[i].has(u.id) and frames[i][u.id].seen)

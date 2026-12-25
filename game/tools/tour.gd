@@ -804,6 +804,7 @@ func _tour() -> void:
 	await shot("7-end")
 	await _signals()
 	await _guns()
+	await _planes()
 	await _two_places()
 	await _reinforcements()
 	await _cut_off()
@@ -959,6 +960,71 @@ func _guns() -> void:
 	await shot("18-end")
 
 
+## Drawing the line of a plane, sliding its mark, and watching it and one of the enemy.
+func _planes() -> void:
+	main.open("orrin", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var fits := func() -> bool: return b._no_air.get_global_rect().end.x <= b._air.get_global_rect().position.x + 1 and b._air.get_global_rect().end.x <= b._go.get_global_rect().position.x + 1 and b.get_global_rect().encloses(b._bar.get_global_rect())
+	check(b._air.visible and not b._no_air.visible and fits.call(), "a plane can be asked for while no unit is selected")
+	await tap(at(b, b.battle.unit(0).hex % 24, b.battle.unit(0).hex / 24))
+	check(not b._air.visible, "with a unit selected the button makes room")
+	b.board.selected = -1
+	b._refresh()
+	await press(b._air)
+	await shot("20-start")
+	var key := Battle.flyer(0)
+	await drag(b, [Vector2i(16, 8), Vector2i(18, 8)])
+	check(b.orders.has(key) and b.orders[key].target == b.battle.map.at(16, 8) and b.orders[key].facing == 0, "a drag on the ground draws the line")
+	check(b._no_air.visible and fits.call() and b._no_air.size.x >= Look.TOUCH, "it can be taken back, and the bar still fits")
+	check(b._what.text.contains("from the west") and b._what.text.contains("beat 5"), "the bar says when: " + b._what.text)
+	await drag(b, [Vector2i(16, 8), Vector2i(14, 8)])
+	check(b.orders[key].target == b.battle.map.at(14, 8) and b.orders[key].facing == 0, "the mark slides along the line")
+	await tap(at(b, 15, 8))
+	check(b.orders[key].target == b.battle.map.at(15, 8), "a tap on the line does too")
+	await shot("20-line")
+	check(Order.from_dict(BattleScreen.saved_game().draft[str(key)]).target == b.battle.map.at(15, 8), "it is in the save")
+	var before: Dictionary = b.orders.duplicate()
+	touch(0, at(b, 5, 3), true)
+	move_finger(at(b, 8, 3))
+	touch(1, at(b, 12, 3), true)
+	check(b.orders[key].target == before[key].target, "a second finger takes a new line back")
+	touch(1, at(b, 12, 3), false)
+	touch(0, at(b, 8, 3), false)
+	b.lens.reset()
+	await press(b._no_air)
+	check(not b.orders.has(key) and b.aiming == "", "taken back")
+	await press(b._air)
+	await drag(b, [Vector2i(15, 8), Vector2i(13, 8)])
+	await press(b._air)
+	check(b.aiming == "" and b.orders.has(key), "done")
+	b.enemy_orders = {Battle.flyer(1): Order.flight(b.battle.unit(0).hex, 1)}
+	await execute(b)
+	check(not b._story.any(func(e: Dictionary) -> bool: return e.t in ["flight", "strike"]), "nothing flies yet")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b._turn.text.contains("Your plane comes this turn, on beat ") and b._turn.text.contains("an enemy plane comes"), "both are heard: " + b._turn.text.replace("\n", ", "))
+	check(b.board.flights.size() == 1, "only your own line is on the map")
+	b._refresh()
+	await shot("20-heard")
+	b.enemy_orders = {}
+	await execute(b)
+	var strikes := b._story.filter(func(e: Dictionary) -> bool: return e.t == "strike")
+	check(strikes.size() == 2, "both strikes are in sight, or your own")
+	check(b._story.filter(func(e: Dictionary) -> bool: return e.t == "flight" and e.side == 1).all(func(e: Dictionary) -> bool: return Array(e.hexes).all(func(h: int) -> bool: return h < 0 or b.board.sights[e.beat][h] == 1 or b.board.sights[e.beat - 1][h] == 1)), "the enemy plane shows only over ground in sight")
+	for e: Dictionary in strikes:
+		await _shot_at(b, e, 0.35, "20-strike-%d" % e.side)
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b._what.text.contains("an enemy plane struck"), "the report: " + b._what.text)
+	check(b.battle.air == PackedInt32Array([1, 1]), "one left on both sides")
+	await shot("20-after")
+	main.open("orrin", 100)
+	b = main._screen
+	await ready_to_plan(b)
+	check(not b._air.visible, "no planes in the rain")
+
+
 ## Stops the playback this far into an event, in parts of what a manned gun takes.
 func _shot_at(b: BattleScreen, e: Dictionary, part: float, name: String) -> void:
 	b.board.running = false
@@ -1025,7 +1091,7 @@ func _reinforcements() -> void:
 
 ## A battle over two villages, played to the end by an AI through the same screen.
 func _two_places() -> void:
-	main.open("ostrel", 1)
+	main.open("ostrel", 2)
 	var b: BattleScreen = main._screen
 	await ready_to_plan(b)
 	check(b._turn.text.ends_with("You still need Ostrel and Wickmoor"), "it says which places to take")

@@ -539,3 +539,23 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 **Left out:** leaving a gun on purpose, and spiking it.
 
 **Consequences:** code can't assume that a unit has the type it started with. Playback keeps the type per frame. Everything that lists unit types for sale has to skip those without a cost.
+
+## ADR-048: Flight lines
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** with issue 100 a side can bet on where the other will be in a turn. The issue asks whether planes fit this war. This builds them, so that you can judge that.
+
+**Decision:**
+- A line follows one of the six hex directions. The marked hex and the direction are then the whole order, and the edge, the line and the beat follow from them. Lines at a free angle would need rounding, and would strike hexes that the drawn line doesn't clearly cover. So no line runs straight from north to south.
+- All three hexes are hit on the beat on which the plane reaches the marked one.
+- The order goes under `Battle.flyer(side)`, like buying. `Battle.flights` holds the planes of this turn and `Battle.air` what is left. A view gives the other side only the edge (ADR-006). How many flights are left is no secret, because both hear each one.
+- A plane sees nothing for its side. An enemy strike out of your sight isn't shown at all, unlike shells.
+- In fog, planes can fly from turn 4, when it has lifted.
+- The enemy asks for a plane after it chose its plan. It plays that plan once more against each guess, takes at most three lines that hit most, and keeps the best if it is worth enough. When it hears a plane, it puts the worst line from that edge into one of its three guesses, or two for a careful commander, and that one likes the new plan "Scatter". So there is one extra draft plan, only on those turns.
+
+@@MEASURED@@
+
+**Left out:** planes that scout or shoot at each other, guns against planes, a sound of their own (it is the engine of the scouts, played deeper), and a place in How to play, because the bar explains it when you draw a line.
+
+**Consequences:** `Battle.grounded()` is the one check and `Battle._book()` the one payment, for the shared command points of issue 98. Damage without a unit at risk bends the idea of the game: what to look at is whether you still need your units to make a strike count.

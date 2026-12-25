@@ -207,3 +207,32 @@ func test_a_careful_commander_scatters() -> void:
 		ai.plan(b.view(1), 1, 3, "", leader)
 		names.append([leader.name, ai.name == AI.SCATTER])
 	same(names, [["Col. Varrick", false], ["Maj. Oslin", true]], "one goes on, the other leaves the road")
+
+
+## Rifles that see 8 hexes, and an enemy plane along the row: only the ground in sight shows it.
+func test_the_screen_shows_an_enemy_plane_only_over_ground_in_sight() -> void:
+	var b := field()
+	put(b, 0, "rifles", 1, 5)
+	put(b, 1, "rifles", 14, 10)
+	_call(b, 1, 8, 5, 0)
+	var sight := b.in_sight(0)
+	b.resolve({})
+	var shown := b.events.filter(func(e: Dictionary) -> bool: return e.t in ["flight", "strike"] and BattleScreen.part_in_sight(e, sight, sight))
+	same(shown.filter(func(e: Dictionary) -> bool: return e.t == "flight").map(func(e: Dictionary) -> int: return e.beat), [1, 2, 3], "it goes out of sight after beat 3")
+	var strike: Dictionary = shown.filter(func(e: Dictionary) -> bool: return e.t == "strike")[0]
+	same(strike.hexes, PackedInt32Array([b.map.at(8, 5), b.map.at(9, 5), -1]), "and so does the end of the strike")
+
+
+func test_a_plane_over_your_troops_makes_the_beat_no_longer_than_a_walk() -> void:
+	var b := field()
+	put(b, 0, "rifles", 1, 5)
+	_call(b, 0, 8, 5, 0)
+	var frames: Array[Dictionary] = []
+	for i in 7:
+		frames.append({})
+	b.resolve({})
+	var board := Board.new()
+	board.map = b.map
+	board.play(frames, b.events)
+	yes(board.length() < 6.0, "a turn with only a plane takes %.1f seconds" % board.length())
+	board.free()

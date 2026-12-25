@@ -168,6 +168,32 @@ static func barrage(on: CanvasItem, map: BattleMap, to: int, part: float) -> Arr
 	return lights
 
 
+## A plane strikes these hexes one after the other. -1 is a hex out of sight.
+static func strike(on: CanvasItem, map: BattleMap, hexes: PackedInt32Array, part: float) -> Array:
+	var lights: Array = []
+	for i in hexes.size() * 2:
+		var h := hexes[i / 2]
+		var k := (part - i * 0.09) / 0.5
+		if h >= 0 and k > 0 and k < 1:
+			var p := Ground.centre(h, map.width) + Vector2(chance(h, i) - 0.5, chance(h, i + 9) - 0.5) * 34
+			lights += blast(on, p, k, 1.0, h + i, map.kinds[h] in ["~", "b"])
+	return lights
+
+
+## The shadow of a plane that flies this way.
+static func plane(on: CanvasItem, p: Vector2, angle: float) -> void:
+	on.draw_set_transform(p, angle, Vector2.ONE * 1.5)
+	for soft: Array in [[2.5, 0.16], [0.0, 0.34]]:
+		var g: float = soft[0]
+		var ink := Color(0.03, 0.03, 0.02, soft[1])
+		on.draw_colored_polygon(PackedVector2Array([
+			Vector2(30 + g, 0), Vector2(24, -4 - g), Vector2(15 + g, -5 - g), Vector2(12 + g, -42 - g), Vector2(1 - g, -42 - g), Vector2(-3 - g, -5 - g),
+			Vector2(-22, -3 - g), Vector2(-24, -14 - g), Vector2(-32 - g, -14 - g), Vector2(-33 - g, 0),
+			Vector2(-32 - g, 14 + g), Vector2(-24, 14 + g), Vector2(-22, 3 + g), Vector2(-3 - g, 5 + g), Vector2(1 - g, 42 + g), Vector2(12 + g, 42 + g),
+			Vector2(15 + g, 5 + g), Vector2(24, 4 + g)]), ink)
+	on.draw_set_transform(Vector2.ZERO)
+
+
 ## A shell that explodes: a flash, earth that flies up and falls, and smoke that stays a moment.
 static func blast(on: CanvasItem, p: Vector2, part: float, size: float, salt: int, water: bool = false) -> Array:
 	var earth := Color(0.72, 0.8, 0.84) if water else Color(0.42, 0.33, 0.22)

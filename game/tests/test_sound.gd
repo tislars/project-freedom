@@ -44,7 +44,7 @@ func test_every_unit_and_sound_has_its_files() -> void:
 		yes(not t.engine or Sound.MIX.has(t.id), t.id + " has an engine sound")
 	for key: String in Sound.MIX:
 		for i: int in Sound.MIX[key][0]:
-			yes(ResourceLoader.exists("res://view/sounds/%s_%d.ogg" % [key, i + 1]), "%s %d" % [key, i + 1])
+			yes(ResourceLoader.exists("res://view/sounds/%s_%d.ogg" % [Sound.FILES.get(key, key), i + 1]), "%s %d" % [key, i + 1])
 
 
 func _heard(e: Dictionary, b: Battle, frame: Dictionary) -> Array:

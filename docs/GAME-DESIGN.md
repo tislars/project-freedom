@@ -106,6 +106,21 @@ Any order can start on a later beat. Timing connects the plan: the mortars land 
 - A signal is a light in the sky. Both sides see it, and who fired it, also when that unit was hidden. Nobody sees who waited for it. A broken unit gives none.
 - Each side has two signals per battle. One light is one signal, also when two units wait for it. One that never goes up isn't used.
 
+### Planes
+
+Each side has two flights per battle, at most one per turn, and none in rain, in fog or at night. You draw a straight line across the map, along one of the six directions, and mark one hex on it. **The plane comes next turn.**
+
+- It enters where the line begins and does 4 hexes per beat, or 6 on a large map. So the way to the marked hex sets the beat.
+- The marked hex and the next two along the line are hit like a barrage: attack 3 on soldiers and 4 on vehicles, minus cover or armour, and 4 suppression. It hits friends and empty guns too.
+- **A strike alone doesn't pin.** Something else has to keep the enemy there, or finish the job.
+- At the start of that turn both sides hear engines, and from which edge. The line stays secret. So does what the plane hit, unless your own units see it: a plane doesn't scout.
+- During the turn you see your own plane's shadow all the way, and an enemy's only over ground in your sight.
+- The enemy tries a few lines where it expects you, mostly along roads. When it hears yours, it guesses the worst line from that edge. A careful commander may scatter into cover, Col. Varrick goes on regardless.
+
+*Example:* an enemy column is on the only road, and you draw a strike along it. He hears engines in the west and must choose: leave the road and lose a turn, or keep going. Your machine gun fires on beat 2, so that the column is still there when the plane comes on beat 4.
+
+The practice battle has no planes.
+
 ### Fire
 
 - Every unit has 10 **strength**. At 0 it is destroyed, for good.
@@ -238,7 +253,7 @@ You always know the terrain, the objective and who holds each location. Enemy un
 
 ### Codewords
 
-The enemy commander has a word for each kind of plan: hold, trap, flank, storm, all out, smoke and advance. You overhear the word for its new plan before you give your orders, but only if your scouts, or any unit on a hill, stood still for the whole turn before and are not broken. So never on the first turn, and scouts that listen don't scout.
+The enemy commander has a word for each kind of plan: hold, trap, flank, storm, all out, smoke, advance and scatter. You overhear the word for its new plan before you give your orders, but only if your scouts, or any unit on a hill, stood still for the whole turn before and are not broken. So never on the first turn, and scouts that listen don't scout.
 
 - **The word never says which unit or which place.** You learn what it means by watching what happens, and you pencil that in. The game doesn't confirm it during the battle. Studying the battle afterwards shows what each word you heard stood for.
 - **Each commander keeps the same words for good,** so your codebook grows from battle to battle.
