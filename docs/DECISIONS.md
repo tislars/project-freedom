@@ -463,6 +463,8 @@ A plan takes 17 to 20% longer: 133 ms against 111 on Halden, 149 against 128 on 
 
 **What doesn't work yet:** the enemy hardly ever surprises anyone. In these 360 games the AI chose to creep up 285 times, and 3 storms were a surprise, all by the player's side. Before cut off it was 7 in 180, one of them by the enemy. The storm itself works, but a creep of more than one turn is mostly noticed on the way or dropped for a better plan. These didn't help enough, in 120 to 180 games each before cut off: a higher value for the plan (6 surprises against 8), a distance of 2 or 1 instead of 3 (13 and 9 games with a surprise against 7), and letting the unit carry on whatever the others do (9 against 7). So for now a surprise is mostly something for the player.
 
+Once guns could be left behind, the same 360 games gave 200 wins with this and 202 on main, and 2 surprises, again none by the enemy.
+
 **Left out:** an enemy that shows a unit on purpose, and a stain around contacts that already left the map.
 
 ## ADR-042: Codewords

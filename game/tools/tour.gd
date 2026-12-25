@@ -984,14 +984,14 @@ func _guns() -> void:
 	var second := b.battle.unit(2)
 	foe.suppression = 0
 	foe.broken = false
-	var hexes := [second.hex, foe.hex, b.battle.map.at(7, 9)]
+	var hexes := [second.hex, foe.hex, b.battle.map.at(10, 9)]
 	for i in 3:
 		b.battle.guns[hexes[i]] = {"kind": [UnitType.MG, UnitType.MORTAR, UnitType.ANTI_TANK][i], "facing": i, "side": 1, "until": b.battle.turn + 3}
 	b.battle.look()
 	b.board.selected = -1
 	b._refresh()
 	check(b.board.guns.size() == 3, "all three are on the map")
-	await tap(at(b, 7, 9))
+	await tap(at(b, 10, 9))
 	check(b._what.text.begins_with("Empty gun: anti-tank gun"), "a tap explains it: " + b._what.text)
 	await wait(0.4)
 	await tap(b.board.get_global_transform() * b.board.at(second.hex))
