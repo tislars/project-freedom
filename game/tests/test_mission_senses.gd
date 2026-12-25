@@ -108,7 +108,7 @@ func test_noise_of_what_you_do() -> void:
 	var stone := m.preview(s.id, "distract", m.level.at(8, 2))
 	same([stone.problem, stone.noise[0].at, stone.noise[0].level, stone.hears], ["", m.level.at(8, 2), 2, [guard.id]], "a stone is heard where it lands")
 	same(m.preview(s.id, "distract", m.level.at(11, 5)).problem, "Too far", "8 hexes at most")
-	same(kinds(m.act(s.id, "distract", m.level.at(8, 2))), ["stone", "noise"], "thrown")
+	same(kinds(m.act(s.id, "distract", m.level.at(8, 2))), ["stone", "noise", "mark", "turn"], "thrown")
 	yes(not s.exposed and m.is_hidden(s.id), "and it gives nothing away")
 	same(kinds(m.move(s.id, m.level.at(8, 5))), [], "the action is done")
 
@@ -127,7 +127,7 @@ func test_from_hiding_a_shot_is_sure_and_pins() -> void:
 	var shown := m.preview(harker.id, "shoot", guard.id)
 	same([shown.chance, shown.why, shown.hits[0].pins, shown.if_unseen], [100, "hidden", 1, 1], "sure, and it pins")
 	var events := m.act(harker.id, "shoot", guard.id)
-	same(kinds(events), ["exposed", "shot", "pinned", "noise"], "he gives himself away")
+	same(kinds(events), ["exposed", "shot", "pinned", "mark", "noise"], "he gives himself away")
 	same([events[1].hit, events[1].damage >= 3, m.drawn], [1, true, 2], "a hit, and still two numbers")
 	yes(not m.is_hidden(harker.id) and m.is_hidden(vale.id), "Vale is still hidden")
 	same(m.preview(vale.id, "shoot", guard.id).chance, 100, "so his shot is sure too")

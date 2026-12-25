@@ -170,6 +170,14 @@ func test_all_missions_start_on_free_hexes() -> void:
 		for s in m.soldiers:
 			yes(m.level.can_stand(s.hex) and not used.has(s.hex), "%s: %s stands on a free hex" % [file, s.name])
 			used[s.hex] = true
+			if s.route.is_empty():
+				continue
+			same(s.route[0].x, s.hex, "%s: a patrol starts at its first stop" % file)
+			for i in s.route.size():
+				var to := s.route[(i + 1) % s.route.size()].x
+				var nobody := PackedByteArray()
+				nobody.resize(m.level.count)
+				yes(to == s.route[i].x or Reach.find(m.level, s.route[i].x, s.type.speed, 0, nobody).has(to), "%s: stop %d is one turn further" % [file, i + 1])
 
 
 func test_the_yard_has_one_of_everything() -> void:

@@ -10,9 +10,10 @@ static var numbers: Dictionary = SquadType.data.senses
 
 
 ## What an enemy makes of one of yours on a hex. `still` is who hasn't moved or attacked, `low` who sneaks or is still.
-static func perceives(m: Mission, watcher: Squad, hex: int, still: bool, low: bool) -> int:
+## `facing` is for if it looked another way.
+static func perceives(m: Mission, watcher: Squad, hex: int, still: bool, low: bool, facing: int = -1) -> int:
 	var far := m.level.distance(watcher.hex, hex)
-	if far == 0 or far > int(numbers.light) or not m.level.in_front(watcher.hex, watcher.facing, hex) or not m.sees(watcher.hex, hex, low):
+	if far == 0 or far > int(numbers.light) or not m.level.in_front(watcher.hex, facing if facing >= 0 else watcher.facing, hex) or not m.sees(watcher.hex, hex, low):
 		return NOTHING
 	var dark := far <= _dark(watcher)
 	if m.level.cover(hex, watcher.hex).cover == "":
@@ -47,8 +48,9 @@ static func red(m: Mission, watcher: Squad) -> Dictionary:
 	return {"dark": dark, "light": light}
 
 
-static func _dark(_watcher: Squad) -> int:
-	return int(numbers.dark)
+## Once it knows, all its red is dark.
+static func _dark(watcher: Squad) -> int:
+	return int(numbers.light if watcher.group and watcher.group.mark == "!" else numbers.dark)
 
 
 ## How many hexes a noise of 0 to 3 carries.
@@ -61,10 +63,11 @@ static func hears(m: Mission, listener: Squad, noise: int, at: int) -> bool:
 
 
 ## Whether one of yours, on a hex, isn't exposed and in nobody's red. With `known_only` as far as your side can know.
-static func is_hidden(m: Mission, s: Squad, hex: int, still: bool, low: bool, known_only: bool) -> bool:
+## `turned` has the direction of who would look another way: id -> facing.
+static func is_hidden(m: Mission, s: Squad, hex: int, still: bool, low: bool, known_only: bool, turned: Dictionary = {}) -> bool:
 	if m.is_open or s.exposed or s.side != Squad.OURS:
 		return false
 	for other in m.known(Squad.OURS) if known_only else m.soldiers:
-		if other.side != s.side and not other.is_out() and perceives(m, other, hex, still, low) != NOTHING:
+		if other.side != s.side and not other.is_out() and perceives(m, other, hex, still, low, turned.get(other.id, -1)) != NOTHING:
 			return false
 	return true

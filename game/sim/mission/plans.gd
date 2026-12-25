@@ -58,7 +58,7 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 	var attacks := action in ATTACKS
 	result.threats = threats(m, s, from, result.pace != "walk" and not s.attacked and not attacks)
 	for one: Dictionary in result.threats:
-		one.knows = 1 if attacks or s in m.foes(m.soldiers[one.id]) or _is_seen(result.eyes) else 0
+		one.knows = 1 if _would_know(m, s, m.soldiers[one.id], action if attacks else "", target, from, result.eyes) else 0
 	_noises(m, s, action, target, result)
 	return result
 
@@ -70,13 +70,34 @@ static func _hides(m: Mission, s: Squad, hex: int, known_only: bool) -> bool:
 	if hex == s.hex:
 		return Senses.is_hidden(m, s, hex, s.is_still(), s.is_low(), known_only)
 	var way := m.reach(s.id)
-	if not way.has(hex) or _is_seen(_eyes(m, s, way.path(hex), way.pace(hex))):
+	if not way.has(hex):
 		return false
-	return Senses.is_hidden(m, s, hex, false, way.pace(hex) == "sneak" and not s.attacked, known_only)
+	var eyes := _eyes(m, s, way.path(hex), way.pace(hex))
+	if eyes.any(func(eye: Dictionary) -> bool: return eye.sees == 1):
+		return false
+	return Senses.is_hidden(m, s, hex, false, way.pace(hex) == "sneak" and not s.attacked, known_only, _turned(m, s, hex, way.pace(hex), eyes))
 
 
-static func _is_seen(eyes: Array) -> bool:
-	return eyes.any(func(eye: Dictionary) -> bool: return eye.sees == 1)
+## Who would look another way after a move, because it noticed or heard something: id -> facing.
+static func _turned(m: Mission, s: Squad, hex: int, pace: String, eyes: Array[Dictionary]) -> Dictionary:
+	var places := {}
+	for eye in eyes:
+		places[m.soldiers[eye.id].group] = eye.at
+	for other in m.foes(s):
+		if Senses.hears(m, other, int(SquadType.data.moving[pace].noise), hex):
+			places[other.group] = hex
+	var turned := {}
+	for other in m.foes(s):
+		if places.has(other.group) and other.group.mark != "!" and not other.pinned and places[other.group] != other.hex:
+			turned[other.id] = m.level.direction(other.hex, places[other.group])
+	return turned
+
+
+## Whether an enemy knows of him after he did this, as far as you can tell.
+static func _would_know(m: Mission, s: Squad, enemy: Squad, attack: String, target: int, from: int, eyes: Array) -> bool:
+	if m.knows(enemy, s) or eyes.any(func(eye: Dictionary) -> bool: return eye.sees == 1 and m.soldiers[eye.id].group == enemy.group):
+		return true
+	return attack != "" and (target == enemy.id and attack != "grenades" or Senses.hears(m, enemy, SquadType.number(attack, "noise"), from))
 
 
 ## The known enemies whose red he goes through: {"at", "id", "sees"}, 1 when they see him and 0 when they only notice something.
@@ -367,11 +388,13 @@ static func _watchers(m: Mission, s: Squad, path: PackedInt32Array, pace: String
 	var list: Array[Dictionary] = []
 	var low := pace != "walk" and not s.attacked
 	var ready := m.foes(s).filter(func(other: Squad) -> bool: return other.watching)
-	var aware := ready.filter(func(other: Squad) -> bool: return s in m.foes(other))
+	var aware := ready.filter(func(other: Squad) -> bool: return m.knows(other, s))
 	for hex in path.slice(1):
-		for other: Squad in ready:
-			if other not in aware and Senses.perceives(m, other, hex, false, low) == Senses.SEEN:
-				aware = ready
+		for eye in _eyes(m, s, PackedInt32Array([s.hex, hex]), pace):
+			if eye.sees == 1:
+				for other: Squad in ready:
+					if other.group == m.soldiers[eye.id].group and other not in aware:
+						aware.append(other)
 		for one in watchers_at(m, s, hex, low, aware):
 			ready.erase(m.soldiers[one.id])
 			list.append(one)

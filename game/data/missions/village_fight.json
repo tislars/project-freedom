@@ -7,9 +7,9 @@
     {"name": "Brandt", "type": "gunner", "hex": [3, 22], "facing": 0}
   ],
   "enemies": [
-    {"type": "enemy_gunner", "hex": [15, 21], "facing": 3},
-    {"type": "enemy_rifleman", "hex": [14, 11], "facing": 3},
-    {"type": "enemy_rifleman", "hex": [22, 17], "facing": 3},
-    {"type": "enemy_rifleman", "hex": [21, 13], "facing": 2}
+    {"type": "enemy_gunner", "hex": [26, 11], "facing": 3},
+    {"type": "enemy_rifleman", "hex": [16, 10], "facing": 2},
+    {"type": "enemy_rifleman", "hex": [15, 21], "facing": 3},
+    {"type": "enemy_rifleman", "hex": [27, 22], "facing": 3}
   ]
 }

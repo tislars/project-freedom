@@ -148,7 +148,7 @@ Your units have no overwatch: waiting for the enemy to walk into a shot is what 
 4. **Volley.** Everyone hidden: the first shot pins, the second finishes.
 5. **Lane and charge.** The lane stops the reserve on the hex where the charge lies.
 
-**Enemies.** They have the same rules, and *Shoot*. During the alarm they also **watch**: one shot at the first of yours that moves in their front.
+**Enemies.** They have the same rules, and *Shoot*. Once they know you are there they also **watch**: one shot at the first of yours that moves in their front.
 
 | Enemy | The puzzle |
 | --- | --- |
@@ -170,7 +170,11 @@ A group looks to its front: 60° to either side. Walls of houses block the view,
 | moving in cover | noticed | nothing |
 | still in cover | nothing, or noticed if right in front of it | nothing |
 
-*In cover* means that something of light or heavy cover stands between you, right next to you, or that you are in crops or bushes. *Still* means: not moved and not attacked since the start of the enemy's last turn. During the alarm all red is dark.
+*In cover* means that something of light or heavy cover stands between you, right next to you, or that you are in crops or bushes. *Still* means: not moved and not attacked since the start of the enemy's last turn. During the alarm all red is dark, and so is the red of a group with a **!**. Who sneaks or is still in crops or bushes is only noticed from the next hex.
+
+*Red* is always about one soldier as he is now: he is in a group's red when it would see or notice him. So who lies still behind a hedge isn't.
+
+**What you see.** Your soldiers look all round, as far as nothing is in between. You keep track of an enemy during your own turn. In its turn you lose who goes out of view, and only remember where that was.
 
 *Later, after the first playable:* **light.** On a night mission it is easier to see you in lamplight than in the dark. **Lars** agreed to the idea. How much it counts is written here when it is built.
 
@@ -199,6 +203,8 @@ Noise counts from the hex where the unit stands after its action, or where the s
 - **!** *He knows.* From seeing you, from noise 3, from being attacked, or from seeing a friend fall. **He calls at the start of the enemy's turn.** Until then you can still take him out.
 - A group that finds you in its own turn doesn't shoot until its next one. During the alarm that grace is gone.
 - Groups don't know what another one noticed until somebody calls.
+- A group reacts when your action is over, not halfway a move. A **?** walks there at full speed, looks all round, and goes back the turn after. A guard goes no further than 15 hexes from its post.
+- Who hears an attack and has the attacker in view knows who it was. The others only know where it was. A group forgets you when you are hidden again.
 
 ### Missing men
 

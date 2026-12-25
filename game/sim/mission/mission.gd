@@ -9,6 +9,7 @@ var name: String
 var level_id: String
 var level: Level
 var soldiers: Array[Squad] = []
+var groups: Dictionary = {}  ## Of the enemy: name -> Group
 var win: Dictionary = {}  ## What wins it, from its data, such as {"kind": "all_out"}. Empty: nothing does.
 var is_open: bool = false  ## Everyone knows everyone from the start: "open" in its data. Nobody can hide.
 var over: String = ""  ## "won" or "lost" once it has ended.
@@ -17,6 +18,8 @@ var side: int = Squad.OURS  ## Whose turn it is.
 var seed_number: int
 var drawn: int = 0  ## How many numbers of the seed are used.
 
+var _noticed: Dictionary = {}  ## Groups that noticed something in this action, and where. They react when it is over.
+var _turning: Dictionary = {}  ## Groups that turn to something when the action is over.
 var _in_red: Dictionary = {}  ## Who of yours was in someone's red during this turn of the enemy.
 var _stops: bool = false  ## Whether the last step brought an enemy into view that you never saw before.
 var _events: Array[Dictionary] = []  ## What has happened in the action that is going on.
@@ -34,7 +37,10 @@ static func start(mission_id: String, with_seed: int) -> Mission:
 	for d: Dictionary in data.soldiers:
 		m.add(Squad.OURS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.name)
 	for d: Dictionary in data.enemies:
-		m.add(Squad.THEIRS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.get("name", ""))
+		var s := m.add(Squad.THEIRS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.get("name", ""), d.get("group", ""))
+		for stop: Array in d.get("route", []):
+			s.route.append(Vector2i(m.level.at(int(stop[0]), int(stop[1])), int(stop[2]) if stop.size() > 2 else -1))
+		s.looks = PackedInt32Array(d.get("looks", []))
 	m.look_round()
 	return m
 
@@ -47,15 +53,23 @@ static func on(on_level: Level, with_seed: int) -> Mission:
 	return m
 
 
-func add(of_side: int, type: String, hex: int, facing: int = 0, called: String = "") -> Squad:
+func add(of_side: int, type: String, hex: int, facing: int = 0, called: String = "", in_group: String = "") -> Squad:
 	var s := Squad.new()
 	s.id = soldiers.size()
 	s.side = of_side
 	s.type = SquadType.all[type]
 	s.name = called if called != "" else s.type.name
 	s.hex = hex
+	s.post = hex
+	s.post_facing = facing
 	s.facing = facing
 	s.strength = s.type.strength
+	if of_side == Squad.THEIRS:
+		var key := in_group if in_group != "" else "#%d" % s.id
+		if not groups.has(key):
+			groups[key] = Group.new()
+			groups[key].name = key
+		s.group = groups[key]
 	for action in s.type.actions:
 		if SquadType.data.actions[action].has("uses"):
 			s.uses[action] = SquadType.number(action, "uses")
@@ -103,8 +117,29 @@ func red(soldier: int) -> Dictionary:
 	return Senses.red(self, s)
 
 
+## The enemies of a soldier that he can do something with. For yours who you know, for theirs who its own group knows and has in view.
 func foes(of: Squad) -> Array[Squad]:
-	return known(of.side).filter(func(s: Squad) -> bool: return s.side != of.side)
+	return known(of.side).filter(func(s: Squad) -> bool:
+		return s.side != of.side and (of.side == Squad.OURS or is_open or (knows(of, s) and _group_sees(of.group, s))))
+
+
+## Whether the group of an enemy knows of one of yours.
+func knows(enemy: Squad, s: Squad) -> bool:
+	return is_open or enemy.group.knows.has(s.id)
+
+
+func _group_sees(g: Group, s: Squad) -> bool:
+	return soldiers.any(func(o: Squad) -> bool: return o.group == g and not o.is_out() and sees(o.hex, s.hex, s.is_low()))
+
+
+## Where each enemy you know will be after its next turn, if nothing disturbs it: {"id", "path", "hex", "facing"}.
+func ghosts() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	for s in known(Squad.OURS):
+		if s.side == Squad.THEIRS:
+			var plan := Guards.next_step(self, s, true)
+			list.append({"id": s.id, "path": plan.path, "hex": plan.path[-1], "facing": plan.facing})
+	return list
 
 
 ## Whether one soldier has another in view, from where they would stand.
@@ -118,6 +153,9 @@ func reach(soldier: int) -> Reach:
 	var taken := PackedByteArray()
 	taken.resize(level.count)
 	for other in known(s.side):
+		if other.side == s.side or s.side == Squad.OURS:
+			taken[other.hex] = 1
+	for other in foes(s):
 		taken[other.hex] = 1
 	var far := 0
 	var quiet := s.type.sneak() - s.steps
@@ -217,6 +255,8 @@ func end_turn() -> Array[Dictionary]:
 		for s in soldiers:
 			if s.exposed and not s.is_out() and not _in_red.has(s.id) and not is_open:
 				s.exposed = false
+				for g: Group in groups.values():
+					g.knows.erase(s.id)
 				_say({"kind": "hidden", "id": s.id})
 		_end_side()
 		turn += 1
@@ -230,6 +270,7 @@ func end_turn() -> Array[Dictionary]:
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
 	return {"version": 1, "id": id, "name": name, "level": level_id, "win": win, "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
+			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
 
 
@@ -245,8 +286,11 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.turn = int(d.turn)
 	m.side = int(d.side)
 	m.drawn = int(d.drawn)
+	for one: Dictionary in d.groups:
+		m.groups[one.name] = Group.from_dict(one)
 	for one: Dictionary in d.soldiers:
 		var s := Squad.from_dict(one)
+		s.group = m.groups.get(one.group)
 		s.id = m.soldiers.size()
 		m.soldiers.append(s)
 	return m
@@ -258,8 +302,16 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 func move_now(s: Squad, hex: int) -> void:
 	var plan := Plans.move(self, s, hex)
 	_walk(s, plan.path, plan.pace)
+	_settle()
 	if s.side == Squad.OURS and not s.is_out():
-		_noise(int(SquadType.data.moving[s.pace].noise), s.hex)
+		_noise(int(SquadType.data.moving[s.pace].noise), s.hex, s)
+	_settle()
+
+
+## An enemy goes along a path that it worked out itself.
+func walk_now(s: Squad, path: PackedInt32Array) -> void:
+	_walk(s, path, "walk")
+	_settle()
 
 
 func act_now(s: Squad, action: String, target: int) -> void:
@@ -267,7 +319,30 @@ func act_now(s: Squad, action: String, target: int) -> void:
 	_do(s, action, target, Plans.of(self, s, action, target, s.hex, false))
 	var noise := SquadType.number(action, "noise")
 	if s.side == Squad.OURS and noise > 0:
-		_noise(noise, target if action == "distract" else s.hex)
+		_noise(noise, target if action == "distract" else s.hex, s)
+	_settle()
+
+
+func face_now(s: Squad, facing: int) -> void:
+	_face(s, facing)
+	_sense(s)
+
+
+## It looks in all directions, and then where it looked before.
+func look_about(s: Squad) -> void:
+	var facing := s.facing
+	for d in 6:
+		s.facing = d
+		_sense(s, false)
+	s.facing = facing
+	_settle()
+
+
+## It has seen nothing, and forgets about it. But the next time counts as the second.
+func calm(g: Group) -> void:
+	if g.mark == "?":
+		g.mark = ""
+		_say_mark(g)
 
 
 func look_at(s: Squad, hex: int) -> void:
@@ -320,20 +395,94 @@ func _follow(s: Squad) -> void:
 
 
 ## An enemy looks where it faces now.
-func _sense(watcher: Squad) -> void:
+func _sense(watcher: Squad, react: bool = true) -> void:
 	if watcher.is_out() or is_open:
 		return
 	for s in soldiers:
 		if s.side == Squad.OURS and not s.is_out():
 			_perceive(watcher, s)
+	if react:
+		_settle()
 
 
 func _perceive(watcher: Squad, s: Squad) -> void:
+	if is_open:
+		return
 	var what := Senses.perceives_now(self, watcher, s)
+	if watcher.group.knows.has(s.id) and sees(watcher.hex, s.hex, s.is_low()):
+		watcher.group.knows[s.id] = s.hex
 	if what != Senses.NOTHING:
 		_in_red[s.id] = true
 	if what == Senses.SEEN:
 		_expose(s)
+		_know(watcher.group, s.hex, s)
+	elif what == Senses.NOTICED:
+		_noticed[watcher.group] = s.hex
+
+
+## A group knows that you are there, and with `s` also who and where.
+func _know(g: Group, place: int, s: Squad = null) -> void:
+	if is_open or not _is_alive(g):
+		return
+	if s and s.exposed and not g.knows.has(s.id):
+		g.knows[s.id] = s.hex
+	g.place = place
+	if g.mark != "!":
+		g.mark = "!"
+		_turning[g] = true
+		if side == Squad.THEIRS:
+			g.found = turn
+		_say_mark(g)
+
+
+## Something is there. The second time, in a later round, it knows.
+func _suspect(g: Group, place: int) -> void:
+	if is_open or not _is_alive(g):
+		return
+	if g.mark != "!" and g.noticed > 0 and g.noticed < turn:
+		_know(g, place)
+		return
+	g.place = place
+	if g.mark == "!":
+		return
+	g.noticed = turn
+	for s in soldiers:
+		if s.group == g:
+			s.errand = "go"
+	_turning[g] = true
+	if g.mark != "?":
+		g.mark = "?"
+		_say_mark(g)
+
+
+func _say_mark(g: Group) -> void:
+	for s in soldiers:
+		if s.group == g and not s.is_out():
+			_say({"kind": "mark", "id": s.id, "mark": g.mark, "at": s.hex})
+
+
+func _is_alive(g: Group) -> bool:
+	return soldiers.any(func(s: Squad) -> bool: return s.group == g and not s.is_out())
+
+
+## After an action: who noticed something reacts, and turns to it.
+func _settle() -> void:
+	for g: Group in _noticed:
+		_suspect(g, _noticed[g])
+	_noticed = {}
+	for g: Group in _turning:
+		for s in soldiers:
+			if s.group == g and not s.is_out():
+				_aim(s, g.place, true)
+	_turning = {}
+
+
+## The friends of an enemy that falls: its own group, and who sees it.
+func _miss(fallen: Squad) -> void:
+	for other in _enemies():
+		if other.group == fallen.group or (level.distance(other.hex, fallen.hex) <= int(Senses.numbers.light)
+				and level.in_front(other.hex, other.facing, fallen.hex) and sees(other.hex, fallen.hex, false)):
+			_know(other.group, fallen.hex)
 
 
 func _expose(s: Squad) -> void:
@@ -343,9 +492,19 @@ func _expose(s: Squad) -> void:
 			_say({"kind": "exposed", "id": s.id})
 
 
-func _noise(noise: int, at: int) -> void:
-	if noise > 0 and not is_open:
-		_say({"kind": "noise", "level": noise, "at": at, "reach": Senses.carries(noise)})
+func _noise(noise: int, at: int, by: Squad) -> void:
+	if noise == 0 or is_open:
+		return
+	_say({"kind": "noise", "level": noise, "at": at, "reach": Senses.carries(noise)})
+	for other in _enemies():
+		if not Senses.hears(self, other, noise, at):
+			continue
+		if by.attacked and at == by.hex and sees(other.hex, by.hex, false):
+			_know(other.group, at, by)  # It looks up, and sees who does it.
+		elif noise >= 3:
+			_know(other.group, at)
+		else:
+			_suspect(other.group, at)
 
 
 ## Whoever attacks gives itself away.
@@ -353,6 +512,9 @@ func _attack(s: Squad) -> void:
 	s.attacked = true
 	if s.side == Squad.THEIRS:
 		_look_at(s)
+		for g: Group in groups.values():
+			if g != s.group:
+				_know(g, s.hex)
 	_expose(s)
 
 
@@ -378,7 +540,11 @@ func _walk(s: Squad, path: PackedInt32Array, pace: String) -> void:
 			elif not was_seen:
 				told = i
 			_follow(s)
-			_sense(s)
+			var knew := [s.group.mark, s.group.knows.size()]
+			_sense(s, false)
+			if knew != [s.group.mark, s.group.knows.size()] or (s.group.mark != "?" and _noticed.has(s.group)):
+				_say_move(s, path.slice(told, i + 1))  # It stops at what it finds.
+				return
 		var news := s.side == Squad.OURS and not is_open and _come_upon(s, path.slice(told, i + 1))
 		if news:
 			told = i
@@ -434,7 +600,7 @@ func _lanes_at(s: Squad) -> Array[Squad]:
 
 ## Who waits for someone like this, and knows him.
 func _watchers_of(s: Squad) -> Array[Squad]:
-	return soldiers.filter(func(other: Squad) -> bool: return other.watching and other.side != s.side and s in foes(other))
+	return soldiers.filter(func(other: Squad) -> bool: return other.watching and other.side != s.side and knows(other, s))
 
 
 func _fire_lane(gunner: Squad, s: Squad) -> void:
@@ -442,7 +608,7 @@ func _fire_lane(gunner: Squad, s: Squad) -> void:
 	_say({"kind": "lane_fires", "id": gunner.id, "target": s.id, "from": gunner.hex, "at": s.hex})
 	_attacked(s, gunner)
 	_pin(s)
-	_noise(SquadType.number("lane", "noise_fired"), gunner.hex)
+	_noise(SquadType.number("lane", "noise_fired"), gunner.hex, gunner)
 
 
 func _do(s: Squad, action: String, target: int, plan: Dictionary) -> void:
@@ -455,16 +621,16 @@ func _do(s: Squad, action: String, target: int, plan: Dictionary) -> void:
 			_aim(s, soldiers[target].hex)
 			_say({"kind": "suppress", "id": s.id, "target": target, "from": s.hex, "at": soldiers[target].hex, "facing": s.facing})
 			for other in Plans.burst(self, s, soldiers[target].hex):
-				_attacked(other, s)
 				_pin(other)
+				_attacked(other, s)
 		"storm":
 			var other := soldiers[target]
 			var way := PackedInt32Array([s.hex, other.hex])
 			_attack(s)
 			_aim(s, other.hex)
 			_say({"kind": "storm", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing})
-			_attacked(other, s)
 			_hurt(other, SquadType.number("storm", "damage"))
+			_attacked(other, s)
 			if other.is_out():
 				s.hex = other.hex
 				_say_move(s, way)
@@ -474,15 +640,15 @@ func _do(s: Squad, action: String, target: int, plan: Dictionary) -> void:
 			_aim(s, target)
 			_say({"kind": "grenade", "id": s.id, "from": s.hex, "at": target, "facing": s.facing, "left": s.uses.grenades})
 			for other in Plans.blast(self, target, SquadType.number("grenades", "blast")):
+				_hurt(other, SquadType.number("grenades", "damage"))
 				if other.side != s.side:
 					_attacked(other, s)
-				_hurt(other, SquadType.number("grenades", "damage"))
 		"takedown":
 			var other := soldiers[target]
 			_aim(s, other.hex)
 			_say({"kind": "takedown", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing})
-			_attacked(other, s)
 			_hurt(other, SquadType.number("takedown", "damage"))
+			_attacked(other, s)
 		"distract":
 			_aim(s, target)
 			_say({"kind": "stone", "id": s.id, "from": s.hex, "at": target, "facing": s.facing})
@@ -507,9 +673,9 @@ func _shoot(s: Squad, target: Squad, plan: Dictionary) -> void:
 	if target.is_out():
 		_fall(target)
 		return
-	_attacked(target, s)
 	if plan.get("pins", false):
 		_pin(target)
+	_attacked(target, s)
 	_aim(target, s.hex, true)
 
 
@@ -532,6 +698,10 @@ func _face(s: Squad, facing: int) -> void:
 
 
 func _attacked(target: Squad, by: Squad) -> void:
+	if target.is_out():
+		return
+	if target.side == Squad.THEIRS:
+		_know(target.group, by.hex, by)
 	if by.id not in target.attacked_by:
 		target.attacked_by.append(by.id)
 
@@ -558,6 +728,8 @@ func _fall(s: Squad) -> void:
 	s.watching = false
 	s.lane = PackedInt32Array()
 	_say({"kind": "out", "id": s.id, "at": s.hex})
+	if s.side == Squad.THEIRS:
+		_miss(s)
 
 
 func _enemies() -> Array[Squad]:

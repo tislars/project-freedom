@@ -11,7 +11,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | Class | What it is |
 | --- | --- |
 | `Mission` | The whole state: `soldiers`, `turn`, `side` (whose turn), `over` ("", "won", "lost"), `level`. The only class that changes anything |
-| `Squad` | One soldier: `id`, `side` (`OURS` 0, `THEIRS` 1), `name`, `type`, `hex`, `facing`, `strength`, `pinned` (not 0: pinned), `watching`, `lane` (hexes), `moved`, `acted`, `is_out()` |
+| `Squad` | One soldier: `id`, `side` (`OURS` 0, `THEIRS` 1), `name`, `type`, `hex`, `facing`, `strength`, `pinned` (not 0: pinned), `watching`, `lane` (hexes), `moved`, `acted`, `is_out()`. Yours: `exposed`. Theirs: `group` |
+| `Group` | One enemy, or two who walk together: `mark` ("", "?" or "!") and `place`, where that was |
 | `SquadType` | Fixed values from `data/squads.json`: `strength`, `speed`, `reach`, `actions` |
 | `Level` | The place, never changes: `centre(hex)` in cm, `hex_at(point)`, `can_stand`, `distance`, `clear(a, b)` for sight, `cover(target, from)`, `house[hex]` (-1 outside) and `houses` (ids), `ground`, `places`, `edges` |
 | `Reach` | `hexes`, `has(hex)`, `pace(hex)` "sneak" or "walk", `path(hex)` |
@@ -23,56 +24,54 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `reach(id)` | `Reach`, empty when he can't move now. 2 hexes when pinned |
 | `targets(id, from = -1, action = "shoot")` | A tag for each enemy your side knows: `id`, and a plan (below) |
 | `actions(id, from = -1)` | The bar: `action, name, problem, tip, left` (-1: no limit). With `problem` "" it has at least one target |
-| `places(id, action, from = -1)` | For actions on the ground: the targets that make sense. `"grenades"`: hexes where it hits an enemy you know. `"lane"`: each lane that can lie there |
+| `places(id, action, from = -1)` | For actions on the ground: the targets that make sense. `"grenades"`: hexes where it hits an enemy you know. `"distract"`: hexes where one hears the stone. `"lane"`: each lane that can lie there |
 | `lane_target(hex, direction)` | The target of a lane that starts on a hex. `Plans.lane_hexes(m, target)` gives its 6 hexes |
-| `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats`. For `"move"` the target is the hex |
+| `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats, hidden, noise, hears, eyes`. For `"move"` the target is the hex |
 | `known(side)` | Who that side knows of and is still in the fight. **Draw only these enemies** |
+| `remembered()` | Enemies you saw before and don't see now: `id, hex, facing, turn` of the last time |
+| `is_hidden(id)` | Whether one of yours is hidden, as far as you can know |
+| `red(id)` | The red of an enemy you know: `dark` (sees you in the open) and `light` (notices you), lists of hexes. Changes when it turns, moves or gets a **!** |
+| `ghosts()` | Where each enemy you know will be after its next turn if nothing disturbs it: `id, path, hex, facing` |
 
 **A plan:**
-- `problem`: "" when it can be done, otherwise at most two words: "Too far", "No view", "Not pinned", "Not near", "Has moved", "Has acted", "None left", "No target". `tip` is a sentence that says what would help: "Storm needs a pinned enemy. Brandt can pin him."
-- `chance`: 100 is *SURE*. `why`: the one reason to show, "behind a low wall", "pinned, from the side".
+- `problem`: "" when it can be done, otherwise at most two words: "Too far", "No view", "Not pinned", "Not hidden", "Not near", "Has moved", "Has acted", "None left", "No target". `tip` is a sentence that says what would help: "Storm needs a pinned enemy, or to come unseen. Brandt can pin him."
+- `chance`: 100 is *SURE*. `why`: the one reason to show, "behind a low wall", "pinned, from the side", "hidden".
+- `if_unseen`: 1 when it is only sure while nobody you don't know of sees him. Show "if unseen". It is the one case in which the result can differ.
 - `min`, `max`: what a hit costs, never more than the strength that is left.
 - `hits`: everyone it touches, **friends too**: `id, min, max, pins`. Ask to hold when one of yours is in it.
-- `watchers`: known enemies that shoot on the way: `id, at, chance, why, min, max`. `threats`: known enemies that can shoot at him there in their turn, best first, without `at`. They count the enemies as they are now, also the one you are about to shoot.
+- `watchers`: known enemies that shoot on the way: `id, at, chance, why, min, max`. `threats`: known enemies that can shoot at him there in their turn, best first, without `at` but with `knows`: 0 when that enemy won't know he is there, so it won't shoot. They count the enemies as they are now, also the one you are about to shoot.
+
+- `hidden`: 1 when he is hidden on that hex, before he acts. `eyes`: each step in red, `at, id, sees` (1 sees him, 0 notices something).
+- `noise`: up to two of `level, at, reach`, one for the move and one for the action. `hears`: the known enemies that hear it.
 
 ## Do: returns a list of events
 
-`move(id, hex)`, `turn_to(id, facing)`, `act(id, action, target)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress` and `storm` is a soldier, of `grenades` a hex, of `lane` a lane target. The state is already the new one, so take positions and strength from the events while they play.
+`move(id, hex)`, `turn_to(id, facing)`, `act(id, action, target)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm` and `takedown` is a soldier, of `grenades` and `distract` a hex, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
 
 | `kind` | Fields |
 | --- | --- |
 | `move` | `id`, `path` (hexes, with the start), `pace`, `facing` at the end. One move can be several, with shots in between |
 | `turn` | `id`, `facing` |
 | `shot` | `id`, `target`, `from`, `at`, `facing` of the shooter, `chance`, `why`, `hit` 0 or 1, `damage`, `strength` that is left, `watch` 1 if he was waiting for it |
-| `suppress`, `storm` | `id`, `target`, `from`, `at`, `facing`. What it does follows as `pinned` or `hurt` |
+| `suppress`, `storm`, `takedown` | `id`, `target`, `from`, `at`, `facing`. What it does follows as `pinned` or `hurt` |
 | `grenade` | `id`, `from`, `at` (hex), `facing`, `left` |
+| `stone` | `id`, `from`, `at`, `facing` |
 | `lane` | `id`, `hexes`, `facing`. It lies there until your next turn, or until he is pinned |
 | `lane_fires` | `id`, `target`, `from`, `at`. Then `pinned` |
 | `hurt` | `id`, `at`, `damage`, `strength` |
 | `pinned`, `free` | `id`. Down, and up again |
 | `watch` | `id`, `facing`. An enemy that waits for who moves in its front |
 | `out` | `id`, `at`. He falls |
+| `spotted`, `lost` | `id`, `at`. An enemy comes into view (`facing`, `new` 1 for the first time), or goes out of it |
+| `exposed`, `hidden` | `id`, one of yours. They know of him, and no longer |
+| `noise` | `level`, `at`, `reach`. Yours only |
+| `mark` | `id`, `mark`, `at`. One for each soldier of the group. "" when it gives up looking |
 | `side` | `side`, `turn`. That side's turn begins |
 | `end` | `won` 1 or 0. After this nothing can be done |
 
 New rules add new kinds, so skip a kind you don't know.
 
-## Coming with #148 and #149
-
-Now you know every enemy, and every enemy knows you. Then `known` gets smaller, and these come. Names can still change a little.
-
-| Call | Gives |
-| --- | --- |
-| `is_hidden(id)` | Whether one of yours is hidden, as far as you can know |
-| `red(id)` | The red of a known enemy: `dark` and `light`, lists of hexes |
-| `remembered()` | Enemies you saw before and don't see now: `id, hex, facing, turn` of the last time |
-| `ghosts()` | Where each known enemy will be after its next turn: `id, path, hex, facing` |
-| `Squad.mark` | "", "?" or "!" |
-| `preview` also | `hidden` 0 or 1 there, `if_unseen` 1 when *sure* depends on it, `noise` {`level, at, reach`}, `hears` (ids of known enemies), `eyes` on the path: `at, id, sees` (1 sees, 0 notices) |
-| Actions | `"takedown"` on a soldier, `"distract"` on a hex |
-| Events | `spotted` and `lost` (an enemy comes into view, goes out of it), `exposed` and `hidden` (yours), `noise` (`level, at, reach`), `mark` (`id, mark, at`), `stone`, `takedown` |
-
-A move can then stop early, when he comes upon an enemy you didn't know. He keeps the rest of his move: `moved` stays false.
+**Nothing here tells of an enemy you don't know.** A path of theirs only has the part you saw. A shot by someone you can't see has `id` and `from` -1.
 
 ## Save
 
@@ -81,3 +80,7 @@ A move can then stop early, when he comes upon an enemy you didn't know. He keep
 ## A mission file
 
 `game/data/missions/<id>.json`: `name`, `level` (a file in `data/levels/`), `win` (`{"kind": "all_out"}`: all enemies out. You lose when all of yours are), `soldiers` and `enemies`, each with `type`, `hex` [column, row] and `facing`, and yours with a `name`.
+
+- An enemy can have `route`, its stops as [column, row] or [column, row, facing], one for each turn, starting where it stands. Or `looks`, a facing for each turn. After the last comes the first.
+- Enemies with the same `group` share what they notice.
+- `"open": true`: everyone knows everyone from the start, and nobody can hide.
