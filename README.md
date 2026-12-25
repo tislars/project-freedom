@@ -4,9 +4,9 @@
 
 You command a small force in a fictional war between the 1920s and 1950s. Each turn you and the enemy plan in secret, then both plans play out at the same time. You win by reading your opponent. There are no dice rolls.
 
-A run is a campaign of seven battles and takes one to two hours. You can stop at any moment and continue later.
+In the campaign, *The long front*, two armies fight over a small region for five weeks. Where their columns meet, you play the battle. You can stop at any moment and continue later.
 
-**Status:** v0.7, in phase 3: the battlefield. Nine battles and a practice battle, in five kinds of weather, against three enemy commanders. One of them is a supply battle, where both sides call in units. The APK is under Releases. `make help` lists the build commands (needs Docker).
+**Status:** v0.8, in phase 3: the battlefield. A first campaign, nine battles and a practice battle, in five kinds of weather, against three enemy commanders. One of them is a supply battle, where both sides call in units. The APK is under Releases. `make help` lists the build commands (needs Docker).
 
 | Document | Contents |
 | --- | --- |
