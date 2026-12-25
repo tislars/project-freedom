@@ -2,7 +2,7 @@
 Without a name: every level that was changed since it was drawn.
 Makes in game/view/mission/levels/<name>/: tiles of the level with its roofs on, a picture of each house cut open, the height of everything, and index.json.
 --part draws only a piece, in metres of the picture, as part.png and part-open.png, to try something out."""
-import argparse, json, math, subprocess, sys, time
+import argparse, json, math, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -75,7 +75,7 @@ def changed(a, b):
     d = np.zeros(a['sun'].shape, bool)
     for k in ('info', 'pos'): d |= (np.abs(a[k] - b[k]) > 2e-3).any(-1)
     d |= np.abs(a['sun'] - b['sun']) > .02
-    d = nd.binary_dilation(nd.binary_opening(d, iterations=1), iterations=8); e = EDGE
+    d = nd.binary_dilation(nd.binary_opening(d, iterations=1), iterations=20); e = EDGE
     return ink.shrink(nd.gaussian_filter(d.astype('f'), 1.5))[e:-e, e:-e, 0].clip(0, 1)
 
 
@@ -99,8 +99,7 @@ def main():
             if hx < x + w and hx + hw > x and hy < y + h and hy + hh > y:
                 b = d.measure(x, y, w, h, k); Image.fromarray(ink_block(d.job(*b, x, y, w, h))[0]).save(out / f'part-{k}.png')
         print(f'{time.time() - began:.0f} s'); return
-    for f in out.glob('*.*'):
-        if f.suffix in ('.webp', '.png', '.json'): f.unlink()
+    target, out = out, Path(tempfile.mkdtemp())    # the old pictures stay until the new ones are complete
     ratio = PPM // HEIGHTS; heights = np.zeros((d.h // ratio, d.w // ratio), 'u1'); tiles, houses, futures = [], [], []; pixels = 0
     save = lambda im, f: im.save(out / f, quality=QUALITY, method=6, exact=True)
     with pool:
@@ -129,8 +128,12 @@ def main():
     # Where the south edge of a house touches the ground decides which open house is drawn over which.
     houses.sort(key=lambda q: q['y'] + q['h'])
     index = dict(level=o.name, hash=level['hash'], time=d.time, ppm=PPM, x=d.x0, y=d.y0, w=d.w, h=d.h, height=dict(file='height.png', ppm=HEIGHTS, step=STEP), tiles=tiles, houses=houses)
-    (out / 'index.json').write_text(json.dumps(index, indent=1) + '\n'); settings(out)
-    print(f"{o.name}, {d.time}: {len(tiles)} tiles and {len(houses)} houses, {pixels / 1e6:.0f} million pixels, {sum(f.stat().st_size for f in out.iterdir()) / 1e6:.1f} MB, {time.time() - began:.0f} s")
+    (out / 'index.json').write_text(json.dumps(index, indent=1) + '\n')
+    for f in target.iterdir():
+        if f.suffix != '.import' and not (out / f.name).exists(): f.unlink()
+    for f in out.iterdir(): shutil.copy(f, target / f.name)
+    shutil.rmtree(out); settings(target)
+    print(f"{o.name}, {d.time}: {len(tiles)} tiles and {len(houses)} houses, {pixels / 1e6:.0f} million pixels, {sum(f.stat().st_size for f in target.iterdir()) / 1e6:.1f} MB, {time.time() - began:.0f} s")
 
 
 IMPORT = '[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode={mode}\ncompress/high_quality={fine}\nmipmaps/generate={mips}\nprocess/fix_alpha_border=false\ndetect_3d/compress_to=0\n'

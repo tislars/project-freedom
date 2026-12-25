@@ -121,6 +121,15 @@ func body() -> Rect2:
 	return Rect2(position.x - wide / 2, position.y - high + 20, wide, high)
 
 
+## His head and shoulders, for a card of paper.
+func draw_face(on: CanvasItem, into: Rect2, alpha: float = 1.0) -> void:
+	var f: Array = _frames["stand"][1][0]
+	var high := minf(f[3] * 0.62, f[2] * into.size.y / into.size.x)
+	var wide := high * into.size.x / into.size.y
+	var from := Rect2(f[0] + f[4] - wide / 2, f[1], wide, high)
+	on.draw_texture_rect_region(_sheet, into, from, Color(1, 1, 1, alpha))
+
+
 func _process(delta: float) -> void:
 	delta *= speed
 	if _shown_facing != facing:

@@ -18,7 +18,7 @@ const PALE := 0.6
 
 var index: Dictionary = {}
 var time: String = "day"
-var on_ground := Node2D.new()  ## Rings, paths and red dots. Children stay at 0, 0 and set use_parent_material.
+var on_ground := Node2D.new()  ## Rings, paths and red dots, hidden behind what stands on the ground. Children set use_parent_material.
 var people := Node2D.new()
 var above := Node2D.new()  ## Never hidden: tags, ? and !
 
@@ -162,6 +162,16 @@ func far() -> float:
 	return minf(view.x / _frame.size.x, view.y / _frame.size.y)
 
 
+## The place on the ground in the middle of the screen, in centimetres.
+func looks_at() -> Vector2:
+	return LevelProjection.to_ground(_centre)
+
+
+## Whether a finger is on the level now, so nothing else should move it.
+func is_held() -> bool:
+	return not _fingers.is_empty()
+
+
 ## From the screen to the picture, and back.
 func to_picture(screen: Vector2) -> Vector2:
 	return _world.get_global_transform_with_canvas().affine_inverse() * screen
@@ -207,6 +217,8 @@ func _apply() -> void:
 		_centre[axis] = clampf(_centre[axis], low, high) if low < high else _frame.get_center()[axis]
 	_world.scale = Vector2.ONE * _zoom
 	_world.position = (view / 2.0 - _centre * _zoom).round()
+	var at := _world.get_global_transform()
+	(on_ground.material as ShaderMaterial).set_shader_parameter("view", Vector3(at.origin.x, at.origin.y, at.get_scale().x))
 	moved.emit()
 
 
