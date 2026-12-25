@@ -632,6 +632,11 @@ func _tour() -> void:
 		await _large()
 		quit()
 		return
+	if "telegram" in OS.get_cmdline_user_args():
+		await _telegram()
+		await _radio_post()
+		quit()
+		return
 	if "front" in OS.get_cmdline_user_args():
 		Weather.set_calm(true)
 		await _front()
@@ -1536,6 +1541,139 @@ func _codewords() -> void:
 	await press(button(b._codes, "Done"))
 	await press(b._close)
 	check(b._state == "over" and b._menu.visible, "and the result comes back")
+
+
+func _cell(b: BattleScreen, h: int) -> Vector2i:
+	return Vector2i(h % b.battle.map.width, h / b.battle.map.width)
+
+
+## Orders for everyone to hurry to our own edge.
+func _homeward(b: BattleScreen) -> void:
+	for u in b.battle.units:
+		if u.side != 0 or not u.alive or u.broken:
+			continue
+		var flood := b.battle.map.flood(u.hex, u.type.foot)
+		var to := -1
+		for h in b.battle.map.count:
+			if b.battle.map.edge(0, h) and b.battle.unit_at(h) == null and flood[0][h] < BattleMap.FAR and (to < 0 or flood[0][h] < flood[0][to]):
+				to = h
+		if to >= 0 and to != u.hex:
+			b.give(u, Order.along(BattleMap.route(flood[1], to), Order.RUSH))
+
+
+## The telegram of Take Halden, its prize, and breaking off that battle.
+func _telegram() -> void:
+	Weather.set_calm(true)
+	main.open("halden", 1)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	check(b.board.marks.map(func(m: Dictionary) -> String: return m.state) == ["?", "?", "?"], "three question marks from the start")
+	check(range(3).all(func(i: int) -> bool: return free_of_panels(b, b.battle.prize_hex(i))), "in view")
+	for i in 3:
+		await wait(0.4)
+		await tap(b.board.get_global_transform() * b.board.at(b.battle.prize_hex(i)))
+		check(b._what.text.begins_with("Perhaps a ") and b._what.get_line_count() == 1 and b._what.get_theme_font("font").get_string_size(b._what.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x < b._what.size.x, "a tap says what it would bring: " + b._what.text)
+	await shot("16-marks")
+	b._on_menu()
+	await process_frame
+	check(button(b._menu, "Break off the battle (from turn 5)").disabled, "breaking off starts halfway")
+	await shot("16-menu-early")
+	b._on_menu()
+	while b.battle.turn < 4:
+		check(not is_instance_valid(b._telegram), "no telegram on turn %d" % b.battle.turn)
+		b._execute()
+		b.board.clock = 99
+		await ready_to_plan(b)
+	check(b._telegram == b._menu and b._menu.visible, "the telegram comes on turn 4")
+	await shot("16-telegram-slides")
+	await wait(1.0)
+	var real := b.battle.prize_open()
+	var panel := b._menu.get_global_rect()
+	check(b.get_global_rect().encloses(panel) and not panel.has_point(b.board.get_global_transform() * b.board.at(real)), "it lies on the map beside the real one")
+	check(b.board.marks.map(func(m: Dictionary) -> String: return m.state).count("crossed") == 2, "the other two are crossed out")
+	await shot("16-telegram")
+	await press(button(b._menu, "Understood"))
+	check(not b._menu.visible, "and goes away")
+	await shot("16-crossed-out")
+	var near: Unit = null
+	for u in b.battle.units:
+		if u.side == 0 and u.type.barrage == 0 and (near == null or b.battle.map.flood(u.hex, u.type.foot)[0][real] / u.type.speed < b.battle.map.flood(near.hex, near.type.foot)[0][real] / near.type.speed):
+			near = u
+	await drag(b, [_cell(b, near.hex), _cell(b, real)])
+	check(b.orders.has(near.id) and b.orders[near.id].path[-1] == real, "a unit goes there: " + near.name)
+	while b.battle.prize_open() >= 0 and b.battle.turn < 7:
+		b.enemy_orders = {}
+		b._execute()
+		if near.hex == real:
+			b.board.running = false
+			b.board.clock = b.board.length() - 1.2
+			b.board.queue_redraw()
+			await shot("16-taken")
+		b.board.clock = 99
+		await ready_to_plan(b)
+	check(b.battle.prize_side == 0 and b._report.contains("you have the"), "the prize is ours: " + b._report)
+	await shot("16-ours")
+	check(b.battle.turn >= b.battle.halfway(), "halfway")
+	await press(button(b, "Menu"))
+	await shot("16-menu")
+	await press(button(b._menu, "Break off the battle"))
+	await shot("16-ask")
+	await press(button(b._menu, "Break off the battle"))
+	check(b.orders.has(Battle.quitter(0)) and BattleScreen.saved_game().draft.has(str(Battle.quitter(0))), "breaking off is an order, and saved")
+	check(b._what.text.begins_with("You break off this turn") and b.forecast.lines[0].contains("must get out"), "the bar says so: %s / %s" % [b._what.text, b.forecast.lines[0]])
+	await press(button(b, "Menu"))
+	await press(button(b._menu, "Don't break off after all"))
+	check(b.orders.is_empty() and b.board.entries.is_empty(), "it can be taken back")
+	await press(button(b, "Menu"))
+	await press(button(b._menu, "Break off the battle"))
+	await press(button(b._menu, "Break off the battle"))
+	_homeward(b)
+	await shot("16-way-out")
+	while b._state != "over":
+		if b._state == "plan":
+			if b.battle.leaver == 0:
+				check(b._turn.text.contains("You broke off. %d more" % b.battle.to_save), "the panel counts: " + b._turn.text.replace("\n", ", "))
+				_homeward(b)
+				await shot("16-retreat")
+			b.enemy_orders = {}
+			b._execute()
+			b.board.running = false
+			b.board.clock = maxf(0.0, b.board.length() - 1.2)
+			b.board.queue_redraw()
+			await shot("16-leaving")
+			b.board.clock = 99
+		await process_frame
+	await wait(0.2)
+	check(b.battle.withdrawn and b.battle.winner == 1 and (b._menu.find_children("*", "Label", true, false)[0] as Label).text == "Withdrawn in good order", "the result has its own name")
+	await shot("16-end")
+	b._menu.hide()
+	b._study()
+	check(b.board.marks.all(func(m: Dictionary) -> bool: return m.state == "?"), "studying starts with question marks again")
+	b._open_chapter(3)
+	check(b.board.marks.any(func(m: Dictionary) -> bool: return m.state == "real"), "and shows the telegram on turn 4")
+
+
+## What the radio post reports: that something moves, not what.
+func _radio_post() -> void:
+	main.open("halden", 300)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	b.battle.reports[0] = 1
+	var foe: Unit = null
+	for u in b.battle.units:
+		if u.side == 1 and u.type.foot and not b.battle.known[0].has(u.id):
+			foe = u
+	for h in b.battle.map.near.slice(foe.hex * 6, foe.hex * 6 + 6):
+		if h >= 0 and b.battle.map.step_cost(foe.hex, h, true) > 0 and b.battle.unit_at(h) == null:
+			b.enemy_orders = {foe.id: Order.along(PackedInt32Array([h]))}
+	b._execute()
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.board.tokens.has(foe.id) and b.board.tokens[foe.id].told, "a unit that moved is on the map")
+	b.board.selected = foe.id
+	b._refresh()
+	check(b._name.text == "Unknown unit" and b.board.notes.any(func(n: Dictionary) -> bool: return n.text == "On the radio"), "without its kind")
+	await shot("16-radio")
 
 
 ## Stops the playback where units are on their way out.
