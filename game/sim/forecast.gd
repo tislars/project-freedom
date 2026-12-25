@@ -112,8 +112,12 @@ func _reason(u: Unit, side: int, loss: int) -> String:
 		"surrender":
 			return "surrenders at the end of this turn: broken, and still cut off."
 		"stormed":
+			if last.surprise:
+				return "stormed from behind on beat %d." % until + ("" if mine else " That fails if the enemy has noticed your unit in the last turns.")
 			return "stormed and pushed back on beat %d." % until
 		"repelled":
+			if last.noticed:
+				return "the assault fails on beat %d. The enemy isn't pinned by then, and has noticed it." % until
 			return "the assault fails on beat %d, because the enemy isn't pinned by then." % until
 	if last.state == "Pinned":
 		return "pinned on beat %d%s. Then it can't move%s" % [until, cause, ", and can be stormed." if mine else ", and you can storm it."]
@@ -182,13 +186,15 @@ func _tell(side: int) -> void:
 			"surrender":
 				text[id] = "Surrenders"
 			"stormed":
-				text[e.target] = "Pushed back, beat %d" % e.beat
+				text[e.target] = ("Surprised, beat %d" if e.surprise else "Pushed back, beat %d") % e.beat
 			"bridge":
 				text[id] = "Bridge ready"
 			"out":
 				text[id] = "Gets out"
 			"noise":
 				text[id] = "Turns"
+			"officer":
+				text[id] = "Loses its officer"
 			"manned":
 				text[id] = "Mans the gun"
 			"repelled":
@@ -213,7 +219,7 @@ func _tell(side: int) -> void:
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
-			var done: String = {"Turns": "it hears a noise, and turns one hex side towards it until it is hit.", "Bridge ready": "the bridge is ready at the end of this turn.", "Mans the gun": "it has the gun at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire."}.get(outcomes[u.id], "")
+			var done: String = {"Loses its officer": "Ines Tarn takes its officer, so it can't get a new order next turn. That fails if an enemy you don't know of sees her.", "Turns": "it hears a noise, and turns one hex side towards it until it is hit.", "Bridge ready": "the bridge is ready at the end of this turn.", "Mans the gun": "it has the gun at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire."}.get(outcomes[u.id], "")
 			reasons[u.id] = "Forecast: " + (done if done != "" else _reason(u, side, loss))
 			if done != "" and loss > 0:
 				outcomes[u.id] += ", -%d" % loss

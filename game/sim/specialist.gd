@@ -10,6 +10,7 @@ static var all: Array = JSON.parse_string(FileAccess.get_file_as_string("res://d
 var who: int  ## Index in `all`.
 var unit: int = -1  ## The unit he or she goes along with. In the enemy's view -1 until it saw the act.
 var used: bool = false  ## In the enemy's view only true once it saw that.
+var victim: int = -1  ## The enemy whose officer was taken: it can't get an order this turn. Its own side knows that too.
 var noticed: bool = false  ## The enemy saw the act.
 var shown: bool = false  ## The enemy saw the unit do it.
 
@@ -33,6 +34,7 @@ func copy() -> Specialist:
 	s.who = who
 	s.unit = unit
 	s.used = used
+	s.victim = victim
 	s.noticed = noticed
 	s.shown = shown
 	return s
@@ -43,6 +45,7 @@ func from_outside() -> Specialist:
 	var s := Specialist.new()
 	s.who = who
 	s.used = noticed
+	s.victim = victim
 	s.noticed = noticed
 	s.shown = shown
 	if shown:
@@ -82,6 +85,8 @@ func problem(b: Battle, h: int) -> String:
 		return "%s is with a broken unit" % name()
 	if h < 0 or h >= b.map.count:
 		return "There is no such place"
+	if act() == "officer":
+		return "" if b.map.gap(u.hex, h) <= u.type.speed + 2 else "Too far away for %s" % name()
 	if act() == "noise":
 		return "" if b.map.gap(u.hex, h) <= EARSHOT else "Too far away to hear %s" % name()
 	if b.map.gap(u.hex, h) != 1 or b.map.kinds[h] != "~":
@@ -92,7 +97,20 @@ func problem(b: Battle, h: int) -> String:
 ## The hexes where the act does something now. b: the view of his or her own side, so this tells nothing new.
 func works_on(b: Battle) -> PackedInt32Array:
 	return PackedInt32Array(range(b.map.count).filter(func(h: int) -> bool:
-		return problem(b, h) == "" and (act() != "noise" or turned(b, h) >= 0)))
+		return problem(b, h) == "" and (act() != "noise" or turned(b, h) >= 0) and (act() != "officer" or _has_officer(b, h))))
+
+
+func _has_officer(b: Battle, h: int) -> bool:
+	var e := b.unit_at(h, 1 - b.unit(unit).side)
+	return e != null and e.type.foot
+
+
+## At the end of a turn: is the unit beside this enemy, outside its front, and does no other enemy see it?
+func reaches(b: Battle, e: Unit) -> bool:
+	var u := b.unit(unit)
+	if used or not u.alive or u.pinned() or u.broken or e == null or not e.alive or not e.type.foot:
+		return false
+	return b.map.gap(u.hex, e.hex) == 1 and not b.map.in_front(e.hex, e.facing, u.hex) and not b.units.any(func(f: Unit) -> bool: return f != e and f.side == e.side and f.alive and b.can_see(f, u))
 
 
 ## The way the enemy on this hex would face after the noise, or -1 when it takes no notice.

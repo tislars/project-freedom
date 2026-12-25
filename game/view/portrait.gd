@@ -30,6 +30,9 @@ static func draw(on: CanvasItem, p: Vector2, r: float, who: int, side: int, alph
 		"cap":
 			_half(on, p + Vector2(0, -r * 0.12), r * 0.44, PI, hat)
 			on.draw_line(p + Vector2(-r * 0.5, -r * 0.13), p + Vector2(r * 0.28, -r * 0.13), hat.darkened(0.35), r * 0.12, true)
+		"scarf":
+			on.draw_arc(p + Vector2(0, r * 0.05), r * 0.42, PI * 0.8, PI * 2.2, 20, hair, r * 0.16, true)
+			_half(on, p + Vector2(0, -r * 0.1), r * 0.46, PI, hat)
 		"helmet":
 			_half(on, p + Vector2(0, -r * 0.08), r * 0.5, PI, hat)
 			on.draw_line(p + Vector2(-r * 0.6, -r * 0.08), p + Vector2(r * 0.6, -r * 0.08), hat.darkened(0.3), r * 0.1, true)
