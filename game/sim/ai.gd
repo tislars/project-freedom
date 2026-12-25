@@ -18,6 +18,9 @@ const GIVES_UP := 8  ## How much sooner it goes for an enemy that is cut off.
 const TRIES := 4  ## Places it looks at to close the way home of the enemy.
 const BAG := "Close the bag"
 const REOPEN := "Reopen the way"
+const SCATTER := "Scatter"
+const LINES := 3  ## Flights it tries.
+const FLIGHT := 8  ## What a flight must be worth to ask for one.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
 var name: String = ""  ## The plan it chose.
@@ -63,13 +66,16 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		drafts.append([last_plan, _detours()])  # Carry on with the orders already given.
 		_add_crews(drafts[-1][1], _man_guns(_fetch()))
 	var guesses := _guesses()
+	var raid := _raid()
 	var scores := PackedInt32Array()
+	var totals := PackedInt32Array()
 	var best := -(1 << 30)
 	for d: Array in drafts:
 		var total := 0
 		var worst := 1 << 30
-		for g: Dictionary in guesses:
-			var b := _v.copy()
+		for i in guesses.size():
+			var g: Dictionary = guesses[i]
+			var b := _imagined(i, raid)
 			var all: Dictionary = (d[1] as Dictionary).merged(g)
 			for t in SOON:
 				b.resolve(all if t == 0 else {})
@@ -82,6 +88,7 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		var fear := int(_leader.get("worst", 1))
 		var score := (total / guesses.size() * (4 - fear) + worst * fear) / 4 + _likes(d[0]) + (PATIENCE if d[0] == last_plan else 0) + (EAGER if d[0] == BAG else 0)
 		scores.append(score)
+		totals.append(total)
 		best = maxi(best, score)
 	var good: Array[int] = []
 	for i in drafts.size():
@@ -92,6 +99,9 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	var pick := good[rng.randi_range(0, good.size() - 1)]
 	name = drafts[pick][0]
 	var orders: Dictionary = drafts[pick][1]
+	var flight := _flight(orders, guesses, raid, totals[pick])
+	if flight != null:
+		orders[Battle.flyer(_side)] = flight
 	var wanted := _wanted()
 	if not wanted.is_empty():
 		orders[Battle.buyer(_side)] = Order.buy(wanted)
@@ -115,6 +125,81 @@ func _is_over(last_plan: String) -> bool:
 	if last_plan == REOPEN:
 		return _friends.all(func(u: Unit) -> bool: return u.cut == 0)
 	return not _foes.any(func(e: Unit) -> bool: return not e.broken and e.name in last_plan)
+
+
+# --- Planes ---
+
+
+## The enemy's plane that it hears coming, on the line that would hurt most if everyone goes on as they were, or {}.
+## It knows only the edge, so this is a guess.
+func _raid() -> Dictionary:
+	if _v.flights[1 - _side].is_empty():
+		return {}
+	var worst := Flight.worst([_v], _side, _v.flights[1 - _side].edge)
+	return worst[0].merged(_v.flights[1 - _side]) if not worst.is_empty() else {}
+
+
+## The battle at the start of this guess. A careful commander reckons with that plane in more of them.
+func _imagined(guess: int, raid: Dictionary) -> Battle:
+	var b := _v.copy()
+	if guess < int(_leader.get("worst", 1)):
+		b.flights[1 - _side] = raid
+	return b
+
+
+## A plane for next turn, if one of a few lines does enough on top of this plan. total: what the plan scores without.
+func _flight(orders: Dictionary, guesses: Array[Dictionary], raid: Dictionary, total: int) -> Order:
+	if _foes.is_empty() or _v.grounded(_side) != "":
+		return null
+	var moments: Array[Battle] = []
+	for i in guesses.size():
+		var b := _imagined(i, raid)
+		b.resolve(orders.merged(guesses[i]))
+		thought += 1
+		if b.winner >= 0:
+			total -= _score(b)
+		else:
+			moments.append(b)
+	var best := FLIGHT * guesses.size() - 1
+	var found: Order = null
+	for line in Flight.worst(moments, 1 - _side).slice(0, LINES):
+		var gain := -total
+		for m in moments:
+			var b := m.copy()
+			b.flights[_side] = line
+			b.resolve({})
+			thought += 1
+			gain += _score(b)
+		if gain > best:
+			best = gain
+			found = Order.flight(line.mark, line.dir)
+	return found
+
+
+## Everyone in the open goes to the nearest cover, because a plane is coming. Empty without one, and for a commander
+## who goes on regardless.
+func _scatter_plan() -> Dictionary:
+	if _v.flights[1 - _side].is_empty() or _likes(SCATTER) < 0:
+		return {}
+	_taken = {}
+	for u in _friends:
+		_taken[u.hex] = true
+	var orders := {}
+	for u in _friends:
+		if u.broken or u.pinned() or _v.map.cover[u.hex] > 0:
+			continue
+		var cost: PackedInt32Array = _floods[u.id][0]
+		var best := u.type.speed * Battle.BEATS + 1
+		var spot := -1
+		for h in _v.map.count:
+			var s := cost[h] - _v.map.cover[h]
+			if s < best and _v.map.cover[h] > 0 and not _taken.has(h) and _foe_on(h) == null:
+				best = s
+				spot = h
+		if spot >= 0:
+			_taken[spot] = true
+			orders[u.id] = _go(u, spot, _facing_from(spot), false)
+	return orders
 
 
 ## Did this unit want to go on, but not move at all last turn?
@@ -231,7 +316,7 @@ func _drafts() -> Array:
 	if _side == _v.attacker() or not _has_it():
 		list.append(["Advance", _advance_plan(false)])
 		list.append(["Advance fast", _advance_plan(true)])
-	for extra: Array in [[BAG, _bag_plan()], [REOPEN, _reopen_plan()]]:
+	for extra: Array in [[BAG, _bag_plan()], [REOPEN, _reopen_plan()], [SCATTER, _scatter_plan()]]:
 		if not extra[1].is_empty():
 			list.append(extra)
 	var works := _bridge()

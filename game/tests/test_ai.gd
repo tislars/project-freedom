@@ -33,6 +33,9 @@ func test_ai_orders_are_allowed() -> void:
 					if u == Battle.buyer(side):
 						same(b.buy_problem(side, (orders[u] as Order).path), "", "it can pay")
 						continue
+					if u == Battle.flyer(side):
+						same(b.grounded(side), "", "a plane can come")
+						continue
 					same(b.problem(b.unit(u), orders[u]), "", "%s, turn %d, %s" % [id, t + 1, b.unit(u).name])
 					same(b.unit(u).side, side, "its own units")
 				all.merge(orders)

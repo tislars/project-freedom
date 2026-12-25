@@ -32,6 +32,9 @@ static func make(battle: Battle, side: int, orders: Dictionary, assumed: Diction
 			all[e.id] = AI.carry_on(f.after, e, dir) if dir >= 0 else Order.hold()
 		else:
 			all[e.id] = AI.carry_on(f.after, e)
+	if not f.before.flights[1 - side].is_empty():
+		f.unsure = true
+		f.lines.append("An enemy plane comes from the %s, and nobody knows where it will strike" % f.before.flights[1 - side].edge)
 	f.after.resolve(all)
 	f._tell(side)
 	# Whether or not the enemy called something in, which this side can't know.
@@ -51,6 +54,15 @@ static func _enemy_name(u: Unit) -> String:
 	return u.name.to_lower() if u.name == "Engine noise" else u.type.name.to_lower()
 
 
+## Where a unit is after its moves on this beat.
+func _hex_on(u: Unit, beat: int) -> int:
+	var hex := before.unit(u.id).hex
+	for e in after.events:
+		if e.t == "move" and e.unit == u.id and e.beat <= beat:
+			hex = e.to
+	return hex
+
+
 ## The last important thing that happens to a unit, and who did it.
 func _reason(u: Unit, side: int, loss: int) -> String:
 	var mine := u.side == side
@@ -66,6 +78,10 @@ func _reason(u: Unit, side: int, loss: int) -> String:
 		var hit: bool = e.t == "fire" and e.target == u.id
 		if e.t == "barrage":
 			hit = after.map.gap(e.to, u.hex) <= 1
+		if e.t == "strike" and e.beat <= until and _hex_on(u, e.beat) in e.hexes:
+			if by.is_empty():
+				whose = "your "
+			by.append("plane")
 		if hit and e.beat <= until:
 			var from := before.unit(e.unit)
 			var who := from.type.name.to_lower()

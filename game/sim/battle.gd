@@ -36,6 +36,8 @@ var guns: Dictionary = {}  ## Hex to the empty gun there: {kind, facing, side th
 var gun_seen: Array[Dictionary] = [{}, {}]  ## Per side: hex to the gun it last saw there, with "seen": on which turn.
 var _ids: Array[PackedInt32Array] = [[], []]  ## Per side in a supply battle: the ids for its next units. Never changed, only replaced.
 var signals := PackedInt32Array([SIGNALS, SIGNALS])  ## Left per side. Both sides know, because both see each one.
+var flights: Array[Dictionary] = [{}, {}]  ## Per side: its plane that comes this turn, {edge, mark, dir}. In a view the enemy's has only the edge.
+var air := PackedInt32Array([Flight.MOST, Flight.MOST])  ## Flights left per side. Both sides know, because both hear each one.
 var _lights := PackedInt32Array()  ## The ids of the units that fired a signal on this beat.
 var turn: int = 1
 var owner: int:  ## Who has what the battle is about: the attacker with all the places it needs, else the defender.
@@ -80,6 +82,8 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 	var leaders: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
 	b.commander = leaders[posmod(int(scenario.get("commander", seed_value / 3)), leaders.size())]
 	b.mark_places()
+	if scenario.get("enemy_waits", false):
+		b.air.fill(0)
 	for side in 2:
 		var number := {}
 		var setups: Array = scenario.player if side == 0 else scenario.enemy
@@ -216,6 +220,8 @@ func copy() -> Battle:
 	b.gun_seen = [gun_seen[0].duplicate(), gun_seen[1].duplicate()]
 	b._ids = _ids.duplicate()
 	b.signals = signals.duplicate()
+	b.flights = flights.duplicate()
+	b.air = air.duplicate()
 	b.turn = turn
 	b.held = held
 	b.viewer = viewer
@@ -427,6 +433,53 @@ func _collect() -> void:
 		_say("cache", {"unit": u.id, "hex": h})
 
 
+# --- Planes ---
+
+
+## The key in a turn's orders under which this side asks for a plane.
+static func flyer(side: int) -> int:
+	return -11 - side
+
+
+## Why no plane of this side can come next turn, or "" when one can.
+func grounded(side: int) -> String:
+	if air[side] == 0:
+		return "You have no flights left in this battle"
+	if turn >= last_turn():
+		return "It would come after the last turn"
+	return "" if conditions.flies(turn + 1) else "No plane flies in rain, in fog or at night"
+
+
+## The plane that this order brings next turn, or {}.
+func _book(side: int, o: Order) -> Dictionary:
+	if o == null or o.type != Order.FLIGHT or grounded(side) != "" or o.target < 0 or o.target >= map.count or o.facing < 0 or o.facing > 5:
+		return {}
+	air[side] -= 1
+	return {"edge": Flight.edge(map, o.target, o.facing), "mark": o.target, "dir": o.facing}
+
+
+## Moves the planes of this turn along, and adds their strikes to the hits of this beat.
+func _fly(hits: Array) -> void:
+	for side in 2:
+		var f := flights[side]
+		if not f.has("mark"):
+			continue
+		if watching:
+			var pace := Flight.speed(map)
+			var part := Flight.way(map, f.mark, f.dir).slice((beat - 1) * pace, beat * pace + 1)
+			if not part.is_empty():
+				_say("flight", {"side": side, "hexes": part, "dir": f.dir})
+		if beat != Flight.beat(map, f.mark, f.dir):
+			continue
+		var hexes := Flight.struck(map, f.mark, f.dir)
+		_say("strike", {"side": side, "hexes": hexes})
+		for h in hexes:
+			guns.erase(h)
+		for e in units:
+			if e.alive and e.hex in hexes:
+				hits.append([e, maxi(0, (Flight.HARD if e.type.vehicle else Flight.SOFT) - _shelter(e)), Flight.PRESS, false])
+
+
 # --- Empty guns ---
 
 
@@ -466,6 +519,7 @@ func resolve(orders: Dictionary) -> void:
 	events.clear()
 	for side in 2:
 		_buy(side, orders.get(buyer(side)))
+	var booked: Array[Dictionary] = [_book(0, orders.get(flyer(0))), _book(1, orders.get(flyer(1)))]
 	var stood := {}
 	for u in units:
 		if not u.alive:
@@ -489,6 +543,7 @@ func resolve(orders: Dictionary) -> void:
 		if after_beat.is_valid():
 			after_beat.call()
 	_finish(stood)
+	flights = booked
 
 
 ## After beats 1 to 5: whoever sees what a friend waits for fires a signal, and the friend starts on the next beat.
@@ -863,8 +918,9 @@ func _target(u: Unit) -> Unit:
 	return best
 
 
-## Adds the shells of this beat to the volley, and applies everything at the same moment.
+## Adds the shells and planes of this beat to the volley, and applies everything at the same moment.
 func _land_shells(hits: Array) -> void:
+	_fly(hits)
 	for u in units:
 		if not u.alive or u.broken or u.moved or not u.order.shells() or u.order.start != beat:
 			continue
@@ -1182,6 +1238,10 @@ func view(side: int) -> Battle:
 	b.gun_seen[side] = gun_seen[side].duplicate()
 	b._ids[side] = _ids[side]
 	b.signals = signals.duplicate()
+	b.flights[side] = flights[side]
+	if not flights[1 - side].is_empty():
+		b.flights[1 - side] = {"edge": flights[1 - side].edge}
+	b.air = air.duplicate()
 	b.turn = turn
 	b.held = held
 	b.viewer = side

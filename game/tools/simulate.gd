@@ -28,6 +28,9 @@ func _init() -> void:
 		var bags := 0
 		var signals := [0, 0]
 		var guns := [0, 0, 0]  # Left behind, manned, and manned by the other side.
+		var planes := [0, 0]
+		var struck := [0, 0]  # Enemies that a plane hit and that are still there, by the side of the plane.
+		var friends := [0, 0]
 		var shots := PackedInt32Array()  # Volleys and barrages, turn by turn.
 		while b.winner < 0:
 			var orders := {}
@@ -46,12 +49,21 @@ func _init() -> void:
 					if b.turn == 1:
 						first[side] = bought[side]
 				plans[side] += ai.name + "; "
+			b.after_beat = func() -> void:
+				for e in b.events:
+					if e.t == "strike" and e.beat == b.beat:
+						for u in b.units:
+							if u.alive and u.hex in e.hexes:
+								(struck if u.side != e.side else friends)[e.side] += 1
 			b.resolve(orders)
+			b.after_beat = Callable()
 			for e in b.events:
 				if e.t == "cache":
 					took[b.unit(e.unit).side] += 1
 				elif e.t == "signal":
 					signals[e.side] += 1
+				elif e.t == "strike":
+					planes[e.side] += 1
 				elif e.t == "gun_left":
 					guns[0] += 1
 				elif e.t == "manned":
@@ -70,8 +82,8 @@ func _init() -> void:
 			if u.alive:
 				left[u.side] += 1
 				strength[u.side] += u.strength
-		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d bridges=%d signals=%d-%d guns=%d/%d/%d shots=%s" % [
-			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, b.bridges.size(), signals[0], signals[1], guns[0], guns[1], guns[2], ",".join(Array(shots).map(str))])
+		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d bridges=%d signals=%d-%d guns=%d/%d/%d planes=%d-%d struck=%d-%d own=%d-%d shots=%s" % [
+			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, b.bridges.size(), signals[0], signals[1], guns[0], guns[1], guns[2], planes[0], planes[1], struck[0], struck[1], friends[0], friends[1], ",".join(Array(shots).map(str))])
 		if data.has("supplies"):
 			print("  buy=%s/%s bought=%d-%d first=%d-%d caches=%d-%d left=%d-%d" % ([opt.buy0, opt.buy1] + bought + first + took + Array(b.pool)))
 		if opt.show != "":
