@@ -381,3 +381,19 @@ func test_the_report_does_not_tell_whom_the_enemy_picked_up() -> void:
 	_fight(f, [0, 1])
 	same(f.news(0).filter(func(e: Dictionary) -> bool: return e.t == "picked_up").map(func(e: Dictionary) -> Array: return [e.side, e.names, e.back]), [[0, ["3rd Rifles"], 2]], "only your own")
 	same(f.news(0).filter(func(e: Dictionary) -> bool: return e.t == "battle")[0].lost, [["3rd Rifles"], ["2nd Rifles", "3rd Rifles"]], "lost in that battle all the same")
+
+
+func test_prisoners_of_a_stopped_turn_still_talk_in_a_copy() -> void:
+	var b := field({}, {}, "night")
+	_spare(b)
+	var foe := put(b, 1, "rifles", 7, 5)
+	foe.strength = 1
+	foe.cut = 1
+	put(b, 0, "tank", 5, 5)
+	var hidden := put(b, 1, "rifles", 14, 5)
+	b.begin({})
+	b.play(Battle.STOP)
+	same(foe.alive, false, "lost before the stop")
+	var c := b.copy()
+	c.play(Battle.BEATS)
+	same(c.known[0].has(hidden.id), true, "they tell where the other one is")
