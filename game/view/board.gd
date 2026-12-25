@@ -734,6 +734,8 @@ func _men_below(p: Vector2, men: Dictionary) -> void:
 
 func _entry_names() -> void:
 	for e in entries:
+		if e.text == "":
+			continue
 		var middle := Vector2.ZERO
 		for h: int in e.hexes:
 			middle += at(h) / (e.hexes as PackedInt32Array).size()
