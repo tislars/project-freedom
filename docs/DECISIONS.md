@@ -515,3 +515,26 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 **Left out:** two orders for one unit ("if he comes this way, go there, otherwise stay"), an ambush or a turn that waits for a signal, and an enemy that signals from the end of a path or an area.
 
 **Consequences:** the check on the limit is in `Battle._signal_problem()` and the payment in `Battle._signal()`, one place each, for the shared command points of issue 98. Automatic games can't say whether a person will use it every turn. That is what to look at in three battles: if you do, it is too cheap.
+
+## ADR-045: Combined arms
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** most ideas add an event or a secret, while rifles, tanks and scouts still only move, hold and storm. Riding on a tank, shells that scouts guide, and a tank that rolls on over broken soldiers give them things to do together (issue 96).
+
+**Decision:**
+- **Two units share a hex as long as one rides.** `Unit.on` is the tank, and the rider's hex is always that of its tank. A hex belongs to the tank: `Battle.unit_at()` and the collisions leave riders out, and `Battle.rider()` finds them. Whatever happens to the tank first happens to it alone, and `Battle._get_off()` then decides in one place who gets off and where.
+- `RIDE` is an order of the rifles, not of the tank. Its beat is when they get off, and its hex is where they want to be. They choose the free hex closest to that, so no plan fails because one hex is taken.
+- A hit gives riders 6 suppression, once for every hit, and never costs them strength. From the front it can only pin them, like all fire. So a loaded tank is worth firing at with anything, and an anti-tank gun on the road stops both units at once.
+- Riders of a destroyed tank survive on its hex. The price of riding is time and suppression, not a second lost unit. Only a storm without a way back takes both, as it does for everyone.
+- **Everyone fires at a tank with riders first,** not only the enemy. Riders are on their tank during the turn, and hardly ever while orders are given, so an order to aim at it would come too late. The same rule for both sides is also easier to understand.
+- Riders do nothing else that turn, so they don't watch the way home of an enemy either.
+- **Guided shells** are a barrage with one more field, the enemy. Any scouts that hold still will do, and nobody has to be chosen. A tap on an enemy that such scouts see is guided by itself. If it goes wrong, the shells land where that enemy was.
+- **After a storm the attacker now always stops,** except in an overrun. Before, a path that went on behind the enemy was followed by anyone.
+- The enemy tries its best plan a second time with riders, and takes that if its look ahead says it is better. Riding whenever it is faster made it lose more.
+
+@MEASURED@
+
+**Left out:** machine guns and guns on tanks, a tank that waits for riders to come to it, an enemy that guides its shells or plans an overrun, and a choice of which scouts guide.
+
+**Consequences:** new code that looks for units on a hex must choose between `unit_at()` and every unit. An order that starts next to a tank now means riding: to follow a tank into its hex, draw one hex further or let the tank go first.
