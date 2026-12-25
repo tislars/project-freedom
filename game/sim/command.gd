@@ -24,6 +24,8 @@ static func cost(b: Battle, side: int, orders: Dictionary, armed: bool = false) 
 	var sum := lights.size() * price("signal")
 	if orders.has(Battle.satcheler(side)):
 		sum += price("satchel")
+	if orders.has(Battle.flyer(side)) or not b.booked[side].is_empty():
+		sum += price("flight")
 	if not orders.is_empty() if b.stopped() else armed:
 		sum += price("stopwatch")
 	return sum

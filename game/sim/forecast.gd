@@ -23,6 +23,9 @@ static func make(battle: Battle, side: int, orders: Dictionary, assumed: Diction
 	for e in f.after.units:
 		if e.side != side and (battle.known[side][e.id].kind < 0 or not battle.known[side][e.id].seen):
 			f.unsure = true
+	if f.before.engines(side) != "":
+		f.unsure = true
+		f.lines.append("An enemy plane comes from the %s. You don't know where it will strike" % f.before.engines(side))
 	f._wrote = orders.has(Battle.satcheler(side))
 	var all := _with_enemy(f.after, side, orders, assumed, read)
 	f.after.after_beat = func() -> void: Stopwatch.worst(f.trouble, Stopwatch.trouble(f.after, side))
@@ -108,6 +111,10 @@ func _reason(u: Unit, side: int, loss: int) -> String:
 			hit = u.id in e.hits
 		if e.t in ["barrage", "blast"]:
 			hit = after.map.gap(e.to, _hex_on(u.id, e.beat)) <= 1
+		if e.t == "strike" and e.beat <= until and _hex_on(u.id, e.beat) in e.hexes:
+			if by.is_empty():
+				whose = "your "
+			by.append("plane")
 		if hit and e.beat <= until:
 			var from := before.unit(e.unit) if e.has("unit") else null
 			var who := from.type.name.to_lower() if from != null else "charge"
@@ -171,7 +178,7 @@ func _tell_picked_up(side: int) -> void:
 		var why := "picks up %s at the end of this turn%s." % [who, ", and gets %d strength" % e.gain if e.gain > 0 else ""]
 		var what := "picks up survivors"
 		if e.from != u.side:
-			why = "takes %s prisoner. They tell where %d %s are." % [who, Battle.TOLD, "more enemies" if u.side == side else "of your units"]
+			why = "takes %s prisoner. They tell where up to %d %s are." % [who, Battle.TOLD, "more enemies" if u.side == side else "of your units"]
 			what = "takes prisoners"
 		if outcomes.has(u.id):
 			outcomes[u.id] += ", " + what
@@ -234,6 +241,8 @@ func _tell(side: int) -> void:
 				text[id] = "Assault fails, beat %d" % e.beat
 			"signal":
 				lines.append("Signal on beat %d" % e.beat)
+			"no_plane":
+				lines.append("No command points left for your plane: it won't come")
 			"blast":
 				lines.append("The bridge goes up on beat %d" % e.beat)
 			"pulled":

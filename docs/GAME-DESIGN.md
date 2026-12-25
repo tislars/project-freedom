@@ -129,12 +129,29 @@ Everything special comes out of one small budget. Both sides start a battle with
 | Papers in a satchel | 1 | The turn starts |
 | A signal | 1 | The light goes up |
 | New orders in a stopped turn | 1 | You give them, after beat 3 |
+| A plane | 2 | The turn ends, and it comes |
 
-- **There is no other limit per battle.** You can fire three signals, or write papers three times. Limits within a turn stay, such as two units that wait.
+- **There is no other limit per battle.** You can fire three signals, or write papers three times. Limits within a turn stay, such as two units that wait or one plane.
 - **What happens first is paid first,** in the order of the table and then of the beats. Of two signals on the same beat, a fixed order of the units decides, and the forecast shows who goes. This is the same for both sides.
-- **You may plan more than you can pay,** for example two signals with one point left, so that whichever comes first goes up. The screen then warns you. A unit whose signal can't be paid stays, holds and doesn't fire, as when no signal comes. New orders that wait for a signal themselves need two points.
-- **You never see what the enemy has left,** and he doesn't know it of you. You can count the lights you saw, the orders you heard on the radio and the papers you found. Papers that nobody has found show nowhere.
+- **You may plan more than you can pay,** for example two signals with one point left, so that whichever comes first goes up. The screen then warns you. A plane that can't be paid at the end of the turn doesn't come, and only its own side is told. A unit whose signal can't be paid stays, holds and doesn't fire, as when no signal comes. New orders that wait for a signal themselves need two points.
+- **You never see what the enemy has left,** and he doesn't know it of you. You can count the lights you saw, the orders you heard on the radio, the planes and the papers you found. Papers that nobody has found show nowhere.
 - Orders of ordinary units never cost anything.
+
+### Planes
+
+A plane costs 2 command points. A side can ask for one per turn, and none in rain, in fog or at night. You draw a straight line across the map, along one of the six directions, and mark one hex on it. **The plane comes next turn.**
+
+- It enters where the line begins and does 4 hexes per beat, or 6 on a large map. So the way to the marked hex sets the beat.
+- The marked hex and the next two along the line are hit like a barrage: attack 3 on soldiers and 4 on vehicles, minus cover or armour, and 4 suppression. It hits friends and empty guns too.
+- **A strike alone doesn't pin.** Something else has to keep the enemy there, or finish the job.
+- At the start of that turn both sides hear engines, and from which edge. The line stays secret. So does what the plane hit, unless your own units see it: a plane doesn't scout.
+- During the turn you see your own plane's shadow all the way, and an enemy's only over ground in your sight.
+- The enemy tries a few lines where it expects you, mostly along roads. When it hears yours, it guesses the worst line from that edge. A careful commander may send whoever is in the open there into cover, Col. Varrick goes on regardless.
+- In a turn stopped by the stopwatch nobody can ask for a plane, and nobody learns that the other side has asked for one. A plane that has struck by then doesn't strike again.
+
+*Example:* an enemy column is on the only road, and you draw a strike along it. He hears engines in the west and must choose: leave the road and lose a turn, or keep going. Your machine gun fires on beat 2, so that the column is still there when the plane comes on beat 4.
+
+The practice battle has no planes.
 
 ### Fire
 
@@ -335,7 +352,7 @@ You always know the terrain, the objective and who holds each location. Enemy un
 
 ### Codewords
 
-The enemy commander has a word for each kind of plan: hold, trap, flank, storm, all out, smoke and advance. You overhear the word for its new plan before you give your orders, but only if your scouts, or any unit on a hill, stood still for the whole turn before and are not broken. So never on the first turn, and scouts that listen don't scout.
+The enemy commander has a word for each kind of plan: hold, trap, flank, storm, all out, smoke, advance and scatter. You overhear the word for its new plan before you give your orders, but only if your scouts, or any unit on a hill, stood still for the whole turn before and are not broken. So never on the first turn, and scouts that listen don't scout.
 
 - **The word never says which unit or which place.** You learn what it means by watching what happens, and you pencil that in. The game doesn't confirm it during the battle. Studying the battle afterwards shows what each word you heard stood for.
 - **Each commander keeps the same words for good,** so your codebook grows from battle to battle.
@@ -465,7 +482,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It uses backs, and minds its own.** One of its foot units can creep up on an enemy, to storm it from behind within four turns if nobody has noticed it.
 - **It fears what it can't see.** A contact that disappears stays with it as a suspicion: what it was, where, and how far it can have walked since. It tests its best plans against the most dangerous one, at the place within reach where it would hurt most. Then it can set a rear guard, or send a scout to look. So a unit you show and pull back can tie one of its units down. It uses only what its own troops have seen.
 - **It can be fooled.** It acts on papers that its own troops found, by the trust of its commander (see *The satchel*).
-- **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke, ambushes and creeping up. They play by the same rules, but prefer other plans. Varrick spends his command points early, Oslin saves them, and Threll buys papers.
+- **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke, ambushes and creeping up. They play by the same rules, but prefer other plans. Varrick spends his command points early, Oslin saves them, and Threll buys papers before anything else.
 - **It combines.** It can pin a unit and storm it in the same turn, on a fixed beat or on a signal, whichever holds up best, and its engineers build a bridge where that saves a long way around.
 - **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires where units of yours that it knows of will probably walk, but never where its own troops are or will pass. If it knows of nobody who may come, it stays in ambush. Its soldiers walk around a lane it has seen.
 - **It cuts off, and gets out.** When one unit can close the way home of two or more enemies within two turns, it considers *Close the bag*: that unit goes there and the others keep the enemy busy. When its own units are cut off, it considers *Reopen the way*.

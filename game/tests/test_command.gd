@@ -99,6 +99,24 @@ func test_new_orders_halfway_are_paid_before_later_signals() -> void:
 	same([b.units[3].hex % 16, _beats(b, "signal"), b.command[0]], [3, [], 0], "the new orders are paid, the signal isn't")
 
 
+## A plane is asked for before everything else, but paid last, when it comes.
+func test_a_plane_is_paid_last() -> void:
+	for signals: bool in [false, true]:
+		var b := _wait()
+		b.command[0] = 2
+		var orders := {Battle.flyer(0): Order.flight(b.map.at(8, 5), 0), 0: _go(b, 0)}
+		if signals:
+			orders[1] = _go(b, 1).on_signal(0, Order.ARRIVED)
+		same(Command.cost(b, 0, orders), 3 if signals else 2, "what it can cost")
+		var f := Forecast.make(b, 0, orders, {}, {})
+		same("No command points left for your plane: it won't come" in f.lines, signals, "the forecast says so: %s" % f.lines)
+		b.begin(orders)
+		b.play(Battle.STOP)
+		same([b.command[0], Command.cost(b, 0, {})], [1 if signals else 2, 2], "not paid yet, but still to come")
+		b.play(Battle.BEATS)
+		same([b.command[0], b.flights[0].is_empty(), b.view(1).engines(1) == ""], [1 if signals else 0, signals, signals], "the signal came first" if signals else "it comes")
+
+
 func test_what_a_plan_may_cost() -> void:
 	var b := _wait(PLACES)
 	var orders := {1: _go(b, 1)}

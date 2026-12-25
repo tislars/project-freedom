@@ -28,7 +28,7 @@ var read: Dictionary = {}
 var forecast: Forecast
 var plans: Array = []  ## The names of the enemy's plans, turn by turn.
 var history: Array = []  ## The orders of both sides, turn by turn. Together with the seed, this is the save.
-var aiming: String = ""  ## "barrage", "smoke", "bridge", "fire lane" or "signal" while waiting for a target. "charge" while setting its clock.
+var aiming: String = ""  ## "barrage", "smoke", "bridge", "fire lane", "signal" or "flight" while waiting for a target. "charge" while setting its clock.
 var _signaller: int = -1  ## While aiming a signal: who gives it, or -1 while that is still the question.
 var enemy_plan: String = ""
 var _plan_before: String = ""  ## What the enemy was doing when it made this plan. A reload must start from the same.
@@ -83,6 +83,8 @@ var _fuse_buttons: Array[Button] = []
 var _then: Battle  ## Where everyone would be when it goes off, or null.
 var _charge: Button  ## Opens that clock.
 var _said: Label
+var _air: Button  ## Starts and ends drawing the line of a plane, while no unit is selected.
+var _no_air: Button  ## Takes that plane back.
 var _pins: Control  ## Your command points.
 var _go: Button
 var _go_fill: ColorRect
@@ -249,6 +251,10 @@ func _witnessed(e: Dictionary) -> bool:
 		return e.seen or battle.unit(e.unit).side == 0
 	if e.t == "found":
 		return battle.attacker() == 0
+	if e.t == "no_plane":
+		return e.side == 0
+	if e.t in ["flight", "strike"]:
+		return e.side == 0 or part_in_sight(e, board.sights[e.beat - 1], board.sights[e.beat])
 	if e.t == "papers":
 		return e.side == 0 and _frames[e.beat].has(e.unit) and _frames[e.beat][e.unit].seen
 	if e.t == "lane":
@@ -262,6 +268,12 @@ func _witnessed(e: Dictionary) -> bool:
 	var after: Dictionary = _snapshot() if e.t == "arrive" else _frames[e.beat]
 	var before: PackedByteArray = board.sights[-1 if e.t == "arrive" else e.beat - 1]
 	return before[e.hex] == 1 and after.has(e.unit) and after[e.unit].seen and not (e.t == "cache" and e.hex in board.depots[e.beat])
+
+
+## Of an enemy plane the player only sees what happens over ground in sight. The other hexes become -1.
+static func part_in_sight(e: Dictionary, before: PackedByteArray, after: PackedByteArray) -> bool:
+	e.hexes = PackedInt32Array(Array(e.hexes).map(func(h: int) -> int: return h if before[h] == 1 or after[h] == 1 else -1))
+	return Array(e.hexes).max() >= 0
 
 
 # --- What a large map shows ---
@@ -365,6 +377,10 @@ func _plan() -> void:
 			_turn.text += "\n%s help comes on turn %d, from %s" % ["Your" if g.side == 0 else "Enemy", g.turn, g.from]
 		else:
 			_turn.text += "\nYour help from %s waits for room: %d" % [g.from, (g.units as Array).size()]
+	if _my_plane_comes():
+		_turn.text += "\nYour plane comes this turn, on beat %d" % Flight.beat(battle.map, battle.flights[0].mark, battle.flights[0].dir)
+	if battle.engines(0) != "":
+		_turn.text += "\nEngines in the %s: an enemy plane comes" % battle.engines(0)
 	if _found_papers() != "":
 		_turn.text += "\nPapers: \u201c%s\u201d\n%s" % [_found_papers(), Sheet.WARNING]
 	_weather.text = _conditions_text() + (_leader_text() if battle.turn == 1 else "")
@@ -409,6 +425,8 @@ func _process(delta: float) -> void:
 		if _word_of(battle.turn) != "":
 			_codebook.hear(battle.commander.name, _word_of(battle.turn))
 			_sound.make("radio")
+		if battle.flights.any(func(f: Dictionary) -> bool: return not f.is_empty()):
+			_sound.make("plane")
 		_save()
 		_refresh()
 		if _found_papers() != "" and battle.finds[0].found == battle.turn - 1 and not (is_instance_valid(_telegram) and _telegram == _menu and _menu.visible):
@@ -592,6 +610,8 @@ func _study() -> void:
 				var way := PackedInt32Array([u.hex])
 				way.append_array(PackedInt32Array([o.target]) if o.shells() else o.path)
 				arrows.append({"path": way, "colour": Look.AMBER if o.type == Order.ASSAULT or o.shells() else Color("e0705c"), "width": 6.0 if o.shells() else 9.0, "dashed": o.shells()})
+		if not b.flights[1].is_empty():
+			arrows.append({"path": Flight.way(b.map, b.flights[1].mark, b.flights[1].dir), "colour": Look.AMBER, "width": 6.0, "dashed": true})
 		chapter.arrows = arrows
 		b.after_beat = func() -> void:
 			chapter.frames.append(_truth(b))
@@ -838,6 +858,10 @@ func _tell(expected: Array[Dictionary]) -> String:
 			said.append(("no command points were left for the signal to " if e.broke else "no signal came for ") + battle.unit(e.unit).name)
 		elif e.t == "signal" and e.side == 1:
 			said.append("the enemy fired a signal")
+		elif e.t == "no_plane":
+			said.append("no command points were left for your plane")
+		elif e.t == "strike" and e.side == 1:
+			said.append("an enemy plane struck")
 		elif e.t == "radio" and e.side == 1:
 			said.append("the enemy gave new orders halfway")
 		elif e.t == "blast":
@@ -1189,6 +1213,85 @@ func _choices(box: VBoxContainer, items: Array, name_of: Callable, chosen: Calla
 		grid.add_child(b)
 
 
+# --- Planes ---
+
+
+func _on_air() -> void:
+	aiming = "" if aiming == "flight" else "flight"
+	board.selected = -1
+	_refresh()
+
+
+## A finger that comes down on the mark slides it along the line. Anywhere else it draws a new line from there.
+func _draw_flight(from: int, to: int, done: bool) -> void:
+	var key := Battle.flyer(0)
+	var old: Order = _before[0].get(key)
+	if old != null and battle.map.gap(from, old.target) <= 1:
+		var best := old.target
+		for h in Flight.way(battle.map, old.target, old.facing):
+			if battle.map.gap(h, to) < battle.map.gap(best, to):
+				best = h
+		orders[key] = Order.flight(best, old.facing)
+	elif from != to:
+		orders[key] = Order.flight(from, battle.map.toward(from, to))
+	if done:
+		_sound.make("pencil")
+		_save()
+	_refresh(done)
+
+
+func _call_off() -> void:
+	orders.erase(Battle.flyer(0))
+	aiming = ""
+	_sound.make("pencil")
+	_save()
+	_refresh()
+
+
+## The planes of the player on the map: the one that comes this turn, and the one asked for.
+func _show_flights() -> void:
+	board.lining = aiming == "flight"
+	board.flights = []
+	var now := battle.flights[0]
+	if _my_plane_comes():
+		_show_flight(now.mark, now.dir, "Plane, beat %d", false)
+	var next: Order = orders.get(Battle.flyer(0))
+	if next != null:
+		_show_flight(next.target, next.facing, "Next turn, beat %d", true)
+	elif not battle.booked[0].is_empty():
+		_show_flight(battle.booked[0].mark, battle.booked[0].dir, "Next turn, beat %d", true)
+
+
+## In a stopped turn it may have struck already.
+func _my_plane_comes() -> bool:
+	var f := battle.flights[0]
+	return not f.is_empty() and not (battle.stopped() and Flight.beat(battle.map, f.mark, f.dir) <= Battle.STOP)
+
+
+func _show_flight(mark: int, dir: int, text: String, next: bool) -> void:
+	board.flights.append({"way": Flight.way(battle.map, mark, dir), "hexes": Flight.struck(battle.map, mark, dir), "next": next})
+	board.notes.append({"hex": mark, "text": text % Flight.beat(battle.map, mark, dir), "below": false})
+
+
+func _show_air() -> void:
+	var on := aiming == "flight"
+	_air.visible = _state == "plan" and aiming != "charge" and board.selected < 0 and battle.grounded(0) == ""
+	_no_air.visible = _air.visible and orders.has(Battle.flyer(0))
+	_air.text = "Done" if on else "Plane"
+	Look.paint(_air, on or _no_air.visible)
+	if not on:
+		return
+	_name.text = "A plane"
+	_info.text = "It comes next turn\nCosts %d of your %d points" % [Command.price("flight"), battle.command[0]]
+	if not _no_air.visible:
+		_what.text = "Put your finger on the target, and drag the way the plane should fly"
+		_said.text = "It strikes that hex and the next two like shells, friends too. Where it enters the map sets the beat. Both sides will hear from which edge it comes, but only you know the line"
+		return
+	var o: Order = orders[Battle.flyer(0)]
+	_what.text = "Comes from the %s next turn, and strikes on beat %d" % [Flight.edge(battle.map, o.target, o.facing), Flight.beat(battle.map, o.target, o.facing)]
+	_said.text = "Drag the mark to slide it along the line, or draw another line. A strike alone doesn't pin: something else has to keep them there, or finish them"
+
+
 # --- The satchel ---
 
 
@@ -1321,6 +1424,12 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 		if board.large:
 			lens.show_place(board.at(h) + offset, 1.0)
 			return
+	if aiming == "flight":
+		var o: Order = orders.get(Battle.flyer(0))
+		if o == null or h in Flight.way(battle.map, o.target, o.facing):
+			_draw_flight(o.target if o != null else h, h, true)
+			return
+		aiming = ""
 	if battle.charge != null and h in battle.charge.bridges and board.token_at(h) < 0 and _can_blow() and not battle.stopped():
 		if aiming != "charge":
 			_on_charge()
@@ -1417,6 +1526,9 @@ func _path_of(id: int) -> PackedInt32Array:
 
 
 func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
+	if aiming == "flight":
+		_draw_flight(from, path[-1] if not path.is_empty() else from, done)
+		return
 	var id := board.token_at(from)
 	if id < 0 or path.is_empty():
 		if done and id >= 0 and assumed.erase(id):
@@ -1725,6 +1837,7 @@ func _refresh(full: bool = true) -> void:
 	for e in _story:
 		if e.t == "arrive" and battle.unit(e.unit).side == 0:
 			board.notes.append({"hex": e.hex, "text": "New", "below": false})
+	_show_flights()
 	for u in battle.units:
 		if u.side == 0 and u.alive and u.cut > 0 and not u.shut in board.shut:
 			board.shut.append(u.shut)
@@ -1885,6 +1998,8 @@ func _show_bar() -> void:
 	_said.custom_minimum_size.y = 23 if _buttons.visible else 72
 	_said.text = ""
 	_go.disabled = _state == "wait"
+	_air.visible = false
+	_no_air.visible = false
 	_show_hint()
 	if _state == "wait":
 		_name.text = "Planning"
@@ -1971,6 +2086,7 @@ func _show_bar() -> void:
 			var lines := Array(forecast.lines).filter(func(l: String) -> bool: return l != Forecast.POSSIBLE)
 			var text := "; ".join(lines.slice(0, 3)) if not lines.is_empty() else "no big changes this turn"
 			_said.text = "Forecast: " + text + (". Unclear contacts could change this" if forecast.unsure else "")
+	_show_air()
 	if forecast != null and forecast.reasons.has(id):
 		_said.text = forecast.reasons[id] + ("\n" + _said.text if u == null else "")
 	if aiming == "signal" and u != null:
@@ -1984,11 +2100,11 @@ func _show_points(u: Unit) -> void:
 	var left := battle.command[0]
 	_pins.visible = not battle.data.get("enemy_waits", false)
 	_pins.queue_redraw()
-	if cost == 0 or aiming != "" or _state != "plan" or (u == null and board.selected >= 0):
+	if cost == 0 or not aiming in ["", "flight"] or (aiming == "flight" and cost <= left) or _state != "plan" or (u == null and board.selected >= 0):
 		return
 	var text := "This plan can cost %d command points, and you have %d. What happens first is paid first" % [cost, left] if cost > left else "Can cost %d of your %d command points" % [cost, left]
 	if u == null:
-		_said.text = text + ". " + _said.text
+		_said.text = text + (". " + _said.text if aiming == "" else "")
 	elif cost > left and (order_of(u).waits() or (orders.has(Battle.satcheler(0)) and orders[Battle.satcheler(0)].aim == u.id)):
 		_said.text = text
 
@@ -2384,6 +2500,14 @@ func _build_bar() -> void:
 		_fuse.add_child(b)
 		_fuse_buttons.append(b)
 	line.add_child(_fuse)
+
+	_air = Look.button("Plane", 21)
+	_no_air = Look.button("Take back", 21)
+	for b: Button in [_no_air, _air]:
+		b.custom_minimum_size = Vector2(110, 0)
+		row.add_child(b)
+	_air.pressed.connect(_on_air)
+	_no_air.pressed.connect(_call_off)
 
 	_pins = Control.new()
 	_pins.custom_minimum_size.x = 38

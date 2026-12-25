@@ -661,6 +661,44 @@ So no list wins more than 60% over both sides. On one side alone some do: mortar
 
 **Consequences:** a map gets this mode by adding `force` to its data, and lists have to be balanced again when a price or a unit changes: `ARGS="--force=0" make balance` sums up per list. A list for an attacker needs places of its own.
 
+## ADR-048: Flight lines
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** with issue 100 a side can bet on where the other will be in a turn. The issue asks whether planes fit this war. This builds them, so that you can judge that.
+
+**Decision:**
+- A line follows one of the six hex directions. The marked hex and the direction are then the whole order, and the edge, the line and the beat follow from them. Lines at a free angle would need rounding, and would strike hexes that the drawn line doesn't clearly cover. So no line runs straight from north to south.
+- All three hexes are hit on the beat on which the plane reaches the marked one.
+- The order goes under `Battle.flyer(side)`, like buying. `Battle.booked` holds it until the end of the turn, and only then it is paid for, so a stopped turn (ADR-049) tells the other side nothing. The warning of engines ends when a side has seen the strike: `Battle.engines()`. `Battle.flights` holds the planes of this turn. A view gives the other side only the edge (ADR-006). Command points (ADR-052) replaced the two flights per battle that all of this was measured with.
+- A plane sees nothing for its side. An enemy strike out of your sight isn't shown at all, unlike shells.
+- In fog, planes can fly from turn 4, when it has lifted.
+- The enemy asks for a plane after it chose its plan. It plays that plan once more against each guess, takes at most three lines that hit most, and keeps the best if it is worth enough. When it hears a plane, it puts the worst line from that edge into one of its three guesses, or two for a careful commander, and that one likes the new plan "Scatter": the best plan, but whoever stands in the open on the feared line goes into cover. So there is one extra draft plan, only on those turns.
+
+**Measured:** 720 automatic games on all nine maps, half in summer and half in winter, against the same games without planes. The player's side won 415 of them, and 415 without.
+
+| Map | With planes, of 80 | Without |
+| --- | --- | --- |
+| Halden | 57 | 53 |
+| Brannock | 34 | 29 |
+| Veldon | 55 | 53 |
+| Kestrel | 50 | 53 |
+| Orrin | 50 | 48 |
+| Corvane | 37 | 46 |
+| Ostrel | 46 | 44 |
+| Sorrel | 48 | 43 |
+| Tessel | 38 | 46 |
+
+Chance can explain each of these differences; Corvane's is the largest. In fog, where planes come from turn 4, it was 175 of 360 against 170, and with chosen forces (ADR-047) 87 of 160 against 83 in summer and winter. In rain nothing changes. The two sides together flew 3.9 of their 4 flights per battle. A plane hit 0.87 enemies on average, and a friend once in 51 flights. Survivors (ADR-055) came in after these games.
+
+**Who scatters:** Maj. Oslin after 13% of the planes he heard (56 of 442), Capt. Threll after 3% (15 of 459) and Col. Varrick never. That doesn't cost Oslin games: the player beat him 132 times in 234 with planes and 136 times without. At first everyone in the open ran for cover and the rest of the plan was dropped, which lost to every other plan and happened after 1% of the planes. Now only who would be caught does.
+
+Choosing a plan takes 3 to 5% more played turns (3 battles on each map). The faster of two runs took 129 ms per plan against 123 on Halden, 146 against 143 on Brannock and 272 against 257 on Veldon.
+
+**Left out:** planes that scout or shoot at each other, guns against planes, a sound of their own (it is the engine of the scouts, played deeper), and a place in How to play, because the bar explains it when you draw a line.
+
+**Consequences:** `Battle.grounded()` is the one check and `Battle._pay_planes()` the one payment, of command points (ADR-052). Damage without a unit at risk bends the idea of the game: what to look at is whether you still need your units to make a strike count.
+
 ## ADR-049: The stopwatch
 
 **Status:** Proposed, to be judged by Lars on the tablet. It bends the rule that a turn is final
@@ -745,15 +783,15 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 
 **Status:** Proposed, to be judged by Lars on the tablet
 
-**Context:** every special thing had a limit per battle of its own: two signals, one stopwatch, one satchel. Issue 98 replaces them with one budget, so there is one question: which plan do you pay for?
+**Context:** every special thing had a limit per battle of its own: two signals, one stopwatch, one satchel, two flights. Issue 98 replaces them with one budget, so there is one question: which plan do you pay for?
 
 **Decision:**
 - The points and the prices are data, in `data/command.json`: 3 points, or 4 in a battle of 12 turns or more. `Battle.command` has what each side has left. The limits per battle are gone. Those within a turn stay.
-- A side pays at the moment something happens. That gives a fixed order: papers when the turn starts, signals by beat, new orders after beat 3. On the same beat the first unit in `Battle.units` goes first.
-- A plan may cost more than there is. Refusing that would depend on the order in which you give your orders, and "whichever signal comes first" is a plan of its own. `Command.cost` says the most a plan can cost, and the screen warns. A unit whose signal can't be paid waits in vain, and the forecast says why. Only new orders in a stopped turn that wait for a signal are refused with one point, because the stop itself takes that one.
-- **What the enemy has left is a secret.** Signals and stopwatches were public counts, but papers are not. A view has -1 for the other side, so the AI, the forecast and the screen can't tell more than what they saw happen.
+- A side pays at the moment something happens. That gives a fixed order: papers when the turn starts, signals by beat, new orders after beat 3, and a plane at the end of the turn, when it comes. On the same beat the first unit in `Battle.units` goes first.
+- A plan may cost more than there is. Refusing that would depend on the order in which you give your orders, and "whichever signal comes first" is a plan of its own. `Command.cost` says the most a plan can cost, and the screen warns. A unit whose signal can't be paid waits in vain, and the forecast says why. A plane that can't be paid stays away (event `no_plane`, hidden for the enemy's). Only new orders in a stopped turn that wait for a signal are refused with one point, because the stop itself takes that one.
+- **What the enemy has left is a secret.** Signals, stopwatches and flights were public counts, but papers are not. A view has -1 for the other side, so the AI, the forecast and the screen can't tell more than what they saw happen.
 - **A second satchel is always allowed.** Refusing one while the old papers count would tell the writer that they were found. So what a side wrote (`satchels`) and what a side found (`finds`) are apart. New papers replace the ones that were carried, and whoever found the old ones keeps them until they run out or he finds the new ones.
-- **The AI** gives a point a value, `point` in `commanders.json`, that falls to nothing at the last turn. What a plan spends in the turns it plays ahead is taken off its score, so a signal that doesn't go up is free there too. Varrick has 2, Threll 8, Oslin 16, and the automatic player 8. Threll writes new papers once his last ones are more than 3 turns old.
+- **The AI** gives a point a value, `point` in `commanders.json`, that falls to nothing at the last turn. What a plan spends in the turns it plays ahead is taken off its score, so a signal that doesn't go up is free there too. A plane has to gain its two points plus 4. Varrick has 2, Threll 4, Oslin 8, and the automatic player 4. Threll pays for papers before a plane, and writes new papers once his last ones are more than 3 turns old.
 - The pins stand beside *Execute*. The order buttons are 10 pixels narrower for that. The practice battle has no pins, but a signal costs a point there too.
 - The save has version 7. An older battle can have spent more than there is now, so it can't go on.
 

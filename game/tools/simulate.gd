@@ -42,6 +42,9 @@ func _init() -> void:
 		var surprised := [0, 0]  # Stops that were possible: something unexpected happened, and there was a point left.
 		var charge := ""
 		var guns := [0, 0, 0]  # Left behind, manned, and manned by the other side.
+		var planes := [0, 0]
+		var struck := [0, 0]  # Enemies that a plane hit and that are still there, by the side of the plane.
+		var friends := [0, 0]
 		var men := [0, 0, 0, 0]  # Units with survivors of side 0 and 1 that side 0 picked up, then side 1.
 		var taken := [0, 0]  # Units of each side that fell into enemy hands at once, not counting who surrendered.
 		var shots := PackedInt32Array()  # Volleys and barrages, turn by turn.
@@ -80,8 +83,12 @@ func _init() -> void:
 			var start := Time.get_ticks_msec()
 			var foreseen := range(2).map(func(side: int) -> Dictionary: return Stopwatch.foresee(b, side, orders))
 			time += Time.get_ticks_msec() - start
-			for side in 2:
-				written[side] += int(orders.has(Battle.satcheler(side)))
+			b.after_beat = func() -> void:
+				for e in b.events:
+					if e.t == "strike" and e.beat == b.beat:
+						for u in b.units:
+							if u.alive and u.hex in e.hexes:
+								(struck if u.side != e.side else friends)[e.side] += 1
 			b.begin(orders)
 			b.play(Battle.STOP)
 			var again := {}
@@ -93,6 +100,7 @@ func _init() -> void:
 				surprised[side] += int(Stopwatch.ready(b, side) and not Stopwatch.surprises(b, side, foreseen[side]).is_empty())
 			b.redirect(again)
 			b.play(Battle.BEATS)
+			b.after_beat = Callable()
 			for e in b.events:
 				if e.t == "cache":
 					took[b.unit(e.unit).side] += 1
@@ -101,8 +109,8 @@ func _init() -> void:
 					charge += " %s:%d.%d" % [e.t, b.turn - 1, e.beat] + ("(%d near after the turn)" % there.size() if e.t == "blast" else "")
 				elif e.t == "signal":
 					signals[e.side] += 1
-				elif e.t == "radio":
-					stops[e.side] += 1
+				elif e.t == "strike":
+					planes[e.side] += 1
 				elif e.t == "gun_left":
 					guns[0] += 1
 				elif e.t == "manned":
@@ -129,8 +137,8 @@ func _init() -> void:
 			if u.alive:
 				left[u.side] += 1
 				strength[u.side] += u.strength
-		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d surprises=%d-%d creeps=%d guards=%d looks=%d bridges=%d signals=%d-%d stops=%d-%d papers=%d-%d points=%d-%d surprised=%d-%d slowest_stop=%dms guns=%d/%d/%d lanes=%d men=%d-%d/%d-%d taken=%d-%d shots=%s" % [
-			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, time / 2 / (b.turn - 1), float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, surprises[0], surprises[1], special[0], special[1], special[2], b.bridges.size(), signals[0], signals[1], stops[0], stops[1], written[0], written[1], b.command[0], b.command[1], surprised[0], surprised[1], halfway, guns[0], guns[1], guns[2], lanes, men[0], men[1], men[2], men[3], taken[0], taken[1], ",".join(Array(shots).map(str))])
+		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d surprises=%d-%d creeps=%d guards=%d looks=%d bridges=%d signals=%d-%d stops=%d-%d papers=%d-%d points=%d-%d surprised=%d-%d slowest_stop=%dms guns=%d/%d/%d lanes=%d planes=%d-%d struck=%d-%d own=%d-%d men=%d-%d/%d-%d taken=%d-%d shots=%s" % [
+			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, time / 2 / (b.turn - 1), float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, surprises[0], surprises[1], special[0], special[1], special[2], b.bridges.size(), signals[0], signals[1], stops[0], stops[1], written[0], written[1], b.command[0], b.command[1], surprised[0], surprised[1], halfway, guns[0], guns[1], guns[2], lanes, planes[0], planes[1], struck[0], struck[1], friends[0], friends[1], men[0], men[1], men[2], men[3], taken[0], taken[1], ",".join(Array(shots).map(str))])
 		for side in 2:
 			var s: Satchel = b.finds[1 - side]
 			if s != null:
