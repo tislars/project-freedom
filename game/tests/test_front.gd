@@ -453,7 +453,7 @@ func test_the_computer_fights_a_battle_by_the_real_rules() -> void:
 	yes(ends[0][0] in [0, 1] and ends[0][2] > 1, "somebody wins: %s" % [ends[0]])
 	same(ends[1], ends[0], "the same again, so it can start over after leaving the game")
 	f.settle(CORVANE, ends[0][0], ends[0][1])
-	same(f.week, 2, "and the week goes on")
+	same([f.fights.size(), f.week], [0, 1 if f.winner >= 0 else 2], "and the week goes on, unless that decided the campaign")
 	var auto := AutoBattle.new(_front([[0, KESTREL, _foot(2)], [1, KESTREL, _foot(2)]]), KESTREL)
 	auto.stop = true
 	auto.play()

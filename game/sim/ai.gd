@@ -12,6 +12,15 @@ const GUN_WAY := 12  ## How long an empty gun may take to reach, in beats.
 const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
+const GUARD := "rear guard"
+const SCOUT := "scout looks"
+const LOOK := 5  ## What it is worth to look for a lost enemy.
+const LOOK_FROM := 5  ## How far from where it was lost a scout does that.
+const SNEAK := 12  ## Extra movement points for a hex that a known enemy sees, on the way to its back.
+const FRONTAL := 10000  ## The same for the hexes in front of its target.
+const HOPE := 8  ## What a creep is worth that has begun, or that only ends after the turns it looks ahead.
+const CREEP_TARGETS := 5
+const CREEP_TURNS := 4
 const LANE_FEAR := 12  ## The extra movement points a hex in a known fire lane counts for: two open hexes.
 const BLAST := 20  ## What the charge must do on average over the guesses before the AI sets the clock: a tank on the bridge in two of three.
 const CUT := 12  ## What it is worth that a unit is cut off.
@@ -38,6 +47,11 @@ var _target: Unit
 var _friends: Array[Unit]
 var _foes: Array[Unit]
 var _leader: Dictionary
+var _plane: Dictionary  ## The enemy's plane that it hears coming, on the line it fears. {} without one.
+var _far_creep: bool  ## The storm of a creep comes after the turns it looks ahead.
+var _ghost: Unit  ## The most dangerous lost enemy, where it would hurt most. null without one.
+var _ghost_order: Order
+var _ghost_from: int  ## Where that enemy was last.
 var _aims: PackedInt32Array  ## The hexes this side goes for or stays close to.
 
 
@@ -47,6 +61,7 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	_v = view
 	_leader = leader
 	_side = side
+	last_plan = last_plan.get_slice(", ", 0)
 	_friends = []
 	_foes = []
 	for u in _v.units:
@@ -71,30 +86,22 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		drafts.append([last_plan, _detours()])  # Carry on with the orders already given.
 		_add_crews(drafts[-1][1], _man_guns(_fetch()))
 	var guesses := _guesses()
-	var raid := _raid()
+	_plane = _raid()
+	_find_ghost()
+	var results: Array[PackedInt32Array] = []
 	var scores := PackedInt32Array()
-	var totals := PackedInt32Array()
-	var best := -(1 << 30)
 	for d: Array in drafts:
-		var total := 0
-		var worst := 1 << 30
-		for i in guesses.size():
-			var g: Dictionary = guesses[i]
-			var b := _imagined(i, raid)
-			var all: Dictionary = (d[1] as Dictionary).merged(g)
-			for t in SOON:
-				b.resolve(all if t == 0 else {})
-				thought += 1
-				if b.winner >= 0:
-					break
-			var s := _score(b)
-			total += s
-			worst = mini(worst, s)
-		var fear := int(_leader.get("worst", 1))
-		var score := (total / guesses.size() * (4 - fear) + worst * fear) / 4 + _likes(d[0]) + (PATIENCE if d[0] == last_plan else 0) + (EAGER if d[0] == BAG else 0)
-		scores.append(score)
-		totals.append(total)
-		best = maxi(best, score)
+		results.append(_ends(d[1], guesses))
+		scores.append(_weigh(results[-1]) + _bonus(d[0], last_plan))
+	var creep := _creep()
+	if not creep.is_empty():
+		# One unit of the best plan goes its own way.
+		drafts.append(["Creep up on " + _target.name, (drafts[Array(scores).find(Array(scores).max())][1] as Dictionary).merged(creep, true)])
+		results.append(_ends(drafts[-1][1], guesses))
+		scores.append(_weigh(results[-1]) + _bonus(drafts[-1][0], last_plan))
+	if _ghost != null:
+		_fear_the_lost(drafts, guesses, results, scores, last_plan)
+	var best := Array(scores).max() as int
 	var good: Array[int] = []
 	for i in drafts.size():
 		if scores[i] >= best - MARGIN:
@@ -104,7 +111,7 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	var pick := good[rng.randi_range(0, good.size() - 1)]
 	name = drafts[pick][0]
 	var orders: Dictionary = drafts[pick][1]
-	var flight := _flight(orders, guesses, raid, totals[pick])
+	var flight := _flight(orders, guesses, Array(results[pick]).reduce(func(sum: int, s: int) -> int: return sum + s, 0))
 	if flight != null:
 		orders[Battle.flyer(_side)] = flight
 	var wanted := _wanted()
@@ -113,6 +120,155 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	if _v.charge != null and _side != _v.attacker():
 		orders[Battle.fuser(_side)] = _fuse(orders, guesses)
 	return orders
+
+
+func _ends(orders: Dictionary, guesses: Array[Dictionary]) -> PackedInt32Array:
+	return PackedInt32Array(range(guesses.size()).map(func(i: int) -> int: return _play(orders, guesses[i], i)))
+
+
+## Plays this plan against what the opponent may do, and says how good the end is. number: which guess that is.
+func _play(orders: Dictionary, guess: Dictionary, number: int, haunted: bool = false) -> int:
+	var b := _imagined(number)
+	if haunted:
+		b.units.append(_ghost.copy())
+	var all := orders.merged(guess)
+	for t in SOON:
+		b.resolve(all if t == 0 else {})
+		thought += 1
+		if b.winner >= 0:
+			break
+	# The lost enemy counts in every plan, so only what becomes of it may differ.
+	return _score(b) + (_ghost.type.worth * (4 + _ghost.strength) / 4 if haunted else 0)
+
+
+## What a plan is worth besides how it ends in the turns it looks ahead.
+func _bonus(what: String, last_plan: String) -> int:
+	var hope := HOPE if what.begins_with("Creep") and (_far_creep or what == last_plan) else 0
+	return _likes(what) + hope + (PATIENCE if what == last_plan else 0) + (EAGER if what == BAG else 0)
+
+
+func _weigh(results: PackedInt32Array) -> int:
+	var total := 0
+	var worst := 1 << 30
+	for s in results:
+		total += s
+		worst = mini(worst, s)
+	var fear := int(_leader.get("worst", 1))
+	return (total / results.size() * (4 - fear) + worst * fear) / 4
+
+
+## Tests the best plans against the lost enemy too, which can only make them worse. So plans that are already too far
+## behind need no test. Then adds the best one with a rear guard, and with a scout that looks for that enemy.
+func _fear_the_lost(drafts: Array, guesses: Array[Dictionary], results: Array[PackedInt32Array], scores: PackedInt32Array, last_plan: String) -> void:
+	var number := mini(1, guesses.size() - 1)
+	var guess := guesses[number].merged({_ghost.id: _ghost_order})
+	var order := range(drafts.size())
+	order.sort_custom(func(a: int, b: int) -> bool: return scores[a] > scores[b] or (scores[a] == scores[b] and a < b))
+	var best := -(1 << 30)
+	var top: int = order[0]
+	for i: int in order:
+		if scores[i] < best - MARGIN:
+			break
+		scores[i] += mini(0, _weigh(results[i] + PackedInt32Array([_play(drafts[i][1], guess, number, true)])) - _weigh(results[i]))
+		if scores[i] > best:
+			best = scores[i]
+			top = i
+	var base: Array = drafts[top]
+	for more: Array in [[GUARD, _rear_guard(base[1]), 0], [SCOUT, _look_for_lost(), LOOK]]:
+		if (more[1] as Dictionary).is_empty():
+			continue
+		var orders: Dictionary = (base[1] as Dictionary).merged(more[1], true)
+		var ends := _ends(orders, guesses)
+		var liked := _bonus(base[0], last_plan) + int(more[2])
+		drafts.append(["%s, %s" % [base[0], more[0]], orders])
+		results.append(ends)
+		scores.append(liked + mini(_weigh(ends), _weigh(ends + PackedInt32Array([_play(orders, guess, number, true)]))))
+
+
+## Finds the lost enemy that is worth most, and the place it can have reached from which it does most harm: in the
+## back of our troops, or else as close as it can be to what the battle is about.
+func _find_ghost() -> void:
+	_ghost = null
+	if _v.most_enemies(_side) <= _foes.size():
+		return
+	var worst: Sighting = null
+	var worth := 0
+	var ids: Array = _v.lost[_side].keys()
+	ids.sort()
+	for id: int in ids:
+		var s: Sighting = _v.lost[_side][id]
+		var w := UnitType.all[s.kind if s.kind >= 0 else UnitType.TANK].worth * s.strength
+		if w > worth and s.kind != UnitType.SCOUTS and s.kind != UnitType.MORTAR:
+			worth = w
+			worst = s
+	if worst == null:
+		return
+	var ghost := Battle._make(Battle.GHOST, 1 - _side, worst.kind if worst.kind >= 0 else UnitType.TANK)
+	ghost.strength = worst.strength
+	var victim: Unit = null
+	var best := -(1 << 30)
+	for h in _v.whereabouts(_side, worst):
+		var s := -_zone_gap(h)
+		var prey: Unit = null
+		for u in _friends:
+			var d := _v.map.gap(h, u.hex)
+			if d > (ghost.type.speed if ghost.type.foot else ghost.type.range_max) or _v.map.in_front(u.hex, u.facing, h) or not _v.map.clear(h, u.hex, _v.smoke):
+				continue
+			var harm := 100 + u.type.worth * 2 - _zone_gap(h)
+			if harm > s:
+				s = harm
+				prey = u
+		if s > best:
+			best = s
+			ghost.hex = h
+			victim = prey
+	if best == -(1 << 30):
+		return
+	ghost.facing = _v.map.toward(ghost.hex, victim.hex if victim != null else _v.zone[0])
+	_ghost_order = Order.hold(ghost.facing)
+	if victim == null or ghost.type.foot:
+		var to := victim.hex if victim != null else _v.zone[0]
+		var way := BattleMap.route(_v.map.flood(ghost.hex, ghost.type.foot)[1], to)
+		if not way.is_empty():
+			_ghost_order = Order.along(way, Order.MOVE if victim == null else Order.ASSAULT)
+	_ghost = ghost
+	_ghost_from = worst.hex
+
+
+## One unit looks to where the lost enemy may come from: the closest, and rather one that can stop it.
+func _rear_guard(orders: Dictionary) -> Dictionary:
+	var fit := [UnitType.ANTI_TANK, UnitType.TANK] if _ghost.type.vehicle else [UnitType.MG, UnitType.RIFLES]
+	var best := 1 << 30
+	var guard: Unit = null
+	for u in _friends:
+		if u.broken or u.type.barrage > 0 or u.kind == UnitType.SCOUTS:
+			continue
+		var s := _v.map.gap(u.hex, _ghost.hex) + (0 if u.kind in fit else 4)
+		if s < best:
+			best = s
+			guard = u
+	if guard == null:
+		return {}
+	var o: Order = orders.get(guard.id, guard.order)
+	var to := _v.map.toward(guard.hex, _ghost.hex)
+	return {} if o.type == Order.HOLD and o.facing == to else {guard.id: Order.hold(to)}
+
+
+## A scout goes to a place from which it sees where the enemy was lost.
+func _look_for_lost() -> Dictionary:
+	for u in _friends:
+		if u.kind != UnitType.SCOUTS or u.broken or u.pinned():
+			continue
+		var cost: PackedInt32Array = _floods[u.id][0]
+		var best := UnitType.all[UnitType.SCOUTS].speed * Battle.BEATS * SOON
+		var post := -1
+		for h in _v.map.count:
+			if cost[h] < best and _v.map.gap(h, _ghost_from) <= LOOK_FROM and _v.map.clear(h, _ghost_from, _v.smoke) and (h == u.hex or _v.unit_at(h) == null):
+				best = cost[h]
+				post = h
+		if post >= 0 and post != _ghost_from:
+			return {u.id: _go(u, post, _v.map.toward(post, _ghost_from), false)}
+	return {}
 
 
 func _likes(plan_name: String) -> int:
@@ -147,20 +303,20 @@ func _raid() -> Dictionary:
 
 
 ## The battle at the start of this guess. A careful commander reckons with that plane in more of them.
-func _imagined(guess: int, raid: Dictionary) -> Battle:
+func _imagined(guess: int) -> Battle:
 	var b := _v.copy()
 	if guess < int(_leader.get("worst", 1)):
-		b.flights[1 - _side] = raid
+		b.flights[1 - _side] = _plane
 	return b
 
 
 ## A plane for next turn, if one of a few lines does enough on top of this plan. total: what the plan scores without.
-func _flight(orders: Dictionary, guesses: Array[Dictionary], raid: Dictionary, total: int) -> Order:
+func _flight(orders: Dictionary, guesses: Array[Dictionary], total: int) -> Order:
 	if _foes.is_empty() or _v.grounded(_side) != "":
 		return null
 	var moments: Array[Battle] = []
 	for i in guesses.size():
-		var b := _imagined(i, raid)
+		var b := _imagined(i)
 		b.resolve(orders.merged(guesses[i]))
 		thought += 1
 		if b.winner >= 0:
@@ -572,6 +728,65 @@ func _storm_plan(target: Unit) -> Dictionary:
 	var orders := _flank_plan(target, 1, true)
 	orders[stormer.id] = Order.along(BattleMap.route(_floods[stormer.id][1], target.hex), Order.ASSAULT, Battle.BEATS + 1 - best).manning(target.type.gun)
 	return orders
+
+
+## One foot unit storms a steady enemy from behind, within a few turns. It keeps out of sight as far as it can, and
+## starts so late that nobody sees it when the last turn begins. Empty when nobody can.
+func _creep() -> Dictionary:
+	var watched := _v.in_sight(1 - _side)
+	var least := CREEP_TURNS + 1
+	var who: Unit = null
+	var target: Unit = null
+	var how: Order = null
+	var targets := _foes.filter(func(e: Unit) -> bool: return e.fired and not e.pinned() and not e.broken and e.kind != UnitType.SCOUTS)
+	targets.sort_custom(func(a: Unit, b: Unit) -> bool: return _priority(a) < _priority(b))
+	for e: Unit in targets.slice(0, CREEP_TARGETS):
+		var extra := PackedInt32Array()
+		extra.resize(_v.map.count)
+		for h in _v.map.count:
+			extra[h] = watched[h] * SNEAK + (FRONTAL if _v.map.gap(h, e.hex) == 1 and _v.map.in_front(e.hex, e.facing, h) else 0)
+		# From the target back to everyone at once.
+		var flood := _v.map.flood(e.hex, true, extra)
+		var able := _friends.filter(func(u: Unit) -> bool: return u.type.foot and u.type.barrage == 0 and not u.broken and not u.pinned() and flood[0][u.hex] < FRONTAL)
+		able.sort_custom(func(a: Unit, b: Unit) -> bool: return flood[0][a.hex] < flood[0][b.hex])
+		for u: Unit in able:
+			var way := PackedInt32Array()
+			var h: int = flood[1][u.hex]
+			while h >= 0:
+				way.append(h)
+				h = flood[1][h]
+			var when := _sneak(u, way, watched)
+			if when.x > 0 and when.x < least:
+				least = when.x
+				who = u
+				target = e
+				how = Order.along(way, Order.ASSAULT, when.y).manning(e.type.gun)
+	if who == null:
+		return {}
+	_target = target
+	_far_creep = least > SOON
+	return {who.id: how}
+
+
+## In how many turns this unit can storm along this way without being noticed, and the beat to start on. Zero when it can't.
+func _sneak(u: Unit, way: PackedInt32Array, watched: PackedByteArray) -> Vector2i:
+	var turn := u.type.speed * Battle.BEATS
+	var costs := PackedInt32Array([0])
+	for h in way:
+		costs.append(costs[-1] + _v.map.foot_cost[h])
+	# A friend that is seen close by puts them on their guard too.
+	var alert := func(h: int) -> bool: return watched[h] == 1 or _friends.any(func(f: Unit) -> bool: return f != u and watched[f.hex] == 1 and _v.map.gap(f.hex, h) <= Battle.WARY)
+	if costs[-1] <= turn and not alert.call(u.hex):
+		return Vector2i(1, 1)
+	for turns in range(2, CREEP_TURNS + 1):
+		for start in range(1, Battle.BEATS + 1):
+			var done := costs.bsearch((Battle.BEATS * (turns - 1) + 1 - start) * u.type.speed, false) - 1
+			if done < 1 or done >= way.size() or costs[-1] - costs[done] > turn:
+				continue
+			var h := way[done - 1]
+			if not alert.call(h) and (watched[u.hex] == 0 or _v.map.gap(h, u.hex) > Battle.WARY):
+				return Vector2i(turns, start)
+	return Vector2i.ZERO
 
 
 ## One unit goes where it closes the way home of two or more known enemies, and the others keep those busy. Empty when
