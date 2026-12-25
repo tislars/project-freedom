@@ -788,7 +788,7 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 - The enemy uses them with the plans it already makes: an advance over the ford, and a way to someone's back when that costs its plan little.
 
 **Measured** in automatic games on Orrin:
-- **Old Pell opens a plan.** The player's side won 250 of 400 with him and 220 without anyone, on the same seeds, 100 in each of four conditions: summer 43 and 38, rain 71 and 73, fog 72 and 53, night 64 and 56. So he helps most in fog, more than chance explains. In a script two rifles units waded far in the south: 55 of 96, against 45 without a ford, and unseen in 38 (measured before the blind side).
+- **Old Pell opens a plan.** The player's side won 238 of 396 with him, and 213 without anyone on the same seeds, 99 in each of four conditions: summer 39 and 42, rain 73 and 73, fog 67 and 49, night 59 and 49. The ford was used in 317, and in 35 of those nobody saw it. In fog he helps a lot, which chance hardly explains. In a script two rifles units waded far in the south: 55 of 96, against 45 without a ford, and unseen in 38 (measured before the blind side).
 - **Ines Tarn gives openings that a player can take.** From 96 games of the AI we tried 517 turns twice: her unit goes to the back of an enemy, with and without taking the officer. In 26 of the 96 battles she led to an enemy broken or destroyed that would have got away.
 - With her on both sides the player won 92 of 240, against 98 without anyone (before the stopwatch). The AI itself rarely finds the moment: 4 times for the player and 7 for the enemy.
 - Thinking takes 8 to 12% longer on Orrin (three runs of 12 to 24 games, on one machine), and nothing on other maps.
