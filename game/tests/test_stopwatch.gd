@@ -249,3 +249,22 @@ func test_the_computer_answers_a_surprise() -> void:
 	b.redirect(again)
 	b.play(Battle.BEATS)
 	yes(b.units[0].strength > on.units[0].strength, "they lose less: %d instead of %d left" % [b.units[0].strength, on.units[0].strength])
+
+
+func test_the_screen_knows_what_is_left_of_an_order() -> void:
+	var b := field()
+	put(b, 0, "mg", 5, 5)
+	put(b, 0, "rifles", 1, 9)
+	put(b, 0, "mortar", 1, 11)
+	put(b, 0, "rifles", 1, 1)
+	b.look()
+	var lane := way(b, [Vector2i(7, 5), Vector2i(7, 4), Vector2i(7, 3)])
+	b.begin({0: Order.lane(lane, 0), 1: Order.along(way(b, [Vector2i(2, 9), Vector2i(3, 9)])), 2: Order.shell(b.map.at(6, 11), 2), 3: Order.along(way(b, [Vector2i(2, 1)]), Order.MOVE, 5)})
+	b.play(Battle.STOP)
+	var screen := BattleScreen.new()
+	screen.battle = b
+	same(screen.order_of(b.units[0]).path, b.units[0].order.path, "a fire lane stays")
+	same(screen.order_of(b.units[1]).path, way(b, [Vector2i(3, 9)]), "the rest of a path")
+	same(screen.order_of(b.units[2]).type, Order.HOLD, "shells that landed are over")
+	same(screen.order_of(b.units[3]).start, 5, "a later start stays")
+	screen.free()

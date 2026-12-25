@@ -125,6 +125,8 @@ static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionar
 	match e.t:
 		"fire":
 			return [WEAPON[u.type.id]] if seen.call(now) else []
+		"lane":
+			return ["mg"] if seen.call(now) else []
 		"barrage", "smoke":
 			# Where shells and smoke fall is no secret: both sides see it on the map.
 			var fall := "shells" if e.t == "barrage" else "smoke"

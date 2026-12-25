@@ -5,6 +5,7 @@ extends Control
 
 signal tapped(hex: int, offset: Vector2)
 signal drawn(from: int, path: PackedInt32Array, done: bool)
+signal laid(path: PackedInt32Array)  ## A finger went over these hexes to lay a fire lane.
 signal slid(from: Vector2, to: Vector2, done: bool)  ## One finger moves the map, in places on the screen.
 
 const SLOP := 16.0  ## Screen pixels, 2.4 mm: a finger that moves less is a tap.
@@ -34,6 +35,8 @@ var notes: Array[Dictionary] = []  ## {hex, text, foe, below}
 var shells: Array[Dictionary] = []  ## {from, to, beat, smoke}
 var signals: Array[Dictionary] = []  ## {line, hexes}: who waits for whose signal and for what, and the area it is about.
 var aims: Array[Dictionary] = []  ## {from, to, strong}: who was told to fire at whom.
+var lanes: Array[Dictionary] = []  ## {from, path, side}: the fire lanes the player knows of.
+var laning: bool = false  ## A finger over the lit hexes lays a fire lane.
 var smoke: Dictionary = {}  ## Hexes with smoke now.
 var bridges: PackedInt32Array  ## Built during the battle.
 var wreck: int = -1  ## The bridge that was blown up.
@@ -153,6 +156,8 @@ func _gui_input(e: InputEvent) -> void:
 		elif _down:
 			if _sliding:
 				slid.emit(_down_at, place, true)
+			elif _dragging and laning:
+				laid.emit(_path)
 			elif _dragging:
 				drawn.emit(_press, _path, true)
 				if _pulled:
@@ -162,6 +167,8 @@ func _gui_input(e: InputEvent) -> void:
 			_down = false
 			_press = -1
 			_sliding = false
+	elif e is InputEventMouseMotion and _down and _may_order and _lanes_from(_press):
+		_lay_to(e.position)
 	elif e is InputEventMouseMotion and _down:
 		if not _dragging and movable and not _orders_from(_press):
 			var place := get_global_transform() * (e.position as Vector2)
@@ -211,6 +218,30 @@ func _draw_to(p: Vector2) -> void:
 	else:
 		_path.append(h)
 	drawn.emit(_press, _path, false)
+
+
+## Does a drag from this hex lay a fire lane? From the gun too, because that is how other orders start.
+func _lanes_from(h: int) -> bool:
+	return laning and (reach.has(h) or (tokens.has(selected) and tokens[selected].hex == h))
+
+
+## Adds the hexes under the finger to the lane, up to its length. Going back shortens it.
+func _lay_to(p: Vector2) -> void:
+	if not _dragging:
+		if p.distance_to(_press_at) < 24:
+			return
+		_dragging = true
+		if reach.has(_press):
+			_path.append(_press)
+	var from := at(_path[-1]) if not _path.is_empty() else _press_at
+	var steps := ceili(from.distance_to(p) / (Ground.W / 4))
+	for s in range(1, steps + 1):
+		var h := Ground.hex_at(from.lerp(p, float(s) / steps), map)
+		if h in _path:
+			_path = _path.slice(0, _path.find(h) + 1)
+		elif reach.has(h) and _path.size() < FireLane.LENGTH and (_path.is_empty() or map.gap(_path[-1], h) == 1):
+			_path.append(h)
+	queue_redraw()
 
 
 ## Moves a large map along while the finger holds an arrow near the edge of the screen, and draws the arrow on.
@@ -315,6 +346,15 @@ func _schedule(n: int) -> Dictionary:
 	for e: Dictionary in b.events:
 		if e.t == "fire":
 			targets[e.target] = targets.get(e.target, []) + [e]
+	for e: Dictionary in b.events:
+		if e.t == "lane":
+			e.start = t
+			e.length = SHOT
+			for id: int in e.hits:
+				if now.has(id) and now[id].seen:
+					b.hits[id] = b.hits.get(id, []) + [{"at": t + SHOT * LANDS, "damage": 0}]
+	if b.events.any(func(e: Dictionary) -> bool: return e.t == "lane"):
+		t += SHOT
 	for id: int in targets:
 		for e: Dictionary in targets[id]:
 			e.start = t
@@ -405,7 +445,7 @@ func _process(delta: float) -> void:
 	if clock >= 0 and running:
 		clock += delta * (clampf((length() - clock) / SLOWING, 0.25, 1.0) if halting else 1.0)
 		queue_redraw()
-	if large and _down and _dragging:
+	if large and _down and _dragging and not laning:
 		_pull(delta)
 
 
@@ -421,6 +461,11 @@ func action() -> Rect2:
 				hexes[now[id].hex] = true
 				hexes[was.get(id, now[id]).hex] = true
 		for e in story:
+			if e.beat == n and e.t == "lane":
+				for h: int in e.path:
+					hexes[h] = true
+				if now.has(e.unit) and now[e.unit].seen:
+					hexes[e.from] = true
 			if e.beat == n and e.t in ["fire", "barrage", "smoke", "signal", "blast", "manned"]:
 				hexes[e.get("to", e.get("hex", -1))] = true
 				if e.t == "fire" and now.has(e.unit) and now[e.unit].seen:
@@ -450,12 +495,16 @@ func _draw() -> void:
 		_draw_playback()
 		return
 	for h: int in reach:
-		draw_colored_polygon(Ground.hex_shape(at(h)), Color("dfe7e8", 0.16))
+		draw_colored_polygon(Ground.hex_shape(at(h)), Color("dfe7e8", 0.32 if laning else 0.16))
 	_shut_areas()
 	for s in shells:
 		for h in map.count:
 			if map.gap(h, s.to) <= 1:
 				draw_colored_polygon(Ground.hex_shape(at(h), 2), Color(0.85, 0.86, 0.84, 0.4) if s.smoke else Color(Look.FOE, 0.28))
+	for l in lanes:
+		_lane(l.path, Look.FOE_LIGHT if l.side == 1 else Look.AMBER, l.from)
+	if laning and _dragging:
+		_lane(_path, Look.AMBER)
 	for s in signals:
 		for h: int in s.hexes:
 			draw_colored_polygon(Ground.hex_shape(at(h), 2), Color(Look.FLARE, 0.3))
@@ -535,6 +584,16 @@ func _arrows(list: Array[Dictionary]) -> void:
 		for h: int in a.path:
 			p.append(at(h))
 		Look.arrow(self, p, a.colour, a.width, a.dashed)
+
+
+## A fire lane: its hexes, and thin lines from the gun to both ends.
+func _lane(path: PackedInt32Array, colour: Color, from: int = -1) -> void:
+	for h in path:
+		draw_colored_polygon(Ground.hex_shape(at(h), 3), Color(colour, 0.3))
+		draw_polyline(_closed(Ground.hex_shape(at(h), 3)), colour, 3.0, true)
+	if from >= 0:
+		for h: int in [path[0], path[-1]]:
+			draw_dashed_line(at(from), at(h), Color(colour, 0.8), 2.0, 9.0, true, true)
 
 
 func _closed(p: PackedVector2Array) -> PackedVector2Array:
@@ -953,6 +1012,16 @@ func _draw_event(e: Dictionary, part: float, spots: Dictionary, now: Dictionary)
 			var a := at(e.from)
 			var known: bool = now.has(e.unit) and now[e.unit].seen
 			lights += Effects.volley(self, now[e.unit].kind if known else -1, a, b, part, e.unit * 7 + e.beat)
+		"lane":
+			var known: bool = now.has(e.unit) and now[e.unit].seen
+			var way: PackedInt32Array = e.path
+			for i in way.size():
+				Effects.rake(self, at(way[i]), (part - 0.1 - i * 0.12) / 0.66, e.unit * 7 + e.beat * 3 + i)
+			if known:
+				# One burst that sweeps along the lane.
+				var x := clampf(part / 0.8, 0.0, 1.0) * (way.size() - 1)
+				var i := mini(int(x), way.size() - 2)
+				lights += Effects.volley(self, UnitType.MG, at(e.from), at(way[i]).lerp(at(way[i + 1]), x - i), part, e.unit * 7 + e.beat)
 		"barrage":
 			lights += Effects.barrage(self, map, e.to, part)
 		"blast":
