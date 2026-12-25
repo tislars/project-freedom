@@ -261,7 +261,7 @@ func _build() -> void:
 
 	var enemy := _panel(PRESET_TOP_RIGHT, Vector2(-18, 94), 330)
 	enemy.add_child(Look.label(_battle.commander.name, 25, Look.title))
-	_text(enemy, 18).text = "%s.\nThe enemy chooses at the same time, one of these:" % _battle.commander.style
+	_text(enemy, 18).text = "%s.\nThe enemy chooses at the same time, one of these. Most of them are still marching up." % _battle.commander.style
 	for list: Array in _battle.data.enemy:
 		enemy.add_child(_icons(list))
 
