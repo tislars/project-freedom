@@ -503,7 +503,7 @@ func test_a_ride_replays_from_the_save() -> void:
 
 
 func test_the_enemy_rides_in_an_attack() -> void:
-	var b := field(_road(5), {"attacker": 1, "places": [{"name": "Halden", "hexes": [[2, 5]]}]})
+	var b := field(_road(5), {"attacker": 1, "places": [{"name": "Halden", "hexes": [[0, 5]]}]})
 	put(b, 1, "tank", 14, 5)
 	var rifles := put(b, 1, "rifles", 15, 5)
 	put(b, 0, "mortar", 1, 11)
