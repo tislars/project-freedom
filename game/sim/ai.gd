@@ -67,7 +67,7 @@ var _far_creep: bool  ## The storm of a creep comes after the turns it looks ahe
 var _ghost: Unit  ## The most dangerous lost enemy, where it would hurt most. null without one.
 var _ghost_order: Order
 var _ghost_from: int  ## Where that enemy was last.
-var _expects: Dictionary  ## What the enemy commander is sure of about the player: line of his file to mark (HisFile).
+var _expects: Dictionary  ## What the enemy commander is sure of about the player: habit to mark, see Habits.
 var _aims: PackedInt32Array  ## The hexes this side goes for or stays close to.
 
 
