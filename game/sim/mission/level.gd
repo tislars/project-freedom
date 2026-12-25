@@ -1,0 +1,421 @@
+class_name Level
+extends RefCounted
+## The place where a mission is played, read from data/levels/ as docs/LEVELS.md describes. It never changes, so missions share it.
+## A hex is a number: row * cols + column. Everything here is worked out once, in whole centimetres.
+
+const WIDE := 160  ## From hex to hex in a row.
+const DOWN := 139  ## From row to row.
+const EDGE := 80  ## From the edge of the level to the first centre.
+const BLOCKS := 60  ## A thing takes the hexes whose centre is this near, and covers against lines that pass this near.
+const LINE_COVER := 160  ## How near to the target a shot must cross a line for cover.
+const THING_COVER := 170  ## How near to the target a thing must be for cover.
+const CLEAR := 25  ## No line may be this near to a centre.
+const DIRECTIONS: Array[Vector2i] = [Vector2i(160, 0), Vector2i(80, 139), Vector2i(-80, 139), Vector2i(-160, 0), Vector2i(-80, -139), Vector2i(80, -139)]
+const EVEN: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1)]
+const ODD: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]
+
+static var kinds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/things.json"))
+static var _loaded: Dictionary = {}
+
+var name: String
+var cols: int
+var rows: int
+var count: int
+var barriers: Array[Barrier] = []
+var centres: Array[Vector2i] = []
+var ground: PackedStringArray = []  ## The kind of ground of each hex, "floor" in a house.
+var house: PackedInt32Array = []  ## The house each hex is in, or -1.
+var houses: PackedStringArray = []  ## Their ids.
+var places: Dictionary = {}  ## id -> PackedInt32Array of hexes
+var edges: Dictionary = {}  ## id -> PackedInt32Array of hexes
+var next: PackedInt32Array = []  ## Six for each hex: where a step in that direction ends, or -1.
+
+var _stand: PackedByteArray = []
+var _near: Array[PackedInt32Array] = []  ## For each hex the barriers around it.
+var _solid: Array[Barrier] = []  ## The lines that stop sight.
+var _seen: PackedByteArray = []  ## For each pair of hexes: 0 not worked out yet, 1 clear, 2 blocked.
+var _openings: Array[Barrier] = []  ## Doors and gaps, for problems().
+var _has_door: PackedByteArray = []  ## For each house.
+var _polygons: Array = []  ## Of the ground: [kind, Array[Vector2i]], later ones on top.
+var _wrong: PackedStringArray = []  ## What couldn't be read, for problems().
+
+
+## A level from data/levels/, read once.
+static func named(id: String) -> Level:
+	if not _loaded.has(id):
+		_loaded[id] = from_data(JSON.parse_string(FileAccess.get_file_as_string("res://data/levels/%s.json" % id)))
+	return _loaded[id]
+
+
+static func from_data(data: Dictionary) -> Level:
+	var level := Level.new()
+	level.name = data.get("name", "")
+	level.cols = int(data.cols)
+	level.rows = int(data.rows)
+	level.count = level.cols * level.rows
+	level._read_barriers(data)
+	level._read_hexes(data)
+	level._find_steps()
+	for part: Array in [[data.get("places", []), level.places], [data.get("edges", []), level.edges]]:
+		for d: Dictionary in part[0]:
+			var hexes := PackedInt32Array()
+			for v: Array in d.hexes:
+				hexes.append(level.at(int(v[0]), int(v[1])))
+			part[1][d.id] = hexes
+	return level
+
+
+## The hex at a column and row, or -1 outside the level.
+func at(column: int, row: int) -> int:
+	return row * cols + column if column >= 0 and column < cols and row >= 0 and row < rows else -1
+
+
+func column(hex: int) -> int:
+	return hex % cols
+
+
+func row(hex: int) -> int:
+	@warning_ignore("integer_division")
+	return hex / cols
+
+
+func centre(hex: int) -> Vector2i:
+	return centres[hex]
+
+
+## The hex whose centre is nearest to a point, or -1 when that is more than a hex away.
+func hex_at(point: Vector2i) -> int:
+	var best := -1
+	var least := WIDE * WIDE
+	var middle := roundi(float(point.y - EDGE) / DOWN)
+	for r in range(middle - 1, middle + 2):
+		var c := roundi(float(point.x - EDGE - (EDGE if r & 1 else 0)) / WIDE)
+		var hex := at(c, r)
+		if hex >= 0:
+			var off := point - centres[hex]
+			if Geometry.dot(off, off) < least:
+				least = Geometry.dot(off, off)
+				best = hex
+	return best
+
+
+## In hexes, straight through everything.
+func distance(a: int, b: int) -> int:
+	var down := absi(row(a) - row(b))
+	@warning_ignore("integer_division")
+	var across := absi(centres[a].x - centres[b].x) / EDGE  # In half hexes.
+	@warning_ignore("integer_division")
+	return down + maxi(0, (across - down) / 2)
+
+
+## The direction, 0 to 5, that points most nearly from one hex to another.
+func direction(from: int, to: int) -> int:
+	var best := 0
+	var most := -0x7fffffff
+	for d in 6:
+		var along := Geometry.dot(DIRECTIONS[d], centres[to] - centres[from])
+		if along > most:
+			most = along
+			best = d
+	return best
+
+
+func can_stand(hex: int) -> bool:
+	return hex >= 0 and hex < count and _stand[hex] == 1
+
+
+## Whether crops or bushes hide who is still or sneaks here.
+func hides(hex: int) -> bool:
+	return kinds.ground[ground[hex]].get("hides", false)
+
+
+## Whether the line between two hexes is clear of walls. The same both ways.
+func clear(a: int, b: int) -> bool:
+	var pair := mini(a, b) * count + maxi(a, b)
+	if _seen[pair] == 0:
+		_seen[pair] = 1
+		for wall in _solid:
+			if Geometry.crosses(centres[a], centres[b], wall.a, wall.b):
+				_seen[pair] = 2
+				break
+	return _seen[pair] == 1
+
+
+## What protects someone on `target` against a shot from another hex: {"cover": "light", "heavy" or "", "words"}. The best one counts, not the sum.
+func cover(target: int, from: int) -> Dictionary:
+	var ground_kind: Dictionary = kinds.ground[ground[target]]
+	var best := {"cover": ground_kind.get("cover", ""), "words": ground_kind.get("words", "")}
+	for i in _near[target]:
+		var it := barriers[i]
+		if it.cover == "" or best.cover == "heavy" or best.cover == it.cover:
+			continue
+		if _covers(it, centres[target], centres[from]):
+			best = {"cover": it.cover, "words": it.words}
+	return best
+
+
+## Whether there is anything next to this hex that covers from some side.
+func has_cover(hex: int) -> bool:
+	if kinds.ground[ground[hex]].has("cover"):
+		return true
+	for i in _near[hex]:
+		var it := barriers[i]
+		if it.cover != "" and Geometry.near(centres[hex], it.a, it.b, THING_COVER if it.post else LINE_COVER):
+			return true
+	return false
+
+
+func _covers(it: Barrier, target: Vector2i, from: Vector2i) -> bool:
+	if it.post:
+		return Geometry.near(target, it.a, it.a, THING_COVER) and Geometry.passes(target, from, it.a, BLOCKS)
+	return Geometry.crosses_near(target, from, it.a, it.b, LINE_COVER)
+
+
+## What is wrong with the data, for the test on the levels.
+func problems() -> PackedStringArray:
+	var list := _wrong.duplicate()
+	for hex in count:
+		if not can_stand(hex):
+			continue
+		for i in _near[hex]:
+			var it := barriers[i]
+			if not it.post and Geometry.near(centres[hex], it.a, it.b, CLEAR):
+				list.append("%s within %d of the centre of %s" % [it.kind, CLEAR, _spot(hex)])
+		for d in 3:
+			var to := next[hex * 6 + d]
+			if to >= 0 and _ground_at((centres[hex] + centres[to]) / 2) == "water":
+				list.append("a step over water at %s" % _spot(hex))
+	for it in barriers:
+		if it.post and not centres.any(func(p: Vector2i) -> bool: return Geometry.near(p, it.a, it.a, BLOCKS)):
+			list.append("%s at %s stands on no hex" % [it.kind, it.a])
+	for it in _openings:
+		if not _is_used(it):
+			list.append("nobody fits through the %s at %s" % [it.kind, (it.a + it.b) / 2])
+	var main := _largest_part()
+	for part: Dictionary in [places, edges]:
+		for id: String in part:
+			for hex: int in part[id]:
+				if hex < 0 or main[hex] == 0:
+					list.append("%s can't be reached at %s" % [id, _spot(hex)])
+	for h in houses.size():
+		if not _has_door[h]:
+			list.append("house %s has no door" % houses[h])
+	for hex in count:
+		if house[hex] >= 0 and can_stand(hex) and main[hex] == 0:
+			list.append("house %s can't be reached at %s" % [houses[house[hex]], _spot(hex)])
+	return list
+
+
+func _spot(hex: int) -> String:
+	return "(%d,%d)" % [column(hex), row(hex)] if hex >= 0 else "a hex outside the level"
+
+
+func _is_used(opening: Barrier) -> bool:
+	for hex in count:
+		for d in 3:
+			var to := _neighbour(hex, d)
+			if to >= 0 and _can_step(hex, to, true) and Geometry.crosses(centres[hex], centres[to], opening.a, opening.b):
+				return true
+	return false
+
+
+## 1 for each hex in the largest part of the level that hangs together, with locked doors open.
+func _largest_part() -> PackedByteArray:
+	var part := PackedInt32Array()
+	part.resize(count)
+	var most := 0
+	var largest := 0
+	var parts := 0
+	for start in count:
+		if not can_stand(start) or part[start] > 0:
+			continue
+		parts += 1
+		part[start] = parts
+		var queue := PackedInt32Array([start])
+		var i := 0
+		while i < queue.size():
+			for d in 6:
+				var to := _neighbour(queue[i], d)
+				if to >= 0 and part[to] == 0 and _can_step(queue[i], to, true):
+					part[to] = parts
+					queue.append(to)
+			i += 1
+		if queue.size() > most:
+			most = queue.size()
+			largest = parts
+	var result := PackedByteArray()
+	for hex in count:
+		result.append(1 if largest > 0 and part[hex] == largest else 0)
+	return result
+
+
+func _neighbour(hex: int, d: int) -> int:
+	var r := row(hex)
+	var step := ODD[d] if r & 1 else EVEN[d]
+	return at(column(hex) + step.x, r + step.y)
+
+
+func _can_step(from: int, to: int, unlocked: bool = false) -> bool:
+	if not can_stand(from) or not can_stand(to):
+		return false
+	for i in _near[from]:
+		var it := barriers[i]
+		if not it.post and not it.walk and not (unlocked and it.kind == "locked_door") and Geometry.crosses(centres[from], centres[to], it.a, it.b):
+			return false
+	return true
+
+
+func _find_steps() -> void:
+	next.resize(count * 6)
+	next.fill(-1)
+	for hex in count:
+		for d in 3:
+			var to := _neighbour(hex, d)
+			if to >= 0 and _can_step(hex, to):
+				next[hex * 6 + d] = to
+				next[to * 6 + d + 3] = hex
+
+
+func _read_hexes(data: Dictionary) -> void:
+	for d: Dictionary in data.get("ground", []):
+		if kinds.ground.has(d.kind):
+			_polygons.append([d.kind, _points(d.points)])
+		else:
+			_wrong.append("unknown ground " + d.kind)
+	for r in rows:
+		for c in cols:
+			centres.append(Vector2i(EDGE + WIDE * c + (EDGE if r & 1 else 0), EDGE + DOWN * r))
+	_near.resize(count)
+	for i in barriers.size():
+		var it := barriers[i]
+		var low := Vector2i(mini(it.a.x, it.b.x), mini(it.a.y, it.b.y)) - Vector2i(THING_COVER, THING_COVER)
+		var high := Vector2i(maxi(it.a.x, it.b.x), maxi(it.a.y, it.b.y)) + Vector2i(THING_COVER, THING_COVER)
+		for hex in count:
+			var p := centres[hex]
+			if p.x >= low.x and p.x <= high.x and p.y >= low.y and p.y <= high.y:
+				_near[hex].append(i)
+	house.resize(count)
+	house.fill(-1)
+	_stand.resize(count)
+	_seen.resize(count * count)
+	var h := 0
+	for d: Dictionary in data.get("houses", []):
+		for hex in count:
+			var p := centres[hex]
+			if p.x > int(d.x) and p.x < int(d.x) + int(d.w) and p.y > int(d.y) and p.y < int(d.y) + int(d.d):
+				house[hex] = h
+		h += 1
+	for hex in count:
+		ground.append("floor" if house[hex] >= 0 else _ground_at(centres[hex]))
+		var free: bool = kinds.ground[ground[hex]].get("stand", true)
+		for i in _near[hex]:
+			if barriers[i].post and Geometry.near(centres[hex], barriers[i].a, barriers[i].a, BLOCKS):
+				free = false
+		_stand[hex] = 1 if free else 0
+
+
+func _ground_at(point: Vector2i) -> String:
+	for i in range(_polygons.size() - 1, -1, -1):
+		if Geometry.inside(point, _polygons[i][1]):
+			return _polygons[i][0]
+	return "grass"
+
+
+func _read_barriers(data: Dictionary) -> void:
+	for d: Dictionary in data.get("houses", []):
+		_read_house(d)
+	for d: Dictionary in data.get("lines", []):
+		var gaps: Array = []
+		for gap: Dictionary in d.get("gaps", []):
+			gaps.append({"kind": "gap", "at": int(gap.at), "width": int(gap.width)})
+		_add_line(d.kind, _points(d.points), gaps)
+	_add_things(data.get("things", []))
+
+
+func _read_house(d: Dictionary) -> void:
+	var north_west := Vector2i(int(d.x), int(d.y))
+	var south_east := north_west + Vector2i(int(d.w), int(d.d))
+	var north_east := Vector2i(south_east.x, north_west.y)
+	var south_west := Vector2i(north_west.x, south_east.y)
+	var sides := {"n": [north_west, north_east], "e": [north_east, south_east], "s": [south_west, south_east], "w": [north_west, south_west]}
+	var holes := {"n": [], "e": [], "s": [], "w": []}
+	for door: Dictionary in d.get("doors", []):
+		holes[door.side].append(_hole("locked_door" if door.get("locked", false) else "door", int(door.at)))
+	for window: Dictionary in d.get("windows", []):
+		holes[window.side].append(_hole("window", int(window.at)))
+	for side: String in sides:
+		var points: Array[Vector2i] = [sides[side][0], sides[side][1]]
+		_add_line("house_wall", points, holes[side])
+	for wall: Dictionary in d.get("inner", []):
+		var points := _points([wall.from, wall.to])
+		if points[0].x > points[1].x or (points[0].x == points[1].x and points[0].y > points[1].y):
+			points.reverse()  # A door counts from the west or north end.
+		_add_line("house_wall", points, wall.get("doors", []).map(func(along: float) -> Dictionary: return _hole("door", int(along))))
+	_add_things(d.get("things", []))
+	houses.append(d.id)
+	_has_door.append(0 if d.get("doors", []).is_empty() else 1)
+
+
+static func _hole(kind: String, along: int) -> Dictionary:
+	return {"kind": kind, "at": along, "width": int(kinds.lines[kind].width)}
+
+
+func _add_things(list: Array) -> void:
+	for d: Dictionary in list:
+		if not kinds.things.has(d.kind):
+			_wrong.append("unknown thing " + d.kind)
+		elif not kinds.things[d.kind].get("stand", true):
+			var it := Barrier.make(d.kind, kinds.things[d.kind], Vector2i(int(d.x), int(d.y)), Vector2i(int(d.x), int(d.y)))
+			it.post = true
+			barriers.append(it)
+
+
+## Adds a line through these points, with holes in it: {"kind", "at", "width"}, counted along the whole line to the middle of the hole.
+func _add_line(kind: String, points: Array[Vector2i], holes: Array) -> void:
+	if not kinds.lines.has(kind):
+		_wrong.append("unknown line " + kind)
+		return
+	var start := 0
+	for i in points.size() - 1:
+		var a := points[i]
+		var b := points[i + 1]
+		var long := Geometry.length(b - a)
+		var cuts := PackedInt32Array([0, long])
+		for hole: Dictionary in holes:
+			@warning_ignore("integer_division")
+			for cut: int in [hole.at - hole.width / 2 - start, hole.at + hole.width / 2 - start]:
+				if cut > 0 and cut < long and cut not in cuts:
+					cuts.append(cut)
+		cuts.sort()
+		for j in cuts.size() - 1:
+			@warning_ignore("integer_division")
+			var middle := (cuts[j] + cuts[j + 1]) / 2 + start
+			var part := kind
+			for hole: Dictionary in holes:
+				if absi(middle - int(hole.at)) * 2 < int(hole.width):
+					part = hole.kind
+			_add_part(part, a + (b - a) * cuts[j] / maxi(long, 1), a + (b - a) * cuts[j + 1] / maxi(long, 1) if cuts[j + 1] < long else b)
+		start += long
+	for hole: Dictionary in holes:
+		if int(hole.at) * 2 < int(hole.width) or int(hole.at) * 2 + int(hole.width) > start * 2:
+			_wrong.append("a %s at %d doesn't fit in its %s" % [hole.kind, hole.at, kind])
+
+
+func _add_part(kind: String, a: Vector2i, b: Vector2i) -> void:
+	if a == b:
+		return
+	var it := Barrier.make(kind, kinds.lines.get(kind, {}), a, b)
+	if kind in ["gap", "door", "locked_door"]:
+		_openings.append(it)
+	if kind == "gap":
+		return
+	barriers.append(it)
+	if not it.sight:
+		_solid.append(it)
+
+
+static func _points(list: Array) -> Array[Vector2i]:
+	var points: Array[Vector2i] = []
+	for v: Array in list:
+		points.append(Vector2i(int(v[0]), int(v[1])))
+	return points
