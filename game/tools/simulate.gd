@@ -2,6 +2,7 @@ extends SceneTree
 ## Plays battles between two AIs and prints one line per battle. -- --map=halden --weather=rain --from=0 --games=6
 ## --prize0=never, safe or always changes how side 0 weighs the prize of the telegram, --break0=5 lets it break off on turn 5.
 ## --fuse=2.4 sets the charge for turn 2, beat 4, whatever the AI wants, and --fuse=never leaves it. --bridge=0 is the first.
+## --satchel=1 lets side 0 write papers as Capt. Threll does.
 ## In a supply battle --buy0=... and --buy1=... let a side call in units in a fixed way instead of by the AI's choice.
 ## --force=0 plays with chosen forces: the enemy takes a list of its commander, and the player one of all nine lists in
 ## turn. Another number shifts who meets whom.
@@ -10,7 +11,7 @@ const MIX: Array[String] = ["tank", "rifles", "mg", "rifles"]
 
 
 func _init() -> void:
-	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "prize0": "", "break0": "0", "buy0": "", "buy1": "", "fuse": "", "bridge": "", "force": ""}
+	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "prize0": "", "break0": "0", "buy0": "", "buy1": "", "fuse": "", "bridge": "", "force": "", "satchel": ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		opt[kv[0]] = kv[1] if kv.size() > 1 else "1"
@@ -57,6 +58,10 @@ func _init() -> void:
 				time += Time.get_ticks_msec() - t
 				turns += ai.thought
 				last[side] = ai.name
+				if side == 0 and opt.satchel != "":
+					var papers := Satchel.draft(b.view(0), 0, g)
+					if papers != null:
+						orders[Battle.satcheler(0)] = papers
 				for i in 3:
 					special[i] += int(ai.name.contains(["Creep", AI.GUARD, AI.SCOUT][i]))
 				if opt["buy%d" % side] != "":
@@ -126,6 +131,10 @@ func _init() -> void:
 				strength[u.side] += u.strength
 		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d surprises=%d-%d creeps=%d guards=%d looks=%d bridges=%d signals=%d-%d stops=%d-%d surprised=%d-%d slowest_stop=%dms guns=%d/%d/%d lanes=%d planes=%d-%d struck=%d-%d own=%d-%d shots=%s" % [
 			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, time / 2 / (b.turn - 1), float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, surprises[0], surprises[1], special[0], special[1], special[2], b.bridges.size(), signals[0], signals[1], 1 - b.stops[0], 1 - b.stops[1], surprised[0], surprised[1], halfway, guns[0], guns[1], guns[2], lanes, planes[0], planes[1], struck[0], struck[1], friends[0], friends[1], ",".join(Array(shots).map(str))])
+		for side in 2:
+			var s: Satchel = b.satchels[side]
+			if s != null:
+				print("  papers of %d: place=%d found=%d caught=%s" % [side, s.place, s.found, s.caught])
 		if data.has("telegram"):
 			print("  prize=%s side=%d withdrawn=%s" % [data.telegram.prizes[b._sealed].kind, b.prize_side, b.withdrawn])
 		if data.has("charge"):

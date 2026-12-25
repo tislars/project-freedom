@@ -219,6 +219,9 @@ func _tell(side: int) -> void:
 				lines.append("The bridge goes up on beat %d" % e.beat)
 			"pulled":
 				lines.append("The charge is pulled out on beat %d" % e.beat)
+			"papers":
+				if before.satchels[side] == null or not Satchel.exposed(before, side):
+					lines.append("The enemy will find your papers on beat %d" % e.beat)
 			"waited":
 				waiting += 1
 				text.get_or_add(id, "No signal")

@@ -104,6 +104,8 @@ var _codebook := Codebook.new()
 var _listened: Array[bool] = []  ## Per turn played: whether someone could overhear the enemy's word.
 var _strip: Button  ## The word on the radio. Opens the codebook.
 var _codes: PanelContainer  ## The codebook, while it is the open menu.
+var _papers: PanelContainer  ## Papers to write or read, while they are the open menu.
+var _write: Button  ## Lets the chosen unit carry papers.
 var _telegram: PanelContainer  ## The telegram, while it is the open menu.
 
 
@@ -247,6 +249,8 @@ func _witnessed(e: Dictionary) -> bool:
 		return battle.attacker() == 0
 	if e.t in ["flight", "strike"]:
 		return e.side == 0 or part_in_sight(e, board.sights[e.beat - 1], board.sights[e.beat])
+	if e.t == "papers":
+		return e.side == 0 and _frames[e.beat].has(e.unit) and _frames[e.beat][e.unit].seen
 	if e.t == "lane":
 		return not e.path.is_empty()
 	if e.t in ["starts", "waited"]:
@@ -371,6 +375,8 @@ func _plan() -> void:
 		_turn.text += "\nYour plane comes this turn, on beat %d" % Flight.beat(battle.map, battle.flights[0].mark, battle.flights[0].dir)
 	if battle.engines(0) != "":
 		_turn.text += "\nEngines in the %s: an enemy plane comes" % battle.engines(0)
+	if _found_papers() != "":
+		_turn.text += "\nPapers: \u201c%s\u201d\n%s" % [_found_papers(), Sheet.WARNING]
 	_weather.text = _conditions_text() + (_leader_text() if battle.turn == 1 else "")
 	_refresh()
 	if battle.prize >= 0 and battle.turn == int(battle.data.telegram.turn):
@@ -417,6 +423,8 @@ func _process(delta: float) -> void:
 			_sound.make("plane")
 		_save()
 		_refresh()
+		if _found_papers() != "" and battle.satchels[1].found == battle.turn - 1 and not (is_instance_valid(_telegram) and _telegram == _menu and _menu.visible):
+			_read_papers()
 	if _state == "plan":
 		_held = _held + delta if _go.button_pressed else 0.0
 		_go_fill.size = Vector2(_go.size.x * minf(1.0, _held / 0.45), 10)
@@ -430,7 +438,7 @@ func _process(delta: float) -> void:
 		_sound.reach(board.clock)
 		_watch_label.text = "Beat %d of %d" % [board.beat(), Battle.BEATS]
 		if _state == "study":
-			_watch_label.text = "Turn %d. Enemy plan: %s. Beat %d" % [_chapter + 1, _chapters[_chapter].plan, board.beat()]
+			_watch_label.text = "Turn %d. Enemy plan: %s. %sBeat %d" % [_chapter + 1, _chapters[_chapter].plan, _chapters[_chapter].papers, board.beat()]
 		if board.clock > board.length():
 			if _state == "watch":
 				_after()
@@ -587,6 +595,7 @@ func _study() -> void:
 		var all := _orders_from(history[i])
 		var chapter := {"frames": [_truth(b)] as Array[Dictionary], "smokes": [b.smoke.duplicate()] as Array[Dictionary], "bridges": b.bridges.duplicate(), "owners": b.owners.duplicate(), "depots": [b.caches.duplicate()], "empties": [b.guns.duplicate()], "marks": _marks(b)}
 		chapter.plan = plans[i] if i < plans.size() and plans[i] != "" else "stay"
+		chapter.papers = ("He believed your papers. " if Satchel.believed(b, 1) else "He didn't believe your papers. ") if Satchel.counts(b, 1) else ""
 		var arrows: Array[Dictionary] = []
 		for u in b.units:
 			var o: Order = all.get(u.id, Order.along(u.rest_of_path()) if u.walking() else u.order)
@@ -662,7 +671,7 @@ func _play() -> void:
 	_hint.hide()
 	_supplies.hide()
 	_charge.hide()
-	if _shopping() or _reading() or (is_instance_valid(_telegram) and _telegram == _menu):
+	if _shopping() or _reading() or (is_instance_valid(_papers) and _papers == _menu) or (is_instance_valid(_telegram) and _telegram == _menu):
 		_menu.hide()
 	_show_word()
 	_watch.show()
@@ -820,6 +829,8 @@ func _snapshot() -> Dictionary:
 ## The most important things that happened, for the start of the next turn. expected: who was on the way before.
 func _tell(expected: Array[Dictionary]) -> String:
 	var said: PackedStringArray = []
+	if _found_papers() != "" and battle.satchels[1].found == battle.turn - 1:
+		said.append("you found enemy papers")
 	for e in _story:
 		if e.t == "objective":
 			said.append("%s is %s" % [battle.place_name(e.place), "yours" if e.side == 0 else "lost"])
@@ -1247,6 +1258,68 @@ func _show_air() -> void:
 	var o: Order = orders[Battle.flyer(0)]
 	_what.text = "Comes from the %s next turn, and strikes on beat %d" % [Flight.edge(battle.map, o.target, o.facing), Flight.beat(battle.map, o.target, o.facing)]
 	_said.text = "Drag the mark to slide it along the line, or draw another line. A strike alone doesn't pin: something else has to keep them there, or finish them"
+
+
+# --- The satchel ---
+
+
+## What the papers say that your side found, as long as that counts, or "".
+func _found_papers() -> String:
+	return Satchel.text(battle, 1, battle.satchels[1].place) if Satchel.counts(battle, 0) else ""
+
+
+func _read_papers() -> void:
+	var box := _open_menu("Papers found", "Your men found these on the enemy.")
+	_papers = _menu
+	box.add_child(Sheet.new(_found_papers()))
+	_menu_button(box, "Done", func() -> void: pass)
+
+
+## Where the papers are that you wrote, now or on an earlier turn: [unit, place], or empty.
+func _written() -> PackedInt32Array:
+	if battle.satchels[0] != null:
+		return [battle.satchels[0].carrier, battle.satchels[0].place]
+	var o: Order = orders.get(Battle.satcheler(0))
+	return [o.aim, o.target] if o != null else []
+
+
+func _on_write() -> void:
+	var u := _chosen()
+	if u == null or _state != "plan":
+		return
+	var leader := battle.commander
+	var box := _open_menu("Write a satchel", "%s will carry it. The enemy finds it when he comes within 1 hex, or when this unit breaks or is stormed. If he believes it, one of his reserves goes there. It counts for %d turns.\nOne satchel per battle. You won't hear if it was found.\n%s trusts papers %d out of 4. He acts on them from %d." % [u.name, Satchel.LASTS, leader.name, int(leader.trust), Satchel.BELIEVES])
+	_papers = _menu
+	var now := _written()
+	var place := now[1] if not now.is_empty() and now[0] == u.id else -1
+	box.add_child(Sheet.new(Satchel.text(battle, 0, place) if place >= 0 else "Tap a place."))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	box.add_child(row)
+	for p in battle.places.size():
+		var b := Look.button(battle.place_name(p), 22)
+		b.custom_minimum_size.y = Look.TOUCH
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		Look.paint(b, p == place)
+		b.pressed.connect(_set_papers.bind(u, p))
+		row.add_child(b)
+	if place >= 0:
+		_menu_button(box, "Don't write it", _set_papers.bind(u, -1))
+	_menu_button(box, "Done", func() -> void: pass)
+
+
+func _set_papers(u: Unit, place: int) -> void:
+	if _state != "plan":
+		return
+	if place < 0:
+		orders.erase(Battle.satcheler(0))
+	else:
+		orders[Battle.satcheler(0)] = Order.satchel(u.id, place)
+	_sound.make("pencil")
+	_save()
+	_refresh()
+	if place >= 0:
+		_on_write()
 
 
 # --- Giving orders ---
@@ -1758,6 +1831,10 @@ func _refresh(full: bool = true) -> void:
 		var aim := _aim_of(u)
 		if board.tokens.has(aim) and board.tokens[aim].seen:
 			board.aims.append({"from": o.path[-1] if o.moves() and not o.path.is_empty() else u.hex, "to": board.tokens[aim].hex, "strong": u.id == board.selected})
+	if not _written().is_empty():
+		var u := battle.unit(_written()[0])
+		if u.alive and not u.broken:
+			board.notes.append({"hex": u.hex, "text": "Carries papers"})
 	for id: int in battle.known[0]:
 		var s: Sighting = battle.known[0][id]
 		if not s.lane.is_empty() and not assumed.has(id):
@@ -1872,6 +1949,7 @@ func _show_bar() -> void:
 		b.visible = kind in useful
 		b.text = "Stop" if kind == Order.HOLD and on_the_way else Order.NAMES[kind]
 		Look.paint(b, Order.NAMES[kind].to_lower() == aiming if aiming != "" else (o != null and (kind == o.type or (kind == Order.MAN and o.mans))))
+	_write.visible = not useful.is_empty() and aiming == "" and not battle.stopped() and Satchel.problem(battle, 0, Order.satchel(u.id, 0)) == ""
 	_beats.visible = false
 	_fuse.visible = false
 	_buttons.visible = not useful.is_empty()
@@ -1898,6 +1976,12 @@ func _show_bar() -> void:
 		else:
 			var seen := battle.view(0)
 			board.way_home = WayHome.route(seen, seen.unit(u.id))
+		var papers := _written()
+		if not papers.is_empty() and papers[0] == u.id:
+			_said.text = "Carries papers: \u201c%s\u201d They can be found when an enemy is next to it, or when it breaks" % Satchel.text(battle, 0, papers[1])
+			Look.paint(_write, true)
+		else:
+			Look.paint(_write, false)
 		var aim := _aim_of(u)
 		if board.tokens.has(aim) and board.tokens[aim].seen:
 			_said.text = "Fires at the enemy %s first when it can. Tap that enemy again to let go" % UnitType.all[board.tokens[aim].kind].name.to_lower()
@@ -2051,7 +2135,7 @@ func _order_text(u: Unit, o: Order) -> String:
 func _show_beats(u: Unit, o: Order) -> void:
 	var timed := (o.moves() and not o.path.is_empty()) or o.shells()
 	_beats.visible = (timed or o.type == Order.AMBUSH) and aiming == "" and not u.broken
-	_beat_label.text = "Land on beat" if o.shells() else ("Start on beat" if timed else "Fire within (hexes)")
+	_beat_label.text = "Land on\nbeat" if o.shells() else ("Start on\nbeat" if timed else "Fire within\n(hexes)")
 	for i in 6:
 		var b := _beat_buttons[i]
 		b.visible = timed or i < u.type.range_max
@@ -2302,10 +2386,15 @@ func _build_bar() -> void:
 	_buttons = line
 	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE, Order.LANE, Order.MAN]:
 		var b := Look.button(Order.NAMES[kind], 21)
-		b.custom_minimum_size = Vector2(130, 62)
+		b.custom_minimum_size = Vector2(124, 62)
 		b.pressed.connect(_on_order.bind(kind))
 		line.add_child(b)
 		_order_buttons[kind] = b
+	_write = Look.button("")
+	_write.custom_minimum_size = Vector2(62, 62)
+	_write.pressed.connect(_on_write)
+	_write.draw.connect(Sheet.icon.bind(_write))
+	line.add_child(_write)
 	_beats = HBoxContainer.new()
 	_beats.add_theme_constant_override("separation", 3)
 	_beats.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_END
