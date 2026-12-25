@@ -696,7 +696,12 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 - An older campaign can go on, so the version of its save stays.
 - The commanders differ by one value in `commanders.json`: fetch, leave or wait. It is added to whichever plan they play, as with empty guns, so there is no new plan and no new codeword.
 
-**Measured:** @@
+**Measured:** against main with the blind side, on the same seeds.
+- 810 battles, 90 per map: the player won 430 instead of 406 (53% and 50%, with a margin of about 2.5 points on the difference). Per map, main and new: Brannock 37 and 34, Corvane 41 and 43, Halden 49 and 49, Kestrel 53 and 62, Orrin 46 and 48, Ostrel 49 and 51, Sorrel 47 and 47, Tessel 40 and 47, Veldon 44 and 49.
+- Per battle the player's side picks up its own 0.58 times and takes prisoners 0.91 times, the enemy 0.26 and 0.67 times. Another 0.70 of the player's units and 0.62 of the enemy's are cut off when they are destroyed. Something is picked up in 88% of the battles.
+- Oslin fetches his own 0.41 times per battle, Varrick 0.22 and Threll 0.17: they also pick up what happens to lie where they end.
+- 100 campaigns with real battles: side 0 won 44 instead of 41, 48 instead of 45 were decided by week 3, and who was ahead after week 3 won 88 both times. Only 48 units lived on, about one in two campaigns. Letting the computer walk 12 beats instead of 9 for its survivors didn't change that (tried before the blind side).
+- Thinking time per turn, 9 battles per map, taken in turns with main: -2% on Halden and Orrin, +7% on Veldon.
 
 **Left out:** carrying, a hospital, survivors who are still lying there when the battle ends (they are lost), and any effect of fire on them.
 
