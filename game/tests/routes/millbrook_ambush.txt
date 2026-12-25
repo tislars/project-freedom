@@ -1,0 +1,22 @@
+# A stone brings both guards of the mill to the road, side by side in front of the gun and two grenades.
+mission millbrook
+seed 1
+turn 1
+  Corin sneak 6,17; takedown Field
+  Brandt move 6,12
+  Harker move 6,13
+turn 2
+  Harker distract 8,10
+turn 3
+  Brandt suppress Gate
+  Harker grenades 8,10
+  Corin sneak 8,14 ; shoot best
+turn 4
+  Harker towards 14,8
+  ? Corin shoot best
+  ? Brandt shoot best
+turn 5
+  Harker move 15,7
+turn 6
+expect won
+expect losses 0
