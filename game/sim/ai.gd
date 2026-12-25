@@ -948,7 +948,7 @@ func _join() -> Order:
 	return Order.specialist(s.who, s.unit)
 
 
-## A noise, when it opens the side of an enemy to a friend and the plan goes better with it. Null for nothing.
+## A noise at an enemy that a friend will be close to, when the plan goes better with it. Null for nothing.
 func _noise(orders: Dictionary, guesses: Array[Dictionary]) -> Order:
 	var s := _v.specialists[_side]
 	if _v.turn == 1:
@@ -957,9 +957,9 @@ func _noise(orders: Dictionary, guesses: Array[Dictionary]) -> Order:
 		return null
 	var tries := PackedInt32Array()
 	for h in s.works_on(_v):
-		var to := s.turned(_v, h)
-		var facing := _v.unit_at(h, 1 - _side).facing
-		if _friends.any(func(u: Unit) -> bool: return _v.map.gap(u.hex, h) <= u.type.range_max and _v.map.in_front(h, facing, u.hex) and not _v.map.in_front(h, to, u.hex) and _v.map.clear(u.hex, h, _v.smoke)):
+		if _friends.any(func(u: Unit) -> bool:
+				var o: Order = orders.get(u.id, u.order)
+				return u.type.barrage == 0 and _v.map.gap(o.path[-1] if o.moves() and not o.path.is_empty() else u.hex, h) <= u.type.range_max):
 			tries.append(h)
 	if tries.is_empty():
 		return null
@@ -978,7 +978,7 @@ func _worth_of(orders: Dictionary, guesses: Array[Dictionary]) -> int:
 	return guesses.reduce(func(n: int, g: Dictionary) -> int: return n + _play(orders, g), 0)
 
 
-## Sends the specialist's unit to the back of an enemy that it can reach this turn without another one seeing it there,
+## Sends the specialist's unit to the back of an enemy that it can reach in two turns without another one seeing it there,
 ## if that doesn't cost the plan more than it is worth. Empty for nothing.
 func _officer(orders: Dictionary, guesses: Array[Dictionary]) -> Dictionary:
 	var s := _v.specialists[_side]
@@ -987,10 +987,10 @@ func _officer(orders: Dictionary, guesses: Array[Dictionary]) -> Dictionary:
 		return {}
 	var tries: Array[Array] = []
 	for e in _foes:
-		if not e.type.foot or e.broken or s.problem(_v, e.hex) != "":
+		if not e.type.foot or e.broken:
 			continue
 		for h in _v.map.near.slice(e.hex * 6, e.hex * 6 + 6):
-			if h < 0 or _v.map.in_front(e.hex, e.facing, h) or _floods[u.id][0][h] > u.type.speed * Battle.BEATS or (h != u.hex and _v.unit_at(h) != null):
+			if h < 0 or _v.map.in_front(e.hex, e.facing, h) or _floods[u.id][0][h] > u.type.speed * Battle.BEATS * SOON or (h != u.hex and _v.unit_at(h) != null):
 				continue
 			var there := u.copy()
 			there.hex = h
@@ -1002,7 +1002,9 @@ func _officer(orders: Dictionary, guesses: Array[Dictionary]) -> Dictionary:
 	var most := _worth_of(orders, guesses) - OFFICER * guesses.size()
 	var best := {}
 	for t: Array in tries.slice(0, NOISES):
-		var more := {u.id: _go(u, t[1], t[3], false), Battle.helper(_side): Order.specialist(s.who, s.unit, t[2])}
+		var more := {u.id: _go(u, t[1], t[3], false)}
+		if t[0] <= u.type.speed * Battle.BEATS and s.problem(_v, t[2]) == "":
+			more[Battle.helper(_side)] = Order.specialist(s.who, s.unit, t[2])
 		var worth := _worth_of(orders.merged(more, true), guesses)
 		if worth >= most:
 			most = worth
