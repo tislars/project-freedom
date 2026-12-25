@@ -121,6 +121,22 @@ Once per battle you can stop a turn halfway, when things go wrong, and give two 
 - Mortars that have fired this turn can't fire again. A bridge and manning a gun take a whole turn, so they can't start halfway. A storm ordered then is never a surprise. Nobody climbs on a tank halfway. Riders can choose a later beat to get off, and whoever already got off gets no new orders.
 - The enemy has one too, by the same rules, and decides before you do. When it uses it, you hear its first unit.
 
+### Planes
+
+Each side has two flights per battle, at most one per turn, and none in rain, in fog or at night. You draw a straight line across the map, along one of the six directions, and mark one hex on it. **The plane comes next turn.**
+
+- It enters where the line begins and does 4 hexes per beat, or 6 on a large map. So the way to the marked hex sets the beat.
+- The marked hex and the next two along the line are hit like a barrage: attack 3 on soldiers and 4 on vehicles, minus cover or armour, and 4 suppression. It hits friends and empty guns too.
+- **A strike alone doesn't pin.** Something else has to keep the enemy there, or finish the job.
+- At the start of that turn both sides hear engines, and from which edge. The line stays secret. So does what the plane hit, unless your own units see it: a plane doesn't scout.
+- During the turn you see your own plane's shadow all the way, and an enemy's only over ground in your sight.
+- The enemy tries a few lines where it expects you, mostly along roads. When it hears yours, it guesses the worst line from that edge. A careful commander may send whoever is in the open there into cover, Col. Varrick goes on regardless.
+- In a turn stopped by the stopwatch nobody can ask for a plane, and nobody learns that the other side has asked for one. A plane that has struck by then doesn't strike again.
+
+*Example:* an enemy column is on the only road, and you draw a strike along it. He hears engines in the west and must choose: leave the road and lose a turn, or keep going. Your machine gun fires on beat 2, so that the column is still there when the plane comes on beat 4.
+
+The practice battle has no planes.
+
 ### Fire
 
 - Every unit has 10 **strength**. At 0 it is destroyed. Its survivors can still be picked up, see *Survivors*.
@@ -186,7 +202,7 @@ If two enemies enter the same free hex on the same beat, or try to swap places, 
 - They climb on during beat 1, so the tank leaves from beat 2. A tank takes one unit. Pinned units can't climb on, and a pinned or broken tank takes nobody.
 - **On a beat you choose, from beat 2, they get off** onto a free hex beside the tank, after it moved on that beat. You can choose a hex to be close to, otherwise it is behind the tank. They only get off in the way of their own tank if there is no other hex. They do nothing else that turn: no fire, no digging in.
 - **With no free hex they stay on,** and get off as soon as there is one. That can be the next turn, from beat 1. If enemies want to get off on the same hex on the same beat, both stay on for that beat.
-- While they ride, nobody can hit them separately, not with shells either. But **every hit on the tank gives them 6 suppression**, and that pins them. Two hits from the side on one beat break them. The blast of a charge under the bridge they are on is the exception: it hits them like everyone there.
+- While they ride, nobody can hit them separately, not with shells or a plane either. But **every hit on the tank gives them 6 suppression**, and that pins them. Two hits from the side on one beat break them. The blast of a charge under the bridge they are on is the exception: it hits them like everyone there.
 - **Pinned or broken riders fall off there and then.**
 - The other side sees them only when it sees the tank, and then always. A tank that is only heard doesn't tell that it carries anyone.
 - Everyone fires at a tank with riders first, unless you chose another target.
@@ -348,7 +364,7 @@ You always know the terrain, the objective and who holds each location. Enemy un
 
 ### Codewords
 
-The enemy commander has a word for each kind of plan: hold, trap, flank, storm, all out, smoke and advance. You overhear the word for its new plan before you give your orders, but only if your scouts, or any unit on a hill, stood still for the whole turn before and are not broken. So never on the first turn, and scouts that listen don't scout.
+The enemy commander has a word for each kind of plan: hold, trap, flank, storm, all out, smoke, advance and scatter. You overhear the word for its new plan before you give your orders, but only if your scouts, or any unit on a hill, stood still for the whole turn before and are not broken. So never on the first turn, and scouts that listen don't scout.
 
 - **The word never says which unit or which place.** You learn what it means by watching what happens, and you pencil that in. The game doesn't confirm it during the battle. Studying the battle afterwards shows what each word you heard stood for.
 - **Each commander keeps the same words for good,** so your codebook grows from battle to battle.

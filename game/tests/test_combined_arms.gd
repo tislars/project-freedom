@@ -396,6 +396,15 @@ func test_riders_on_the_hex_of_their_lost_tank_can_pick_up_its_men() -> void:
 	same([b.units[1].strength, b.units[0].saved], [7, true], "they stand on the ground")
 
 
+func test_a_plane_hits_the_tank_and_shakes_its_riders_once() -> void:
+	var b := _aboard()
+	b.beat = Flight.beat(b.map, b.map.at(5, 5), 0)
+	b._on.resize(b.map.count)
+	b.flights[1] = {"edge": "west", "mark": b.map.at(5, 5), "dir": 0}
+	b._land_shells([])
+	same([b.units[0].strength < 10, b.units[1].strength, b.units[1].suppression], [true, 10, Battle.JOLT], "like any other hit")
+
+
 func test_prisoners_do_not_tell_of_riders() -> void:
 	var b := _aboard()
 	b._talk(1, b.map.at(8, 5))

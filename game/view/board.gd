@@ -18,6 +18,7 @@ const SHOT := 0.9  ## One volley, from the muzzle to the target. It hits at LAND
 const LANDS := 0.25
 const APART := 0.26  ## Between volleys at the same target.
 const SHELLING := 1.2
+const SHELLS := ["barrage", "smoke", "strike", "blast"]  ## What takes that long.
 const SIGNAL := 1.3  ## A light goes up.
 const RADIO := 1.0  ## Someone is heard on the radio, halfway the turn.
 const SLOWING := 1.2  ## The last seconds before a turn that stops halfway.
@@ -35,6 +36,8 @@ var notes: Array[Dictionary] = []  ## {hex, text, foe, below}
 var shells: Array[Dictionary] = []  ## {from, to, beat, smoke}
 var signals: Array[Dictionary] = []  ## {line, hexes}: who waits for whose signal and for what, and the area it is about.
 var aims: Array[Dictionary] = []  ## {from, to, strong}: who was told to fire at whom.
+var flights: Array[Dictionary] = []  ## {way, hexes, next}: the line of a plane of the player, what it strikes, and whether that is next turn.
+var lining: bool = false  ## A drag from any hex draws the line of a plane.
 var lanes: Array[Dictionary] = []  ## {from, path, side}: the fire lanes the player knows of.
 var laning: bool = false  ## A finger over the lit hexes lays a fire lane.
 var smoke: Dictionary = {}  ## Hexes with smoke now.
@@ -209,7 +212,7 @@ func _draw_to(p: Vector2) -> void:
 	var h := Ground.hex_at(p, map)
 	if h < 0 or (not _dragging and (h == _press or p.distance_to(_press_at) < 24)):
 		return
-	if token_at(_press) < 0:
+	if token_at(_press) < 0 and not lining:
 		return
 	_dragging = true
 	var last := _path[_path.size() - 1] if not _path.is_empty() else _press
@@ -270,7 +273,7 @@ func _pull(delta: float) -> void:
 ## one, because an accidental order replaces the old one.
 func _orders_from(h: int) -> bool:
 	var id := token_at(h) if h >= 0 else -1
-	return _may_order and id >= 0 and id == selected
+	return _may_order and (lining or (id >= 0 and id == selected))
 
 
 ## On a large map the land around the hexes takes touches too, so you can move the map there.
@@ -338,14 +341,16 @@ func _schedule(n: int) -> Dictionary:
 			t = WALK + PAUSE
 			b.done[e.target if e.t == "stormed" else e.unit] = e.start
 	for e: Dictionary in b.events:
-		if e.t in ["barrage", "smoke", "blast"]:
+		if e.t in SHELLS:
 			e.start = t
 			e.length = SHELLING if e.t != "blast" else BLAST
 			for id: int in now.keys() + was.keys():
 				var u: Dictionary = now.get(id, was.get(id))
-				if e.t != "smoke" and u.seen and map.gap(u.hex, e.to) <= 1:
-					b.hits[id] = [{"at": t + (SHELLING * 0.45 if e.t == "barrage" else 0.1), "damage": 0, "shells": e.t == "barrage"}]
-	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["barrage", "smoke", "blast"]):
+				if e.t in ["barrage", "blast"] and u.seen and map.gap(u.hex, e.to) <= 1:
+					b.hits[id] = [{"at": t + (SHELLING * 0.45 if e.t == "barrage" else 0.1), "damage": 0, "shells": "shells" if e.t == "barrage" else "the blast"}]
+				elif e.t == "strike" and u.seen and u.hex in e.hexes:
+					b.hits[id] = [{"at": t + SHELLING * 0.45, "damage": 0, "shells": "a plane"}]
+	if b.events.any(func(e: Dictionary) -> bool: return e.t in SHELLS):
 		t += SHELLING
 	var targets := {}
 	for e: Dictionary in b.events:
@@ -378,7 +383,7 @@ func _schedule(n: int) -> Dictionary:
 		if e.t in ["state", "destroyed", "left"]:
 			e.start = b.done.get(e.unit, WALK * 0.5)
 	b.settled = maxf(b.walk, b.done.values().max() if not b.done.is_empty() else 0.0)
-	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["barrage", "smoke"]):
+	if b.events.any(func(e: Dictionary) -> bool: return e.t in SHELLS):
 		b.settled = maxf(b.settled, SHELLING * 0.45 + b.walk)
 	for e: Dictionary in b.events:
 		if e.has("length"):
@@ -404,6 +409,8 @@ func _schedule(n: int) -> Dictionary:
 		t = maxf(t, b.settled) + LEAVING
 	elif b.events.any(func(e: Dictionary) -> bool: return e.t in ["cache", "found", "pulled", "papers"] and e.has("start")):
 		t = maxf(t, b.walk + LEAVING)
+	if b.events.any(func(e: Dictionary) -> bool: return e.t == "flight"):
+		t = maxf(t, WALK)
 	b.length = maxf(t, b.settled) + 0.15 if t > 0 else QUIET
 	b.settled = maxf(b.settled, b.length * 0.5)
 	return b
@@ -478,6 +485,10 @@ func action() -> Rect2:
 				hexes[e.get("to", e.get("hex", -1))] = true
 				if e.t == "fire" and now.has(e.unit) and now[e.unit].seen:
 					hexes[e.from] = true
+			elif e.beat == n and e.t == "strike":
+				for h: int in e.hexes:
+					hexes[h] = true
+	hexes.erase(-1)
 	if hexes.is_empty():
 		return Rect2()
 	var part := Rect2(at(hexes.keys()[0]), Vector2.ZERO)
@@ -518,6 +529,9 @@ func _draw() -> void:
 	for s in signals:
 		for h: int in s.hexes:
 			draw_colored_polygon(Ground.hex_shape(at(h), 2), Color(Look.FLARE, 0.3))
+	for f in flights:
+		for h: int in f.hexes:
+			draw_colored_polygon(Ground.hex_shape(at(h), 2), Color(Look.FOE, 0.28))
 	for h in sites:
 		Ground.draw_bridge(self, at(h), 0.5)
 		draw_polyline(_closed(Ground.hex_shape(at(h), 3)), Look.ORDER, 3.0, true)
@@ -537,6 +551,8 @@ func _draw() -> void:
 	_arrows(arrows)
 	for s in shells:
 		_arc(at(s.from), at(s.to))
+	for f in flights:
+		_flight(f)
 	_clouds(smoke, smoke, 1.0)
 	if not charge.is_empty():
 		_barrel(at(charge.hex) + Vector2(-20, 20))
@@ -604,6 +620,19 @@ func _arrows(list: Array[Dictionary]) -> void:
 		for h: int in a.path:
 			p.append(at(h))
 		Look.arrow(self, p, a.colour, a.width, a.dashed)
+
+
+## The line of a plane, from edge to edge, with a mark on the first hex it strikes.
+func _flight(f: Dictionary) -> void:
+	Look.arrow(self, PackedVector2Array(Array(f.way).map(at)), Look.ORDER, 5.0, f.next)
+	var p := at(f.hexes[0])
+	var ahead := (at(f.way[-1]) - at(f.way[0])).normalized()
+	for ink: Array in [[Color("1b1813"), 8.0], [Look.AMBER, 4.0]]:
+		draw_arc(p, 34, 0, TAU, 40, ink[0], ink[1], true)
+		if lining and f.next:
+			for way: float in [-1.0, 1.0]:
+				var tip := p + ahead * 52 * way
+				draw_polyline(PackedVector2Array([tip + (ahead.orthogonal() * 9 - ahead * way * 9), tip, tip - (ahead.orthogonal() * 9 + ahead * way * 9)]), ink[0], ink[1], true)
 
 
 ## A fire lane: its hexes, and thin lines from the gun to both ends.
@@ -1029,6 +1058,9 @@ func _draw_playback() -> void:
 			spots[e.unit] += Vector2((1 if (now[e.unit].side == 0) != e.get("home", false) else -1) * Ground.W * leaving[e.unit], 0)
 	for id: int in now:
 		_shadow(spots[id], 1.0 - leaving.get(id, 0.0))
+	for e: Dictionary in plays.events:
+		if e.t == "flight":
+			_plane(e, plays, t)
 	for id: int in was:
 		if not now.has(id):
 			spots[id] = at(was[id].hex)
@@ -1107,6 +1139,21 @@ func _man_gun(p: Vector2, t: Dictionary, part: float, kind: int) -> void:
 		_token(p, t, 1.0)
 
 
+## The shadow of a plane on the land. It is over the mark at the moment that its strike begins.
+func _plane(e: Dictionary, plays: Dictionary, t: float) -> void:
+	var last: int = e.hexes.size() - 1
+	var x: float = last * t / plays.length
+	for s: Dictionary in plays.events:
+		if s.t == "strike" and s.side == e.side:
+			var mark: int = e.hexes.find(Array(s.hexes).filter(func(h: int) -> bool: return h >= 0)[0])
+			if mark >= 0:
+				x = mark * t / maxf(0.01, s.start) if t < s.start else mark + (last - mark) * (t - s.start) / (plays.length - s.start)
+	var a: int = e.hexes[int(x)]
+	var b: int = e.hexes[mini(int(x) + 1, last)]
+	if a >= 0 and b >= 0:
+		Effects.plane(self, at(a).lerp(at(b), x - int(x)), -e.dir * PI / 3)
+
+
 ## A unit as it looks at this moment of the beat: each hit counts when it lands.
 func _struck(id: int, was: Dictionary, now: Dictionary, plays: Dictionary, t: float) -> Dictionary:
 	var token := now.duplicate()
@@ -1151,6 +1198,8 @@ func _draw_event(e: Dictionary, part: float, spots: Dictionary, now: Dictionary)
 				lights += Effects.volley(self, UnitType.MG, at(e.from), at(way[i]).lerp(at(way[i + 1]), x - i), part, e.unit * 7 + e.beat)
 		"barrage":
 			lights += Effects.barrage(self, map, e.to, part)
+		"strike":
+			lights += Effects.strike(self, map, e.hexes, part)
 		"blast":
 			for i in 3:
 				var k := part * 1.4 - i * 0.15
@@ -1173,10 +1222,8 @@ func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, 
 				_label(spots.get(e.target, at(e.to)) - Vector2(0, age * 14), [Vector2(side, -26), Vector2(side * 1.8, 0), Vector2(-side * 1.8, 0), Vector2(0, 42), Vector2(0, -62)], "-%d%s" % [e.damage, " flank" if e.flank else ""], Look.FOE, paper, 17)
 		"state":
 			if e.state == "Broken" and shown.has(e.unit) and shown[e.unit].seen:
-				var hits: Array = plays.hits.get(e.unit, [])
-				var why := "fire, cut off" if shown[e.unit].get("cut", false) and not hits.any(func(h: Dictionary) -> bool: return h.get("flank", false)) else "fire from the side"
-				if hits.any(func(h: Dictionary) -> bool: return h.has("shells")):
-					why = "shells" if hits.any(func(h: Dictionary) -> bool: return h.get("shells", false)) else "the blast"
+				var shelled := (plays.hits.get(e.unit, []) as Array).filter(func(h: Dictionary) -> bool: return h.has("shells"))
+				var why: String = shelled[0].shells if not shelled.is_empty() else ("fire, cut off" if shown[e.unit].get("cut", false) and not plays.hits.get(e.unit, []).any(func(h: Dictionary) -> bool: return h.get("flank", false)) else "fire from the side")
 				_label(spots[e.unit], [Vector2(0, -53), Vector2(0, 42), Vector2(0, -78)], "Broken by " + why, paper, Look.INK, 16)
 				shown[e.unit].word = ""
 		"stormed", "repelled":
