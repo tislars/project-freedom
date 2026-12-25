@@ -124,7 +124,8 @@ static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionar
 	var seen := func(frame: Dictionary) -> bool: return u.side == 0 or (frame.has(u.id) and frame[u.id].seen)
 	match e.t:
 		"fire":
-			return [WEAPON[u.type.id]] if seen.call(now) else []
+			# Whoever mans a gun later in the turn fired with what it had then.
+			return [WEAPON[UnitType.all[now.get(u.id, was.get(u.id, {"kind": u.kind})).kind].id]] if seen.call(now) else []
 		"lane":
 			return ["mg"] if seen.call(now) else []
 		"barrage", "smoke":

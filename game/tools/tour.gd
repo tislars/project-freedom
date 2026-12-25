@@ -1393,6 +1393,7 @@ func _secrets() -> void:
 		twins.append(b)
 		await ready_to_plan(b)
 		b.enemy_orders.erase(Battle.buyer(1))
+		b.battle.stops[1] = 0  # With more units on their way the enemy may give other new orders halfway, by the rules.
 		if i == 1:
 			b.battle.pool[1] = 77
 			b.enemy_orders[Battle.buyer(1)] = Order.buy(PackedInt32Array([UnitType.RIFLES, UnitType.RIFLES, UnitType.RIFLES, UnitType.MG]))
