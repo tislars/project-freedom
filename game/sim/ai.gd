@@ -13,6 +13,7 @@ const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
 const RIDE_GAIN := 2  ## The hexes that riding on a tank must save this turn.
 const RIDE_WORTH := 2  ## How much better a plan must be with riders.
+const RIDE_SHORT := 5  ## Riders get off at least this far from a place it has to take or keep: enemies that nobody has seen are there.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
 const GUARD := "rear guard"
 const SCOUT := "scout looks"
@@ -511,7 +512,6 @@ func _threat(foes: Array[Unit]) -> PackedInt32Array:
 ## get off before it comes in front of a known enemy. Gives only the orders that change.
 func _ride(orders: Dictionary) -> Dictionary:
 	var rides := {}
-	var seen := _v.in_sight(_side)
 	for tank in _friends:
 		var o: Order = orders.get(tank.id, tank.order)
 		if not tank.type.vehicle or not o.moves() or o.type == Order.ASSAULT or o.path.is_empty():
@@ -527,7 +527,7 @@ func _ride(orders: Dictionary) -> Dictionary:
 			var to := way.path[-1]
 			var walked := _v.map.gap(_v.ahead(u, way, false)[-1], to)
 			for beat in range(2, Battle.BEATS + 1):
-				if _danger[places[beat - 1]] > 0 or seen[places[beat - 1]] == 0:
+				if _danger[places[beat - 1]] > 0 or _zone_gap(places[beat - 1]) < RIDE_SHORT:
 					break
 				var gain := walked - maxi(0, _v.map.gap(places[beat - 1], to) - 1)
 				if gain > best:
