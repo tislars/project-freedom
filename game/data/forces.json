@@ -3,7 +3,7 @@
   "prices": {"atgun": 14},
   "lists": {
     "Col. Varrick": [
-      ["tank", "tank", "tank", "rifles", "rifles", "rifles"],
+      ["tank", "tank", "tank", "scouts", "rifles", "rifles"],
       ["tank", "tank", "tank", "mg", "rifles", "rifles"],
       ["tank", "mg", "mg", "rifles", "rifles", "rifles", "rifles", "rifles"]
     ],

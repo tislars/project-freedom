@@ -1964,8 +1964,9 @@ func _force() -> void:
 	await shot("20-ask")
 	await press(button(main._ask, "Cancel"))
 	check(main._screen == f and f._types().size() == 6, "and cancelling keeps what you have chosen")
+	chosen = f.force
 	await press(f._start)
 	await press(button(main._ask, "Give it up"))
 	b = main._screen
 	await ready_to_plan(b)
-	check(b.force == f.force and Force.types_of(b.force).count("rifles") == 6, "giving it up starts the battle with your units")
+	check(b.force == chosen and Force.types_of(b.force).count("rifles") == 6, "giving it up starts the battle with your units")
