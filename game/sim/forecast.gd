@@ -66,7 +66,7 @@ static func _list(names: PackedStringArray) -> String:
 
 ## Without its number, which would tell how many there are.
 static func _enemy_name(u: Unit) -> String:
-	return u.name.to_lower() if u.name == "Engine noise" else u.type.name.to_lower()
+	return u.name.to_lower() if u.name in ["Engine noise", "Unknown unit"] else u.type.name.to_lower()
 
 
 ## Where this unit is when the shells land on this beat.
@@ -237,6 +237,9 @@ func _tell(side: int) -> void:
 				lines.append("%s%s: %s" % ["" if mine else "Enemy ", u.name if mine else _enemy_name(u), (text[u.id] as String).to_lower()])
 	if before.data.has("supplies"):
 		_tell_arrivals(side)
+	if after.leaver == side:
+		lines.insert(0, _tell_retreat())
+		return
 	if after.out > before.out:
 		_tell_out(side)
 		return
@@ -271,6 +274,13 @@ func _tell_arrivals(side: int) -> void:
 		said.append("%d wait%s for room" % [waiting, "s" if waiting == 1 else ""])
 	if not said.is_empty():
 		lines.insert(0, ", ".join(said))
+
+
+## For the side that broke off.
+func _tell_retreat() -> String:
+	if after.winner < 0:
+		return "%d more of your units must get out over your edge" % after.to_save
+	return "You withdraw in good order" if after.withdrawn else "You lose, because too few of your units get out"
 
 
 func _tell_out(side: int) -> void:

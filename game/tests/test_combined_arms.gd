@@ -293,6 +293,37 @@ func test_a_fire_lane_does_not_hit_riders() -> void:
 	yes(not _said(b, "lane").any(func(e: Dictionary) -> bool: return 1 in e.hits), "but not at them")
 
 
+func test_the_radio_post_does_not_tell_of_riders() -> void:
+	var b := field(_road(5), {}, "night")
+	var tank := put(b, 1, "tank", 14, 5)
+	var riders := put(b, 1, "rifles", 15, 5)
+	put(b, 0, "mortar", 0, 0)
+	riders.hex = tank.hex
+	riders.on = tank.id
+	riders.moved = true
+	tank.moved = true
+	b.reports[0] = b.turn
+	b.look()
+	same([b.known[0].has(tank.id), b.known[0].has(riders.id)], [true, false], "one unit on the move")
+	riders.on = -1
+	b.look()
+	yes(b.known[0].has(riders.id), "on foot it hears them too")
+
+
+func test_riders_withdraw_with_their_tank() -> void:
+	var b := field(_road(5))
+	var tank := put(b, 0, "tank", 0, 5)
+	var riders := put(b, 0, "rifles", 1, 5)
+	put(b, 0, "mortar", 8, 11)
+	put(b, 1, "mortar", 15, 0)
+	riders.hex = tank.hex
+	riders.on = tank.id
+	b.leaver = 0
+	b.to_save = 3
+	b._leave()
+	same([tank.out, riders.out, b.to_save], [true, true, 1], "both count")
+
+
 func test_everyone_fires_at_a_loaded_tank_first() -> void:
 	var b := field()
 	var tank := put(b, 0, "tank", 5, 5)
