@@ -1028,7 +1028,7 @@ func _survivors() -> void:
 	var b: BattleScreen = main._screen
 	await ready_to_plan(b)
 	var map := b.battle.map
-	var lost := b.battle.add(0, UnitType.RIFLES, map.at(10, 6), 0)
+	var lost := b.battle.add(0, UnitType.RIFLES, map.at(10, 7), 0)
 	lost.name = "4th Rifles"
 	lost.strength = 1
 	var foe := b.battle.add(1, UnitType.RIFLES, map.at(11, 9), 3)
@@ -1053,13 +1053,13 @@ func _survivors() -> void:
 	await tap(at(b, 11, 9))
 	check(b._what.text.begins_with("Enemy survivors, until turn 3"), "a tap explains them: " + b._what.text)
 	await wait(0.4)
-	await tap(at(b, 10, 6))
+	await tap(at(b, 10, 7))
 	check(b._what.text.begins_with("Survivors of 4th Rifles, until turn 3") and _fits(b._what), "your own too, and it fits: " + b._what.text)
 	await shot("22-tap")
 	b.battle.unit(3).suppression = 6
 	for u in hidden:
 		b.battle.known[0].erase(u.id)
-	await drag(b, [Vector2i(8, 5), Vector2i(9, 6), Vector2i(10, 6)])
+	await drag(b, [Vector2i(8, 5), Vector2i(9, 6), Vector2i(10, 7)])
 	await drag(b, [Vector2i(9, 9), Vector2i(10, 9), Vector2i(11, 9)])
 	check(b.forecast.outcomes.get(0, "").contains("icks up survivors") and b.forecast.outcomes.get(1, "").contains("akes prisoners"), "the forecast: %s" % b.forecast.outcomes)
 	await shot("22-plan")
@@ -1071,7 +1071,7 @@ func _survivors() -> void:
 	await _shot_at(b, took[0], 0.5, "22-pick-up")
 	b.board.clock = 99
 	await ready_to_plan(b)
-	check(b._what.text.contains("2nd Rifles picked up survivors of 4th Rifles") or b._what.text.contains("picked up survivors of 4th Rifles"), "the report: " + b._what.text)
+	check(b._what.text.contains("picked up survivors of 4th Rifles"), "the report: " + b._what.text)
 	var told := b.board.tokens.values().filter(func(t: Dictionary) -> bool: return t.get("told", false))
 	check(told.size() <= Battle.TOLD and not told.is_empty() and b._what.text.contains("prisoners told where"), "%d contacts from prisoners" % told.size())
 	await shot("22-told")

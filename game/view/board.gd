@@ -505,7 +505,8 @@ func _draw() -> void:
 	for h: int in guns:
 		Miniatures.draw_empty(self, at(h), guns[h].kind, guns[h].facing, 1.0)
 	for men in lying:
-		_stretcher(_place_of(men, guns), men, 1.0)
+		if token_at(men.hex) < 0:
+			_stretcher(_place_of(men, guns), men, 1.0)
 	_flags()
 	_find_name_spots(tokens.values().map(func(t: Dictionary) -> int: return t.hex))
 	_place_names(false)
@@ -546,8 +547,9 @@ func _draw() -> void:
 		_sign(at(tokens[id].hex), tokens[id])
 		if guns.has(tokens[id].hex):
 			_gun_below(at(tokens[id].hex), guns[tokens[id].hex].kind)
-		if lying.any(func(men: Dictionary) -> bool: return men.hex == tokens[id].hex):
-			_men_below(at(tokens[id].hex), lying.filter(func(men: Dictionary) -> bool: return men.hex == tokens[id].hex)[0])
+	for men in lying:
+		if token_at(men.hex) >= 0:
+			_men_below(at(men.hex), men)
 	for id in ids:
 		var word: String = tokens[id].get("word", "")
 		if word != "":
@@ -661,7 +663,7 @@ func _gun_below(p: Vector2, kind: int) -> void:
 
 ## Beside a gun on the same hex, and those of both sides apart.
 func _place_of(men: Dictionary, others: Dictionary) -> Vector2:
-	return at(men.hex) + Vector2(0, (-12 if men.side == 0 else 12) + (18 if others.has(men.hex) else 0))
+	return at(men.hex) + Vector2(0, (-12 if men.side == 0 else 12) + (24 if others.has(men.hex) else 0))
 
 
 ## A flat stretcher, with a dot for each turn that they still lie there.
@@ -679,7 +681,7 @@ func _stretcher(p: Vector2, men: Dictionary, alpha: float) -> void:
 
 ## A mark on a unit that covers survivors.
 func _men_below(p: Vector2, men: Dictionary) -> void:
-	draw_set_transform(p + Vector2(27, 22), 0.0, Vector2.ONE * 0.6)
+	draw_set_transform(p + Vector2(27, 14 if men.side == 0 else 28), 0.0, Vector2.ONE * 0.6)
 	_stretcher(Vector2.ZERO, men, 1.0)
 	draw_set_transform(Vector2.ZERO)
 

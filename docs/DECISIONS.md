@@ -612,3 +612,25 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 **Left out:** engineers who place charges, and engineers of the AI who repair the bridge: no map with a charge has engineers. The screen for a player who attacks a bridge with a charge, because no map has that.
 
 **Consequences:** setting the clock for next turn is never better than waiting a turn and setting it then, with more knowledge. The rule allows both, as the issue asks. If you never use the second half of the bar, the clock should need at least six beats. On *Delay at Tessel* the exit is on the far side of the river, so a blast behind tanks doesn't cut them off there. That needs a map where the enemy has to stay.
+
+## ADR-055: Survivors
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** a unit at strength zero was simply gone. With issue 111 its survivors lie on that hex for two turns, for whoever ends a turn there. In the long front the lost unit can live on.
+
+**Decision:**
+- `Battle.wounded` holds what lies where, by the id of the lost unit, so several can lie on one hex. `Battle.wounded_seen` is what each side knows. `Battle._remember()` keeps it, as with empty guns, and the enemy's are dropped as soon as their hex is out of sight. In the code *survivors* already meant the units that are left after a battle, hence the other word.
+- Picking up is no order. It happens at the end of the turn, before the recovery, so a unit pinned at that moment has to wait a turn. Whoever mans a gun on the same hex does both.
+- *Surrounded* in the issue is *cut off* of ADR-039. Who is destroyed while cut off, or surrenders, falls into enemy hands at once.
+- You always know where your own were left. But if the enemy takes them out of your sight, you aren't told, because that would give away an enemy (ADR-006).
+- Prisoners tell where the two nearest enemies are that you have no trace of. That is a contact without a type (`Sighting.told`). The view takes it for rifles, whatever it is, and the forecast says that unclear contacts could change the result.
+- A unit that was picked up goes into `Front.away`, like reserves and prisoners. It comes to the railhead at the end of the next week, at strength 3, so it misses that week's battle. It counts for the limit of the railway and for the end of the campaign. The report tells you only about your own: the enemy's unit counts as lost for you until you meet it again.
+- An older campaign can go on, so the version of its save stays.
+- The commanders differ by one value in `commanders.json`: fetch, leave or wait. It is added to whichever plan they play, as with empty guns, so there is no new plan and no new codeword.
+
+**Measured:** @@
+
+**Left out:** carrying, a hospital, survivors who are still lying there when the battle ends (they are lost), and any effect of fire on them.
+
+**Consequences:** each new way to destroy a unit must call `_leave_survivors`. `Front.survivors` gives strength 0 for a unit that was picked up, so a name in that list doesn't always mean a unit that can fight.

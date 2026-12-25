@@ -154,7 +154,7 @@ func _tell_picked_up(side: int) -> void:
 		var why := "picks up %s at the end of this turn%s." % [who, ", and gets %d strength" % e.gain if e.gain > 0 else ""]
 		var what := "picks up survivors"
 		if e.from != u.side:
-			why = "takes %s prisoner. They tell where %d of %s are." % [who, Battle.TOLD, "its enemies" if u.side == side else "your units"]
+			why = "takes %s prisoner. They tell where %d %s are." % [who, Battle.TOLD, "more enemies" if u.side == side else "of your units"]
 			what = "takes prisoners"
 		if outcomes.has(u.id):
 			outcomes[u.id] += ", " + what

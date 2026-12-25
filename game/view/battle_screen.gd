@@ -1366,9 +1366,6 @@ func _refresh(full: bool = true) -> void:
 	for h: int in board.guns:
 		if board.guns[h].seen < battle.turn:
 			board.notes.append({"hex": h, "text": _ago(board.guns[h].seen)})
-	for men in board.lying:
-		if board.token_at(men.hex) < 0:
-			board.notes.append({"hex": men.hex, "text": battle.unit(men.id).name if men.side == 0 else "Enemy survivors", "foe": men.side == 1})
 	for g in battle.expected(0):
 		if g.has("secret"):
 			continue
@@ -1429,6 +1426,9 @@ func _refresh(full: bool = true) -> void:
 		_show_forecast()
 	elif not show_forecast:
 		forecast = null
+	for men in board.lying:
+		if board.token_at(men.hex) < 0:
+			board.notes.append({"hex": men.hex, "text": battle.unit(men.id).name if men.side == 0 else "Enemy survivors", "foe": men.side == 1})
 	_show_charge()
 	_show_bar()
 	_show_supplies()
