@@ -127,11 +127,13 @@ func _run(all: Dictionary) -> void:
 	board.smokes = [battle.smoke.duplicate()]
 	board.sights = [battle.in_sight(0)]
 	board.depots = [battle.cache_seen[0].keys()]
+	board.empties = [battle.gun_seen[0].duplicate()]
 	battle.after_beat = func() -> void:
 		_frames.append(_snapshot())
 		board.smokes.append(battle.smoke.duplicate())
 		board.sights.append(battle.in_sight(0))
 		board.depots.append(battle.cache_seen[0].keys())
+		board.empties.append(battle.gun_seen[0].duplicate())
 	battle.resolve(all)
 	battle.after_beat = Callable()
 	_story = _dressed(battle).filter(_witnessed)
@@ -150,11 +152,16 @@ func _dressed(b: Battle) -> Array[Dictionary]:
 	return all
 
 
-## May the player know that this happened? An enemy that comes in or takes a cache does so in secret, unless its hex
-## was in sight just before, and the unit is in sight after. Who waited for a signal is a secret too.
+## May the player know that this happened? An enemy that surrenders must be in sight. One that comes in or takes a
+## cache does so in secret, unless its hex was in sight just before, and the unit is in sight after. Whoever
+## mans a gun must be in sight before and after. That a crew left one shows only on the map, if the player sees it lie there.
 func _witnessed(e: Dictionary) -> bool:
+	if e.t == "surrender":
+		return _frames[-1].has(e.unit) and _frames[-1][e.unit].seen
 	if e.t in ["starts", "waited"]:
-		return battle.unit(e.unit).side == 0
+		return battle.unit(e.unit).side == 0  # Who waited for a signal is a secret too.
+	if e.t in ["gun_left", "manned"] and battle.unit(e.unit).side == 1:
+		return e.t == "manned" and [_frames[-1], _snapshot()].all(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen)
 	if not e.t in ["arrive", "cache"] or battle.unit(e.unit).side == 0:
 		return true
 	var after: Dictionary = _snapshot() if e.t == "arrive" else _frames[e.beat]
@@ -374,7 +381,7 @@ func _study() -> void:
 	var b := _new_battle()
 	for i in history.size():
 		var all := _orders_from(history[i])
-		var chapter := {"frames": [_truth(b)] as Array[Dictionary], "smokes": [b.smoke.duplicate()] as Array[Dictionary], "bridges": b.bridges.duplicate(), "owners": b.owners.duplicate(), "depots": [b.caches.duplicate()]}
+		var chapter := {"frames": [_truth(b)] as Array[Dictionary], "smokes": [b.smoke.duplicate()] as Array[Dictionary], "bridges": b.bridges.duplicate(), "owners": b.owners.duplicate(), "depots": [b.caches.duplicate()], "empties": [b.guns.duplicate()]}
 		chapter.plan = plans[i] if i < plans.size() and plans[i] != "" else "stay"
 		var arrows: Array[Dictionary] = []
 		for u in b.units:
@@ -388,6 +395,7 @@ func _study() -> void:
 			chapter.frames.append(_truth(b))
 			chapter.smokes.append(b.smoke.duplicate())
 			chapter.depots.append(b.caches.duplicate())
+			chapter.empties.append(b.guns.duplicate())
 		b.resolve(all)
 		b.after_beat = Callable()
 		chapter.story = _dressed(b)
@@ -405,6 +413,7 @@ func _open_chapter(i: int) -> void:
 	board.smokes = c.smokes
 	board.sights = []
 	board.depots = c.depots
+	board.empties = c.empties
 	board.bridges = c.bridges
 	board.owners = c.owners
 	_turn.text = "Turn %d of %d" % [i + 1, battle.last_turn()]
@@ -481,6 +490,7 @@ func _over() -> void:
 			board.tokens[u.id] = _token_of(u)
 	for h in battle.caches:
 		board.caches.append({"hex": h, "seen": true})
+	board.guns = battle.guns.duplicate()
 	board.queue_redraw()
 	if board.large:
 		lens.reset()
@@ -561,7 +571,7 @@ static func _saved() -> Dictionary:
 
 
 func _token_of(u: Unit) -> Dictionary:
-	return {"side": u.side, "kind": u.kind, "hex": u.hex, "facing": u.facing, "strength": u.strength, "suppression": u.suppression, "state": u.state_name(), "dug": u.dug_in, "seen": true}
+	return {"side": u.side, "kind": u.kind, "hex": u.hex, "facing": u.facing, "strength": u.strength, "suppression": u.suppression, "state": u.state_name(), "dug": u.dug_in, "cut": u.cut > 0, "seen": true}
 
 
 func _snapshot() -> Dictionary:
@@ -572,7 +582,7 @@ func _snapshot() -> Dictionary:
 	for id: int in battle.known[0]:
 		var s: Sighting = battle.known[0][id]
 		var state := "Broken" if s.broken else ("Pinned" if s.suppression >= Unit.PINNED else "Steady")
-		all[id] = {"side": 1, "kind": s.kind, "hex": s.hex, "facing": s.facing, "strength": s.strength, "suppression": s.suppression, "state": state, "dug": s.dug_in, "seen": s.seen, "turn": s.turn}
+		all[id] = {"side": 1, "kind": s.kind, "hex": s.hex, "facing": s.facing, "strength": s.strength, "suppression": s.suppression, "state": state, "dug": s.dug_in, "cut": s.cut > 0, "seen": s.seen, "turn": s.turn}
 	return all
 
 
@@ -586,6 +596,10 @@ func _tell(expected: Array[Dictionary]) -> String:
 			said.append("no signal came for " + battle.unit(e.unit).name)
 		elif e.t == "signal" and e.side == 1:
 			said.append("the enemy fired a signal")
+		elif e.t == "manned":
+			said.append("%s manned the %s" % [battle.unit(e.unit).name if battle.unit(e.unit).side == 0 else "the enemy", UnitType.all[e.kind].name.to_lower()])
+		elif e.t == "gun_left" and battle.unit(e.unit).side == 0 and battle.unit(e.unit).alive:
+			said.append(battle.unit(e.unit).name + " left its gun behind")
 	var called := _story.filter(func(e: Dictionary) -> bool: return e.t == "arrive" and e.has("token"))
 	var ours := called.filter(func(e: Dictionary) -> bool: return e.token.side == 0).size()
 	if ours > 0:
@@ -622,6 +636,13 @@ func _tell(expected: Array[Dictionary]) -> String:
 				said.append("%s %s" % [u.name, "lost" if e.t == "destroyed" else "fled the field"])
 			elif _frames.any(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen):
 				said.append("Enemy %s %s" % [u.type.name.to_lower(), "destroyed" if e.t == "destroyed" else "fled the field"])
+	for e in _story:
+		if e.t == "surrender":
+			var u := battle.unit(e.unit)
+			said.append("%s surrendered" % u.name if u.side == 0 else "enemy %s surrendered" % u.type.name.to_lower())
+	var cut := battle.units.filter(func(u: Unit) -> bool: return u.side == 0 and u.alive and u.cut == 1)
+	if not cut.is_empty():
+		said.append("%d of your units %s cut off" % [cut.size(), "is" if cut.size() == 1 else "are"])
 	return "Last turn: " + ", ".join(said) if not said.is_empty() else ""
 
 
@@ -850,7 +871,7 @@ func _chosen() -> Unit:
 func order_of(u: Unit) -> Order:
 	if orders.has(u.id):
 		return orders[u.id]
-	return Order.along(u.rest_of_path(), u.order.type) if u.walking() else u.order
+	return Order.along(u.rest_of_path(), u.order.type).manning(u.order.mans) if u.walking() else u.order
 
 
 func give(u: Unit, o: Order) -> void:
@@ -918,7 +939,7 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 		if v.length() > 24 and v.length() < (46 if board.token_at(h) >= 0 and h != u.hex else 72):
 			var o := order_of(u)
 			var d := posmod(roundi(-v.angle() / (PI / 3)), 6)
-			give(u, Order.ambush(o.reach, d) if o.type == Order.AMBUSH else Order.hold(d))
+			give(u, Order.ambush(o.reach, d) if o.type == Order.AMBUSH else Order.man(d) if o.type == Order.MAN else Order.hold(d))
 			return
 	var id := board.token_at(h)
 	# The first tap on an enemy makes it the target. A second one lets go of it, and selects it.
@@ -999,7 +1020,7 @@ func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
 			kind = Order.FALL_BACK
 	var o := Order.along(way, kind, beat)
 	if mine != null:
-		o = _timed_like(o, order_of(mine))
+		o = _timed_like(o, order_of(mine)).manning(storms and order_of(mine).mans)
 		orders[id] = o.aimed_at(_aim_of(mine))
 	else:
 		assumed[id] = o
@@ -1070,6 +1091,8 @@ func _on_order(kind: int) -> void:
 			aiming = "bridge"
 			_refresh()
 			_said.text = "Tap the river next to this unit"
+		Order.MAN:
+			give(u, now.manning(not now.mans) if now.moves() else Order.man(u.facing if now.facing < 0 else now.facing))
 
 
 func _on_beat(n: int) -> void:
@@ -1083,7 +1106,7 @@ func _on_beat(n: int) -> void:
 	elif now.shells():
 		give(u, Order.shell(now.target, n, now.type))
 	elif now.moves():
-		give(u, Order.along(now.path, now.type, n))
+		give(u, Order.along(now.path, now.type, n).manning(now.mans))
 
 
 func _on_flare() -> void:
@@ -1108,7 +1131,10 @@ func _refresh(full: bool = true) -> void:
 	board.signals = []
 	board.sites = []
 	board.entries = []
+	board.way_home = []
+	board.shut = []
 	board.caches = []
+	board.guns = battle.gun_seen[0].duplicate()
 	board.bridges = battle.bridges
 	board.reach = {}
 	board.smoke = battle.smoke
@@ -1125,6 +1151,9 @@ func _refresh(full: bool = true) -> void:
 		board.caches.append({"hex": h, "seen": seen == battle.turn})
 		if seen < battle.turn:
 			board.notes.append({"hex": h, "text": _ago(seen)})
+	for h: int in board.guns:
+		if board.guns[h].seen < battle.turn:
+			board.notes.append({"hex": h, "text": _ago(board.guns[h].seen)})
 	for g in battle.expected(0):
 		if g.has("secret"):
 			continue
@@ -1134,6 +1163,9 @@ func _refresh(full: bool = true) -> void:
 	for e in _story:
 		if e.t == "arrive" and battle.unit(e.unit).side == 0:
 			board.notes.append({"hex": e.hex, "text": "New", "below": false})
+	for u in battle.units:
+		if u.side == 0 and u.alive and u.cut > 0 and not u.shut in board.shut:
+			board.shut.append(u.shut)
 	for u in battle.units:
 		if u.side != 0 or not u.alive or u.broken:
 			continue
@@ -1210,7 +1242,7 @@ func _show_forecast() -> void:
 		if u.side == 0 and board.selected >= 0 and u.id != board.selected:
 			continue
 		if forecast.outcomes.has(u.id) and start.seen:
-			board.notes.append({"hex": u.hex if there else start.hex, "text": forecast.outcomes[u.id], "foe": (u.side == 0) != (u.out or forecast.outcomes[u.id] == "Bridge ready")})
+			board.notes.append({"hex": u.hex if there else start.hex, "text": forecast.outcomes[u.id], "foe": (u.side == 0) != (u.out or forecast.outcomes[u.id] in ["Bridge ready", "Mans the gun"])})
 
 
 ## Shows only what matters for the selected unit now.
@@ -1224,6 +1256,8 @@ func _show_bar() -> void:
 		if on_the_way:
 			if o.type == Order.ASSAULT:
 				useful = [Order.ASSAULT, Order.HOLD]
+				if _storms_gun(u, o):
+					useful.append(Order.MAN)
 			else:
 				useful = [Order.MOVE, Order.RUSH, Order.HOLD]
 				if o.type == Order.FALL_BACK or _leads_away(u, o.path):
@@ -1234,11 +1268,13 @@ func _show_bar() -> void:
 				useful = [Order.HOLD, Order.BARRAGE, Order.SMOKE]
 			if u.type.builds and not _banks(u).is_empty():
 				useful = [Order.HOLD, Order.AMBUSH, Order.BRIDGE]
+			if u.type.mans and battle.guns.has(u.hex):
+				useful.append(Order.MAN)
 	for kind: int in _order_buttons:
 		var b: Button = _order_buttons[kind]
 		b.visible = kind in useful
 		b.text = "Stop" if kind == Order.HOLD and on_the_way else Order.NAMES[kind]
-		Look.paint(b, Order.NAMES[kind].to_lower() == aiming if aiming != "" else (o != null and kind == o.type))
+		Look.paint(b, Order.NAMES[kind].to_lower() == aiming if aiming != "" else (o != null and (kind == o.type or (kind == Order.MAN and o.mans))))
 	_beats.visible = false
 	_buttons.visible = not useful.is_empty()
 	_said.autowrap_mode = TextServer.AUTOWRAP_OFF if _buttons.visible else TextServer.AUTOWRAP_WORD_SMART
@@ -1254,9 +1290,14 @@ func _show_bar() -> void:
 		return
 	if u != null:
 		_name.text = u.name
-		_info.text = "%s%s. Strength %d of 10\nRange %d, protection %d in front" % [u.state_name(), ", dug in" if u.dug_in else "", u.strength, u.type.range_max, battle._shelter(u)]
+		_info.text = "%s%s%s. Strength %d of 10\nRange %d, protection %d in front" % [u.state_name(), ", dug in" if u.dug_in else "", ", cut off" if u.cut > 0 else "", u.strength, u.type.range_max, battle._shelter(u)]
 		_what.text = _order_text(u, o)
-		_said.text = u.type.role
+		_said.text = ("" if u.type.name in u.name else "Now: %s. " % u.type.name.to_lower()) + u.type.role
+		if u.cut > 0:
+			_said.text = "Cut off: fire from the front can break it too. If it is broken when a turn ends, and still cut off, it surrenders"
+		else:
+			var seen := battle.view(0)
+			board.way_home = WayHome.route(seen, seen.unit(u.id))
 		var aim := _aim_of(u)
 		if board.tokens.has(aim) and board.tokens[aim].seen:
 			_said.text = "Fires at the enemy %s first when it can. Tap that enemy again to let go" % UnitType.all[board.tokens[aim].kind].name.to_lower()
@@ -1279,7 +1320,7 @@ func _show_bar() -> void:
 		var t: Dictionary = board.tokens[id]
 		_name.text = "Unknown vehicle" if t.kind < 0 else "Enemy " + UnitType.all[t.kind].name.to_lower()
 		if t.seen:
-			_info.text = "%s%s. Strength %d of 10\nRange %d" % [t.state, ", dug in" if t.dug else "", t.strength, UnitType.all[t.kind].range_max]
+			_info.text = "%s%s%s. Strength %d of 10\nRange %d" % [t.state, ", dug in" if t.dug else "", ", cut off" if t.cut else "", t.strength, UnitType.all[t.kind].range_max]
 			_match_ups(battle.view(0).unit(id), false)
 		else:
 			_info.text = "Not in sight now"
@@ -1290,7 +1331,7 @@ func _show_bar() -> void:
 			var r: Dictionary = read[id]
 			_what.text = "Your scouts can tell: %s%s" % [Order.NAMES[r.type].to_lower(), " to the " + ["east", "north-east", "north-west", "west", "south-west", "south-east"][r.dir] if r.dir >= 0 else ""]
 		if t.kind >= 0:
-			_said.text = UnitType.all[t.kind].beat
+			_said.text = "Cut off: fire from the front can break it. If it is broken when a turn ends, and still cut off, it surrenders" if t.cut else UnitType.all[t.kind].beat
 	else:
 		_name.text = "Your orders"
 		var idle := battle.units.filter(func(x: Unit) -> bool: return x.side == 0 and x.alive and not orders.has(x.id) and not x.walking() and not x.broken).size()
@@ -1308,6 +1349,12 @@ func _show_bar() -> void:
 	if aiming == "signal" and u != null:
 		var left := battle.signals[0]
 		_said.text = "Both sides see the light, and who fired it. You have %d signal%s left in this battle" % [left, "" if left == 1 else "s"] if _signaller < 0 else "An enemy: when it is pinned. The ground: when an enemy comes there. The unit itself: at the end of its path"
+
+
+## Does this order storm the crew of a gun that these men could use themselves?
+func _storms_gun(u: Unit, o: Order) -> bool:
+	var id := board.token_at(o.path[-1]) if o.type == Order.ASSAULT and not o.path.is_empty() else -1
+	return id >= 0 and u.type.mans and board.tokens[id].side == 1 and board.tokens[id].kind >= 0 and UnitType.all[board.tokens[id].kind].gun
 
 
 ## The river hexes next to this unit.
@@ -1361,9 +1408,13 @@ func _order_text(u: Unit, o: Order) -> String:
 		Order.SMOKE:
 			return "Smoke blocks the view of both sides, until the end of next turn. It does no harm"
 		Order.ASSAULT:
+			if o.mans and _storms_gun(u, o):
+				return "Storms the enemy and mans its gun, ready at the end of the turn. Only works if that unit is pinned or broken by then"
 			return "Storms the enemy. This only works if that unit is pinned or broken by then"
 		Order.BRIDGE:
 			return "Builds a bridge. It is ready at the end of the turn, if they are not pinned then"
+		Order.MAN:
+			return "Takes over the %s. Ready at the end of the turn, if they are not pinned then. Doesn't fire meanwhile" % UnitType.all[battle.guns[u.hex].kind].name.to_lower() if battle.guns.has(u.hex) else "The gun is gone"
 	return "Shells land on the chosen beat and hit seven hexes, friends too"
 
 
@@ -1385,11 +1436,12 @@ func _show_beats(u: Unit, o: Order) -> void:
 ## The hexes this unit can fire at from where it stands.
 func _light_reach(u: Unit) -> void:
 	var facing: int = board.tokens[u.id].facing
-	if u.type.barrage > 0:
+	var type := UnitType.all[battle.guns[u.hex].kind] if order_of(u).type == Order.MAN and battle.guns.has(u.hex) else u.type
+	if type.barrage > 0:
 		return
 	for h in battle.map.count:
 		var d := battle.map.gap(u.hex, h)
-		if d >= 1 and d <= u.type.range_max and battle.map.in_front(u.hex, facing, h) and battle.map.clear(u.hex, h, battle.smoke):
+		if d >= 1 and d <= type.range_max and battle.map.in_front(u.hex, facing, h) and battle.map.clear(u.hex, h, battle.smoke):
 			board.reach[h] = true
 
 
@@ -1397,6 +1449,9 @@ func _ground_text(h: int) -> String:
 	if battle.cache_seen[0].has(h):
 		var seen: int = battle.cache_seen[0][h]
 		return "Supply cache. Your first unit here gets %d supplies, if it isn't broken%s" % [int(battle.data.supplies.cache), "" if seen == battle.turn else ". %s, so it may be gone" % _ago(seen)]
+	if battle.gun_seen[0].has(h):
+		var gun: Dictionary = battle.gun_seen[0][h]
+		return "Empty gun: %s. Rifles, engineers or a crew here can man it, until turn %d%s" % [UnitType.all[gun.kind].name.to_lower(), gun.until, "" if gun.seen == battle.turn else ". %s, so it may be gone" % _ago(gun.seen)]
 	if battle.data.has("supplies") and h in battle.entry(0).area:
 		return "Units you call in arrive here at the end of the turn" + (". Waiting for room: %d" % _waiting() if _waiting() > 0 else "")
 	for g in battle.expected(0):
@@ -1586,7 +1641,7 @@ func _build_bar() -> void:
 	line.add_theme_constant_override("separation", 6)
 	main.add_child(line)
 	_buttons = line
-	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE]:
+	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE, Order.MAN]:
 		var b := Look.button(Order.NAMES[kind], 21)
 		b.custom_minimum_size = Vector2(130, 62)
 		b.pressed.connect(_on_order.bind(kind))

@@ -25,6 +25,8 @@ var road := PackedByteArray()
 var near := PackedInt32Array()  ## Six neighbours per hex, -1 where the map ends.
 var cubes: Array[Vector3i] = []
 var home: Array[PackedInt32Array] = []  ## Per side and foot/wheels: the cost of the way back to its own edge.
+var next_home: Array[PackedInt32Array] = []  ## In the same order: the next hex on that way, -1 at the edge.
+var _ahead: Dictionary = {}  ## See ahead().
 var _sight := PackedByteArray()  ## 0 not worked out yet, 1 blocked, 2 clear.
 var _bearing := PackedByteArray()
 var _gap := PackedByteArray()
@@ -66,6 +68,7 @@ func _init(rows: Array = [], weather: Conditions = Conditions.all[0]) -> void:
 
 func _find_ways_home() -> void:
 	home.clear()
+	next_home.clear()
 	for side in 2:
 		for foot in 2:
 			home.append(_way_home(side, foot == 1))
@@ -87,6 +90,7 @@ func copy() -> BattleMap:
 	m.near = near
 	m.cubes = cubes
 	m.home = home.duplicate()
+	m.next_home = next_home.duplicate()
 	m._sight = _sight.duplicate()
 	m._bearing = _bearing.duplicate()
 	m._gap = _gap
@@ -149,6 +153,18 @@ func toward(a: int, b: int) -> int:
 ## Is b in front of a unit on a that faces this way? The front is three hex sides wide.
 func in_front(a: int, facing: int, b: int) -> bool:
 	return bearing(a, b) & front_bits(facing) != 0
+
+
+## The hexes in front within this distance that can be seen from here, without smoke.
+func ahead(from: int, facing: int, distance: int) -> PackedInt32Array:
+	var key := (from * 6 + facing) * 10 + distance
+	if not _ahead.has(key):
+		var all := PackedInt32Array()
+		for h in count:
+			if h != from and gap(from, h) <= distance and in_front(from, facing, h) and clear(from, h):
+				all.append(h)
+		_ahead[key] = all
+	return _ahead[key]
 
 
 static func front_bits(facing: int) -> int:
@@ -260,6 +276,9 @@ func _way_home(side: int, foot: bool) -> PackedInt32Array:
 	var best := PackedInt32Array()
 	best.resize(count)
 	best.fill(FAR)
+	var next := PackedInt32Array()
+	next.resize(count)
+	next.fill(-1)
 	var queue := PackedInt32Array()
 	for h in count:
 		if edge(side, h) and foot_cost[h] > 0:
@@ -276,5 +295,7 @@ func _way_home(side: int, foot: bool) -> PackedInt32Array:
 			var total := best[h] + step_cost(to, h, foot)
 			if total < best[to]:
 				best[to] = total
+				next[to] = h
 				queue.append(to)
+	next_home.append(next)
 	return best

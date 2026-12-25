@@ -13,7 +13,7 @@ func _init(path: String = "user://forces.json") -> void:
 		return
 	var json := JSON.new()
 	var whole := json.parse(FileAccess.get_file_as_string(path)) == OK and json.data is Dictionary
-	var known := UnitType.all.map(func(t: UnitType) -> String: return t.id)
+	var known := Force.choices()
 	for name: String in json.data if whole else {}:
 		var types: Variant = json.data[name]
 		if types is Array and types.all(func(t: Variant) -> bool: return t in known):

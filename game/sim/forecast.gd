@@ -56,7 +56,7 @@ func _reason(u: Unit, side: int, loss: int) -> String:
 	var mine := u.side == side
 	var last := {}
 	for e in after.events:
-		if (e.t in ["state", "destroyed", "repelled"] and e.unit == u.id) or (e.t == "stormed" and e.target == u.id):
+		if (e.t in ["state", "destroyed", "repelled", "surrender"] and e.unit == u.id) or (e.t == "stormed" and e.target == u.id):
 			last = e
 	var until: int = last.get("beat", Battle.BEATS)
 	var by: PackedStringArray = []
@@ -80,6 +80,8 @@ func _reason(u: Unit, side: int, loss: int) -> String:
 	match last.t:
 		"destroyed":
 			return "destroyed on beat %d%s." % [until, cause]
+		"surrender":
+			return "surrenders at the end of this turn: broken, and still cut off."
 		"stormed":
 			return "stormed and pushed back on beat %d." % until
 		"repelled":
@@ -87,8 +89,29 @@ func _reason(u: Unit, side: int, loss: int) -> String:
 	if last.state == "Pinned":
 		return "pinned on beat %d%s. Then it can't move%s" % [until, cause, ", and can be stormed." if mine else ", and you can storm it."]
 	if last.state == "Broken":
-		return "breaks on beat %d%s%s. It falls back and ignores orders." % [until, cause, ", hit from the side" if flank else ""]
+		return "breaks on beat %d%s%s. It falls back and ignores orders." % [until, cause, ", hit from the side" if flank else (", cut off from home" if before.unit(u.id).cut > 0 else "")]
 	return "recovers on beat %d." % until
+
+
+## Units that lose their way home this turn.
+func _tell_cut_off(side: int) -> void:
+	var count := [0, 0]
+	for u in after.units:
+		var was := before.unit(u.id)
+		if was == null or not u.alive:
+			continue
+		if u.side == side and was.cut > 0 and u.cut == 0:
+			unsure = true  # Whoever closes the way may be out of sight.
+		if was.cut > 0 or u.cut == 0:
+			continue
+		count[u.side] += 1
+		var why := "its way home is closed at the end of this turn. Then fire from the front can break it too."
+		outcomes[u.id] = outcomes[u.id] + ", cut off" if outcomes.has(u.id) else "Cut off"
+		reasons[u.id] = reasons[u.id] + " Also " + why if reasons.has(u.id) else "Forecast: " + why
+	if count[side] > 0:
+		lines.append("%d of your units %s cut off" % [count[side], "is" if count[side] == 1 else "are"])
+	if count[1 - side] > 0:
+		lines.append("You cut off %d enemy unit%s" % [count[1 - side], "" if count[1 - side] == 1 else "s"])
 
 
 ## Units of this side that end the turn waiting behind a friend.
@@ -127,12 +150,16 @@ func _tell(side: int) -> void:
 				text[id] = "%s, beat %d" % [e.state, e.beat]
 			"destroyed":
 				text[id] = "Lost, beat %d" % e.beat
+			"surrender":
+				text[id] = "Surrenders"
 			"stormed":
 				text[e.target] = "Pushed back, beat %d" % e.beat
 			"bridge":
 				text[id] = "Bridge ready"
 			"out":
 				text[id] = "Gets out"
+			"manned":
+				text[id] = "Mans the gun"
 			"repelled":
 				text[id] = "Assault fails, beat %d" % e.beat
 			"signal":
@@ -151,7 +178,7 @@ func _tell(side: int) -> void:
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
-			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire."}.get(outcomes[u.id], "")
+			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Mans the gun": "it has the gun at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire."}.get(outcomes[u.id], "")
 			reasons[u.id] = "Forecast: " + (done if done != "" else _reason(u, side, loss))
 			if done != "" and loss > 0:
 				outcomes[u.id] += ", -%d" % loss
@@ -160,7 +187,11 @@ func _tell(side: int) -> void:
 		if e.t == "starts":
 			var more: String = reasons.get(e.unit, "").trim_prefix("Forecast: ")
 			reasons[e.unit] = "Forecast: signal on beat %d, so it starts on beat %d. %s" % [e.beat, e.beat + 1, more.left(1).to_upper() + more.substr(1)]
+	for e in after.events:
+		if e.t == "gun_left" and reasons.has(e.unit):
+			reasons[e.unit] += " Its gun stays behind."
 	_tell_blocked(side)
+	_tell_cut_off(side)
 	for mine in [false, true]:
 		for u in after.units:
 			if (u.side == side) == mine and text.has(u.id):

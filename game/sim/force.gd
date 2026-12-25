@@ -11,6 +11,11 @@ static func price(type: String) -> int:
 	return int(rules.prices.get(type, UnitType.all[UnitType.index(type)].cost))
 
 
+## The types that can be in a force.
+static func choices() -> Array:
+	return UnitType.all.map(func(t: UnitType) -> String: return t.id).filter(func(type: String) -> bool: return price(type) > 0)
+
+
 static func cost(types: Array) -> int:
 	return types.reduce(func(sum: int, type: String) -> int: return sum + price(type), 0)
 
@@ -21,6 +26,8 @@ static func types_of(force: Array) -> Array:
 
 ## Why these types can't be a force together, or "" when they can.
 static func problem(types: Array) -> String:
+	if types.any(func(type: String) -> bool: return not type in choices()):
+		return "Not for sale"
 	if cost(types) > int(rules.supplies):
 		return "Not enough supplies"
 	if types.size() < int(rules.least):

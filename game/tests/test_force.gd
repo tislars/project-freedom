@@ -32,6 +32,7 @@ func test_prices_and_limits() -> void:
 	same(Force.problem(["tank", "tank", "tank", "mg", "rifles", "rifles"]), "", "98 supplies")
 	same(Force.problem(["tank", "tank", "tank", "atgun", "rifles", "rifles"]), "", "exactly 100 supplies")
 	same(Force.problem(["tank", "tank", "tank", "atgun", "mg", "rifles"]), "Not enough supplies", "102 supplies")
+	same(Force.problem(["crew", "rifles", "rifles", "rifles", "rifles", "rifles"]), "Not for sale", "a crew without a gun")
 	same(Force.problem(["rifles", "rifles", "rifles", "rifles", "rifles"]), "Choose at least 6 units", "five units")
 	var nine := []
 	nine.resize(9)
@@ -72,15 +73,15 @@ func test_everyone_starts_on_a_good_place_of_their_own() -> void:
 
 func test_any_force_finds_room() -> void:
 	for id in MAPS:
-		for t in UnitType.all:
+		for type: String in Force.choices():
 			var types := []
 			types.resize(9)
-			types.fill(t.id)
+			types.fill(type)
 			var b := _battle(id, 0, types)
 			var hexes := {}
 			for u in b.units:
 				hexes[u.hex] = true
-			same(hexes.size(), b.units.size(), "%s: nine times %s" % [id, t.name])
+			same(hexes.size(), b.units.size(), "%s: nine times %s" % [id, type])
 
 
 func test_the_player_starts_as_placed() -> void:

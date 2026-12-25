@@ -9,6 +9,7 @@ const TANK := 3
 const MORTAR := 4
 const ANTI_TANK := 5
 const ENGINEERS := 6
+const CREW := 7  ## Of a gun that it left behind.
 
 static var all: Array[UnitType] = _load()
 
@@ -23,11 +24,15 @@ var press: int  ## Extra suppression on units without armour, on top of its atta
 var armour: int
 var sight: int
 var sight_cover: int
+var watch: int  ## How far in front it closes the way home of enemies, in hexes.
 var foot: bool
 var vehicle: bool
 var engine: bool
 var barrage: int
 var builds: bool  ## Can make bridges.
+var gun: bool  ## Its crew can leave it behind, and others can man it.
+var mans: bool  ## Can man an empty gun.
+var takes: bool  ## Can take a place, and not only hold it.
 var worth: int
 var cost: int  ## In supplies, 0 when it is not for sale.
 var role: String  ## What it is good for, in one line.
@@ -49,11 +54,15 @@ static func _load() -> Array[UnitType]:
 		t.armour = int(d.armour)
 		t.sight = int(d.sight)
 		t.sight_cover = int(d.sight_cover)
+		t.watch = int(d.get("watch", 0))
 		t.foot = d.foot
 		t.vehicle = d.vehicle
 		t.engine = d.engine
 		t.barrage = int(d.get("barrage", 0))
 		t.builds = d.get("builds", false)
+		t.gun = d.get("gun", false)
+		t.mans = d.get("mans", false)
+		t.takes = d.get("takes", true)
 		t.worth = int(d.worth)
 		t.cost = int(d.get("cost", 0))
 		t.role = d.role

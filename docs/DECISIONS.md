@@ -410,6 +410,28 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 **Measured** on a computer without a graphics card: painting Corvane takes 997 draw calls, planning 825 and playback 677 to 795. For *The Sorrel gap* painting takes 726 and planning 453, for *Delay at Tessel* 1,006 and 725. The slowest enemy plan in three automatic games in summer took 224 ms, against 145 in *Take Halden* and 347 in *The Veldon crossings*.
 
+## ADR-039: Cut off
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** a village that is attacked only from the front never broke, whatever happened behind it. Issue 90 gives every unit a way home that can be closed.
+
+**Decision:**
+- The check is in `Battle._finish`, after the recovery, so that what closes a way is what you see while planning. `WayHome` holds the search. How far a unit watches is `watch` in the unit data.
+- The map keeps the next hex of the shortest way home for every hex. Most units only follow that, and only around a closed hex a search starts. A test compares the answers with a full search per unit.
+- A unit counts its checks in a row in `cut`, and keeps in `shut` a hex in the middle of where its shortest way is closed. The screen draws two hexes around that as one area, and never says by whom.
+- What a side sees of an enemy is worked out again from its own view and kept in the `Sighting`. So it can be wrong: an unseen enemy may keep the way open.
+- The thin line of the way home goes around the enemies you know of, not around the unseen ones.
+- Units may surrender, as the issue describes. A surrendered unit counts as lost.
+- A unit that waits for a signal watches, one that is still rushing at the end of the turn doesn't.
+- The AI has two more plans, only when they are possible: *Close the bag* and *Reopen the way*. Closing gets a small bonus, because it pays off later than the two turns it looks ahead.
+
+**Measured:** 108 automatic games on Halden, Orrin and Ostrel in summer and rain, each with and without this. The player's side won 55 instead of 57. Units were cut off 3.7 times per battle, and **0.36 surrendered, against the one or two that the issue calls right**: 0.39 at Halden, 0.06 at Orrin and 0.64 at Ostrel. Planning the same 144 turns took 144 ms on average instead of 126, 14% more.
+
+**What was tried:** the issue aims for one or two surrenders per battle, and automatic games stay well below that. Per battle, in 108 games each on Halden, Orrin and Ostrel in summer and rain, before the signal was added: 0.33 without a bonus for the plan, 0.37 with it, and 0.55 if units watch 3 hexes instead of 2. In 15 games, a broken unit that stays put while it is cut off gave 0.5 instead of 0.3. Neither reached the aim, so the numbers of the issue stayed.
+
+**Consequences:** many units that are cut off are destroyed or pushed back before they can surrender, or fall back through a hex that is only watched. If you want more surrenders, let a broken unit that is cut off stay where it is.
+
 ## ADR-042: Codewords
 
 **Status:** Proposed, to be judged by Lars on the tablet
@@ -493,3 +515,27 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 **Left out:** two orders for one unit ("if he comes this way, go there, otherwise stay"), an ambush or a turn that waits for a signal, and an enemy that signals from the end of a path or an area.
 
 **Consequences:** the check on the limit is in `Battle._signal_problem()` and the payment in `Battle._signal()`, one place each, for the shared command points of issue 98. Automatic games can't say whether a person will use it every turn. That is what to look at in three battles: if you do, it is too cheap.
+
+## ADR-046: Leave the gun
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** storming a machine gun only took it away. With issue 95, machine guns, mortars and anti-tank guns are things on the map, which both sides can turn on each other.
+
+**Decision:**
+- A unit can change its type during a battle. It keeps its id, name and strength. After the battle its name counts, so in the long front rifles that manned a gun are rifles again, and a crew has its gun back.
+- A crew survives without its gun, as a type of its own in `units.json`: no price, never in a starting force, and it can hold a place but not take one.
+- An empty gun is no unit. `Battle.guns` holds what lies where, and `Battle.gun_seen` what each side saw last. The view gives a side only its own memory. `Battle._remember()` does the remembering, for anything that lies on a hex.
+- Manning is an order of a full turn. Only a storm on a crew can end in manning during the same turn, chosen beforehand.
+- A barrage destroys the empty guns on all seven hexes it hits.
+- The enemy adds manning to whichever plan it plays, except for units that storm. So there is no new plan, and no new codeword.
+
+**Measured:** the wish was about one gun changing hands per battle. **Automatic games don't reach it: 50 times in 189 games, about once in four.** Per game that is 0.18 on Halden, 0.07 on Kestrel, 0.31 on Orrin (45 games each, all conditions), 0.33 on Corvane and 0.59 on Ostrel (27 each, three conditions). Crews leave 1.4 to 4.6 guns per game, but a barrage often destroys them, units nearby are pinned or storming, or the battle ends first.
+
+Other rules hardly help. On the first three maps it is 0.19. When the enemy prefers rifles over tanks for storming a gun it was 0.20, and 0.21 when a barrage also only destroys the gun on its middle hex. Letting a unit man any gun at the end of the turn in which it arrives gave 0.25, against 0.20 in the same 81 games. In an earlier version, a longer way to a gun and guns that last four turns made no clear difference either. So the rules of the issue stayed.
+
+The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 30 on Kestrel (29), 18 on Orrin (20), 12 of 27 on Corvane (11) and 17 on Ostrel (17). Thinking time on Halden and Orrin did not change (16 games each).
+
+**Left out:** leaving a gun on purpose, and spiking it.
+
+**Consequences:** code can't assume that a unit has the type it started with. Playback keeps the type per frame. Everything that lists unit types for sale has to skip those without a cost.

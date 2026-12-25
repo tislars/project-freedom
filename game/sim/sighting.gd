@@ -12,6 +12,7 @@ var broken: bool = false
 var dug_in: bool = false
 var facing: int = 0
 var heading: int = -1
+var cut: int = 0  ## Ends of turns in a row that it was cut off, as far as this side can tell.
 var turn: int = 0  ## When this was last true.
 var seen: bool = false  ## In sight right now.
 
@@ -28,6 +29,7 @@ func copy() -> Sighting:
 	s.dug_in = dug_in
 	s.facing = facing
 	s.heading = heading
+	s.cut = cut
 	s.turn = turn
 	s.seen = seen
 	return s

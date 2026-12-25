@@ -291,7 +291,8 @@ func _build_bar() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	bar.add_child(row)
-	for t in UnitType.all:
+	for type: String in Force.choices():
+		var t := UnitType.all[UnitType.index(type)]
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", 6)
 		var head := HBoxContainer.new()
