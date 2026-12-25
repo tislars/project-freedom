@@ -1511,7 +1511,7 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 		if v.length() > 24 and v.length() < (46 if board.token_at(h) >= 0 and h != u.hex else 72):
 			var o := order_of(u)
 			var d := posmod(roundi(-v.angle() / (PI / 3)), 6)
-			give(u, Order.ambush(o.reach, d) if o.type == Order.AMBUSH else Order.man(d) if o.type == Order.MAN else Order.swing(d, o.start) if o.type == Order.SWING else Order.hold(d))
+			give(u, o.turned(d) if o.type in [Order.AMBUSH, Order.MAN, Order.SWING, Order.NOISE, Order.POTS] else Order.hold(d))
 			return
 	var id := board.token_at(h)
 	if u != null and id < 0 and order_of(u).type == Order.RIDE and _choose_way_off(u, h):
@@ -1771,6 +1771,14 @@ func _on_order(kind: int) -> void:
 		Order.SWING:
 			if now.type != Order.SWING:
 				give(u, Order.swing(u.facing if now.facing < 0 else now.facing, Battle.STOP + 1))
+		Order.STEEL:
+			give(u, Order.wait_for_steel(u.type.range_max, u.facing if now.facing < 0 else now.facing))
+		Order.NOISE:
+			if now.type != Order.NOISE:
+				give(u, Order.noise(2, u.facing if now.facing < 0 else now.facing))
+		Order.POTS:
+			if now.type != Order.POTS:
+				give(u, Order.pots(1, u.facing if now.facing < 0 else now.facing))
 		Order.RELIEVE:
 			var friends := _relievable(u)
 			if friends.size() == 1:
@@ -1789,8 +1797,9 @@ func _on_beat(n: int) -> void:
 	var now := order_of(u)
 	if now.type == Order.AMBUSH:
 		if n <= u.type.range_max:
-			give(u, Order.ambush(n, now.facing if now.facing >= 0 else u.facing))
-	elif now.shells() or now.type in [Order.RIDE, Order.SWING]:
+			var face := now.facing if now.facing >= 0 else u.facing
+			give(u, Order.wait_for_steel(n, face) if now.steel else Order.ambush(n, face))
+	elif now.shells() or now.type in [Order.RIDE, Order.SWING, Order.NOISE, Order.POTS]:
 		give(u, now.on_beat(n))
 	elif now.moves():
 		give(u, Order.along(now.path, now.type, n).manning(now.mans))
@@ -2122,6 +2131,8 @@ func _refresh(full: bool = true) -> void:
 			board.tokens[u.id].facing = o.facing
 			if o.type == Order.SWING:
 				board.notes.append({"hex": u.hex, "text": "Turns, beat %d" % o.start})
+			elif o.type in [Order.NOISE, Order.POTS]:
+				board.notes.append({"hex": u.hex, "text": "%s, beat %d" % ["Noise" if o.type == Order.NOISE else "Smoke", o.start]})
 		if o.waits() and battle.unit(o.signaller).alive:
 			board.signals.append(_signal_line(u, o))
 		elif aiming == "signal" and _signaller >= 0 and u.id == board.selected:
@@ -2263,6 +2274,12 @@ func _show_bar() -> void:
 				useful = [Order.HOLD, Order.AMBUSH, Order.LANE]
 			if u.can(Skill.SWING):
 				useful.append(Order.SWING)
+			if u.can(Skill.NOISE):
+				useful.append(Order.NOISE)
+			if u.can(Skill.WAIT_FOR_STEEL):
+				useful.append(Order.STEEL)
+			if u.can(Skill.SMOKE_POTS) and not u.smoked:
+				useful.append(Order.POTS)
 			if not _relievable(u).is_empty():
 				useful.append(Order.RELIEVE)
 			if u.type.mans and battle.guns.has(u.hex) and not battle.stopped():
@@ -2275,7 +2292,7 @@ func _show_bar() -> void:
 		var b: Button = _order_buttons[kind]
 		b.visible = kind in useful
 		b.text = "Stop" if kind == Order.HOLD and on_the_way else Order.NAMES[kind]
-		Look.paint(b, Order.NAMES[kind].to_lower() == aiming if aiming != "" else (o != null and (kind == o.type or (kind == Order.MAN and o.mans))))
+		Look.paint(b, Order.NAMES[kind].to_lower() == aiming if aiming != "" else (o != null and ((kind == o.type and not o.steel) or (kind == Order.MAN and o.mans) or (kind == Order.STEEL and o.steel))))
 	_write.visible = not useful.is_empty() and aiming == "" and not battle.stopped() and Satchel.problem(battle, 0, Order.satchel(u.id, 0)) == ""
 	_beats.visible = false
 	_fuse.visible = false
@@ -2357,7 +2374,7 @@ func _show_bar() -> void:
 			_what.text = "Your guess. Drag back to the unit to remove it"
 		elif read.has(id):
 			var r: Dictionary = read[id]
-			_what.text = "%s tell: %s%s" % ["Its captured men" if r.has("order") else "Your scouts can", Order.NAMES[r.type].to_lower(), " to the " + ["east", "north-east", "north-west", "west", "south-west", "south-east"][r.dir] if r.dir >= 0 else ""]
+			_what.text = "%s tell: %s%s" % ["Its captured men" if r.has("men") else "Your scouts can", Order.NAMES[r.type].to_lower(), " to the " + ["east", "north-east", "north-west", "west", "south-west", "south-east"][r.dir] if r.dir >= 0 else ""]
 		if t.kind >= 0:
 			_said.text = "Cut off: fire from the front can break it. If it is broken when a turn ends, and still cut off, it surrenders" if t.cut else UnitType.all[t.kind].beat
 			if not t.skills.is_empty():
@@ -2470,19 +2487,31 @@ func _order_text(u: Unit, o: Order) -> String:
 		return "Waits for a signal from %s, %s. Doesn't fire before that" % [battle.unit(o.signaller).name, when]
 	match o.type:
 		Order.HOLD:
+			if u.can(Skill.LIE_LOW) and battle._hides(u.hex):
+				return "Lies low: seen only from the next hex, until it fires. An ambush within 1 hex keeps it quiet"
 			return "Holds and fires at enemies in front. Drag to move, tap an arrow to turn, or an enemy to aim at it"
 		Order.AMBUSH:
+			if o.steel:
+				return "Lets soldiers pass, and hits the first vehicle that comes close harder. Tap an arrow to turn"
 			return "Waits for an enemy to come close, then hits harder. Tap an arrow to turn"
 		Order.MOVE:
+			if u.can(Skill.ON_THE_MOVE):
+				return "Moves along the arrow, and fires once on the way. Drag onto an enemy to storm it"
 			return "Moves along the arrow and doesn't fire on the way. Drag onto an enemy to storm it"
 		Order.RUSH:
 			return "Moves faster, but doesn't fire at all this turn"
 		Order.FALL_BACK:
 			if u.can(Skill.LAST_OUT):
 				return "Moves slower, keeps its front to the enemy, and still fires on beat 6"
+			if u.can(Skill.ON_THE_MOVE):
+				return "Moves slower, keeps its front to the enemy, and fires once on the way"
 			return "Moves slower and doesn't fire on the way, but keeps its front to the enemy"
 		Order.SWING:
 			return "Holds, and turns to its new front at the start of beat %d. Tap an arrow to choose that front" % o.start
+		Order.NOISE:
+			return "Holds, and its engine roars on beat %d. Enemies within hearing take it for any engine that comes here" % o.start
+		Order.POTS:
+			return "Holds, and hides in smoke on its own hex from beat %d until the end of next turn. Once per battle" % o.start
 		Order.RELIEVE:
 			return "Swaps places with this friend, also when that is pinned, and takes over its trench and its front"
 		Order.SMOKE:
@@ -2490,7 +2519,7 @@ func _order_text(u: Unit, o: Order) -> String:
 		Order.ASSAULT:
 			if o.mans and _storms_gun(u, o):
 				return "Storms the enemy and mans its gun, ready at the end of the turn. Only works if that unit is pinned or broken by then"
-			return "Storms the enemy. This only works if that unit is pinned or broken by then" + (". In the open, tanks roll on over broken soldiers" if u.type.vehicle else ". Then they walk on" if u.can(Skill.FOLLOW) and o.path.size() > 1 and board.token_at(o.path[-1]) < 0 else ", or from behind if nobody has noticed yours")
+			return "Storms the enemy. This only works if that unit is pinned or broken by then" + (". In the open, tanks roll on over %s soldiers" % ("pinned" if u.can(Skill.ROLL_ON) else "broken") if u.type.vehicle else ". Then they walk on" if u.can(Skill.FOLLOW) and o.path.size() > 1 and board.token_at(o.path[-1]) < 0 else ", or from behind if nobody has noticed yours")
 		Order.RIDE:
 			return "Rides on %s. Tap the ground next to its way to choose where they get off" % battle.unit(o.who).name
 		Order.LANE:
@@ -2507,9 +2536,9 @@ func _order_text(u: Unit, o: Order) -> String:
 func _show_beats(u: Unit, o: Order) -> void:
 	var timed := (o.moves() and not o.path.is_empty()) or o.shells()
 	var rides := o.type == Order.RIDE
-	var swings := o.type == Order.SWING
+	var swings := o.type in [Order.SWING, Order.NOISE, Order.POTS]
 	_beats.visible = (timed or rides or swings or o.type == Order.AMBUSH) and aiming == "" and not u.broken
-	_beat_label.text = "Land on\nbeat" if o.shells() else ("Start on\nbeat" if timed else ("Get off on\nbeat" if rides else ("Turn on\nbeat" if swings else "Fire within\n(hexes)")))
+	_beat_label.text = "Land on\nbeat" if o.shells() else ("Start on\nbeat" if timed else ("Get off on\nbeat" if rides else ({Order.SWING: "Turn on", Order.NOISE: "Roar on", Order.POTS: "Smoke on"}[o.type] + "\nbeat" if swings else "Fire within\n(hexes)")))
 	for i in 6:
 		var b := _beat_buttons[i]
 		b.visible = timed or swings or i < u.type.range_max
@@ -2769,7 +2798,7 @@ func _build_bar() -> void:
 	line.add_theme_constant_override("separation", 6)
 	main.add_child(line)
 	_buttons = line
-	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE, Order.LANE, Order.SWING, Order.MAN, Order.RELIEVE, Order.RIDE]:
+	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE, Order.LANE, Order.SWING, Order.NOISE, Order.STEEL, Order.POTS, Order.MAN, Order.RELIEVE, Order.RIDE]:
 		var b := Look.button(Order.NAMES[kind], 21)
 		b.custom_minimum_size = Vector2(114, 62)
 		b.pressed.connect(_on_order.bind(kind))

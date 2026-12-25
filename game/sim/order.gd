@@ -2,9 +2,10 @@ class_name Order
 extends RefCounted
 ## What a unit is told to do. Never changed after it is given: a new wish is a new order.
 
-enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, RIDE = 12, FUSE = 13, BREAK_OFF = 14, FLIGHT = 15, SATCHEL = 16, SPECIALIST = 17, SWING = 18, RELIEVE = 19 }
+enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, RIDE = 12, FUSE = 13, BREAK_OFF = 14, FLIGHT = 15, SATCHEL = 16, SPECIALIST = 17, SWING = 18, RELIEVE = 19, NOISE = 20, POTS = 21 }
+const STEEL := 22  ## No order of its own, but the button for an ambush with steel.
 
-const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "Fire lane", "Man the gun", "Ride", "", "", "", "", "", "Swing round", "Relieve"]
+const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "Fire lane", "Man the gun", "Ride", "", "", "", "", "", "Swing round", "Relieve", "Noise", "Smoke pots", "Wait for steel"]
 
 enum { ARRIVED, PINNED, ENTERED }  ## What a signal is given for.
 
@@ -14,6 +15,7 @@ var start: int = 1  ## The beat it starts on. For shells, the beat they land.
 var facing: int = -1  ## For hold and ambush. -1 keeps the current one. For a gun that swings round, its new one. For a plane, where it flies to.
 var target: int = -1  ## The hex shells land on, where the bridge comes, or the first one that a plane strikes.
 var reach: int = 0  ## The distance at which an ambush opens fire.
+var steel: bool = false  ## An ambush that lets everyone pass until a vehicle comes.
 var who: int = -1  ## The tank to ride on, or the enemy that a barrage follows if scouts guide it, by unit id.
 var mans: bool = false  ## After a storm: man the gun that its crew left there this turn.
 var aim: int = -1  ## The enemy to fire at first whenever it can, by unit id. -1 leaves it to the unit.
@@ -87,6 +89,29 @@ static func lane(hexes: PackedInt32Array, face: int) -> Order:
 static func swing(face: int, beat: int) -> Order:
 	var o := hold(face)
 	o.type = SWING
+	o.start = beat
+	return o
+
+
+## An ambush for vehicles only.
+static func wait_for_steel(distance: int, face: int = -1) -> Order:
+	var o := ambush(distance, face)
+	o.steel = true
+	return o
+
+
+## Holds, and lets the engine roar on this beat.
+static func noise(beat: int, face: int = -1) -> Order:
+	var o := hold(face)
+	o.type = NOISE
+	o.start = beat
+	return o
+
+
+## Holds, and hides in smoke from the start of this beat.
+static func pots(beat: int = 1, face: int = -1) -> Order:
+	var o := hold(face)
+	o.type = POTS
 	o.start = beat
 	return o
 
@@ -198,6 +223,13 @@ func manning(on: bool) -> Order:
 	return o
 
 
+## The same order, with its front to this side.
+func turned(face: int) -> Order:
+	var o := from_dict(to_dict())
+	o.facing = face
+	return o
+
+
 func aimed_at(enemy: int) -> Order:
 	var o := from_dict(to_dict())
 	o.aim = enemy
@@ -205,7 +237,7 @@ func aimed_at(enemy: int) -> Order:
 
 
 func to_dict() -> Dictionary:
-	return {"type": type, "path": Array(path), "start": start, "facing": facing, "target": target, "reach": reach, "mans": mans, "who": who, "aim": aim, "signaller": signaller, "signal_for": signal_for, "signal_at": signal_at}
+	return {"type": type, "path": Array(path), "start": start, "facing": facing, "target": target, "reach": reach, "steel": steel, "mans": mans, "who": who, "aim": aim, "signaller": signaller, "signal_for": signal_for, "signal_at": signal_at}
 
 
 static func from_dict(d: Dictionary) -> Order:
@@ -217,6 +249,7 @@ static func from_dict(d: Dictionary) -> Order:
 	o.facing = int(d.facing)
 	o.target = int(d.target)
 	o.reach = int(d.reach)
+	o.steel = d.get("steel", false)
 	o.who = int(d.get("who", -1))
 	o.mans = d.get("mans", false)
 	o.aim = int(d.aim)

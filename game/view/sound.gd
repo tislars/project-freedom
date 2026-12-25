@@ -138,7 +138,7 @@ static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionar
 		"barrage", "smoke":
 			# Where shells and smoke fall is no secret: both sides see it on the map.
 			var fall := "shells" if e.t == "barrage" else "smoke"
-			return ["launch", fall] if seen.call(now) else [fall]
+			return ["launch", fall] if seen.call(now) and not (e.t == "smoke" and e.from == e.to) else [fall]
 		"signal":
 			return ["launch"]
 		"radio":
@@ -155,7 +155,9 @@ static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionar
 			return ["cannon", "drum"] if u.type.vehicle else ["drum"]
 		"move":
 			if u.type.engine and (seen.call(now) or _engine_near(e, battle, now)):
-				return [u.type.id]
+				# Of an engine that nobody identified you don't hear what it is.
+				var known: int = now.get(u.id, {}).get("kind", u.kind)
+				return [UnitType.all[known if known >= 0 else UnitType.TANK].id]
 	return []
 
 
