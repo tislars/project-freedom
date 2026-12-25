@@ -339,7 +339,7 @@ func _menu() -> void:
 	check(button(main, "Continue") == null, "nothing to continue at first")
 	await shot("0-start")
 	var pages := main.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
-	check(pages == ["Battles", "How to play", "Settings"], "the first page leads to: %s" % [pages])
+	check(pages == ["New: trial", "Battles", "How to play", "Settings"], "the first page leads to: %s" % [pages])
 	for page: String in pages:
 		await press(button(main, page))
 		var left: bool = main._page != "home"
@@ -479,6 +479,14 @@ func move_finger(p: Vector2) -> void:
 
 func _tour() -> void:
 	await wait(0.5)
+	if "mission" in OS.get_cmdline_user_args():
+		await MissionTour.new(self, main).play()
+		quit()
+		return
+	if "stealth" in OS.get_cmdline_user_args():
+		await MissionTour.new(self, main).play_stealth()
+		quit()
+		return
 	if "papers" in OS.get_cmdline_user_args():
 		Weather.set_calm(true)
 		await _satchel()
