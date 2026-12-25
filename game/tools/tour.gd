@@ -2290,11 +2290,32 @@ func _front_battle(f: FrontScreen, leave: bool) -> FrontScreen:
 	await wait(0.2)
 	check(not r in f.campaign.front.fights and not FileAccess.file_exists(Campaign.BATTLE), "the result is in the campaign at once")
 	await shot("15-battle-end-%d" % r)
+	check(HisFile.from_dict(BattleScreen.stored(Campaign.FILES).get(f.campaign.commander().name, {})).pages == f.campaign.file.pages, "what his troops saw is saved: %s, now %s" % [b.habits.marks, f.campaign.file.pages])
 	await press(button(b._menu, "Back to the campaign"))
 	return f
 
 
+## The folder with what the enemy commander wrote down: empty, and with everything he can know.
+func _his_file(f: FrontScreen) -> void:
+	await press(button(f, "His file on you"))
+	check(_front_words(f).contains("Nothing yet"), "his file starts empty")
+	await shot("15-file-empty")
+	await press(button(f, "Close the file"))
+	f.campaign.file = HisFile.from_dict({"pace": ["late", "early", "early", "early", "early"], "groups": ["one", "two", "two", "one"], "lead": ["tanks", "tanks", "tanks", "tanks", "infantry"]})
+	f.campaign.write_down({})
+	await press(button(f, "His file on you"))
+	var folder := f._open.get_child(0) as Control
+	check(f.get_global_rect().encloses(folder.get_global_rect()), "the folder fits on the screen")
+	check(_front_words(f).count("He is sure") == 2 and _front_words(f).count("TANKS") == 4, "all his stamps, and what he is sure of")
+	check(_small_buttons(f._open).is_empty(), "its button is large enough")
+	await shot("15-file")
+	f.back()
+	await process_frame
+	check(not is_instance_valid(f._open) and f.is_inside_tree(), "the back button closes only the folder")
+
+
 func _front() -> void:
+	DirAccess.remove_absolute(Campaign.FILES)
 	DirAccess.remove_absolute(Campaign.SAVE)
 	DirAccess.remove_absolute(Campaign.BATTLE)
 	# A single battle waits in its own save meanwhile.
@@ -2318,6 +2339,7 @@ func _front() -> void:
 	check(Campaign.resume().front.seed_value == FRONT_SEED, "it asks before a campaign is given up")
 	await press(button(main, "Continue, week 1"))
 	f = main._screen
+	await _his_file(f)
 	var weeks := 0
 	var led := 0
 	var others := 0
@@ -2355,6 +2377,9 @@ func _front() -> void:
 					await tap(f.map.place(fights[1]))
 					check(f._region == fights[1], "a tap on a region chooses its battle")
 				await shot("15-choose-%d" % weeks)
+				check(f._what.get_theme_font("font").get_string_size(f._what.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x <= f._what.size.x, "the briefing fits: " + f._what.text)
+				if c.front.attacker(f._region) == 0 and c.front.task(f._region) == "take" and not c.file.convictions().is_empty():
+					check(f._what.text.contains(c.commander().name + " expects"), "and says what he counts on")
 				check(_small_buttons(f).is_empty(), "the buttons are large enough")
 				others += fights.size() - 1
 				await press(button(f, "Lead this battle"))

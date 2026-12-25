@@ -72,3 +72,19 @@ func test_the_painted_map_shows_the_regions() -> void:
 	same((land.places as Array).map(func(p: Dictionary) -> String: return p.name), range(6).map(f.region_name), "in the same order")
 	for p: Dictionary in land.places:
 		same((land.rows[int(p.hexes[0][1])] as String)[int(p.hexes[0][0])], "v", p.name + " is a village")
+
+
+func test_his_file_goes_on_in_the_next_campaign() -> void:
+	var kept := BattleScreen.stored(Campaign.FILES)
+	DirAccess.remove_absolute(Campaign.FILES)
+	var c := Campaign.begin(3)
+	for i in 4:
+		c.write_down({"lead": "tanks"})
+	same(Campaign.resume().file.pages, c.file.pages, "a continued campaign has it")
+	Campaign.forget()
+	same(Campaign.begin(12).file.conviction("lead"), "tanks", "another campaign against him")
+	same(Campaign.begin(0).file.convictions(), {}, "another commander knows nothing")
+	BattleScreen.store(Campaign.FILES, {"Col. Varrick": 5.0})
+	same(Campaign.begin(0).file.convictions(), {}, "nor does a damaged save")
+	Campaign.forget()
+	BattleScreen.store(Campaign.FILES, kept)
