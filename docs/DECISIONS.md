@@ -661,6 +661,44 @@ So no list wins more than 60% over both sides. On one side alone some do: mortar
 
 **Consequences:** a map gets this mode by adding `force` to its data, and lists have to be balanced again when a price or a unit changes: `ARGS="--force=0" make balance` sums up per list. A list for an attacker needs places of its own.
 
+## ADR-048: Flight lines
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** with issue 100 a side can bet on where the other will be in a turn. The issue asks whether planes fit this war. This builds them, so that you can judge that.
+
+**Decision:**
+- A line follows one of the six hex directions. The marked hex and the direction are then the whole order, and the edge, the line and the beat follow from them. Lines at a free angle would need rounding, and would strike hexes that the drawn line doesn't clearly cover. So no line runs straight from north to south.
+- All three hexes are hit on the beat on which the plane reaches the marked one.
+- The order goes under `Battle.flyer(side)`, like buying. `Battle.booked` holds it until the end of the turn, and only then it is paid for, so a stopped turn (ADR-049) tells the other side nothing. The warning of engines ends when a side has seen the strike: `Battle.engines()`. `Battle.flights` holds the planes of this turn and `Battle.air` what is left. A view gives the other side only the edge (ADR-006). How many flights are left is no secret, because both hear each one.
+- A plane sees nothing for its side. An enemy strike out of your sight isn't shown at all, unlike shells.
+- In fog, planes can fly from turn 4, when it has lifted.
+- The enemy asks for a plane after it chose its plan. It plays that plan once more against each guess, takes at most three lines that hit most, and keeps the best if it is worth enough. When it hears a plane, it puts the worst line from that edge into one of its three guesses, or two for a careful commander, and that one likes the new plan "Scatter": the best plan, but whoever stands in the open on the feared line goes into cover. So there is one extra draft plan, only on those turns.
+
+**Measured:** 720 automatic games on all nine maps, half in summer and half in winter, against the same games without planes. The player's side won 415 of them, and 415 without.
+
+| Map | With planes, of 80 | Without |
+| --- | --- | --- |
+| Halden | 57 | 53 |
+| Brannock | 34 | 29 |
+| Veldon | 55 | 53 |
+| Kestrel | 50 | 53 |
+| Orrin | 50 | 48 |
+| Corvane | 37 | 46 |
+| Ostrel | 46 | 44 |
+| Sorrel | 48 | 43 |
+| Tessel | 38 | 46 |
+
+Chance can explain each of these differences; Corvane's is the largest. In fog, where planes come from turn 4, it was 175 of 360 against 170, and with chosen forces (ADR-047) 87 of 160 against 83 in summer and winter. In rain nothing changes. The two sides together flew 3.9 of their 4 flights per battle. A plane hit 0.87 enemies on average, and a friend once in 51 flights. Survivors (ADR-055) came in after these games.
+
+**Who scatters:** Maj. Oslin after 13% of the planes he heard (56 of 442), Capt. Threll after 3% (15 of 459) and Col. Varrick never. That doesn't cost Oslin games: the player beat him 132 times in 234 with planes and 136 times without. At first everyone in the open ran for cover and the rest of the plan was dropped, which lost to every other plan and happened after 1% of the planes. Now only who would be caught does.
+
+Choosing a plan takes 3 to 5% more played turns (3 battles on each map). The faster of two runs took 129 ms per plan against 123 on Halden, 146 against 143 on Brannock and 272 against 257 on Veldon.
+
+**Left out:** planes that scout or shoot at each other, guns against planes, a sound of their own (it is the engine of the scouts, played deeper), and a place in How to play, because the bar explains it when you draw a line.
+
+**Consequences:** `Battle.grounded()` is the one check and `Battle._book()` the one payment, for the shared command points of issue 98. Damage without a unit at risk bends the idea of the game: what to look at is whether you still need your units to make a strike count.
+
 ## ADR-049: The stopwatch
 
 **Status:** Proposed, to be judged by Lars on the tablet. It bends the rule that a turn is final

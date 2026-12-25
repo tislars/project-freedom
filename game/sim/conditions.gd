@@ -50,5 +50,10 @@ static func named(wanted: String) -> Conditions:
 	return all[0]
 
 
+## Can planes fly on this turn? Not in rain, in fog or at night.
+func flies(turn: int) -> bool:
+	return less == 0 and not limits(turn)
+
+
 func limits(turn: int) -> bool:
 	return limit < 99 and (until == 0 or turn <= until)

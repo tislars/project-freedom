@@ -36,6 +36,9 @@ func test_ai_orders_are_allowed() -> void:
 					if u == Battle.helper(side):
 						yes((orders[u] as Order).target < 0 or b._act_on(side, orders, b.specialists[side].act()) >= 0, "the act is possible")
 						continue
+					if u == Battle.flyer(side):
+						same(b.grounded(side), "", "a plane can come")
+						continue
 					same(b.problem(b.unit(u), orders[u], orders), "", "%s, turn %d, %s" % [id, t + 1, b.unit(u).name])
 					same(b.unit(u).side, side, "its own units")
 				all.merge(orders)

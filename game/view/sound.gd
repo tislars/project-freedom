@@ -8,11 +8,13 @@ const MIX := {  ## Name: [files, decibels, bus]. "Key" sounds push the "Field" b
 	"launch": [2, -7.0, "Field"], "shells": [3, -3.0, "Field"], "smoke": [2, -12.0, "Field"],
 	"tank": [2, -11.0, "Field"], "scouts": [2, -15.0, "Field"], "drum": [2, -7.0, "Key"],
 	"paper": [2, -15.0, "Master"], "pencil": [3, -19.0, "Master"], "radio": [2, -24.0, "Master"], "distant": [3, -19.0, "Field"],
+	"plane": [2, -9.0, "Field"],
 	"wind": [1, -27.0, "Field"], "rain": [1, -21.0, "Field"],
 }
 const WEAPON := {"rifles": "rifles", "engineers": "rifles", "crew": "rifles", "scouts": "burst", "mg": "mg", "tank": "cannon", "atgun": "cannon"}
+const FILES := {"plane": "scouts"}  ## The same recording, played deeper.
 const LOOPS := ["wind", "rain"]
-const ACTION := ["rifles", "burst", "mg", "cannon", "launch", "shells", "smoke", "tank", "scouts", "drum"]  ## Stop and pause with the playback.
+const ACTION := ["rifles", "burst", "mg", "cannon", "launch", "shells", "smoke", "tank", "scouts", "drum", "plane"]  ## Stop and pause with the playback.
 const BEFORE := 0.35  ## Seconds between the launch of a shell and its fall.
 
 static var volume: float = Weather.setting("volume", 0.75)
@@ -31,7 +33,7 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		var r := AudioStreamRandomizer.new()
 		for i: int in MIX[key][0]:
-			r.add_stream(-1, load("res://view/sounds/%s_%d.ogg" % [key, i + 1]))
+			r.add_stream(-1, load("res://view/sounds/%s_%d.ogg" % [FILES.get(key, key), i + 1]))
 		p.stream = r
 		if key in LOOPS:
 			p.stream = r.get_stream(0)
@@ -39,6 +41,7 @@ func _ready() -> void:
 		else:
 			r.random_pitch = 1.05
 			r.random_volume_offset_db = 1.5
+		p.pitch_scale = 0.55 if key == "plane" else 1.0
 		p.volume_db = MIX[key][1]
 		p.bus = MIX[key][2]
 		p.max_polyphony = 4
@@ -76,8 +79,8 @@ func follow(board: Board, battle: Battle, frames: Array[Dictionary], events: Arr
 		for key in heard(e, battle, frames[e.beat - 1], frames[e.beat]):
 			var t := when(board, e) - (BEFORE if key == "launch" else 0.0)
 			# One engine per unit and beat, and one drum per moment.
-			var once := [t, key, e.unit if e.t == "move" else -1]
-			if (key == "drum" or e.t == "move") and before.has(once):
+			var once := [t, key, e.unit if e.t == "move" else -1] if e.t != "flight" else [key]
+			if (key == "drum" or e.t in ["move", "flight"]) and before.has(once):
 				continue
 			before[once] = true
 			_due.append([t, key])
@@ -116,6 +119,8 @@ static func when(board: Board, e: Dictionary) -> float:
 ## What the player hears of this event, and nothing the rules keep from them (ADR-006). was and now: what they
 ## knew before and after the beat.
 static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionary) -> PackedStringArray:
+	if e.t in ["flight", "strike"]:
+		return ["plane" if e.t == "flight" else "shells"]
 	if e.t == "blast":
 		return ["cannon", "shells", "drum"]
 	if not e.has("unit"):

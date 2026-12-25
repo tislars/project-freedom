@@ -221,7 +221,7 @@ func test_the_forecast_tells() -> void:
 	var f := Forecast.make(b, 0, {one.id: _to(b, 6, 5), two.id: _to(b, 6, 7)}, {}, {})
 	same([f.outcomes.get(one.id), f.outcomes.get(two.id)], ["Picks up survivors", "Takes prisoners"], "in a word")
 	same(f.reasons.get(one.id), "Forecast: picks up the survivors of 3rd Rifles at the end of this turn, and gets 2 strength.", "your own")
-	same(f.reasons.get(two.id), "Forecast: takes the survivors prisoner. They tell where 2 more enemies are.", "the enemy's, without their number")
+	same(f.reasons.get(two.id), "Forecast: takes the survivors prisoner. They tell where up to 2 more enemies are.", "the enemy's, without their number")
 	put(b, 1, "rifles", 8, 5, 3).suppression = 6
 	b.look()
 	f = Forecast.make(b, 0, {one.id: _to(b, 6, 5)}, {}, {})
