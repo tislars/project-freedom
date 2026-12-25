@@ -824,6 +824,7 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 
 **Decision:**
 - The points and the prices are data, in `data/command.json`: 3 points, or 4 in a battle of 12 turns or more. `Battle.command` has what each side has left. The limits per battle are gone. Those within a turn stay.
+- **New orders halfway a turn cost 2, not 1 as issue 98 says.** That is the choice of the coordinator, for Lars to judge. At a price of 1 the player's side won 396 of 600 games on Halden, against 335 on main, and in fog and rain 169 of 240 against 96. The automatic player then stopped 1.9 turns per battle there instead of one. That breaks the rule that no map may move more than chance. At 2, Halden is level with main. It is one number, `stopwatch` in `data/command.json`.
 - A side pays at the moment something happens. That gives a fixed order: papers when the turn starts, signals by beat, new orders after beat 3, and a plane at the end of the turn, when it comes. On the same beat the first unit in `Battle.units` goes first.
 - A plan may cost more than there is. Refusing that would depend on the order in which you give your orders, and "whichever signal comes first" is a plan of its own. `Command.cost` says the most a plan can cost, and the screen warns. A unit whose signal can't be paid waits in vain, and the forecast says why. A plane that can't be paid stays away (event `no_plane`, hidden for the enemy's). Only new orders in a stopped turn that wait for a signal are refused with less than three points, because the stop itself takes two.
 - **What the enemy has left is a secret.** Signals, stopwatches and flights were public counts, but papers are not. A view has -1 for the other side, so the AI, the forecast and the screen can't tell more than what they saw happen.
@@ -833,46 +834,31 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 - The pins stand beside *Execute*. The order buttons are 10 pixels narrower for that. The practice battle has no pins, but a signal costs a point there too.
 - The save has version 7. An older battle can have spent more than there is now, so it can't go on.
 
-**Measured:** 1620 automatic games, 180 on each of nine maps, in all conditions, against main on the same seeds, before specialists and veterans came in. The player's side won 902 of them, and 887 on main. On the other eight maps and in each condition over all maps, chance can explain the difference.
+**Measured:** 1710 automatic games against main on the same seeds, most of them from new starting positions. The player's side won 960 of them, and 958 on main; 201 games flipped its way and 199 the other. Chance can explain the difference on every map and in every condition. Brannock, Corvane, Kestrel and Veldon were played before veterans came in.
 
-| Map | Main, of 180 | Points | Condition | Main, of 324 | Points |
-| --- | --- | --- | --- | --- | --- |
-| Halden | 100 | 119 | Summer | 186 | 186 |
-| Kestrel | 121 | 110 | Rain | 188 | 198 |
-| Orrin | 111 | 108 | Fog | 163 | 168 |
-| Ostrel | 102 | 104 | Night | 150 | 145 |
-| Brannock | 90 | 82 | Winter | 200 | 205 |
-| Sorrel | 99 | 99 | | | |
-| Tessel | 86 | 98 | | | |
-| Veldon | 86 | 86 | | | |
-| Corvane | 92 | 96 | | | |
+| Map | Games | Main | Points | Condition | Games | Main | Points |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Halden | 210 | 116 | 113 | Summer | 342 | 206 | 194 |
+| Kestrel | 105 | 65 | 66 | Rain | 342 | 197 | 185 |
+| Orrin | 270 | 171 | 173 | Fog | 342 | 174 | 181 |
+| Ostrel | 270 | 161 | 162 | Night | 342 | 153 | 163 |
+| Brannock | 105 | 52 | 51 | Winter | 342 | 228 | 237 |
+| Sorrel | 270 | 150 | 138 | | | | |
+| Tessel | 270 | 146 | 156 | | | | |
+| Veldon | 105 | 48 | 53 | | | | |
+| Corvane | 105 | 49 | 48 | | | | |
 
-**Halden became easier in fog and rain, and that is not chance.** On 420 more games there, half of them from new starting positions, it went the same way. In all 600 games on Halden the player's side won 396 instead of 335; 128 games flipped its way and 67 the other. Nearly all of it comes from fog and rain, where it won 169 instead of 96 of 240. The automatic player gives new orders halfway 1.9 times per battle there instead of once. Probably bad sight brings more surprises, and so more reasons to stop. With a stopwatch for 2 points Halden is back where it was (113 of 210, against 116 on main and 141 with a price of 1), and Brannock, Corvane, Kestrel and Veldon stay as they are on main (218 of 420 against 214). The price is still 1, as issue 98 asks. Raising it is for Lars to decide: `stopwatch` in `data/command.json`.
+Kestrel, Orrin and Ostrel, which had become too easy, stay as easy: 401 of 645 won, against 397 on main. The budget doesn't solve that, so those maps still need their own tuning.
 
-**Kestrel, Orrin and Ostrel**, which had become too easy, stay about as easy: the player's side won 827 of 1350 games there (61%) against 847 on main (63%).
-
-| | Main | Points |
-| --- | --- | --- |
-| Kestrel, of 450 | 302 | 278 |
-| Orrin, of 450 | 282 | 283 |
-| Ostrel, of 450 | 263 | 266 |
-| All three, seeds 0 to 17 | 186 of 270 | 161 of 270 |
-| All three, seeds 20 to 57, before veterans | 334 of 540 | 322 of 540 |
-| All three, new starting positions | 327 of 540 | 344 of 540 |
-
-Only Kestrel may have become a little harder (28 games flipped to the player's side and 52 away from it). The large drop on seeds 0 to 17 doesn't come back on other seeds. These are the seeds on which the maps were found too easy, so they give too bright a picture. The maps still need their own tuning.
-
-**With specialists and veterans** (main at 535994d, 810 games, seeds 0 to 17) the player's side won 452 games against 465 on main, and Halden went the same way as before: 52 of 90 against 46.
-
-What each commander used per battle, on main and then with points (540 games each):
+What each commander used per battle, on main and then with points (about 570 games each):
 
 | | Signals | New orders halfway | Papers | Planes that struck | First point paid |
 | --- | --- | --- | --- | --- | --- |
-| Varrick | 0.08, 0.04 | 0.70, 0.95 | none | 1.16, 0.71 | turn 2.6 |
-| Oslin | 0.03, 0.02 | 0.69, 0.93 | none | 1.17, 0.63 | turn 4.0 |
-| Threll | 0.04, 0.03 | 0.69, 0.87 | 0.22, 0.42 | 1.17, 0.65 | turn 2.8 |
+| Varrick | 0.06, 0.03 | 0.70, 0.52 | none | 1.15, 0.64 | turn 2.7 |
+| Oslin | 0.03, 0.01 | 0.66, 0.51 | none | 1.18, 0.56 | turn 4.3 |
+| Threll | 0.03, 0.02 | 0.62, 0.42 | 0.22, 0.46 | 1.16, 0.52 | turn 3.0 |
 
-Papers exist on two of the nine maps, where Threll now writes 1.9 instead of 1 per battle. About one point per side is left at the end. The enemy seldom fires signals, as before. Thinking takes as long as on main: between 4% less and 4% more per turn in two rounds of 6 battles each on Halden, Orrin and Veldon.
+Papers exist on two of the nine maps, where Threll now writes 2.1 instead of 1 per battle. About one point per side is left at the end. The enemy seldom fires signals, as before. Thinking took as long as on main, between 4% less and 4% more per turn, in two rounds of 6 battles each on Halden, Orrin and Veldon. That was with a stopwatch for 1 point, and before veterans.
 
 **Left out:** points that come back, a price for ordinary orders, and a count on the screen of what you saw the enemy use.
 
