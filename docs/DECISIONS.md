@@ -467,7 +467,7 @@ The limit in the issue was 10 points more for the defender, so the lane stays th
 | No lanes on the first turn, or never instead of an ambush | 156 of 300, both |
 | Only where a known enemy may come (chosen) | 133 of 300 |
 
-So the attacker did not become timid. Every game that went from a win to a loss began with the same first turn: both guns laid a lane there instead of waiting in ambush. Why that helps the defender is not known. The AI has only four pairs of opening plans on Halden in fog, so one opening weighs heavily in the result.
+So the attacker did not become timid. In the 200 games that were compared, all 28 that went from a win to a loss opened with *Hold*. In the seven looked at in detail, both guns laid a lane on the first turn instead of waiting in ambush. Why that helps the defender is not known. Those 200 games had only four pairs of opening plans, so one opening weighs heavily in the result.
 
 **Consequences:** the enemy lays lanes in few battles: 25 of 324, over nine maps in summer and fog. More of them needs a better sense of where you may come, without giving up the ambush. The AI only uses lanes while holding, not to cover an attack. A person may place them better than the AI does.
 
