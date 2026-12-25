@@ -106,7 +106,7 @@ func _reason(u: Unit, side: int, loss: int) -> String:
 	var whose := ""
 	var flank := false
 	for e in after.events:
-		var hit: bool = e.t == "fire" and e.target == u.id
+		var hit: bool = e.t == "fire" and (e.target == u.id or (u.rode >= 0 and e.target == u.rode))
 		if e.t == "lane":
 			hit = u.id in e.hits
 		if e.t in ["barrage", "blast"]:
@@ -256,18 +256,24 @@ func _tell(side: int) -> void:
 				waiting += 1
 				broke = e.broke
 				text.get_or_add(id, "No signal")
+			"off":
+				text.get_or_add(id, "Gets off, beat %d" % e.beat)
 	if waiting > 0:
 		lines.append("No %s: %d unit%s will wait" % ["command points left for a signal" if broke else "signal", waiting, "" if waiting == 1 else "s"])
 	for u in after.units:
 		if before.unit(u.id) == null:
 			continue  # It has just arrived.
 		var loss: int = before.unit(u.id).strength + gained.get(u.id, 0) - u.strength
+		if u.alive and u.on >= 0:
+			text.get_or_add(u.id, "No room")
 		if text.has(u.id):
 			outcomes[u.id] = text[u.id]
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
-			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Mans the gun": "it has the gun at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": ("no command points are left for the signal" if broke else "the signal doesn't come") + ", so it stays here and doesn't fire."}.get(outcomes[u.id], "")
+			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Mans the gun": "it has the gun at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": ("no command points are left for the signal" if broke else "the signal doesn't come") + ", so it stays here and doesn't fire.", "No room": "there is no free hex to get off, so it stays on the tank."}.get(outcomes[u.id], "")
+			if (outcomes[u.id] as String).begins_with("Gets off"):
+				done = "it %s, and does nothing else this turn." % (outcomes[u.id] as String).to_lower().replace("off, beat", "off the tank on beat")
 			reasons[u.id] = "Forecast: " + (done if done != "" else _reason(u, side, loss))
 			if done != "" and loss > 0:
 				outcomes[u.id] += ", -%d" % loss

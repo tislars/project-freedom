@@ -2,9 +2,9 @@ class_name Order
 extends RefCounted
 ## What a unit is told to do. Never changed after it is given: a new wish is a new order.
 
-enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, FUSE = 13, BREAK_OFF = 14, FLIGHT = 15, SATCHEL = 16 }
+enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, RIDE = 12, FUSE = 13, BREAK_OFF = 14, FLIGHT = 15, SATCHEL = 16 }
 
-const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "Fire lane", "Man the gun"]
+const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "Fire lane", "Man the gun", "Ride"]
 
 enum { ARRIVED, PINNED, ENTERED }  ## What a signal is given for.
 
@@ -14,6 +14,7 @@ var start: int = 1  ## The beat it starts on. For shells, the beat they land.
 var facing: int = -1  ## For hold and ambush. -1 keeps the current one. For a plane, where it flies to.
 var target: int = -1  ## The hex shells land on, where the bridge comes, or the first one that a plane strikes.
 var reach: int = 0  ## The distance at which an ambush opens fire.
+var who: int = -1  ## The tank to ride on, or the enemy that a barrage follows if scouts guide it, by unit id.
 var mans: bool = false  ## After a storm: man the gun that its crew left there this turn.
 var aim: int = -1  ## The enemy to fire at first whenever it can, by unit id. -1 leaves it to the unit.
 var signaller: int = -1  ## The friend whose signal it waits for, by unit id. It then starts on the beat after that.
@@ -54,6 +55,23 @@ static func bridge(hex: int) -> Order:
 	var o := Order.new()
 	o.type = BRIDGE
 	o.target = hex
+	return o
+
+
+## Climbs on this tank and gets off on this beat, as close to that hex as it can. -1: behind the tank.
+static func ride(tank: int, beat: int = Battle.BEATS, near: int = -1) -> Order:
+	var o := Order.new()
+	o.type = RIDE
+	o.who = tank
+	o.start = beat
+	o.target = near
+	return o
+
+
+## Shells that scouts guide onto this enemy, which is on this hex now.
+static func guided(enemy: int, hex: int, beat: int) -> Order:
+	var o := shell(hex, beat)
+	o.who = enemy
 	return o
 
 
@@ -164,7 +182,7 @@ func aimed_at(enemy: int) -> Order:
 
 
 func to_dict() -> Dictionary:
-	return {"type": type, "path": Array(path), "start": start, "facing": facing, "target": target, "reach": reach, "mans": mans, "aim": aim, "signaller": signaller, "signal_for": signal_for, "signal_at": signal_at}
+	return {"type": type, "path": Array(path), "start": start, "facing": facing, "target": target, "reach": reach, "mans": mans, "who": who, "aim": aim, "signaller": signaller, "signal_for": signal_for, "signal_at": signal_at}
 
 
 static func from_dict(d: Dictionary) -> Order:
@@ -176,6 +194,7 @@ static func from_dict(d: Dictionary) -> Order:
 	o.facing = int(d.facing)
 	o.target = int(d.target)
 	o.reach = int(d.reach)
+	o.who = int(d.get("who", -1))
 	o.mans = d.get("mans", false)
 	o.aim = int(d.aim)
 	o.signaller = int(d.get("signaller", -1))

@@ -6,7 +6,7 @@ const AROUND := 200  ## Movement points a route goes around to avoid a closed he
 
 
 ## Per hex, 1 where the way of this side is closed: an enemy that can still fight stands on it or watches it.
-## One that was cut off itself closes nothing. rushing: ids of units that rushed this turn.
+## One that was cut off itself closes nothing. rushing: ids of units that rushed or rode this turn.
 static func closed(b: Battle, side: int, rushing: Dictionary = {}) -> PackedByteArray:
 	var shut := PackedByteArray()
 	shut.resize(b.map.count)

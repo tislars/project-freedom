@@ -650,7 +650,7 @@ func _tour() -> void:
 	if "menu" in OS.get_cmdline_user_args():
 		await _menu()
 		await _exits("sorrel", 1)
-		await _exits("tessel", 1)
+		await _exits("tessel", 2)
 		await _long_fuse()
 		await _codewords()
 		quit()
@@ -827,6 +827,7 @@ func _tour() -> void:
 	await _blind_side()
 	await _fire_lane()
 	await _signals()
+	await _combined_arms()
 	await _stopwatch()
 	await _guns()
 	await _planes()
@@ -1135,6 +1136,101 @@ func _shot_of_signal(b: BattleScreen, name: String) -> void:
 	var e: Dictionary = b._story.filter(func(x: Dictionary) -> bool: return x.t == "signal")[0]
 	b.board.running = false
 	b.board.clock = Sound.when(b.board, e) + Board.SIGNAL * 0.5 * b.board._beats[e.beat - 1].pace
+	b.board.queue_redraw()
+	await shot(name)
+	b.board.running = true
+
+
+## Rifles on a tank, one that is hit on the way, shells that scouts guide, and a tank that rolls over broken rifles.
+func _combined_arms() -> void:
+	var b := await _halden()
+	var tank := b.battle.unit(6)
+	var rifles := b.battle.unit(1)
+	await tap(at(b, 7, 8))
+	check(b._order_buttons[Order.RIDE].visible, "a tank beside them: you can tap Ride")
+	await drag(b, [Vector2i(7, 8), Vector2i(6, 7)])
+	check(b.orders[1].type == Order.RIDE and b.orders[1].who == 6 and b.board.tokens[6].get("rider", -1) == UnitType.RIFLES, "rifles dragged onto a tank sit on it")
+	check(b._beats.visible and not b._beat_buttons[0].visible and b._beat_buttons[1].size.x >= Look.TOUCH, "the beats to get off on")
+	await shot("16-ride")
+	await drag(b, [Vector2i(6, 7), Vector2i(8, 7), Vector2i(12, 7)])
+	check(b._what.text.begins_with("Carries rifles"), "the tank says so: " + b._what.text)
+	await shot("16-tank")
+	await tap(at(b, 7, 8))
+	await tap(at(b, 9, 8))
+	check(b.board.selected == 1 and b.orders[1].target == b.battle.map.at(9, 8) and b.orders[1].start < 6, "a tap beside its way: get off there, on beat %d" % b.orders[1].start)
+	check(b._said.text.contains("gets off the tank on beat %d" % b.orders[1].start), "the forecast says when: " + b._said.text)
+	await shot("16-off")
+	await press(b._beat_buttons[4])
+	check(b.orders[1].start == 5 and b.orders[1].type == Order.RIDE, "or you choose the beat")
+	await tap(at(b, 9, 8))
+	var end := b.forecast.after.unit(1).hex
+	await execute(b)
+	await _still(b, 2, 0.95, "16-on-the-way")
+	check(b._frames[2][1].on == 6 and b._frames[2][6].rider == UnitType.RIFLES, "they ride")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(rifles.hex == end and rifles.on == -1 and tank.hex == b.battle.map.at(12, 7), "they got off where the forecast said, and the tank went on")
+	await shot("16-after")
+
+	b = await _halden()
+	var foe := b.battle.unit(13)
+	foe.hex = b.battle.map.at(10, 7)
+	b.battle.look()
+	await drag(b, [Vector2i(7, 8), Vector2i(6, 7)])
+	await drag(b, [Vector2i(6, 7), Vector2i(8, 7)])
+	await execute(b)
+	var hit: int = b._story.filter(func(e: Dictionary) -> bool: return e.t == "off")[0].beat
+	await _still(b, hit, 0.3, "16-hit")
+	await _still(b, hit, 0.9, "16-thrown-off")
+	check(b._frames[hit][1].state == "Pinned" and b._frames[hit][1].on == -1, "a hit on the tank throws them off")
+	b.board.clock = 99
+	await ready_to_plan(b)
+
+	b = await _halden()
+	b.battle.unit(7).hex = b.battle.map.at(9, 7)
+	b.battle.unit(5).hex = b.battle.map.at(11, 6)
+	b.battle.look()
+	b._refresh()
+	await tap(at(b, 9, 7))
+	await press(b._order_buttons[Order.BARRAGE])
+	await tap(at(b, 14, 6))
+	check(b.orders[7].who == 10 and b._what.text.begins_with("Your scouts guide"), "shells on an enemy that scouts watch are guided: " + b._what.text)
+	await press(b._beat_buttons[3])
+	check(b.orders[7].who == 10 and b.orders[7].start == 4, "on any beat")
+	await shot("16-guided")
+	await drag(b, [Vector2i(11, 6), Vector2i(10, 6)])
+	await tap(at(b, 9, 7))
+	check(b._what.text.begins_with("Shells land"), "not when the scouts have to move: " + b._what.text)
+
+	b = await _halden()
+	foe = b.battle.unit(8)
+	foe.hex = b.battle.map.at(9, 7)
+	foe.suppression = 16
+	foe.broken = true
+	b.battle.look()
+	b._refresh()
+	await drag(b, [Vector2i(6, 7), Vector2i(9, 7), Vector2i(12, 7)])
+	check(b.orders[6].type == Order.ASSAULT and b.orders[6].path.size() == 6, "a path through an enemy on foot: a storm that goes on behind it")
+	check(b.forecast.after.unit(6).hex == b.battle.map.at(12, 7), "the forecast has the tank at the end of it")
+	await shot("16-overrun")
+	main.open("millbrook", 0)
+	await ready_to_plan(main._screen)
+
+
+## A new battle for Halden in which the enemy stays where it is.
+func _halden() -> BattleScreen:
+	main.open("halden", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	b.enemy_orders = {}
+	return b
+
+
+## A picture of this beat of the playback, this far into it.
+func _still(b: BattleScreen, beat: int, part: float, name: String) -> void:
+	var plays: Dictionary = b.board._beats[beat - 1]
+	b.board.running = false
+	b.board.clock = plays.from + plays.length * plays.pace * part
 	b.board.queue_redraw()
 	await shot(name)
 	b.board.running = true

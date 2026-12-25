@@ -602,6 +602,43 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 
 **Consequences:** the check on the limit is in `Battle._signal_problem()` and the payment in `Battle._signal()`, one place each, which command points use (ADR-052). They replaced the two signals per battle, and what a side has left is now a secret. Automatic games can't say whether a person will use it every turn. That is what to look at in three battles: if you do, it is too cheap.
 
+## ADR-045: Combined arms
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** most ideas add an event or a secret, while rifles, tanks and scouts still only move, hold and storm. Riding on a tank, shells that scouts guide, and a tank that rolls on over broken soldiers give them things to do together (issue 96).
+
+**Decision:**
+- **Two units share a hex as long as one rides.** `Unit.on` is the tank, and the rider's hex is always that of its tank. A hex belongs to the tank: `Battle.unit_at()` and the collisions leave riders out, and `Battle.rider()` finds them. Whatever happens to the tank first happens to it alone, and `Battle._get_off()` then decides in one place who gets off and where.
+- `RIDE` is an order of the rifles, not of the tank. Its beat is when they get off, and its hex is where they want to be. They choose the free hex closest to that, so no plan fails because one hex is taken.
+- A hit gives riders 6 suppression, once for every hit, and never costs them strength. From the front it can only pin them, like all fire. So a loaded tank is worth firing at with anything, and an anti-tank gun on the road stops both units at once.
+- Riders of a destroyed tank survive on its hex. The price of riding is time and suppression, not a second lost unit. Only a storm without a way back takes both, as it does for everyone.
+- **Everyone fires at a tank with riders first,** not only the enemy. Riders are on their tank during the turn, and hardly ever while orders are given, so an order to aim at it would come too late. The same rule for both sides is also easier to understand.
+- Riders do nothing else that turn, so they don't watch the way home of an enemy either.
+- **Guided shells** are a barrage with one more field, the enemy. Any scouts that hold still will do, and nobody has to be chosen. A tap on an enemy that such scouts see is guided by itself. If it goes wrong, the shells land where that enemy was.
+- **After a storm the attacker now always stops,** except in an overrun. Before, a path that went on behind the enemy was followed by anyone.
+- The enemy tries its best plan a second time with riders, and takes that if its look ahead says it is clearly better. Riding whenever it is faster made it lose more.
+- **The enemy rides only on a long approach:** riders get off at least 8 hexes from a place it is after (`AI.RIDE_SHORT`). Its look ahead counts every hex closer as a gain, but doesn't see the enemies that wait there unseen.
+
+**Measured:** at first the AI rode right up to the places, and that cost battles. In 400 games on Halden the player's side won 167 instead of 196, mostly lost in fog and at night. Switching off one rule at a time in the same 160 games in fog and at night showed why:
+
+| Halden, fog and night | The player's side won, of 160 |
+|---|---|
+| All rules | 48 |
+| The AI doesn't ride | 69 |
+| Loaded tanks are not fired at first | 48 |
+| Attackers go on after a storm | 53 |
+| No overrun | 48 |
+| None of the four | 70 |
+
+A limit of 5 hexes solved Halden, but on Orrin the side that rode still won 20 instead of 36 of 43 battles. With 8 hexes, against main on new starting positions, the player's side won 231 of 400 on Halden (main 230; fog 27 and 29, night 40 and 40), and 398 of 720 on the other eight maps (main 390).
+
+The price is that the AI seldom rides: in 81 of those 1120 battles, nearly all on Tessel and The Sorrel gap. Even there it doesn't help. The side that rode won 9 battles fewer in those 81, which can be chance. Planning takes 4 to 10% longer. Guided shells and overruns are hardly in these numbers, because the AI doesn't plan them.
+
+**Left out:** machine guns and guns on tanks, a tank that waits for riders to come to it, an enemy that guides its shells or plans an overrun, and a choice of which scouts guide.
+
+**Consequences:** new code that looks for units on a hex must choose between `unit_at()` and every unit. An order that starts next to a tank now means riding: to follow a tank into its hex, draw one hex further or let the tank go first.
+
 ## ADR-046: Leave the gun
 
 **Status:** Proposed, to be judged by Lars on the tablet
@@ -795,7 +832,7 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 - The pins stand beside *Execute*. The order buttons are 10 pixels narrower for that. The practice battle has no pins, but a signal costs a point there too.
 - The save has version 7. An older battle can have spent more than there is now, so it can't go on.
 
-**Measured:** 810 automatic games, 90 on each of nine maps, 18 per condition, on fresh seeds, against main on the same seeds. The player's side won 455 of them, and 452 on main. 119 games flipped its way and 95 the other (the margin on that difference is about 29).
+**Measured:** 810 automatic games, 90 on each of nine maps, 18 per condition, on fresh seeds, against main on the same seeds. The player's side won 455 of them, and 452 on main. 98 games flipped its way and 95 the other (chance alone gives a difference of up to about 27).
 
 | Map | Points, of 90 | Main | Condition | Points, of 162 | Main |
 | --- | --- | --- | --- | --- | --- |
