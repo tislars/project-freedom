@@ -2,7 +2,7 @@ class_name Order
 extends RefCounted
 ## What a unit is told to do. Never changed after it is given: a new wish is a new order.
 
-enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, FUSE = 13, FLIGHT = 15 }
+enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, FUSE = 13, BREAK_OFF = 14, FLIGHT = 15 }
 
 const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "Fire lane", "Man the gun"]
 
@@ -86,6 +86,13 @@ static func flight(mark: int, dir: int) -> Order:
 	o.type = FLIGHT
 	o.target = mark
 	o.facing = dir
+	return o
+
+
+## Calls off the battle. A turn's orders have it under Battle.quitter(side) instead of a unit.
+static func break_off() -> Order:
+	var o := Order.new()
+	o.type = BREAK_OFF
 	return o
 
 
