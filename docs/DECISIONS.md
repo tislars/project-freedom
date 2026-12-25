@@ -661,6 +661,32 @@ So no list wins more than 60% over both sides. On one side alone some do: mortar
 
 **Consequences:** a map gets this mode by adding `force` to its data, and lists have to be balanced again when a price or a unit changes: `ARGS="--force=0" make balance` sums up per list. A list for an attacker needs places of its own.
 
+## ADR-049: The stopwatch
+
+**Status:** Proposed, to be judged by Lars on the tablet. It bends the rule that a turn is final
+
+**Context:** once per battle, a side can stop a turn after beat 3 when something unexpected happens, and give two units new orders (issue 99).
+
+**Decision:**
+- `Battle.resolve` is now `begin`, `play` up to beat 3, `redirect` with the new orders, and `play` to the end. Without new orders it is the same turn as before.
+- `Stopwatch` decides what is unexpected, from what that side knew at the start of the turn and its own forecast. Trouble that the forecast tells of for any beat of the turn is not unexpected, also when it comes sooner. A unit that is lost counts too. An enemy whose engine you heard before the turn is not new.
+- An order has one start: a beat or a signal (ADR-044). New orders go through the same `give`, so they replace the waiting as a whole. An order that starts on a beat that has passed starts on beat 4.
+- Mortars that have fired can't fire again that turn, or the stopwatch would be a second barrage. A bridge and manning a gun can't start halfway, and neither can calling in units, setting the charge or breaking off.
+- How many stopwatches a side has left is no secret, because its first unit is heard on the radio. That uses the same light as a signal, so it is seen for one beat and then stays a contact.
+- The stopwatch stays on until you use it or turn it off. It is a button with a watch at the top, because the bar has no room. The practice battle has none.
+- A stopped turn is in the save under `half`, with the enemy's decision already in it. So leaving the game never gives a second look at a turn. A finished turn keeps its new orders in a list under `stop`, because the first one matters.
+- The enemy decides when you press Execute, right after its first three beats, from its own view. It tries turning, falling back and attacking for the three units nearest to what happened, and shells for its mortars, against two guesses. New orders must gain 20 points, about one tank.
+
+**Measured:** 1,485 automatic games on seven maps in all conditions, each with and without stopwatches for both sides, on the same seeds. The player's side won 815 with them (55%) and 783 without (53%). The chance error of that difference is about 27 games, so it is about level. The rules of main changed along the way: the last 720 have *Fire lanes*, and the last 360 also the blind side (ADR-040). Each side used it about 0.7 times per battle, after two to three turns that could have been stopped. With a stopwatch for one side only, 135 games each, the player won 76 with it, 62 when only the enemy had it, and 70 without.
+
+Thinking time, before the blind side came in, 16 games each on Halden and Orrin, on one machine and alone: planning took 378 ms per turn for both sides together, against 365 without the stopwatch. The stopwatch itself added 44 ms per turn, about 12%. The enemy's part of that falls when you press Execute, not while it plans. The slowest stop was 280 ms here, and 600 ms on the machines of GitHub. It is not measured on the tablet.
+
+**Not measured:** the issue says to drop it if it makes your planning careless. Automatic games can't tell. Play three battles with it on one map, and three without.
+
+**Left out:** earning a second one, choosing another beat than the third, and stopping for a friend that blocks the way or a signal that doesn't come.
+
+**Consequences:** the example of the issue doesn't come out as written: an anti-tank gun that has hit the tanks once pins them on beat 4, before they have moved back a hex. The payment is in one place, `Battle.redirect()`, and the check in `Battle.stops`, for the command points of issue 98. Code that looks at a battle halfway has to ask `Battle.stopped()`.
+
 ## ADR-050: The long fuse
 
 **Status:** Proposed, to be judged by Lars on the tablet
@@ -726,11 +752,15 @@ So no list wins more than 60% over both sides. On one side alone some do: mortar
 - Choice and act are one order of a side, `Order.SPECIALIST`, under `Battle.helper(side)`. So the save, a continued battle and studying work as before.
 - A ford lasts one turn. `Battle.fords` holds it and `_cost()` reads it, so the map itself doesn't change and the enemy can't use it.
 - `Specialist.from_outside()` is what the other side knows: who it is, and the unit and the act only once it saw them. The ford itself is never in the enemy's view. A crossing that nobody saw isn't in the playback either.
-- "Unseen" for Ines Tarn means unseen by any other enemy. The unit itself hears her at two hexes, or she could never succeed.
+- "Unseen" for Ines Tarn means unseen by any other enemy. The unit itself sees two hexes behind it, so otherwise she could never succeed.
+- Neither act can start in a stopped turn, but new orders halfway can still use the ford. A unit without its officer gets no new order then either.
 - The enemy uses them with the plans it already makes: an advance over the ford, and a way to someone's back when that costs its plan little.
 
 **Measured** in automatic games on Orrin:
-@@MEASURED@@
+- **Old Pell opens a plan.** 240 games on the same seeds, 60 in each of four conditions: the player's side won 98 without anyone and 116 with him (summer 22 and 24, rain 40 and 40, fog 18 and 26, night 18 and 26). The ford was used in 153, and in 44 of those nobody saw it. In a script two rifles units waded far in the south: 55 of 96, against 45 without a ford, and unseen in 38.
+- **Ines Tarn gives openings that a player can take.** From 96 games of the AI we tried 517 turns twice: her unit goes to the back of an enemy, with and without taking the officer. In 26 of the 96 battles she led to an enemy broken or destroyed that would have got away.
+- With her on both sides the player won 92 of 240. The AI itself rarely finds the moment: 4 times for the player and 7 for the enemy.
+- Thinking takes about 10% longer on Orrin (188 against 170 ms per turn, 24 games each, on one machine), and nothing on other maps.
 
 **Left out:** Corporal Roke, whose noise turns an enemy one hex side. In 96 battles we tried 427 noises, each with the same turn played without it. None of them led to an enemy pinned, broken or stormed that wasn't otherwise. Nine in ten weren't even heard in a sample of 43, because the enemy moved or had a target. Turning all the way towards him, and also with a target, gave nothing either (740 more tries, in 48 battles). Also left out: specialists on other maps and in the campaign.
 

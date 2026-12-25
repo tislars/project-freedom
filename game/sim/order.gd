@@ -2,7 +2,7 @@ class_name Order
 extends RefCounted
 ## What a unit is told to do. Never changed after it is given: a new wish is a new order.
 
-enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, FUSE = 13, BREAK_OFF = 14, SPECIALIST = 15 }
+enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, FUSE = 13, BREAK_OFF = 14, SPECIALIST = 17 }
 
 const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "Fire lane", "Man the gun"]
 

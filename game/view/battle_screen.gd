@@ -39,8 +39,12 @@ var _ai: AI
 var _ai_ms: int = 0
 var _frames: Array[Dictionary] = []
 var _story: Array[Dictionary] = []
+var _armed: bool = false  ## The stopwatch: stop a turn after beat 3 when something unexpected happens.
+var _half: Dictionary = {}  ## A turn that stopped there, as the save has it: the orders, and the enemy's new ones under "stop".
+var _why: Array = []  ## What was unexpected then, from Stopwatch.surprises.
+var _expected: Array[Dictionary] = []  ## Who was on the way before this turn.
 var _bridges_before: PackedInt32Array  ## A bridge is only there after the turn that builds it.
-var _state: String = "plan"  ## plan, wait, watch, over, study
+var _state: String = "plan"  ## plan, wait, watch, stop, over, study
 var _held: float = 0.0
 var _report: String = ""
 
@@ -89,6 +93,11 @@ var _watch_label: Label
 var _pause: Button
 var _menu: PanelContainer
 var _replay: Button
+var _timer: Button  ## Arms the stopwatch.
+var _undo: Button  ## Takes back the new orders in a stopped turn.
+var _skip: Button
+var _go_on: Button  ## The two choices in a stopped turn.
+var _redirect: Button
 var _supplies: Button  ## How many you have left. Opens the panel to call in units.
 var _shop: PanelContainer  ## That panel, while it is the open menu.
 var _shop_text: Label
@@ -106,7 +115,7 @@ func start(id: String, new_seed: int, saved: Dictionary = {}) -> void:
 	battle = _new_battle()
 	_build()
 	for turn: Dictionary in saved.get("turns", []):
-		_run(_orders_from(turn))
+		_run(_orders_from(turn), from_pairs(turn.get("stop", [])))
 		history.append(turn)
 	enemy_plan = saved.get("plan", "")
 	plans = saved.get("plans", [])
@@ -114,6 +123,17 @@ func start(id: String, new_seed: int, saved: Dictionary = {}) -> void:
 		orders[int(key)] = Order.from_dict(saved.draft[key])
 	if board.large:
 		_show_troops()
+	_armed = saved.get("armed", false)
+	if saved.has("half"):
+		_half = saved.half
+		for s: Dictionary in _half.why:
+			_why.append({"unit": int(s.unit), "hex": int(s.hex), "text": s.text})
+		orders = from_pairs(_half.again)
+		_expected = battle.expected(0)
+		_start_turn(_orders_from(_half.turn))
+		_keep_traces(battle.turn, 0)
+		_freeze()
+		return
 	_think()
 	_plan()
 
@@ -127,13 +147,33 @@ func _new_battle() -> Battle:
 static func _orders_from(turn: Dictionary) -> Dictionary:
 	var all := {}
 	for key: String in turn:
-		all[int(key)] = Order.from_dict(turn[key])
+		if key != "stop":
+			all[int(key)] = Order.from_dict(turn[key])
 	return all
 
 
-## Plays one turn by the rules, and keeps what the player saw of it.
-func _run(all: Dictionary) -> void:
+## New orders halfway a turn, as the save has them. A list, because the first one counts as the first.
+static func pairs(again: Dictionary) -> Array:
+	return again.keys().map(func(id: int) -> Array: return [id, (again[id] as Order).to_dict()])
+
+
+static func from_pairs(list: Array) -> Dictionary:
+	var again := {}
+	for p: Array in list:
+		again[int(p[0])] = Order.from_dict(p[1])
+	return again
+
+
+## Plays one turn by the rules, and keeps what the player saw of it. again: the new orders halfway.
+func _run(all: Dictionary, again: Dictionary = {}) -> void:
 	var played := battle.turn
+	_start_turn(all)
+	_end_turn(again)
+	_keep_traces(played, 0)
+
+
+## The first three beats.
+func _start_turn(all: Dictionary) -> void:
 	_listened.append(Codewords.listens(battle, 0))
 	_bridges_before = battle.bridges.duplicate()
 	_frames = [_snapshot(all)]
@@ -149,14 +189,32 @@ func _run(all: Dictionary) -> void:
 		board.wades.append(Array(battle.fords).filter(func(h: int) -> bool: return h >= 0 and (h == battle.fords[0] or board.sights[-1][h] == 1)))
 		board.depots.append(battle.cache_seen[0].keys())
 		board.empties.append(battle.gun_seen[0].duplicate())
-	battle.resolve(all)
+	battle.begin(all)
+	battle.play(Battle.STOP)
+	_story = _seen_story()
+
+
+## The rest, with the new orders of both sides.
+func _end_turn(again: Dictionary) -> void:
+	battle.redirect(again)
+	_frames[-1] = _snapshot()
+	battle.play(Battle.BEATS)
 	battle.after_beat = Callable()
-	_story = _dressed(battle)
-	for e in _story:
+	_story = _seen_story()
+
+
+## played: the turn. after: the beats up to this one have left theirs already.
+func _keep_traces(played: int, after: int) -> void:
+	_traces.add(battle, played, _frames, _story.filter(func(e: Dictionary) -> bool: return e.beat > after))
+
+
+## What the player could notice of this turn so far.
+func _seen_story() -> Array[Dictionary]:
+	var all := _dressed(battle)
+	for e in all:
 		if e.t == "lane":
 			_blur_lane(e)
-	_story = _story.filter(_witnessed)
-	_traces.add(battle, played, _frames, _story)
+	return all.filter(_witnessed)
 
 
 ## What happened, with what the board needs to show arrivals and caches in a supply battle.
@@ -376,22 +434,61 @@ func _process(delta: float) -> void:
 
 
 func _execute() -> void:
-	_state = "watch"
 	_go.set_pressed_no_signal(false)
+	if battle.stopped():
+		_resume(orders)
+		return
 	var all := enemy_orders.duplicate()
 	all.merge(orders)
 	var turn := {}
 	for id: int in all:
 		turn[str(id)] = (all[id] as Order).to_dict()
-	history.append(turn)
-	plans.append(enemy_plan)
-	var expected := battle.expected(0)
-	_run(all)
-	_report = _tell(expected)
+	_expected = battle.expected(0)
+	var foreseen := [Forecast.make(battle, 0, orders, assumed, read).trouble if _armed and battle.stops[0] > 0 else {}, Stopwatch.foresee(battle, 1, enemy_orders)]
+	_start_turn(all)
+	_why = Stopwatch.surprises(battle, 0, foreseen[0]) if _armed and battle.stops[0] > 0 else []
+	# The enemy decides now, before the player does. In the practice battle it has no stopwatch.
+	if not battle.data.get("enemy_waits", false):
+		var again := Stopwatch.answer(battle, 1, foreseen[1], battle.commander)
+		if not again.is_empty():
+			turn.stop = pairs(again)
 	orders = {}
 	assumed = {}
 	aiming = ""
 	board.selected = -1
+	_half = {"turn": turn, "why": _why, "again": []}
+	if _why.is_empty():
+		_resume({})
+		return
+	_keep_traces(battle.turn, 0)
+	_state = "watch"
+	_save()
+	_play()
+	board.halting = true
+	_show_action()
+
+
+## Plays the rest of the turn, and shows what the player hasn't seen of it yet. again: the player's new orders.
+func _resume(again: Dictionary) -> void:
+	var stopped := not _why.is_empty()
+	var turn: Dictionary = _half.turn
+	if not again.is_empty():
+		turn.stop = turn.get("stop", []) + pairs(again)
+		_armed = false
+	var played := battle.turn
+	_end_turn(from_pairs(turn.get("stop", [])))
+	_keep_traces(played, Battle.STOP if stopped else 0)
+	history.append(turn)
+	plans.append(enemy_plan)
+	_half = {}
+	_why = []
+	_report = _tell(_expected)
+	orders = {}
+	assumed = {}
+	aiming = ""
+	board.selected = -1
+	board.surprises = []
+	_state = "watch"
 	if battle.winner < 0:
 		_save()
 		_think()
@@ -399,7 +496,63 @@ func _execute() -> void:
 		ended.emit(battle)
 		DirAccess.remove_absolute(save_path)
 	_play()
+	if stopped:
+		_turn.text = "Turn %d of %d" % [played, battle.last_turn()]
+		# From the end of beat 3, so the radio of whoever gave new orders is heard.
+		board.clock = board.after_moves(Battle.STOP)
+		_sound.skip(board.clock)
 	_show_action()
+
+
+## The turn stands still after beat 3, and shows why.
+func _freeze() -> void:
+	_state = "stop"
+	board.halting = false
+	board.planning = false
+	board.clock = -1
+	board.surprises.assign(_why)
+	read = battle.read(0, from_pairs(_half.turn.get("stop", [])))
+	_bar.hide()
+	_watch.show()
+	_turn.text = "Turn %d of %d\nStopped after beat %d" % [battle.turn, battle.last_turn(), Battle.STOP]
+	_weather.text = _conditions_text()
+	_watch_label.text = "Not foreseen: %s" % Forecast._list(PackedStringArray(_why.slice(0, 2).map(_surprise_text)))
+	if _why.size() > 2:
+		_watch_label.text += ", and %d more" % (_why.size() - 2)
+	_refresh()
+
+
+func _surprise_text(s: Dictionary) -> String:
+	var u := battle.unit(s.unit)
+	return "a new enemy, %s" % u.type.name.to_lower() if u.side == 1 else "%s %s" % [u.name, (s.text as String).to_lower()]
+
+
+## The player wants to use the stopwatch: orders as while planning, but for two units.
+func _change_orders() -> void:
+	_state = "plan"
+	board.planning = true
+	_watch.hide()
+	_bar.show()
+	_refresh()
+
+
+func _take_back() -> void:
+	orders = {}
+	aiming = ""
+	_save()
+	_refresh()
+
+
+func _on_timer() -> void:
+	if _state != "plan" or battle.stopped():
+		return
+	if battle.stops[0] > 0:
+		_armed = not _armed
+		_sound.make("pencil")
+		_save()
+	board.selected = -1
+	_refresh()
+	_said.text = "You have used your stopwatch in this battle" if battle.stops[0] == 0 else ("Stopwatch on: the turn stops after beat 3 if a new enemy appears within 5 hexes, or a unit of yours is pinned, broken, stopped or lost against the forecast. Then you can go on, or give two units new orders, once per battle" if _armed else "Stopwatch off: the turn plays to its end")
 
 
 ## Passes the light of this moment to the ground, and the time to the traces.
@@ -407,9 +560,9 @@ func _light() -> void:
 	_ground.flash = _sky.flash
 	_ground.lights = _traces.lights + board.lights
 	_traces.turn = battle.turn
-	_traces.beat = 0
+	_traces.beat = float(Battle.STOP) if battle.stopped() else 0.0
 	if board.clock >= 0:
-		_traces.turn = _chapter + 1 if _state == "study" else battle.turn - 1
+		_traces.turn = _turn_shown()
 		_traces.beat = board.beat() - 1 + (1.0 if board.part() > 0.6 else 0.0)
 	_ground.sight = board.sight if board.clock < 0 else (board.sights[board.beat() - (0 if board.part() > 0.6 else 1)] if not board.sights.is_empty() else PackedByteArray())
 	_ground.look.fog_now = _ground.look.get("fog", 0.0) if battle.conditions.limits(_traces.turn) else 0.15
@@ -440,7 +593,7 @@ func _study() -> void:
 			chapter.depots.append(b.caches.duplicate())
 			chapter.empties.append(b.guns.duplicate())
 			chapter.wades.append(Array(b.fords).filter(func(h: int) -> bool: return h >= 0))
-		b.resolve(all)
+		b.resolve(all, from_pairs(history[i].get("stop", [])))
 		b.after_beat = Callable()
 		chapter.story = _dressed(b)
 		chapter.wreck = _wreck_of(b)
@@ -506,6 +659,8 @@ func _play() -> void:
 		_menu.hide()
 	_show_word()
 	_watch.show()
+	_show_stopwatch()
+	board.halting = false
 	_pause.text = "Pause"
 	pace = FramePace.new()
 	board.bridges = _bridges_before
@@ -519,6 +674,9 @@ func _after() -> void:
 	board.running = false
 	board.clock = -1
 	board.owners = battle.owners
+	if battle.stopped():
+		_freeze()
+		return
 	if battle.winner >= 0:
 		_over()
 		return
@@ -593,13 +751,16 @@ func _put_menu_beside(hexes: PackedInt32Array) -> void:
 
 func _save() -> void:
 	var draft := {}
-	for id: int in orders:
-		draft[str(id)] = (orders[id] as Order).to_dict()
-	var all := {"version": VERSION, "map": map_id, "seed": seed_value, "plan": enemy_plan if _state == "watch" else _plan_before, "turns": history, "plans": plans, "draft": draft}
+	var all := {"version": VERSION, "map": map_id, "seed": seed_value, "plan": enemy_plan if _state == "watch" or battle.stopped() else _plan_before, "turns": history, "plans": plans, "draft": draft, "armed": _armed}
+	if battle.stopped():
+		_half.again = pairs(orders)
+		all.half = _half
+	else:
+		for id: int in orders:
+			draft[str(id)] = (orders[id] as Order).to_dict()
 	if not force.is_empty():
 		all.force = force
 	store(save_path, all)
-
 
 
 ## Writes a save in one go: whatever happens halfway, the old one is still there.
@@ -675,6 +836,8 @@ func _tell(expected: Array[Dictionary]) -> String:
 			said.append("%s lost its officer" % (battle.unit(e.unit).name if e.side == 1 else "the enemy %s" % battle.unit(e.unit).type.name.to_lower()))
 		elif e.t == "ford" and e.side == 1:
 			said.append("the enemy waded through the river")
+		elif e.t == "radio" and e.side == 1:
+			said.append("the enemy gave new orders halfway")
 		elif e.t == "blast":
 			said.append("the %s went up" % _bridge_name(e.hex))
 		elif e.t == "pulled":
@@ -683,8 +846,8 @@ func _tell(expected: Array[Dictionary]) -> String:
 			said.append("%s manned the %s" % [battle.unit(e.unit).name if battle.unit(e.unit).side == 0 else "the enemy", UnitType.all[e.kind].name.to_lower()])
 		elif e.t == "gun_left" and battle.unit(e.unit).side == 0 and battle.unit(e.unit).alive:
 			said.append(battle.unit(e.unit).name + " left its gun behind")
-	var act: Order = orders.get(Battle.helper(0))
-	if act != null and act.target >= 0 and battle.specialists[0].act() == "officer" and not battle.specialists[0].used:
+	var act: Dictionary = history[-1].get(str(Battle.helper(0)), {}) if not history.is_empty() else {}
+	if not act.is_empty() and Order.from_dict(act).target >= 0 and battle.specialists[0].act() == "officer" and not battle.specialists[0].used:
 		said.append("%s couldn't get to the officer, but can try again" % battle.specialists[0].name())
 	var called := _story.filter(func(e: Dictionary) -> bool: return e.t == "arrive" and e.has("token"))
 	var ours := called.filter(func(e: Dictionary) -> bool: return e.token.side == 0).size()
@@ -827,7 +990,7 @@ func _on_supplies() -> void:
 func _show_supplies() -> void:
 	var late := battle.turn >= battle.last_turn()
 	_supplies.visible = battle.data.has("supplies")
-	_supplies.disabled = late or _state != "plan"
+	_supplies.disabled = late or _state != "plan" or battle.stopped()
 	if not _supplies.visible:
 		return
 	var left := _left()
@@ -928,7 +1091,7 @@ func _ask_break_off() -> void:
 
 ## The enemy's word for its plan on this turn, or "" when nobody could hear it.
 func _word_of(turn: int) -> String:
-	var now := turn == battle.turn
+	var now := turn == battle.turn and not battle.stopped()
 	if battle.data.get("enemy_waits", false) or not (Codewords.listens(battle, 0) if now else _listened[turn - 1]):
 		return ""
 	return Codewords.word(battle.commander, _plan_of(turn), turn, battle.last_turn(), seed_value)
@@ -942,7 +1105,7 @@ func _plan_of(turn: int) -> String:
 
 ## The turn on the screen: the one being played or studied, or else the one being planned.
 func _turn_shown() -> int:
-	return _chapter + 1 if _state == "study" else (battle.turn - 1 if _state == "watch" else battle.turn)
+	return _chapter + 1 if _state == "study" else (battle.turn - 1 if _state == "watch" and not battle.stopped() else battle.turn)
 
 
 ## Shows the word of this turn with what the player pencilled in. Only studying tells what it really meant.
@@ -1027,6 +1190,13 @@ func _chosen() -> Unit:
 func order_of(u: Unit) -> Order:
 	if orders.has(u.id):
 		return orders[u.id]
+	if battle.stopped():
+		if u.order.shells() and u.order.start <= Battle.STOP:
+			return Order.hold()
+		var o := Order.from_dict(u.order.to_dict())
+		if o.moves():
+			o.path = u.rest_of_path()
+		return battle.timely(o)
 	return Order.along(u.rest_of_path(), u.order.type).manning(u.order.mans) if u.walking() else u.order
 
 
@@ -1036,7 +1206,7 @@ func give(u: Unit, o: Order) -> void:
 		_refresh()
 		_said.text = no
 		return
-	orders[u.id] = o if o.type == Order.LANE else o.aimed_at(_aim_of(u))
+	orders[u.id] = battle.timely(o) if o.type == Order.LANE else battle.timely(o).aimed_at(_aim_of(u))
 	_sound.make("pencil")
 	_save()
 	_refresh()
@@ -1078,7 +1248,7 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 		if board.large:
 			lens.show_place(board.at(h) + offset, 1.0)
 			return
-	if battle.charge != null and h in battle.charge.bridges and board.token_at(h) < 0 and _can_blow():
+	if battle.charge != null and h in battle.charge.bridges and board.token_at(h) < 0 and _can_blow() and not battle.stopped():
 		if aiming != "charge":
 			_on_charge()
 		elif battle.turn == 1:
@@ -1088,7 +1258,7 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 		_choose_act(h)
 		return
 	var carried := _specialist()
-	if carried != null and _state == "plan" and battle.unit(carried.unit).alive and battle.unit(carried.unit).hex == h and offset.distance_to(Board.FACE) < Board.FACE_SIZE + 6:
+	if carried != null and _state == "plan" and not battle.stopped() and battle.unit(carried.unit).alive and battle.unit(carried.unit).hex == h and offset.distance_to(Board.FACE) < Board.FACE_SIZE + 6:
 		_on_aide()
 		return
 	var u := _chosen()
@@ -1120,7 +1290,7 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 	var id := board.token_at(h)
 	# The first tap on an enemy makes it the target. A second one lets go of it, and selects it.
 	var again_tapped := u != null and id >= 0 and _aim_of(u) == id
-	if again_tapped or (u != null and _can_aim(u, id)):
+	if (again_tapped or (u != null and _can_aim(u, id))) and (not battle.stopped() or battle.problem(u, order_of(u), orders) == ""):
 		orders[u.id] = order_of(u).aimed_at(-1 if again_tapped else id)
 		_save()
 		if not again_tapped:
@@ -1191,6 +1361,11 @@ func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
 		if mine.broken or battle.leaderless(mine):
 			_refresh()
 			return
+		var no := battle.problem(mine, Order.hold(), orders)
+		if no != "":
+			_refresh()
+			_said.text = no
+			return
 	else:
 		foot = board.tokens[id].kind >= 0 and UnitType.all[board.tokens[id].kind].foot
 	var way := _join(from, path, foot, _ground_for(mine))
@@ -1209,7 +1384,7 @@ func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
 	var o := Order.along(way, kind, beat)
 	if mine != null:
 		o = _timed_like(o, order_of(mine)).manning(storms and order_of(mine).mans)
-		orders[id] = o.aimed_at(_aim_of(mine))
+		orders[id] = battle.timely(o).aimed_at(_aim_of(mine))
 	else:
 		assumed[id] = o
 	if done:
@@ -1368,7 +1543,7 @@ static func _moment_text(beat: int) -> String:
 
 ## The mark on the bridge. While you set the clock, everyone stands where they would be at that moment.
 func _show_charge() -> void:
-	_charge.visible = _can_blow()
+	_charge.visible = _can_blow() and not battle.stopped()
 	board.charge = {}
 	_then = null
 	if not _can_blow():
@@ -1441,7 +1616,7 @@ func _act_hex() -> int:
 
 ## The ground this unit can walk on, with the ford if it is yours and on foot.
 func _ground_for(u: Unit) -> BattleMap:
-	var h := battle.ford(0, orders) if u != null and u.type.foot else -1
+	var h := maxi(battle.ford(0, orders), battle.fords[0]) if u != null and u.type.foot else -1
 	if h < 0:
 		return battle.map
 	if h != _wading_at or _wading == null:
@@ -1486,9 +1661,9 @@ func _choose_act(h: int) -> void:
 ## His or her button, the places where the act works, and what it will do.
 func _show_specialist() -> void:
 	var s := _specialist()
-	_aide.visible = s != null and _state in ["plan", "wait"]
-	board.fords = PackedInt32Array()
-	if s == null:
+	_aide.visible = s != null and _state in ["plan", "wait"] and not battle.stopped()
+	board.fords = PackedInt32Array([battle.fords[0]]) if battle.fords[0] >= 0 else PackedInt32Array()
+	if s == null or battle.stopped():
 		return
 	var h := _act_hex()
 	var with := battle.unit(s.unit)
@@ -1569,6 +1744,7 @@ func _refresh(full: bool = true) -> void:
 	if _state == "over":
 		return
 	_show_word()
+	_show_stopwatch()
 	if battle.data.has("supplies"):
 		board.entries.append({"hexes": battle.entry(0).area, "side": 0, "text": "Waiting for room: %d" % _waiting() if _waiting() > 0 else "Your new units"})
 	for h: int in battle.cache_seen[0]:
@@ -1651,6 +1827,23 @@ func _refresh(full: bool = true) -> void:
 	board.queue_redraw()
 
 
+func _show_stopwatch() -> void:
+	var half := battle.stopped()
+	_timer.visible = not half and not battle.data.get("enemy_waits", false)
+	_timer.disabled = _state != "plan"
+	Look.paint(_timer, _armed)
+	if not _armed:
+		for s: String in ["normal", "hover", "pressed", "disabled"]:
+			_timer.add_theme_stylebox_override(s, Look.box(Look.PAPER, Look.LINE, 6))
+	_timer.queue_redraw()
+	_replay.visible = not half
+	_undo.visible = half and _state == "plan" and not orders.is_empty()
+	for button: Button in [_go_on, _redirect]:
+		button.visible = half and _state == "stop"
+	for button: Button in [_pause, _skip]:
+		button.visible = _state != "stop"
+
+
 ## From the unit that waits, past the one that gives the signal, to what that one looks out for.
 func _signal_line(u: Unit, o: Order) -> Dictionary:
 	var line := [u.hex, battle.unit(o.signaller).hex]
@@ -1667,6 +1860,8 @@ func _signal_line(u: Unit, o: Order) -> Dictionary:
 
 
 func _ago(turn: int) -> String:
+	if turn == battle.turn:
+		return "Seen just now"
 	return "Seen last turn" if battle.turn - turn <= 1 else "Seen %d turns ago" % (battle.turn - turn)
 
 
@@ -1708,11 +1903,11 @@ func _show_bar() -> void:
 			useful = [Order.HOLD, Order.AMBUSH]
 			if u.type.barrage > 0:
 				useful = [Order.HOLD, Order.BARRAGE, Order.SMOKE]
-			if u.type.builds and not _banks(u).is_empty():
+			if u.type.builds and not _banks(u).is_empty() and not battle.stopped():
 				useful = [Order.HOLD, Order.AMBUSH, Order.BRIDGE]
 			if u.type.lane > 0:
 				useful = [Order.HOLD, Order.AMBUSH, Order.LANE]
-			if u.type.mans and battle.guns.has(u.hex):
+			if u.type.mans and battle.guns.has(u.hex) and not battle.stopped():
 				useful.append(Order.MAN)
 	for kind: int in _order_buttons:
 		var b: Button = _order_buttons[kind]
@@ -1791,13 +1986,18 @@ func _show_bar() -> void:
 		if t.kind >= 0:
 			_said.text = "Cut off: fire from the front can break it. If it is broken when a turn ends, and still cut off, it surrenders" if t.cut else UnitType.all[t.kind].beat
 	else:
-		_name.text = "Your orders"
+		_name.text = "Your orders" if not battle.stopped() else "New orders"
 		var idle := battle.units.filter(func(x: Unit) -> bool: return x.side == 0 and x.alive and not orders.has(x.id) and not x.walking() and not x.broken and x.order.type != Order.LANE).size()
 		_info.text = "%d units without a new order\nThey stay and hold" % idle if idle > 0 else "Every unit has an order"
 		_what.text = "Tap a unit, then drag from it to move it"
 		if battle.turn == 1 and _specialist() != null:
 			_what.text = "%s comes along with %s. Tap the portrait to change that, or to see what is possible" % [_specialist().name(), battle.unit(_specialist().unit).name]
-		if _report != "" and orders.is_empty():
+		if battle.stopped():
+			_info.text = "%d of %d units chosen\nThe others go on" % [orders.size(), Battle.REDIRECTED]
+			_what.text = "They start on beat 4. The enemy hears the first one you choose, and sees it on its map"
+			if not orders.is_empty():
+				_what.text = "The enemy hears %s on the radio. Execute goes on with the turn" % battle.unit(orders.keys()[0]).name
+		elif _report != "" and orders.is_empty():
 			_what.text = _report
 		if _breaks_off():
 			_what.text = "You break off this turn, and can't win any more. Get %d units to your edge" % battle.half(0)
@@ -1899,6 +2099,7 @@ func _show_beats(u: Unit, o: Order) -> void:
 	for i in 6:
 		var b := _beat_buttons[i]
 		b.visible = timed or i < u.type.range_max
+		b.disabled = timed and battle.stopped() and i < Battle.STOP
 		var on := i + 1 == o.start if timed else i + 1 == o.reach
 		Look.paint(b, on or (o.moves() and i + 1 >= o.start))
 		if timed and o.moves() and i + 1 > o.start:
@@ -2046,6 +2247,17 @@ func _build() -> void:
 			Portrait.button(b, func() -> int: return _specialist().who if _specialist() != null else -1)
 		elif item[0] == "Call in units":
 			_supplies = b
+			_timer = Look.button("")
+			_timer.custom_minimum_size = Vector2(62, 62)
+			_timer.pressed.connect(_on_timer)
+			_timer.draw.connect(func() -> void: Look.watch(_timer, _timer.size / 2, Color("f3ecd6") if _armed else Color(Look.INK, 0.35 if battle.stops[0] == 0 else 1.0)))
+			corner.add_child(_timer)
+			_undo = Look.button("Take back", 20)
+			_undo.custom_minimum_size = Vector2(0, 62)
+			for s: String in ["normal", "hover", "pressed", "disabled"]:
+				_undo.add_theme_stylebox_override(s, Look.box(Look.PAPER, Look.LINE, 14))
+			_undo.pressed.connect(_take_back)
+			corner.add_child(_undo)
 		elif item[0] == "Whole map":
 			_whole = b
 	add_child(corner)
@@ -2087,6 +2299,15 @@ func _build() -> void:
 		board.clock = board.length() + 1
 		_sound.stop())
 	row.add_child(skip)
+	_skip = skip
+	_go_on = Look.button("Go on")
+	_redirect = Look.button("New orders")
+	_go_on.pressed.connect(func() -> void: _resume({}))
+	_redirect.pressed.connect(_change_orders)
+	for b: Button in [_go_on, _redirect]:
+		b.custom_minimum_size = Vector2(150, 62)
+		b.hide()
+		row.add_child(b)
 	_close = Look.button("Close")
 	_close.custom_minimum_size = Vector2(100, 62)
 	_close.pressed.connect(_end_study)
@@ -2289,7 +2510,7 @@ func _on_menu() -> void:
 			orders.erase(Battle.quitter(0))
 			_save()
 			_refresh())
-		(box.get_child(-1) as Button).disabled = _state != "plan" or battle.turn < battle.halfway()
+		(box.get_child(-1) as Button).disabled = _state != "plan" or battle.stopped() or battle.turn < battle.halfway()
 	if scenario.is_empty():
 		_menu_button(box, "Start this battle again", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Leave (you can continue later)", func() -> void: closed.emit())

@@ -233,3 +233,38 @@ func test_an_enemy_you_do_not_know_of_is_not_in_the_forecast() -> void:
 	same(Forecast.make(b, 0, _officer(f), {}, {}).outcomes.get(f[2].id, "").left(17), "Loses its officer", "so it promises the officer")
 	b.resolve(_officer(f))
 	same(_kinds(b, "officer").size(), 0, "but the other one sees her")
+
+
+func test_the_ford_lasts_when_the_turn_is_stopped() -> void:
+	var b := _river()
+	var guide := put(b, 0, "rifles", 5, 5)
+	var first := put(b, 0, "rifles", 5, 4)
+	_with(b, "pell", guide)
+	b.begin(_ford(b, guide))
+	b.play(Battle.STOP)
+	var over := Order.along(way(b, [FORD]), Order.RUSH)
+	var v := b.view(0)
+	same(v.problem(v.unit(first.id), v.timely(over)), "", "new orders can lead through it")
+	same(b.view(1).fords, PackedInt32Array([-1, -1]), "and the enemy still knows nothing")
+	b.redirect({first.id: b.timely(over)})
+	b.play(Battle.BEATS)
+	same(first.hex, b.map.at(6, 4), "it is in the river at the end")
+	b.begin({guide.id: Order.hold()})
+	b.play(Battle.STOP)
+	yes(b.problem(guide, b.timely(over)) != "", "a turn later there is no ford")
+
+
+func test_an_officer_and_a_stopped_turn() -> void:
+	var f := _behind()
+	var b: Battle = f[0]
+	f[1].type = UnitType.all[UnitType.MORTAR]  # So nobody fires.
+	b.begin(_officer(f))
+	b.play(Battle.STOP)
+	same(b.view(0).officers[0], f[2].id, "her side still knows whom she is after")
+	same(b.view(1).officers[0], -1, "the enemy doesn't")
+	b.redirect({})
+	b.play(Battle.BEATS)
+	yes(b.leaderless(f[2]), "she takes the officer")
+	b.begin({})
+	b.play(Battle.STOP)
+	yes(b.problem(f[2], b.timely(Order.hold(0))) != "", "and it gets no order halfway the next turn either")

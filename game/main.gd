@@ -417,7 +417,7 @@ func _choose(id: String) -> void:
 ## Starts a battle, but asks first when that would give up a saved one in which something was done.
 func play(id: String, start: Callable = func() -> void: open(id, _seed(id))) -> void:
 	var saved := BattleScreen.saved_game()
-	if saved.is_empty() or (saved.turns.is_empty() and saved.draft.is_empty() and not saved.has("force")):
+	if saved.is_empty() or (saved.turns.is_empty() and saved.draft.is_empty() and not saved.has("force") and not saved.has("half")):
 		start.call()
 		return
 	_ask_first("You have a saved battle", [[_continue_text(saved), _continue], ["Give it up and play %s" % Battle.load_data(id).name, start]])

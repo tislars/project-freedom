@@ -90,6 +90,11 @@ func reach(clock: float) -> void:
 		make(_due.pop_front()[1])
 
 
+## Leaves out the sounds before this second.
+func skip(clock: float) -> void:
+	_due = _due.filter(func(d: Array) -> bool: return d[0] >= clock)
+
+
 func pause(on: bool) -> void:
 	for key: String in ACTION:
 		_players[key].stream_paused = on
@@ -131,6 +136,8 @@ static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionar
 			return ["launch", fall] if seen.call(now) else [fall]
 		"signal":
 			return ["launch"]
+		"radio":
+			return ["radio"]
 		"stormed", "repelled":
 			return ["rifles", "drum"] if e.t == "stormed" else ["rifles"]
 		"state":
