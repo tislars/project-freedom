@@ -1517,8 +1517,8 @@ func _show_stopwatch() -> void:
 	_timer.disabled = _state != "plan"
 	Look.paint(_timer, _armed)
 	if not _armed:
-		_timer.add_theme_stylebox_override("normal", Look.box(Look.PAPER, Look.LINE, 6))
-		_timer.add_theme_stylebox_override("hover", Look.box(Look.PAPER, Look.LINE, 6))
+		for s: String in ["normal", "hover", "pressed", "disabled"]:
+			_timer.add_theme_stylebox_override(s, Look.box(Look.PAPER, Look.LINE, 6))
 	_timer.queue_redraw()
 	_replay.visible = not half
 	_undo.visible = half and _state == "plan" and not orders.is_empty()
