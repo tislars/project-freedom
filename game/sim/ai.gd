@@ -12,6 +12,9 @@ const GUN_WAY := 12  ## How long an empty gun may take to reach, in beats.
 const MEN_WAY := 9  ## How long survivors may take to reach, in beats.
 const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
+const RIDE_GAIN := 2  ## The hexes that riding on a tank must save this turn.
+const RIDE_WORTH := 2  ## How much better a plan must be with riders.
+const RIDE_SHORT := 8  ## Riders get off at least this far from a place it has to take or keep. Closer, riding loses battles: enemies that nobody has seen wait there.
 const CONTACT := 2  ## A unit with a known enemy this close is no reserve.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
 const GUARD := "rear guard"
@@ -130,7 +133,16 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	var pick := good[rng.randi_range(0, good.size() - 1)]
 	name = drafts[pick][0]
 	var orders: Dictionary = drafts[pick][1]
-	var flight := _flight(orders, guesses, Array(results[pick]).reduce(func(sum: int, s: int) -> int: return sum + s, 0))
+	var ends := results[pick]
+	if not name.get_slice(", ", 0) in ["Hold", "Trap", SCATTER]:
+		var ride := _ride(orders)
+		if not ride.is_empty():
+			ride = orders.merged(ride, true)
+			var rode := _ends(ride, guesses)
+			if _weigh(rode) >= _weigh(ends) + RIDE_WORTH:
+				orders = ride
+				ends = rode
+	var flight := _flight(orders, guesses, Array(ends).reduce(func(sum: int, s: int) -> int: return sum + s, 0))
 	if flight != null:
 		orders[Battle.flyer(_side)] = flight
 	var wanted := _wanted()
@@ -510,7 +522,7 @@ func _drafts() -> Array:
 		list.append(["Hold", _hold_plan()])
 		if _likes("Trap") > 0:
 			list.append(["Trap", _trap_plan()])
-	var targets := _foes.filter(func(e: Unit) -> bool: return e.kind != UnitType.SCOUTS)
+	var targets := _foes.filter(func(e: Unit) -> bool: return e.kind != UnitType.SCOUTS and e.on < 0)
 	targets.sort_custom(func(a: Unit, b: Unit) -> bool: return _priority(a) < _priority(b))
 	for i in mini(3, targets.size()):
 		for swing: int in [1, -1]:
@@ -635,6 +647,37 @@ func _threat(foes: Array[Unit]) -> PackedInt32Array:
 			if _v.map.gap(e.hex, h) <= e.type.range_max and _v.map.in_front(e.hex, e.facing, h) and _v.map.clear(e.hex, h, _v.smoke):
 				cost[h] += 5
 	return cost
+
+
+## Rifles and engineers with a long way to go climb on a tank beside them, if that takes them closer this turn. They
+## get off before it comes in front of a known enemy. Gives only the orders that change.
+func _ride(orders: Dictionary) -> Dictionary:
+	var rides := {}
+	for tank in _friends:
+		var o: Order = orders.get(tank.id, tank.order)
+		if not tank.type.vehicle or not o.moves() or o.type == Order.ASSAULT or o.path.is_empty():
+			continue
+		var places := _v.ahead(tank, o, true)
+		var best := RIDE_GAIN - 1
+		var who: Unit = null
+		var ride: Order = null
+		for u in _friends:
+			var way: Order = orders.get(u.id)
+			if not u.type.rides or _sent.has(u.id) or _v.map.gap(u.hex, tank.hex) != 1 or way == null or not way.moves() or way.path.is_empty() or way.type == Order.ASSAULT:
+				continue
+			var to := way.path[-1]
+			var walked := _v.map.gap(_v.ahead(u, way, false)[-1], to)
+			for beat in range(2, Battle.BEATS + 1):
+				if _danger[places[beat - 1]] > 0 or _zone_gap(places[beat - 1]) < RIDE_SHORT:
+					break
+				var gain := walked - maxi(0, _v.map.gap(places[beat - 1], to) - 1)
+				if gain > best:
+					best = gain
+					who = u
+					ride = Order.ride(tank.id, beat, to)
+		if who != null and not rides.has(who.id) and _v.problem(who, ride, orders) == "":
+			rides[who.id] = ride
+	return rides
 
 
 ## The extra costs for this unit.
@@ -1326,7 +1369,7 @@ func _nearest_free(u: Unit, distance: int) -> int:
 
 func _foe_on(h: int) -> Unit:
 	for e in _foes:
-		if e.hex == h:
+		if e.hex == h and e.on < 0:
 			return e
 	return null
 

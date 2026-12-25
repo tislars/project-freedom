@@ -37,6 +37,7 @@ func _init() -> void:
 		var cut := 0  # Units that were cut off, counted once each time.
 		var bags := 0
 		var signals := [0, 0]
+		var rides := [0, 0]
 		var surprised := [0, 0]  # Stops that were possible: something unexpected happened, and the stopwatch wasn't used yet.
 		var charge := ""
 		var guns := [0, 0, 0]  # Left behind, manned, and manned by the other side.
@@ -107,6 +108,8 @@ func _init() -> void:
 					charge += " %s:%d.%d" % [e.t, b.turn - 1, e.beat] + ("(%d near after the turn)" % there.size() if e.t == "blast" else "")
 				elif e.t == "signal":
 					signals[e.side] += 1
+				elif e.t == "off":
+					rides[b.unit(e.unit).side] += 1
 				elif e.t == "strike":
 					planes[e.side] += 1
 				elif e.t == "gun_left":
@@ -135,8 +138,8 @@ func _init() -> void:
 			if u.alive:
 				left[u.side] += 1
 				strength[u.side] += u.strength
-		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d surprises=%d-%d creeps=%d guards=%d looks=%d bridges=%d signals=%d-%d stops=%d-%d surprised=%d-%d slowest_stop=%dms guns=%d/%d/%d lanes=%d planes=%d-%d struck=%d-%d own=%d-%d men=%d-%d/%d-%d taken=%d-%d shots=%s" % [
-			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, time / 2 / (b.turn - 1), float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, surprises[0], surprises[1], special[0], special[1], special[2], b.bridges.size(), signals[0], signals[1], 1 - b.stops[0], 1 - b.stops[1], surprised[0], surprised[1], halfway, guns[0], guns[1], guns[2], lanes, planes[0], planes[1], struck[0], struck[1], friends[0], friends[1], men[0], men[1], men[2], men[3], taken[0], taken[1], ",".join(Array(shots).map(str))])
+		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d surprises=%d-%d creeps=%d guards=%d looks=%d bridges=%d signals=%d-%d stops=%d-%d surprised=%d-%d slowest_stop=%dms guns=%d/%d/%d lanes=%d rides=%d-%d planes=%d-%d struck=%d-%d own=%d-%d men=%d-%d/%d-%d taken=%d-%d shots=%s" % [
+			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, time / 2 / (b.turn - 1), float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, surprises[0], surprises[1], special[0], special[1], special[2], b.bridges.size(), signals[0], signals[1], 1 - b.stops[0], 1 - b.stops[1], surprised[0], surprised[1], halfway, guns[0], guns[1], guns[2], lanes, rides[0], rides[1], planes[0], planes[1], struck[0], struck[1], friends[0], friends[1], men[0], men[1], men[2], men[3], taken[0], taken[1], ",".join(Array(shots).map(str))])
 		for side in 2:
 			var s: Satchel = b.satchels[side]
 			if s != null:
