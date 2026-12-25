@@ -635,6 +635,7 @@ func _tour() -> void:
 		await _menu()
 		await _exits("sorrel", 1)
 		await _exits("tessel", 1)
+		await _long_fuse()
 		await _codewords()
 		quit()
 		return
@@ -941,6 +942,7 @@ func _stopwatch() -> void:
 	await shot("16-new-orders")
 	# Leaving and coming back finds the same stopped turn. The gun was put there by hand, so only the save is compared.
 	var saved := BattleScreen.saved_game()
+	check(b._listened.size() == b.battle.turn, "what was heard before the turn still counts")
 	check(saved.has("half") and BattleScreen.from_pairs(saved.half.again).keys() == [tank.id, mortar.id], "the stopped turn is in the save, with the first one first")
 	await press(b._undo)
 	check(b.orders.is_empty(), "both can be taken back")
@@ -1228,6 +1230,86 @@ func _exits(id: String, seed_value: int) -> void:
 	b._open_chapter(b._chapters.find_custom(func(c: Dictionary) -> bool: return c.story.any(func(e: Dictionary) -> bool: return e.t == "out")))
 	_halfway_out(b)
 	await shot("11-%s-study" % id)
+
+
+## The charge under a bridge: choosing where, sliding the clock along two turns, and the blast.
+func _long_fuse() -> void:
+	main.open("tessel", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var north: int = b.battle.charge.bridges[0]
+	var south: int = b.battle.charge.bridges[1]
+	var place := func(h: int) -> Vector2: return b.board.get_global_transform() * b.board.at(h)
+	var clear := func() -> void: await wait(0.4)  # So two taps are no double tap.
+	check(b._charge.visible and b.board.charge.hex == north, "the charge is on the map and has a button: " + b._charge.text)
+	check(b.get_global_rect().encloses(b._charge.get_parent().get_global_rect()) and b._charge.get_global_rect().position.x > 700, "the buttons at the top fit")
+	await shot("16-start")
+	await press(b._charge)
+	check(b.aiming == "charge" and b._fuse.is_visible_in_tree(), "the button opens the clock")
+	check(b._fuse_buttons.all(func(x: Button) -> bool: return x.size.x >= Look.TOUCH and x.size.y >= Look.TOUCH), "every beat is large enough for a finger")
+	check(b._fuse_buttons[-1].get_global_rect().end.x <= b._go.get_global_rect().position.x and b.get_global_rect().encloses(b._bar.get_global_rect()), "two turns fit in the bar")
+	await shot("16-clock")
+	await clear.call()
+	await tap(place.call(south))
+	check(b._fuse_order().target == south, "a tap on the other bridge moves it")
+	await clear.call()
+	await tap(place.call(north))
+	var from := b._fuse_buttons[3].get_global_rect().get_center()
+	var to := b._fuse_buttons[10].get_global_rect().get_center()
+	mouse(from, true)
+	check(b._fuse_order().start == 3, "a touch sets a beat")
+	var beats := {}
+	for s in range(1, 41):
+		var m := InputEventMouseMotion.new()
+		m.position = from.lerp(to, s / 40.0)
+		m.global_position = m.position
+		m.button_mask = MOUSE_BUTTON_MASK_LEFT
+		root.push_input(m)
+		beats[b._fuse_order().start] = true
+	mouse(to, false)
+	await process_frame
+	check(b._fuse_order().start == 10 and beats.size() >= 7, "sliding goes on to beat 4 of the next turn: %s" % [beats.keys()])
+	check(b._charge.text == "Charge: next turn, beat 4", "the button says when: " + b._charge.text)
+	check(b._said.text.begins_with("On the bridge then"), "it says who would be caught: " + b._said.text)
+	check((BattleScreen.saved_game().draft["-3"] as Dictionary).start == 10.0, "it is in the save")
+	await shot("16-next-turn")
+	b.enemy_orders = {}
+	var tank := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1 and u.kind == UnitType.TANK)[0] as Unit
+	b._execute()
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.battle.charge.clock == 4 and b._charge.text == "Charge: beat 4", "the clock runs: " + b._charge.text)
+	await press(b._charge)
+	check(not b._fuse.is_visible_in_tree() and b._what.text.contains("Nothing can stop"), "and can't be changed")
+	await shot("16-runs")
+	await press(b._charge)
+	# Someone on the bridge and a friend beside it.
+	tank.hex = north
+	b.battle.look()
+	b.enemy_orders = {tank.id: Order.hold()}
+	b.assumed = {tank.id: Order.hold()}
+	b._refresh()
+	check("The bridge goes up on beat 4" in b.forecast.lines, "the forecast says it")
+	await shot("16-forecast")
+	b._execute()
+	var blast: Dictionary = b._story.filter(func(e: Dictionary) -> bool: return e.t == "blast")[0]
+	b.board.running = false
+	for part: Array in [["before", -0.05], ["blast", 0.25], ["after", 0.75]]:
+		b.board.clock = Sound.when(b.board, blast) + Board.BLAST * part[1] * b.board._beats[blast.beat - 1].pace
+		b.board.queue_redraw()
+		await wait(0.1)
+		await shot("16-" + part[0])
+	b.board.running = true
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(not b._charge.visible and b.board.wreck == north and b._report.contains("the north bridge went up"), "the bridge is gone: " + b._report)
+	await clear.call()
+	b.board.selected = -1
+	b._refresh()
+	if b.board.token_at(north) < 0:
+		await tap(place.call(north))
+		check(b._what.text.begins_with("Wrecked bridge"), "a tap explains the wreck: " + b._what.text)
+	await shot("16-wreck")
 
 
 ## All that the player can read or see on a battle screen, as text.

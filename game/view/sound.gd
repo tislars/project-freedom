@@ -116,6 +116,8 @@ static func when(board: Board, e: Dictionary) -> float:
 ## What the player hears of this event, and nothing the rules keep from them (ADR-006). was and now: what they
 ## knew before and after the beat.
 static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionary) -> PackedStringArray:
+	if e.t == "blast":
+		return ["cannon", "shells", "drum"]
 	if not e.has("unit"):
 		return []
 	var u := battle.unit(e.unit)

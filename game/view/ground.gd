@@ -474,6 +474,18 @@ static func draw_bridge(on: CanvasItem, at: Vector2, alpha: float = 1.0) -> void
 		on.draw_rect(Rect2(at.x - 26.5 + i * 6, at.y - 9, 5, 18), Color("a89a78", alpha))
 
 
+## What is left of a bridge: both ends, and water in between.
+static func draw_wreck(on: CanvasItem, at: Vector2) -> void:
+	on.draw_rect(Rect2(at.x - 17, at.y - 13, 34, 30), Color("3f5450"))
+	for side: float in [-1.0, 1.0]:
+		on.draw_colored_polygon(PackedVector2Array([at + Vector2(27 * side, -12), at + Vector2(12 * side, -12), at + Vector2(17 * side, -4), at + Vector2(9 * side, 3), at + Vector2(16 * side, 12), at + Vector2(27 * side, 12)]), Color("241d15"))
+		for i in 2:
+			on.draw_rect(Rect2(at.x + side * (23.5 - i * 6) - 2.5, at.y - 9 + i * 2, 5, 18 - i * 5), Color("8a7d61"))
+	for plank: Array in [[Vector2(-7, -6), 0.7], [Vector2(3, 7), -0.5], [Vector2(6, -5), 1.3], [Vector2(-4, 12), 0.2]]:
+		on.draw_line(at + plank[0], at + plank[0] + Vector2.from_angle(plank[1]) * 13, Color("241d15"), 6.0, true)
+		on.draw_line(at + plank[0], at + plank[0] + Vector2.from_angle(plank[1]) * 13, Color("8a7d61"), 4.0, true)
+
+
 func _draw_marks(on: Control) -> void:
 	# The objective.
 	for z in zone:
