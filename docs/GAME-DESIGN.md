@@ -78,7 +78,7 @@ Each battle has one kind of weather, season and time of day. You can choose it o
 
 1. **Situation.** The game shows what your troops see and hear.
 2. **Planning.** You give orders, without a time limit. The computer has already fixed its own plan, based only on what its troops know.
-3. **Execute.** Both plans run at once, in six **beats**. You can pause and replay, but not change anything.
+3. **Execute.** Both plans run at once, in six **beats**. You can pause and replay, but not change anything, except once per battle with the stopwatch.
 
 Orders can cover several turns, and units keep following them. You only adjust what needs to change.
 
@@ -107,6 +107,18 @@ Any order can start on a later beat. Timing connects the plan: the mortars land 
 - At most two units of a side wait at once, and they don't fire until the signal comes. If it doesn't come this turn, they stay, hold and are not dug in for it.
 - A signal is a light in the sky. Both sides see it, and who fired it, also when that unit was hidden. Nobody sees who waited for it. A broken unit gives none.
 - Each side has two signals per battle. One light is one signal, also when two units wait for it. One that never goes up isn't used.
+
+### The stopwatch
+
+Once per battle you can stop a turn halfway, when things go wrong, and give two units new orders.
+
+- While planning you turn it on. It stays on until you use it or turn it off, and it costs nothing as long as you don't use it.
+- The turn then stops after beat 3, but only for something you couldn't have foreseen: a new enemy within 5 hexes of one of your units, or a unit of yours that is pinned, broken, stopped by an enemy, or lost, when the forecast didn't say so for any beat of this turn. Otherwise the turn plays on.
+- You can go on, which is free. Or you change the orders of one or two units that aren't broken, from beat 4. That uses the stopwatch.
+- The first of them becomes a contact for the enemy, wherever it is: it is heard on the radio.
+- A new order replaces the old one completely, also when that one waited for a signal. It can wait for a signal itself. If the unit that should give a signal gets another path, the signal comes at the end of the new one.
+- Mortars that have fired this turn can't fire again. A bridge and manning a gun take a whole turn, so they can't start halfway. A storm ordered then is never a surprise.
+- The enemy has one too, by the same rules, and decides before you do. When it uses it, you hear its first unit.
 
 ### Fire
 
@@ -216,6 +228,15 @@ In some battles both sides call in units themselves. These battles have 14 turns
 - **You don't learn what the enemy buys** until you see or hear it, and never how much it has left. The screen always warns that enemy reinforcements are possible.
 - A cache taken out of your sight stays on your map as you last saw it, until you see its hex. The map says how long ago that was.
 - A side with nothing on the map and nothing on its way has lost, even with supplies left.
+
+### Choose your force
+
+*Take Halden* and *The Ostrel road* can also be played with units that both sides choose themselves.
+
+- **You choose after you have seen the map, the weather and who commands the enemy.** You know the three lists of units this commander chooses from, but not which one it is. The enemy chooses at the same time and doesn't know what you bring, only that it is at most 9 units.
+- **Each side has 100 supplies, for 6 to 9 units.** Prices are those of a supply battle, and 14 for the anti-tank gun. What you don't spend is lost, and nothing comes in later except the prize of the telegram.
+- **You place your units yourself,** anywhere in your marked starting area. Most of the enemy's units are still marching up: at the start they are up to three turns away from what the battle is about, and only a few may hold it already. An equal force that has dug in there first can hardly be beaten.
+- You can keep a force under a name and bring it again, on any map. Only the units are kept, not where they stand.
 
 ### The telegram
 
@@ -422,6 +443,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It combines.** It can pin a unit and storm it in the same turn, on a fixed beat or on a signal, whichever holds up best, and its engineers build a bridge where that saves a long way around.
 - **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires where units of yours that it knows of will probably walk, but never where its own troops are or will pass. If it knows of nobody who may come, it stays in ambush. Its soldiers walk around a lane it has seen.
 - **It cuts off, and gets out.** When one unit can close the way home of two or more enemies within two turns, it considers *Close the bag*: that unit goes there and the others keep the enemy busy. When its own units are cut off, it considers *Reopen the way*.
+- **It can stop a turn too.** When something unexpected happens to it, it compares going on with new orders for the units close by: turn to it, fall back, attack it or shell it. It only uses its stopwatch when that gains enough.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
 - **It weighs the prize of the telegram** like a cache, and sends one unit. Col. Varrick always goes for it. Maj. Oslin only goes when no enemy in sight has that spot under fire.
 - **It learns your habits.** In the campaign the commander keeps a file on how you attack, and counts on it (section 7). It holds only what his troops saw, and you can read it.
@@ -449,11 +471,13 @@ This decides whether the game works. The computer must feel like someone with a 
 | Lay a fire lane | Tap a machine gun, then *Fire lane*, and drag over three of the lit hexes |
 | Set the timing | Slide along the six beats at the bottom |
 | Wait for a signal | Tap the light after beat 6, then the unit that gives it. Then tap an enemy (when it is pinned), a place (when an enemy comes there), or that unit again (at the end of its path) |
+| Stop a turn when things go wrong | Tap the watch at the top to turn it on. When the turn stops, a thin ring of light shows what you didn't foresee. Choose *Go on* or *New orders*. *Take back* undoes the new orders |
 | Test the enemy's move | Drag from an enemy unit |
 | Look closer | Pinch, then move the map with one finger. While zoomed in, only a drag from the selected unit gives an order. A double tap on the ground, or *Whole map*, goes back. In a normal battle you never need it to play |
 | Find your way on a large map | It opens at your troops, and one finger moves it. *Whole map* shows all of it; from there *Your troops*, or a double tap on a place, goes back in. Only a drag from the selected unit gives an order. Hold the arrow near the edge of the screen, and the map moves along |
 | Read the codebook | Tap the strip of paper with the word on the radio, then a word to pencil in what you think it means. This pauses a turn that plays |
 | Call in units, in a supply battle | Tap the button with your supplies, then plus or minus at a kind of unit. You can take it back until you execute |
+| Choose your units before a battle | Plus or minus at a kind of unit. Drag a unit to where it starts, or tap it and then the place. On top of another unit, they change places |
 | Ask about a side objective | Tap its question mark |
 | Break off the battle | *Menu*, then *Break off the battle*. You can take it back until you execute |
 | Set the charge | Tap the bridge, or *Charge* at the top. On turn 1, tap the bridge you want. Then slide along the twelve beats of this turn and the next: the map shows where everyone would be, as far as you know |
@@ -473,7 +497,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Read his file on you | Tap *His file on you* |
 | Choose your battle | Tap its region, then *Lead this battle* |
 
-**Start screen.** The first page has Continue, The long front, Battles, How to play and Settings. *Battles* has a row to choose between *Battle* and *Supply battle*, a list, and of the chosen battle its picture, objective and conditions. Starting a battle or a campaign asks first if that gives up a saved one. The back button of the tablet goes one page back, and in a battle opens its menu.
+**Start screen.** The first page has Continue, The long front, Battles, How to play and Settings. *Battles* has a row to choose between *Battle*, *Supply battle* and *Choose your force*, a list, and of the chosen battle its picture, objective and conditions. Starting a battle or a campaign asks first if that gives up a saved one. The back button of the tablet goes one page back, and in a battle opens its menu.
 
 Touch targets are at least 9 mm. Colour is never the only way to tell two sides apart.
 

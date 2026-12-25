@@ -655,6 +655,11 @@ func _tour() -> void:
 		await _supplies()
 		quit()
 		return
+	if "force" in OS.get_cmdline_user_args():
+		Weather.set_calm(true)
+		await _force()
+		quit()
+		return
 	Weather.set_calm(true)  # Faster without a graphics card. The other part shows all effects.
 	main.open("millbrook", 0)
 	await ready_to_plan(main._screen)
@@ -817,6 +822,7 @@ func _tour() -> void:
 	await _blind_side()
 	await _fire_lane()
 	await _signals()
+	await _stopwatch()
 	await _guns()
 	await _two_places()
 	await _reinforcements()
@@ -1001,6 +1007,119 @@ func _signals() -> void:
 	await ready_to_plan(b)
 	check(b.board.tokens.has(foes[0].id) and b._what.text.contains("the enemy fired a signal"), "and it is on your map: " + b._what.text)
 	await shot("15-enemy-after")
+
+
+## An anti-tank gun shows itself in a wood: the turn stops, is left and continued, and two units get new orders.
+func _stopwatch() -> void:
+	main.open("halden", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var mine := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 0)
+	var foes := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1)
+	var tank := mine.filter(func(u: Unit) -> bool: return u.kind == UnitType.TANK)[0] as Unit
+	var mortar := mine.filter(func(u: Unit) -> bool: return u.type.barrage > 0)[0] as Unit
+	for i in foes.size():
+		foes[i].hex = b.battle.map.at(22, 2 + i)
+	for i in mine.size():
+		mine[i].hex = b.battle.map.at(1 + i % 3, 4 + i)
+	tank.hex = b.battle.map.at(6, 12)
+	mortar.hex = b.battle.map.at(5, 13)
+	foes[0].kind = UnitType.index("atgun")
+	foes[0].type = UnitType.all[foes[0].kind]
+	foes[0].hex = b.battle.map.at(11, 12)
+	b.battle.known = [{}, {}]
+	b.battle.look()
+	b.enemy_orders = {}
+	b._refresh()
+	check(not b.board.tokens.has(foes[0].id), "nobody knows of the gun")
+	check(b._timer.visible and b._timer.size.x >= Look.TOUCH and b._timer.size.y >= Look.TOUCH, "the stopwatch is large enough for a finger")
+	await press(b._timer)
+	check(b._armed and b._said.text.begins_with("Stopwatch on"), "a tap turns it on, and says what it does")
+	await shot("16-armed")
+	await drag(b, range(6, 11).map(func(c: int) -> Vector2i: return Vector2i(c, 12)))
+	await execute(b)
+	check(b._state == "watch" and b.battle.stopped() and b.history.is_empty(), "the turn has only been played to beat 3")
+	check(b.board.frames.size() == 4, "and nothing after that is on the screen")
+	b.board.clock = b.board.length() - 0.3
+	await wait(2.0)
+	check(b._state == "stop" and b._go_on.is_visible_in_tree() and b._redirect.is_visible_in_tree() and not b._pause.visible, "it stops, with two choices")
+	check(b._watch_label.text.contains("anti-tank gun") and b.board.surprises.size() > 0, "and says why: " + b._watch_label.text)
+	check(b.get_global_rect().encloses(b._watch.get_global_rect()), "the choices fit on the screen")
+	await shot("16-stopped")
+	await press(b._redirect)
+	check(b._state == "plan" and b.board.planning and not b._undo.visible, "new orders")
+	await tap(at(b, tank.hex % 24, 12))
+	check(b._beat_buttons[2].disabled and not b._beat_buttons[3].disabled, "the first three beats have passed")
+	await drag(b, [Vector2i(tank.hex % 24, 12), Vector2i(tank.hex % 24 - 1, 12)])
+	check(b.orders.has(tank.id) and b.orders[tank.id].start == 4, "the tanks go back from beat 4")
+	await press(b._order_buttons[Order.FALL_BACK])
+	await shot("16-fall-back")
+	await tap(at(b, 5, 13))
+	await press(b._order_buttons[Order.BARRAGE])
+	await tap(at(b, 11, 12))
+	check(b.orders.size() == 2 and b.orders[mortar.id].start == 4, "the mortar shells the gun on beat 4")
+	var third := mine.filter(func(u: Unit) -> bool: return u != tank and u != mortar)[0] as Unit
+	var c := Vector2i(third.hex % 24, third.hex / 24)
+	await drag(b, [c, c + Vector2i(1, 0)])
+	check(b.orders.size() == 2 and b._said.text.begins_with("Only two units"), "a third unit is refused")
+	b.board.selected = -1
+	b._refresh()
+	check(b._undo.visible and b._what.text.contains(tank.name), "it says who the enemy will hear: " + b._what.text)
+	await shot("16-new-orders")
+	# Leaving and coming back finds the same stopped turn. The gun was put there by hand, so only the save is compared.
+	var saved := BattleScreen.saved_game()
+	check(b._listened.size() == b.battle.turn, "what was heard before the turn still counts")
+	check(saved.has("half") and BattleScreen.from_pairs(saved.half.again).keys() == [tank.id, mortar.id], "the stopped turn is in the save, with the first one first")
+	await press(b._undo)
+	check(b.orders.is_empty(), "both can be taken back")
+	b.orders = BattleScreen.from_pairs(saved.half.again)
+	b._refresh()
+	await execute(b)
+	check(b._state == "watch" and b.battle.stops[0] == 0 and b.history.size() == 1 and b.board.beat() >= 3, "the turn goes on from beat 3")
+	check(b._story.any(func(e: Dictionary) -> bool: return e.t == "radio" and e.unit == tank.id), "the radio is heard")
+	check(not b._undo.visible and b._pause.visible and b._skip.visible, "with the usual buttons")
+	b.board.running = false
+	var radio: Dictionary = b._story.filter(func(e: Dictionary) -> bool: return e.t == "radio")[0]
+	b.board.clock = Sound.when(b.board, radio) + 0.3
+	b.board.queue_redraw()
+	await shot("16-radio")
+	b.board.running = true
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(not b._armed and b._timer.visible and b._replay.visible and not b._undo.visible, "and it is used")
+	await press(b._timer)
+	check(not b._armed and b._said.text.begins_with("You have used"), "a tap says so")
+	await shot("16-used")
+	await _stopped_and_left()
+
+
+## A real battle that is left in a stopped turn, and continued.
+func _stopped_and_left() -> void:
+	main.open("halden", 0)
+	var b: BattleScreen = main._screen
+	for i in 6:
+		await ready_to_plan(b)
+		b._armed = true
+		b.orders = AI.new().plan(b.battle.view(0), 0, 1)
+		b._execute()
+		if b.battle.stopped():
+			break
+		b.board.clock = 99
+	check(b.battle.stopped(), "something unexpected happened on turn %d" % b.battle.turn)
+	b.board.clock = 99
+	while b._state != "stop":
+		await wait(0.1)
+	var before := [b.battle.turn, b._snapshot(), b._why, b.enemy_plan]
+	main.home()
+	await wait(0.2)
+	main._continue()
+	b = main._screen
+	await wait(0.2)
+	check(b._state == "stop" and [b.battle.turn, b._snapshot(), b._why, b.enemy_plan] == before, "the battle goes on in the same stopped turn")
+	await press(b._go_on)
+	check(b.battle.stops[0] == 1 and b._armed, "going on is free")
+	b.board.clock = 99
+	await ready_to_plan(b)
 
 
 func _shot_of_signal(b: BattleScreen, name: String) -> void:
@@ -1339,6 +1458,7 @@ func _secrets() -> void:
 		twins.append(b)
 		await ready_to_plan(b)
 		b.enemy_orders.erase(Battle.buyer(1))
+		b.battle.stops[1] = 0  # With more units on their way the enemy may give other new orders halfway, by the rules.
 		if i == 1:
 			b.battle.pool[1] = 77
 			b.enemy_orders[Battle.buyer(1)] = Order.buy(PackedInt32Array([UnitType.RIFLES, UnitType.RIFLES, UnitType.RIFLES, UnitType.MG]))
@@ -1381,6 +1501,8 @@ func _supplies() -> void:
 	print("planning corvane: %d draw calls" % RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	check(b._turn.text.contains("Enemy reinforcements are possible") and not b._said.text.contains("reinforcements"), "the warning has its own place")
 	check(b._supplies.text == "Call in units: 40 supplies" and b.board.caches.size() == 3, "supplies and caches are visible")
+	var panel_end: float = (b._objective.get_parent().get_parent() as Control).get_global_rect().end.x
+	check(b._strip.get_global_rect().position.x > panel_end, "the buttons at the top leave %d pixels beside the panel" % (b._strip.get_global_rect().position.x - panel_end))
 	await shot("13-supplies")
 	await tap(b.board.get_global_transform() * b.board.at(b.battle.entry(0).area[0]))
 	check(b._what.text.begins_with("Units you call in arrive here"), "a tap on the entry explains it")
@@ -2026,3 +2148,164 @@ func _cut_off() -> void:
 	b._refresh()
 	check(b.board.shut == PackedInt32Array([mine[0].shut]) and b.board.way_home.is_empty(), "it says about where the way is closed")
 	await shot("14-cut-off")
+
+
+## The place of a hex on the screen where you choose your units.
+func spot(f: ForceScreen, c: int, r: int) -> Vector2:
+	return f.board.get_global_transform() * f.board.at(f._battle.map.at(c, r))
+
+
+func plus(f: ForceScreen, type: String, times: int = 1) -> void:
+	for i in times:
+		await press(f._cells[type][2])
+
+
+## Choosing units and placing them, keeping them as a favourite, and playing with them.
+func _force() -> void:
+	DirAccess.remove_absolute("user://forces.json")
+	await press(button(main, "Battles"))
+	await press(button(main, "Choose your force"))
+	check(main._shown == ["halden", "ostrel"], "the battles for which you choose your units")
+	await press(main._rows[0])
+	await press(main._choices["rain"])
+	await wait(0.2)
+	await shot("20-menu")
+	await press(button(main, "Choose your units"))
+	check(main._screen is ForceScreen, "the page to choose your units")
+	main.back()
+	await process_frame
+	check(main._page == "battles" and main._kind == "Choose your force", "back goes to the list")
+	main.choose_force("halden", 100)
+	var f: ForceScreen = main._screen
+	await wait(0.6)
+	check(f._battle.conditions.id == "rain" and f._battle.commander.name == "Col. Varrick", "you know the weather and the commander: " + f._battle.commander.name)
+	check(f._start.disabled and f._status.text.contains("at least 6"), "no start without units")
+	await plus(f, "tank", 2)
+	await plus(f, "atgun")
+	await plus(f, "mg")
+	await plus(f, "rifles", 2)
+	check(f._types().size() == 6 and f._cells["tank"][2].disabled and not f._cells["scouts"][2].disabled, "with 10 left only what you can pay for: " + f._status.text)
+	await plus(f, "rifles")
+	await plus(f, "scouts")
+	check(f._types().size() == 7 and f._status.text.begins_with("0 supplies"), "what costs too much is not added")
+	await press(f._cells["rifles"][0])
+	await plus(f, "scouts")
+	check(f._types().count("scouts") == 1 and not f._start.disabled, "minus gives the supplies back")
+	var tank: Array = f.force[0].duplicate()
+	mouse(spot(f, tank[1], tank[2]), true)
+	for step in range(1, 9):
+		var m := InputEventMouseMotion.new()
+		m.position = spot(f, tank[1], tank[2]).lerp(spot(f, 9, 5), step / 8.0)
+		m.global_position = m.position
+		m.button_mask = MOUSE_BUTTON_MASK_LEFT
+		root.push_input(m)
+	await shot("20-drag")
+	mouse(spot(f, 9, 5), false)
+	await process_frame
+	check(f.force[0] == ["tank", 9, 5], "a unit goes where you drag it")
+	var other: Array = f.force[1].duplicate()
+	await tap(spot(f, other[1], other[2]))
+	check(f.board.selected == 1, "a tap selects a unit")
+	await tap(spot(f, 9, 5))
+	check(f.board.selected == 0, "a tap on another unit selects that one")
+	await tap(spot(f, 6, 10))
+	check(f.force[0] == ["tank", 6, 10], "a tap in the area moves the selected unit")
+	await tap(spot(f, 6, 10))
+	await tap(spot(f, 12, 9))
+	check(f.force[0] == ["tank", 6, 10], "not outside the area")
+	await shot("20-choose")
+	var small := f.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.size.y < Look.TOUCH or b.size.x < Look.TOUCH)
+	check(small.is_empty(), "every button is large enough for a finger")
+	check(f._start.get_global_rect().end.x <= 1600 and f._start.size.x > 120, "the bar fits on the screen")
+	await press(button(f, "Favourites"))
+	var field := f._menu.find_children("*", "LineEdit", true, false)[0] as LineEdit
+	check(button(f._menu, "Keep").disabled, "a favourite needs a name")
+	field.grab_focus()
+	for letter in "Mud":
+		var e := InputEventKey.new()
+		e.unicode = letter.unicode_at(0)
+		e.pressed = true
+		root.push_input(e)
+	await press(button(f._menu, "Keep"))
+	check(f._favourites.names() == ["Mud"], "kept under a name")
+	await wait(0.2)
+	await shot("20-favourites")
+	await press(button(f._menu, "Close"))
+	var kinds := f._types()
+	for i in 3:
+		await press(f._cells["rifles" if i < 2 else "tank"][0])
+	check(f._start.disabled, "too few units again")
+	await press(button(f, "Favourites"))
+	await press(button(f._menu, "Mud"))
+	check(f._types() == kinds and not f._start.disabled, "a favourite brings them back")
+	f._put(0, f._battle.map.at(5, 7))
+	f._refresh()
+	var chosen := f.force.duplicate(true)
+	await press(f._start)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var mine := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 0).map(func(u: Unit) -> Array: return [u.type.id, u.hex % b.battle.map.width, u.hex / b.battle.map.width])
+	check(mine == chosen, "the battle starts with your units where you put them")
+	await shot("20-battle")
+	check(not _readable(b).contains(Force.text(b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1).map(func(u: Unit) -> String: return u.type.id))), "the screen doesn't say which list it is")
+	b._on_menu()
+	await shot("20-lists")
+	check(b._menu.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.contains(Force.text(b.battle.data.enemy[0]))), "the menu of the battle repeats the three lists")
+	b._on_menu()
+	b.orders = AI.new().plan(b.battle.view(0), 0, 1)
+	b._execute()
+	b.board.clock = 99
+	await ready_to_plan(b)
+	var state := func(s: BattleScreen) -> String: return str(s.battle.units.map(func(u: Unit) -> Array: return [u.id, u.kind, u.hex, u.strength, u.suppression]))
+	var before: String = state.call(b)
+	main.home()
+	await process_frame
+	await press(button(main, "Continue"))
+	b = main._screen
+	await ready_to_plan(b)
+	check(b.battle.turn == 2 and state.call(b) == before, "a continued battle is exactly the same")
+	while b._state != "over":
+		if b._state == "plan":
+			b.orders = AI.new().plan(b.battle.view(0), 0, b.battle.turn)
+			b._execute()
+			b.board.clock = 99
+		await process_frame
+	b._menu.hide()
+	b._study()
+	var last: Dictionary = b._chapters[-1].frames[-1]
+	check(b.battle.units.all(func(u: Unit) -> bool: return u.alive == last.has(u.id) and (not u.alive or last[u.id].hex == u.hex)), "studying shows the same battle")
+	await press(b._close)
+	await press(button(b._menu, "Again, same enemy"))
+	check(main._screen is ForceScreen and main._screen.force == chosen, "again: you choose first, starting from the same units")
+	main.back()
+	await process_frame
+	main.choose_force("ostrel", 6)
+	f = main._screen
+	await plus(f, "rifles", 9)
+	await plus(f, "rifles")
+	check(f._types().size() == 9, "nine units at most")
+	await wait(0.6)
+	await shot("20-ostrel")
+	await press(f._start)
+	b = main._screen
+	await ready_to_plan(b)
+	b._on_menu()
+	await shot("20-ostrel-menu")
+	check(b._menu.get_global_rect().position.y >= 0 and b._menu.get_global_rect().end.y <= 1068, "the menu with the lists fits on the screen: %s" % b._menu.get_global_rect())
+	b.closed.emit()
+	await process_frame
+	await press(main._rows[1])
+	await press(button(main, "Choose your units"))
+	f = main._screen
+	await plus(f, "rifles", 6)
+	await press(f._start)
+	check(is_instance_valid(main._ask) and main._screen is ForceScreen, "asks before it gives up a battle with units you chose")
+	await shot("20-ask")
+	await press(button(main._ask, "Cancel"))
+	check(main._screen == f and f._types().size() == 6, "and cancelling keeps what you have chosen")
+	chosen = f.force
+	await press(f._start)
+	await press(button(main._ask, "Give it up"))
+	b = main._screen
+	await ready_to_plan(b)
+	check(b.force == chosen and Force.types_of(b.force).count("rifles") == 6, "giving it up starts the battle with your units")

@@ -626,6 +626,67 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 
 **Consequences:** code can't assume that a unit has the type it started with. Playback keeps the type per frame. Everything that lists unit types for sale has to skip those without a cost.
 
+## ADR-047: Choose your force
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** issue 108 asks for a mode in which both sides choose their units after seeing the map, the weather and the enemy's commander. The enemy takes one of three lists. The player knows the three, not which one.
+
+**Decision:**
+- Free choice, not three ready-made forces. That would take away the bet on the ground and the man, which is what this mode is about. Favourites under a name save the work of choosing again.
+- A map has this mode when its data has `force`: the player's starting area, and good places per type for both sides. So the same map can be in more than one mode, and the menu now remembers the chosen mode. Limits, the price of the anti-tank gun and the lists are in `data/forces.json`. The anti-tank gun has no `cost` in the unit data, because that would put it on sale in supply battles.
+- `Force.battle` turns a chosen force and a seed into a battle. The save has the force beside the seed and the orders, so it stays version 6 and replays exactly.
+- The battle's data, which every view shares, holds the three lists without places, and of the player only the most units there can be. Ids and numbers of units are shuffled, as in a supply battle. So neither a view nor "1st Tanks" tells which list it is.
+- Plus puts a unit on a good place, and dragging moves it, so placing is a choice and not a chore.
+- The lists belong to a commander who defends, because the enemy defends on both maps.
+- The enemy marches up. With both sides at 100 supplies and the enemy dug in where it stands in the ordinary battle, the attacker won only 73 of 990 automatic games. Fewer supplies for the enemy would break the rule that both have the same. So most of its units start behind the villages.
+
+**Measured:** 1,980 automatic games on both maps in all conditions, with every list on both sides. The player's side won 511 of 990 on Halden and 486 of 990 on Ostrel.
+
+| List | Won, of all | As the player | As the enemy |
+| --- | --- | --- | --- |
+| Varrick 1: 3 tanks, scouts, 2 rifles | 56% of 404 | 49% | 65% |
+| Varrick 2: 3 tanks, machine gun, 2 rifles | 53% of 464 | 60% | 47% |
+| Varrick 3: tank, 2 machine guns, 5 rifles | 56% of 452 | 54% | 59% |
+| Oslin 1: mortar, anti-tank gun, 2 machine guns, 4 rifles | 46% of 496 | 45% | 47% |
+| Oslin 2: 2 anti-tank guns, 3 machine guns, 3 rifles | 45% of 420 | 38% | 52% |
+| Oslin 3: tank, mortar, 2 machine guns, 3 rifles | 55% of 404 | 65% | 43% |
+| Threll 1: 2 mortars, 2 machine guns, 3 rifles | 46% of 424 | 67% | 25% |
+| Threll 2: tank, 2 anti-tank guns, machine gun, scouts, 3 rifles | 39% of 428 | 16% | 64% |
+| Threll 3: 2 tanks, mortar, machine gun, 2 rifles | 52% of 468 | 58% | 47% |
+
+So no list wins more than 60% over both sides. On one side alone some do: mortars are good for the attacker, and anti-tank guns are good for the defender and nearly useless for the attacker. On one map the difference is larger still: Varrick 1 won 76% as the enemy on Ostrel, and Threll 1 won 78% as the player on Halden. Reading that is the bet this mode is about, so the prices stay as they are. Varrick 1 had three rifles and no scouts at first, and won 59.9% of 404 games before the telegram came to these maps.
+
+**Left out:** other maps, lists for an enemy that attacks, keeping where units stand in a favourite, and an enemy that chooses its list by the weather.
+
+**Consequences:** a map gets this mode by adding `force` to its data, and lists have to be balanced again when a price or a unit changes: `ARGS="--force=0" make balance` sums up per list. A list for an attacker needs places of its own.
+
+## ADR-049: The stopwatch
+
+**Status:** Proposed, to be judged by Lars on the tablet. It bends the rule that a turn is final
+
+**Context:** once per battle, a side can stop a turn after beat 3 when something unexpected happens, and give two units new orders (issue 99).
+
+**Decision:**
+- `Battle.resolve` is now `begin`, `play` up to beat 3, `redirect` with the new orders, and `play` to the end. Without new orders it is the same turn as before.
+- `Stopwatch` decides what is unexpected, from what that side knew at the start of the turn and its own forecast. Trouble that the forecast tells of for any beat of the turn is not unexpected, also when it comes sooner. A unit that is lost counts too. An enemy whose engine you heard before the turn is not new.
+- An order has one start: a beat or a signal (ADR-044). New orders go through the same `give`, so they replace the waiting as a whole. An order that starts on a beat that has passed starts on beat 4.
+- Mortars that have fired can't fire again that turn, or the stopwatch would be a second barrage. A bridge and manning a gun can't start halfway, and neither can calling in units, setting the charge or breaking off.
+- How many stopwatches a side has left is no secret, because its first unit is heard on the radio. That uses the same light as a signal, so it is seen for one beat and then stays a contact.
+- The stopwatch stays on until you use it or turn it off. It is a button with a watch at the top, because the bar has no room. The practice battle has none.
+- A stopped turn is in the save under `half`, with the enemy's decision already in it. So leaving the game never gives a second look at a turn. A finished turn keeps its new orders in a list under `stop`, because the first one matters.
+- The enemy decides when you press Execute, right after its first three beats, from its own view. It tries turning, falling back and attacking for the three units nearest to what happened, and shells for its mortars, against two guesses. New orders must gain 20 points, about one tank.
+
+**Measured:** 1,485 automatic games on seven maps in all conditions, each with and without stopwatches for both sides, on the same seeds. The player's side won 815 with them (55%) and 783 without (53%). The chance error of that difference is about 27 games, so it is about level. The rules of main changed along the way: the last 720 have *Fire lanes*, and the last 360 also the blind side (ADR-040). Each side used it about 0.7 times per battle, after two to three turns that could have been stopped. With a stopwatch for one side only, 135 games each, the player won 76 with it, 62 when only the enemy had it, and 70 without.
+
+Thinking time, before the blind side came in, 16 games each on Halden and Orrin, on one machine and alone: planning took 378 ms per turn for both sides together, against 365 without the stopwatch. The stopwatch itself added 44 ms per turn, about 12%. The enemy's part of that falls when you press Execute, not while it plans. The slowest stop was 280 ms here, and 600 ms on the machines of GitHub. It is not measured on the tablet.
+
+**Not measured:** the issue says to drop it if it makes your planning careless. Automatic games can't tell. Play three battles with it on one map, and three without.
+
+**Left out:** earning a second one, choosing another beat than the third, and stopping for a friend that blocks the way or a signal that doesn't come.
+
+**Consequences:** the example of the issue doesn't come out as written: an anti-tank gun that has hit the tanks once pins them on beat 4, before they have moved back a hex. The payment is in one place, `Battle.redirect()`, and the check in `Battle.stops`, for the command points of issue 98. Code that looks at a battle halfway has to ask `Battle.stopped()`.
+
 ## ADR-050: The long fuse
 
 **Status:** Proposed, to be judged by Lars on the tablet

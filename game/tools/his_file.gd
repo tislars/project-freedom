@@ -80,7 +80,7 @@ func _fight(f: Front, r: int, g: int, file: HisFile, habit: String, style: Dicti
 				thought += ai.thought
 			orders.merge(_by_habit(b, plan, habit) if side == 0 else plan)
 			last[side] = ai.name
-		b.resolve(orders)
+		Stopwatch.play(b, orders)
 	print("battle %d week=%d %s attacker=%d him=%d habit=%s post=%s won=%d turns=%d marks=%s ms=%d thought=%d" % [g, f.week, f.data.regions[r].id, d.attacker, posmod(g / 3, 3), habit,
 		(d.get("post", {"name": "-"}).name as String).replace(" ", "_"), b.winner, b.turn - 1, JSON.stringify(habits.marks), time / 1000 / (b.turn - 1), thought / (b.turn - 1)])
 	return [b, habits.marks]
