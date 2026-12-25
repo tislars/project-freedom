@@ -34,6 +34,9 @@ const GIVES_UP := 8  ## How much sooner it goes for an enemy that is cut off.
 const TRIES := 4  ## Places it looks at to close the way home of the enemy.
 const BAG := "Close the bag"
 const REOPEN := "Reopen the way"
+const OFFICER := 12  ## What it is worth that an enemy can't get an order, which the turns it plays ahead don't show.
+const OFFICERS := 2  ## Places it tries for that.
+const FORD_GAIN := 18  ## The movement points a ford must save.
 const SCATTER := "Scatter"
 const LINES := 3  ## Flights it tries.
 const FLIGHT := 4  ## What a flight must be worth to ask for one, on top of its command points.
@@ -56,12 +59,14 @@ var _target: Unit
 var _friends: Array[Unit]
 var _foes: Array[Unit]
 var _leader: Dictionary
+var _crossing: PackedInt32Array  ## Where the specialist goes for a ford: [unit id, bank, river hex]. Empty when it saves nothing.
 var _plane: Dictionary  ## The enemy's plane that it hears coming, on the line it fears. {} without one.
 var _point: int  ## What a command point is worth to it now. Nothing at the end of the battle.
 var _far_creep: bool  ## The storm of a creep comes after the turns it looks ahead.
 var _ghost: Unit  ## The most dangerous lost enemy, where it would hurt most. null without one.
 var _ghost_order: Order
 var _ghost_from: int  ## Where that enemy was last.
+var _expects: Dictionary  ## What the enemy commander is sure of about the player: line of his file to mark (HisFile).
 var _aims: PackedInt32Array  ## The hexes this side goes for or stays close to.
 
 
@@ -70,6 +75,7 @@ func _take_in(view: Battle, side: int, leader: Dictionary) -> void:
 	_leader = leader
 	_point = int(leader.get("point", POINT)) * (view.last_turn() - view.turn) / view.last_turn()
 	_side = side
+	_expects = _v.data.get("expects", {}) if side == 1 else {}
 	_friends = []
 	_foes = []
 	for u in _v.units:
@@ -94,6 +100,7 @@ func _take_in(view: Battle, side: int, leader: Dictionary) -> void:
 func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", leader: Dictionary = {}) -> Dictionary:
 	_take_in(view, side, leader)
 	last_plan = last_plan.get_slice(", ", 0)
+	_crossing = _find_ford()
 	_sent = _reserve()
 	var drafts := _drafts()
 	if _is_over(last_plan):
@@ -157,6 +164,14 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		orders[Battle.buyer(_side)] = Order.buy(wanted)
 	if _v.charge != null and _side != _v.attacker():
 		orders[Battle.fuser(_side)] = _fuse(orders, guesses)
+	if _v.turn == 1 and not _crossing.is_empty() and not orders.has(Battle.helper(_side)):
+		orders[Battle.helper(_side)] = _act(-1)
+	var helper := _v.specialists[_side]
+	if helper != null and helper.act() == "officer":
+		orders.merge(_officer(orders, guesses) if _v.turn > 1 else {Battle.helper(_side): _join()}, true)
+	for u in _friends:
+		if _v.leaderless(u):
+			orders.erase(u.id)
 	if papers != null:
 		orders[Battle.satcheler(_side)] = papers
 	return orders
@@ -214,7 +229,7 @@ func _fear_the_lost(drafts: Array, guesses: Array[Dictionary], results: Array[Pa
 			best = scores[i]
 			top = i
 	var base: Array = drafts[top]
-	for more: Array in [[GUARD, _rear_guard(base[1]), 0], [SCOUT, _look_for_lost(), LOOK]]:
+	for more: Array in [[GUARD, _rear_guard(base[1]), LOOK if _expects.get("groups", "") == "two" else 0], [SCOUT, _look_for_lost(), LOOK]]:
 		if (more[1] as Dictionary).is_empty():
 			continue
 		var orders: Dictionary = (base[1] as Dictionary).merged(more[1], true)
@@ -229,7 +244,7 @@ func _fear_the_lost(drafts: Array, guesses: Array[Dictionary], results: Array[Pa
 ## back of our troops, or else as close as it can be to what the battle is about.
 func _find_ghost() -> void:
 	_ghost = null
-	if _v.most_enemies(_side) <= _foes.size():
+	if _expects.get("groups", "") == "one" or _v.most_enemies(_side) <= _foes.size():
 		return
 	var worst: Sighting = null
 	var worth := 0
@@ -458,17 +473,32 @@ func _guesses() -> Array[Dictionary]:
 	var stay := {}
 	var on := {}
 	var come := {}
+	# Whoever is sure which kind comes first takes the others to follow later.
+	var first: String = _expects.get("lead", "")
+	var only := first != "" and _foes.any(func(e: Unit) -> bool: return e.type.foot == (first == "infantry"))
 	for e in _foes:
 		stay[e.id] = e.order if e.order.type == Order.LANE else Order.hold()
 		on[e.id] = carry_on(_v, e)
-		var way := _come(e)
+		var way := _come(e) if not only or e.type.foot == (first == "infantry") else PackedInt32Array()
 		come[e.id] = Order.along(way) if e.type.barrage == 0 and not way.is_empty() else Order.hold()
 	if _v.pool[_side] >= 0:
 		_v.suppose(1 - _side, UnitType.TANK)
 		come[Battle.buyer(1 - _side)] = Order.buy(PackedInt32Array([UnitType.TANK]))
 	if come.is_empty():
 		return [stay]
+	if not _expected_now():
+		return [stay, on]
 	return [stay, on, come]
+
+
+## Could they come now? Whoever is sure that they come early or late doesn't count on it at another time.
+func _expected_now() -> bool:
+	match _expects.get("pace", ""):
+		"early":
+			return _v.turn <= _v.last_turn() / 2
+		"late":
+			return _v.turn > Habits.EARLY
+	return true
 
 
 ## The way of this enemy to the nearest place or exit.
@@ -533,16 +563,22 @@ func _drafts() -> Array:
 	if _side == _v.attacker() or not _has_it():
 		list.append(["Advance", _advance_plan(false)])
 		list.append(["Advance fast", _advance_plan(true)])
+	for fast: bool in [false, true]:
+		var waded := _ford_plan(fast)
+		if not waded.is_empty():
+			list.append(["Advance fast" if fast else "Advance", waded])
 	for extra: Array in [[BAG, _bag_plan()], [REOPEN, _reopen_plan()]]:
 		if not extra[1].is_empty():
 			list.append(extra)
 	var works := _bridge()
 	works.merge(_fetch(), true)
+	works.merge(_go_to_ford(works))
 	var errands := _errands(works)
 	for d: Array in list:
 		_keep_way_clear(d[1])
 		_soldiers_first(d[1])
-		d[1].merge(works, true)
+		if not d[1].has(Battle.helper(_side)):
+			d[1].merge(works, true)
 		_add_errands(d[1], errands)
 		d[1].merge(_sent, true)
 		var guards: Array[Unit] = []
@@ -550,6 +586,7 @@ func _drafts() -> Array:
 		for p in _v.places.size():
 			if _v.owners[p] == _side:
 				_keep_garrison(d[1], _v.places[p], guards)
+		_keep_post(d[1])
 	if list[0][0] == "Hold":
 		var idle := _lay_lanes(list[0][1], true)
 		if not idle.is_empty():
@@ -558,6 +595,17 @@ func _drafts() -> Array:
 		if not lanes.is_empty():
 			list.append(["Hold", lanes])
 	return list
+
+
+## The unit that he prepared for what his file says stays where it is ready, unless it storms.
+func _keep_post(orders: Dictionary) -> void:
+	var post: Dictionary = _v.data.get("post", {}) if _side == 1 else {}
+	if post.is_empty() or _v.turn > int(post.until):
+		return
+	for u in _friends:
+		if u.name == post.name and not u.broken and not _sent.has(u.id) and (orders.get(u.id, u.order) as Order).type != Order.ASSAULT:
+			var h := _v.map.at(int(post.hex[0]), int(post.hex[1]))
+			orders[u.id] = _go(u, h, _facing_from(h), true)
 
 
 ## Is this place ours? One we took doesn't count while a known enemy stands in it and can still fight.
@@ -681,7 +729,7 @@ func _with_lanes() -> PackedInt32Array:
 func stop(view: Battle, side: int, near: PackedInt32Array, leader: Dictionary = {}) -> Dictionary:
 	_take_in(view, side, leader)
 	var gap := func(h: int) -> int: return Array(near).map(func(n: int) -> int: return _v.map.gap(h, n)).min()
-	var able := _friends.filter(func(u: Unit) -> bool: return not u.broken and not u.pinned())
+	var able := _friends.filter(func(u: Unit) -> bool: return not u.broken and not u.pinned() and not _v.leaderless(u))
 	able.sort_custom(func(a: Unit, b: Unit) -> bool: return gap.call(a.hex) * 10000 + a.id < gap.call(b.hex) * 10000 + b.id)
 	var target: Unit = null
 	for e in _foes:
@@ -1080,6 +1128,130 @@ func _bridge() -> Dictionary:
 		elif bank >= 0:
 			orders[u.id] = _go(u, bank, -1, false)
 	return orders
+
+
+# --- Specialists ---
+
+
+func _act(hex: int) -> Order:
+	return Order.specialist(_v.specialists[_side].who, _crossing[0], hex)
+
+
+## Where a ford saves soldiers of an attack the most. On turn 1 any foot unit can take the specialist along.
+func _find_ford() -> PackedInt32Array:
+	var s := _v.specialists[_side]
+	if s == null or s.used or s.act() != "ford" or _side != _v.attacker():
+		return PackedInt32Array()
+	var best := 1 << 30
+	var found := PackedInt32Array()
+	var beyond: PackedInt32Array = _v.map.flood(_v.zone[0], true)[0]
+	var builders: Array[Unit] = _friends.filter(func(u: Unit) -> bool: return u.type.builds)
+	for u in _friends:
+		if u.broken or not u.type.foot or u.type.gun or u.type.builds or (_v.turn > 1 and u.id != s.unit):
+			continue
+		var there: PackedInt32Array = _floods[u.id][0]
+		for h in _v.map.count:
+			if _v.map.kinds[h] != "~" or builders.any(func(b: Unit) -> bool: return _v.map.gap(b.hex, h) <= 1):
+				continue
+			for d in 6:
+				var a := _v.map.near[h * 6 + d]
+				if a < 0 or _v.map.foot_cost[a] == 0 or there[a] >= BattleMap.FAR or _foe_on(a) != null:
+					continue
+				for e in 6:
+					var b := _v.map.near[h * 6 + e]
+					if b < 0 or _v.map.foot_cost[b] == 0 or _foe_on(b) != null:
+						continue
+					var way := beyond[b] + Specialist.FORD_COST + _v.map.foot_cost[b]
+					if way + FORD_GAIN <= beyond[a] and there[a] + way + _danger[b] < best:
+						best = there[a] + way + _danger[b]
+						found = PackedInt32Array([u.id, a, h])
+	return found
+
+
+## The specialist's unit goes to the bank.
+func _go_to_ford(busy: Dictionary) -> Dictionary:
+	var orders := {}
+	if _crossing.is_empty():
+		return orders
+	var guide := _v.unit(_crossing[0])
+	if guide.hex == _crossing[1] or busy.has(guide.id):
+		return orders
+	orders[guide.id] = _go(guide, _crossing[1], -1, false)
+	return orders
+
+
+## An advance on a map with the ford, for whoever can be in the river this turn. Empty when nobody would use it.
+func _ford_plan(fast: bool) -> Dictionary:
+	if _crossing.is_empty() or _v.specialists[_side].problem(_v, _crossing[2]) != "" and _v.turn > 1:
+		return {}
+	if _v.map.gap(_v.unit(_crossing[0]).hex, _crossing[2]) != 1:
+		return {}
+	var plain := _v.map
+	var old := _floods.duplicate()
+	_v.map = plain.with_ford(_crossing[2])
+	for u in _friends:
+		if u.type.foot and _floods[u.id][0][_crossing[2]] == BattleMap.FAR:
+			var flood := _v.map.flood(u.hex, true, _risk(u))
+			if flood[0][_crossing[2]] <= (u.type.speed + int(fast)) * Battle.BEATS:
+				_floods[u.id] = flood
+	var orders := _advance_plan(fast)
+	_v.map = plain
+	_floods = old
+	if not orders.values().any(func(o: Order) -> bool: return o.moves() and _crossing[2] in o.path):
+		return {}
+	orders[Battle.helper(_side)] = _act(_crossing[2])
+	return orders
+
+
+## On turn 1 the specialist joins the foot unit that is closest to an enemy or else to what the battle is about.
+func _join() -> Order:
+	var s := _v.specialists[_side]
+	var best := 1 << 30
+	for u in _friends:
+		var near: int = _foes.reduce(func(n: int, e: Unit) -> int: return mini(n, _v.map.gap(u.hex, e.hex)), 99)
+		var rank := near * 100 + _zone_gap(u.hex)
+		if u.type.foot and u.type.barrage == 0 and rank < best:
+			best = rank
+			s.unit = u.id
+	return Order.specialist(s.who, s.unit)
+
+
+func _worth_of(orders: Dictionary, guesses: Array[Dictionary]) -> int:
+	return Array(_ends(orders, guesses)).reduce(func(sum: int, s: int) -> int: return sum + s, 0)
+
+
+## Sends the specialist's unit to the back of an enemy that it can reach in two turns without another one seeing it there,
+## if that doesn't cost the plan more than it is worth. Empty for nothing.
+func _officer(orders: Dictionary, guesses: Array[Dictionary]) -> Dictionary:
+	var s := _v.specialists[_side]
+	var u := _v.unit(s.unit)
+	if s.used or u == null or u.broken or u.pinned() or u.on >= 0 or _sent.has(u.id):
+		return {}
+	var tries: Array[Array] = []
+	for e in _foes:
+		if not e.type.foot or e.broken or e.on >= 0:
+			continue
+		for h in _v.map.near.slice(e.hex * 6, e.hex * 6 + 6):
+			if h < 0 or _v.map.in_front(e.hex, e.facing, h) or _floods[u.id][0][h] > u.type.speed * Battle.BEATS * SOON or (h != u.hex and _v.unit_at(h) != null):
+				continue
+			var there := u.copy()
+			there.hex = h
+			if not _foes.any(func(f: Unit) -> bool: return f != e and _v.can_see(f, there)):
+				tries.append([_floods[u.id][0][h], h, e.hex, _v.map.toward(h, e.hex)])
+	if tries.is_empty():
+		return {}
+	tries.sort()
+	var most := _worth_of(orders, guesses) - OFFICER * guesses.size()
+	var best := {}
+	for t: Array in tries.slice(0, OFFICERS):
+		var more := {u.id: _go(u, t[1], t[3], false)}
+		if t[0] <= u.type.speed * Battle.BEATS and s.problem(_v, t[2]) == "":
+			more[Battle.helper(_side)] = Order.specialist(s.who, s.unit, t[2])
+		var worth := _worth_of(orders.merged(more, true), guesses)
+		if worth >= most:
+			most = worth
+			best = more
+	return best
 
 
 ## Sends a unit to the place in papers that this side found and believes: the one that can be near it first, of those

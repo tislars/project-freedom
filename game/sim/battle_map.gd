@@ -122,6 +122,13 @@ func with_wreck(h: int) -> BattleMap:
 	return _wrecked
 
 
+## A map to find routes on for foot units that can use this ford.
+func with_ford(h: int) -> BattleMap:
+	var m := copy()
+	m.foot_cost[h] = Specialist.FORD_COST
+	return m
+
+
 func at(column: int, row: int) -> int:
 	return row * width + column
 

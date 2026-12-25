@@ -341,6 +341,16 @@ In *Delay at Tessel* the defender has one charge under one of the bridges.
 - **A foot unit of the attacker next to the bridge at the end of a beat finds the charge.** After two beats in a row on the bridge, without being pinned, it pulls the charge out. Marching over it takes that long too. Next to the other bridge it learns that there is nothing there. The defender isn't told who found it, only that it was pulled out.
 - Scouts and tanks don't look for it.
 
+### Specialists
+
+In *Cross the Orrin* one named person can come along with a foot unit. He or she isn't a piece on the map, and does one thing, once per battle.
+
+- **You choose who, and with which unit,** while planning turn 1. After that it is fixed. The choice is part of the save.
+- **Old Pell** knows the river. Until the end of the turn, one river hex next to his unit is a ford for your foot units, at half speed. Nobody digs in there. A unit that is still in the river when the turn ends can walk out, but nobody gets in any more. In winter he stays at home, because the river is frozen.
+- **Ines Tarn** takes the officer. It works if her unit ends the turn next to an enemy foot unit, outside its front, steady, and no other enemy sees it. A unit that fires is seen from further away. That enemy can't get a new order next turn and goes on with the old one. If it fails, she can try again.
+- **When their unit is lost, they are gone too.** They can't do anything while it is broken or rides on a tank.
+- **The enemy has someone as well.** You know who, not with which unit, until you see the act.
+
 ### Example: taking a village
 
 Enemy rifles are dug in in a village and face west. Their protection is 2 + 1 = 3.
@@ -486,6 +496,22 @@ The enemy plans before you do, and sees only the regions next to its own. Whoeve
 - A beaten column goes back to a region of its own side without an enemy in it. Without such a way back it is captured. It returns after two weeks, at half strength, and the second time it doesn't.
 - The railway brings one unit a week to the railhead, up to ten in all, while it is linked to it.
 
+### His file on you
+
+The enemy commander writes down how you fight, and you can always read all of it. So you can also write in it: teach him something false in a battle that you have already won, and use it in the last one.
+
+| Line | Marks | What his troops must see |
+| --- | --- | --- |
+| Comes close | Early or late | The first of your units that moves within 3 hexes of one of his: by turn 2, or later |
+| In front | Tanks or infantry | What that first unit is |
+| Comes in | One group or two | The most of your units that they see at once: whether some are more than 3 hexes from the others |
+
+- A battle that you lead gives at most one stamp per line, and none for what his troops didn't see at that moment. Scouts and broken units don't count. He keeps the last five of each line.
+- Four of five the same is a **conviction**. If he is then wrong twice in a row, he tears out that page.
+- **He counts on it** in the battles where you have to take a place. Who comes close early he doesn't expect later, and the other way around. Of tanks and infantry he expects the usual ones first. Against one group he doesn't fear for his back, and against two he sooner sets a rear guard.
+- **He prepares** for what he is surest of, with one unit that he already has, in a region that he holds. It starts dug in, in front of the others, or on the other way in against two groups. Against someone who comes late it stays behind in reserve. It waits there on the first turn, and after that it takes part in his plans. The briefing says what he counts on, and which unit it is.
+- Each commander has his own file. It goes on in your next campaign against him, because a campaign has too few battles to learn much.
+
 ### The end
 
 - You win by holding Halden at the end of two weeks in a row, and lose if the enemy does that with Brannock. In week 5 once is enough.
@@ -520,6 +546,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It can stop a turn too.** When something unexpected happens to it, it compares going on with new orders for the units close by: turn to it, fall back, attack it or shell it. It only pays for that when it gains enough.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
 - **It weighs the prize of the telegram** like a cache, and sends one unit. Col. Varrick always goes for it. Maj. Oslin only goes when no enemy in sight has that spot under fire.
+- **It learns your habits.** In the campaign the commander keeps a file on how you attack, and counts on it (section 7). It holds only what his troops saw, and you can read it.
 - **It minds the charge.** Maj. Oslin keeps his tanks and scouts away from a bridge that can have it, until his soldiers have pulled it out or half of the battle is over. The others just drive.
 - **It can be understood.** After a battle you can study it turn by turn, with every unit and the enemy's plan visible. You should be able to say "I could have seen that".
 
@@ -559,6 +586,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Ask about a side objective | Tap its question mark |
 | Break off the battle | *Menu*, then *Break off the battle*. You can take it back until you execute |
 | Set the charge | Tap the bridge, or *Charge* at the top. On turn 1, tap the bridge you want. Then slide along the twelve beats of this turn and the next: the map shows where everyone would be, as far as you know |
+| Use a specialist | Tap the portrait on the unit, or its button at the top. Every place where the act works lights up: tap one, or tap it again to take it back. On turn 1 you choose there who comes along, and tap the unit to go with |
 | Execute | Hold the button briefly, so it never happens by accident |
 
 **Watching a turn on a large map.** The view goes once to where you see something happen, as close as fits, and stays there. Move the map and it stays where you put it. Otherwise it goes back to where you were planning.
@@ -572,6 +600,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Split or join columns | Tap a column and its units, then *New column* or *Join a column* |
 | Ask | Tap a region or an enemy column |
 | Execute the week | Hold the button |
+| Read his file on you | Tap *His file on you* |
 | Choose your battle | Tap its region, then *Lead this battle* |
 
 **Start screen.** The first page has Continue, The long front, Battles, How to play and Settings. *Battles* has a row to choose between *Battle*, *Supply battle* and *Choose your force*, a list, and of the chosen battle its picture, objective and conditions. Starting a battle or a campaign asks first if that gives up a saved one. The back button of the tablet goes one page back, and in a battle opens its menu.

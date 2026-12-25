@@ -1,0 +1,8 @@
+[
+  {"id": "pell", "name": "Old Pell", "act": "ford", "about": "Forty years a ferryman. He knows where the river can be waded.",
+    "does": "Until the end of the turn, one river hex next to his unit is a ford for your foot units, at half speed.",
+    "face": {"hat": "cap", "hair": "b8b2a2", "beard": true, "coat": "4f5a4c", "band": "6b6a5a"}},
+  {"id": "tarn", "name": "Ines Tarn", "act": "officer", "about": "A surveyor who walked these hills alone for years. She is there before anyone looks up.",
+    "does": "Ends the turn next to an enemy foot unit, outside its front and unseen by others: that enemy gets no new order next turn.",
+    "face": {"hat": "scarf", "hair": "3b3029", "beard": false, "coat": "4c4a52", "band": "6d5f55"}}
+]
