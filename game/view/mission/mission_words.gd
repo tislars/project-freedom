@@ -2,9 +2,9 @@ class_name MissionWords
 extends RefCounted
 ## Turns what the rules say into one line of text for the bar.
 
-const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", "takedown": "take him down", "grenades": "throw", "distract": "throw the stone", "lane": "lay the lane"}
-const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look.", "lane": "Tap a marked hex, then turn the lane with the arrows."}
-const RESTS := {"grenades": "%d left", "distract": "stone", "lane": "6 hexes"}
+const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", "takedown": "take him down", "grenades": "throw", "distract": "throw the stone", "lane": "lay the lane", "rescue": "rescue him", "observe": "watch him and learn his orders", "charge": "lay the charge", "open": "open it", "set_off": "set it off", "work": "place the big charge", "leave": "leave"}
+const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open.", "set_off": "Tap the charge that has to go off."}
+const RESTS := {"grenades": "%d left", "distract": "stone", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "charge", "work": "place it", "leave": "over the edge"}
 
 
 static func list(names: Array) -> String:
@@ -28,6 +28,11 @@ static func chosen(s: Squad, can_move: bool, tags: int, hidden: bool) -> String:
 	if tags > 0:
 		return start + (" Tap" if state != "" else " tap") + " an enemy to shoot."
 	return "%s has nobody to shoot at from here. End the turn, or try another action." % s.name
+
+
+## One of yours who lies there.
+static func down(name: String, turns: int) -> String:
+	return "%s is down. Someone next to him can rescue him, %s." % [name, "but only this turn" if turns <= 1 else "within %d turns" % turns]
 
 
 ## A place he may go to.
@@ -79,7 +84,9 @@ static func damage(plan: Dictionary) -> String:
 
 
 ## Who can still do something, for End turn.
-static func end(able: Array) -> String:
+static func end(able: Array, dying: Array = []) -> String:
+	if not dying.is_empty():
+		return "%s will be lost if you end the turn now. Tap again to do it." % list(dying)
 	if able.is_empty():
 		return "Everyone is done. Tap again to end the turn."
 	return "%s can still act. Tap again to end the turn." % list(able)

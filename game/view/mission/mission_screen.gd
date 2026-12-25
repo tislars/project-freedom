@@ -189,6 +189,8 @@ func meet(id: int, hex: int, facing: int) -> SoldierView:
 
 func rest_pose(id: int) -> String:
 	var s := mission.soldiers[id]
+	if shown[id].down > 0:
+		return "down"
 	if shown[id].strength <= 0:
 		return "fallen"
 	if shown[id].pinned:
@@ -199,8 +201,16 @@ func rest_pose(id: int) -> String:
 
 
 func _remember(s: Squad) -> void:
-	shown[s.id] = {"strength": s.strength, "pinned": s.pinned != Squad.FREE, "hidden": s.side == Squad.OURS and not s.is_out() and mission.is_hidden(s.id),
-			"mark": s.group.mark if s.group else "", "known": s in mission.known(Squad.OURS)}
+	shown[s.id] = {"down": _turns_down(s.id), "strength": s.strength, "pinned": s.pinned != Squad.FREE, "hidden": s.side == Squad.OURS and not s.is_out() and mission.is_hidden(s.id),
+			"mark": s.group.mark if s.group else "", "known": s.side == Squad.OURS or s in mission.known(Squad.OURS)}
+
+
+## How many turns there are left to rescue him, with this one. 0 when he isn't down.
+func _turns_down(id: int) -> int:
+	for one in mission.down():
+		if one.id == id:
+			return one.turns
+	return 0
 
 
 ## Puts everyone where the rules say. After playback that changes nothing, unless an event was missed.
@@ -213,7 +223,7 @@ func _sync() -> void:
 			who.modulate.a = 1.0
 			who.show()
 			if s.is_out():
-				who.take("fallen")
+				who.take(rest_pose(s.id))
 			else:
 				who.place(Vector2(mission.level.centre(s.hex)), s.facing, rest_pose(s.id))
 		elif views.has(s.id):
@@ -278,10 +288,10 @@ func _show_people() -> void:
 	var people: Array[Dictionary] = []
 	for s in mission.soldiers:
 		var now: Dictionary = shown[s.id]
-		if now.strength > 0 and now.known:
+		if (now.strength > 0 or now.down > 0) and now.known:
 			var hurt: Array = harm.get(s.id, [0, 0])
 			people.append({"id": s.id, "view": views[s.id], "ours": s.side == Squad.OURS, "strength": now.strength, "full": s.type.strength, "sure": hurt[0], "may": hurt[1],
-					"hidden": now.hidden, "mark": now.mark, "pinned": now.pinned, "hears": s.id in plan.get("hears", []), "name": s.name if s.id == selected else ""})
+					"hidden": now.hidden, "mark": now.mark, "pinned": now.pinned, "hears": s.id in plan.get("hears", []), "name": s.name if s.id == selected or now.down > 0 else "", "down": now.down})
 		if s.side == Squad.OURS:
 			_show_card(s, now)
 	signs.people = people
@@ -296,7 +306,9 @@ func _show_people() -> void:
 
 func _show_card(s: Squad, now: Dictionary) -> void:
 	var state := "ready"
-	if now.strength <= 0:
+	if now.down > 0:
+		state = "down"
+	elif now.strength <= 0:
 		state = "out"
 	elif now.pinned:
 		state = "pinned"
@@ -304,7 +316,7 @@ func _show_card(s: Squad, now: Dictionary) -> void:
 		state = "done"
 	elif s.moved:
 		state = "to act"
-	(bar.soldiers[s.id] as BarCard).fill({"strength": now.strength, "below": state, "pale": s.acted or now.strength <= 0, "warn": now.pinned,
+	(bar.soldiers[s.id] as BarCard).fill({"strength": now.strength, "below": state, "pale": s.acted or now.strength <= 0, "warn": now.pinned or now.down > 0,
 			"hidden_now": now.hidden and now.strength > 0, "chosen": s.id == selected})
 
 
@@ -360,7 +372,7 @@ func _show_overview() -> void:
 	show_lanes()
 	_show_next_places()
 	if ending:
-		bar.line = MissionWords.end(_able().map(func(s: Squad) -> String: return s.name))
+		bar.line = MissionWords.end(_able().map(func(s: Squad) -> String: return s.name), mission.down().filter(func(one: Dictionary) -> bool: return one.turns <= 1).map(func(one: Dictionary) -> String: return mission.soldiers[one.id].name))
 	elif studied != NONE:
 		bar.line = "%s: strength %d, shoots up to %d hexes. Hatched: sees you. Dots: notices something." % [called(studied, true), shown[studied].strength, mission.soldiers[studied].type.reach]
 	elif _able().is_empty():
@@ -538,6 +550,10 @@ func _show_tags(from: int) -> void:
 		var sure: bool = one.get("chance", 0) == 100
 		tags.append({"id": foe.id, "view": views[foe.id], "text": "" if one.is_empty() else "SURE" if sure else "%d%%" % one.chance,
 				"more": "" if one.is_empty() else MissionWords.damage(one), "sure": sure, "back": back.get(foe.id, "")})
+	if action == "rescue":
+		for id: int in offers:
+			if id != target or not big.visible:
+				tags.append({"id": id, "view": views[id], "text": "SURE", "more": "rescue", "sure": true, "back": ""})
 	signs.tags = tags
 
 
@@ -565,9 +581,9 @@ func _show_target(s: Squad) -> void:
 	_show_senses()
 	var from := Vector2(mission.level.centre(plan.from))
 	var friends: Array = plan.hits.filter(func(hit: Dictionary) -> bool: return mission.soldiers[hit.id].side == Squad.OURS).map(func(hit: Dictionary) -> String: return mission.soldiers[hit.id].name)
-	if action not in GROUND:
+	if action not in GROUND and action != "rescue":
 		effects.aim = PackedVector2Array([LevelProjection.to_picture(from, 95), LevelProjection.to_picture(Vector2(mission.level.centre(mission.soldiers[target].hex)), 95)])
-	else:
+	elif action in GROUND:
 		var hexes := PackedInt32Array()
 		if action == "lane":
 			hexes = Plans.lane_hexes(mission, target)
@@ -589,7 +605,7 @@ func _show_target(s: Squad) -> void:
 		noise = ["Silent until it fires", 0]
 	var name_: String = Plans.NAMES[action]
 	big.open({"chance": "SURE" if plan.chance == 100 else "%d%%" % plan.chance, "damage": MissionWords.damage(plan) if action not in ["lane", "distract"] else "", "action": name_.to_upper(),
-			"why": "" if plan.why == "always" else "from hiding" if plan.why == "hidden" else plan.why, "noise": noise[0], "level": noise[1], "sure": plan.chance == 100, "unseen": plan.if_unseen == 1, "friends": friends,
+			"why": "back with %d, next turn" % SquadType.number("rescue", "strength") if action == "rescue" else "" if plan.why == "always" else "from hiding" if plan.why == "hidden" else plan.why, "noise": noise[0], "level": noise[1], "sure": plan.chance == 100, "unseen": plan.if_unseen == 1, "friends": friends,
 			"first": "Goes there first" if ghost != NONE else ""})
 	bar.line = "This hits %s too. Hold the tag to do it anyway." % MissionWords.list(friends) if not friends.is_empty() else "Tap again to %s." % MissionWords.DOES[action]
 
@@ -666,6 +682,32 @@ func select(id: int) -> void:
 	action = "shoot"
 	_learnt(1)
 	_preview()
+	_keep_in_view()
+
+
+## Whoever is chosen has someone to shoot at in view, if there is anyone.
+func _keep_in_view() -> void:
+	if selected == NONE:
+		return
+	var at := (views[selected] as SoldierView).ground
+	var able := signs.tags.filter(func(tag: Dictionary) -> bool: return tag.text != "").map(func(tag: Dictionary) -> Vector2: return (tag.view as SoldierView).ground)
+	var inside := room().grow(-60)
+	if able.is_empty() or able.any(func(there: Vector2) -> bool: return inside.has_point(view.to_screen(LevelProjection.to_picture(there)))):
+		_show_squad([views[selected]])
+		return
+	able.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(at) < b.distance_squared_to(at))
+	_show_both(at, able[0])
+
+
+## Moves the view when one of these stands at the edge or outside it.
+func _show_squad(who: Array) -> void:
+	var inside := room().grow(-110)
+	if who.is_empty() or who.all(func(one: SoldierView) -> bool: return inside.has_point(view.to_screen(one.position))):
+		return
+	var sum := Vector2.ZERO
+	for one: SoldierView in who:
+		sum += one.ground
+	view.look_at_ground(centred(sum / who.size()), 0.3)
 
 
 func _on_action(which: String) -> void:
@@ -744,6 +786,8 @@ func _on_tap(ground: Vector2, picture: Vector2) -> void:
 	var who := _who_at(picture, hex)
 	if who == NONE:
 		_tap_ground(hex)
+	elif mission.soldiers[who].is_down():
+		_tap_down(who)
 	elif mission.soldiers[who].side == Squad.THEIRS:
 		_tap_enemy(who)
 	elif action in GROUND and selected != NONE and mission.soldiers[who].hex in _places:
@@ -767,7 +811,7 @@ func _who_at(picture: Vector2, hex: int) -> int:
 	if _ghost_view and _ghost_view.touches(picture, 0.0):
 		return NONE
 	for s in mission.soldiers:
-		if not views.has(s.id) or not shown[s.id].known or shown[s.id].strength <= 0:
+		if not views.has(s.id) or not shown[s.id].known or shown[s.id].strength <= 0 and shown[s.id].down == 0:
 			continue
 		var one: SoldierView = views[s.id]
 		if s.hex == hex:
@@ -778,6 +822,24 @@ func _who_at(picture: Vector2, hex: int) -> int:
 				least = far
 				best = s.id
 	return best
+
+
+## One of yours who is down: whoever is chosen rescues him, or the line says what it takes.
+func _tap_down(id: int) -> void:
+	if selected != NONE and selected != id and not mission.soldiers[selected].acted:
+		if action != "rescue":
+			_forget_target()
+			action = "rescue"
+		_tap_enemy(id)
+		return
+	_refresh()
+	bar.line = MissionWords.down(mission.soldiers[id].name, shown[id].down)
+
+
+func _forget_target() -> void:
+	target = NONE
+	turning = false
+	ending = false
 
 
 func _tap_enemy(id: int) -> void:
@@ -804,7 +866,9 @@ func _tap_enemy(id: int) -> void:
 				_preview()
 			else:
 				target = NONE
-				studied = id
+				studied = id if mission.soldiers[id].side == Squad.THEIRS else NONE
+				if action == "rescue":
+					action = "shoot"
 				_preview()
 				bar.line = "%s. %s" % [tag.problem, tag.tip]
 
@@ -955,12 +1019,14 @@ func _after() -> void:
 	action = "shoot"
 	_shown_at = _clock
 	_refresh()
+	_keep_in_view()
 
 
 func _end_turn() -> void:
 	selected = NONE
 	await _play(mission.end_turn(), true)
 	_after()
+	_show_squad(_able().map(func(s: Squad) -> SoldierView: return views[s.id]))
 	if mission.over == "" and not playback.shots.is_empty():
 		var hits := playback.shots.filter(func(shot: Dictionary) -> bool: return shot.hit).size()
 		bar.line = "%d %s at you, %d hit. Your turn." % [playback.shots.size(), "shot" if playback.shots.size() == 1 else "shots", hits]
@@ -994,9 +1060,12 @@ func _brief() -> void:
 
 ## How it ended: who is hurt and who is lost, and no other numbers than the turn.
 func _finish() -> void:
-	var ours := mission.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS)
-	var lost := ours.filter(func(s: Squad) -> bool: return s.is_out()).map(func(s: Squad) -> String: return s.name)
-	var hurt := ours.filter(func(s: Squad) -> bool: return not s.is_out() and s.strength < s.type.strength).map(func(s: Squad) -> String: return s.name)
+	var ends := {"home": [], "wounded": [], "lost": []}
+	for one in mission.fates():
+		var who := mission.soldiers[one.id]
+		ends["wounded" if one.fate == "home" and who.strength < who.type.strength else one.fate].append(who.name)
+	var lost: Array = ends.lost
+	var hurt: Array = ends.wounded
 	var lines: Array = []
 	if mission.over == "won":
 		lines.append(data.get("won", "It worked.") + (" It took %d turns." % mission.turn if mission.turn > 1 else ""))

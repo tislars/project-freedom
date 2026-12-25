@@ -193,6 +193,9 @@ func _find_mark(one: Dictionary, s: float) -> void:
 
 func _draw_signs(one: Dictionary, s: float) -> void:
 	var rect := body(one.view)
+	if one.get("down", 0) > 0:
+		_draw_down(one, rect, s)
+		return
 	var pips: int = one.full
 	var wide := pips * PIP * s
 	var at := Vector2(rect.get_center().x - wide / 2, rect.position.y - 12 * s)
@@ -233,6 +236,18 @@ func _draw_signs(one: Dictionary, s: float) -> void:
 func _ear(one: Dictionary, s: float) -> Vector2:
 	var rect := body(one.view)
 	return Vector2(rect.end.x + 12 * s, rect.position.y + 22 * s)
+
+
+## Down: a note with his name and how long he can still be rescued, as a dot for each turn.
+func _draw_down(one: Dictionary, rect: Rect2, s: float) -> void:
+	var text: String = "%s is down" % one.name
+	var size_ := int(27 * s)
+	var wide: float = Paper.wide(text, size_) + 24 * s + 18 * s * one.down
+	var note := Rect2(rect.get_center().x - wide / 2, rect.position.y - 46 * s, wide, 38 * s)
+	Paper.sheet(pen, note, Paper.of("ours"), Paper.of("sheet"), 2.5)
+	Paper.write(pen, note.position + Vector2(10 * s, 28 * s), text, size_, Paper.of("sheet"))
+	for i: int in one.down:
+		pen.draw_circle(Vector2(note.end.x - (14 + 18 * i) * s, note.get_center().y), 6 * s, Paper.of("sheet"))
 
 
 ## Pinned: an arrow that presses him down.
@@ -344,18 +359,26 @@ func _draw_tag(tag: Dictionary, rect: Rect2, s: float) -> void:
 
 ## At the edge of the screen, for a ? or ! that is out of view.
 func _draw_arrows() -> void:
-	var used: Array = _marks.values()
+	var used: Array = _marks.values() + bodies()
 	for one in people:
 		var at := view.to_screen((one.view as SoldierView).position)
-		if one.mark == "" or free.grow(30).has_point(at):
+		var down: bool = one.get("down", 0) > 0
+		if (one.mark == "" and not down) or free.grow(30).has_point(at):
 			continue
 		var room := free.grow(-44)
 		var edge := at.clamp(room.position, room.end)
 		for i in 6:  # They stay apart, also from the marks in view and the panels.
-			if (used + panels).any(func(rect: Rect2) -> bool: return rect.grow(26).has_point(edge)):
+			if (used + panels).any(func(rect: Rect2) -> bool: return rect.grow(24).has_point(edge)):
 				edge = (edge + (Vector2(0, -58) if absf(at.x - edge.x) > absf(at.y - edge.y) else Vector2(-58, 0))).clamp(room.position, room.end)
 		used.append(Rect2(edge - Vector2(20, 25), Vector2(40, 50)))
 		var way := (at - edge).normalized()
 		var side := way.orthogonal()
-		pen.draw_colored_polygon(PackedVector2Array([edge + way * 42, edge + way * 16 + side * 24, edge + way * 16 - side * 24]), Paper.of("theirs"))
-		_draw_mark(Rect2(edge - Vector2(20, 25), Vector2(40, 50)), one.mark, 1.0)
+		pen.draw_colored_polygon(PackedVector2Array([edge + way * 42, edge + way * 16 + side * 24, edge + way * 16 - side * 24]), Paper.of("ours" if down else "theirs"))
+		if down:
+			var text: String = "%s is down" % one.name
+			var wide := Paper.wide(text, 27) + 20
+			var note := Rect2(Vector2(clampf(edge.x - wide / 2, free.position.x + 6, free.end.x - wide - 30), edge.y - 20), Vector2(wide, 40))
+			Paper.sheet(pen, note, Paper.of("ours"), Paper.of("sheet"), 2.5)
+			Paper.write(pen, note.position + Vector2(10, 29), text, 27, Paper.of("sheet"))
+		else:
+			_draw_mark(Rect2(edge - Vector2(20, 25), Vector2(40, 50)), one.mark, 1.0)

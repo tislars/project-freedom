@@ -104,6 +104,8 @@ New rules add new kinds, so skip a kind you don't know.
 
 `game/data/missions/<id>.json`: `name`, `level` (a file in `data/levels/`), `win` (below), `soldiers` and `enemies`, each with `type`, `hex` [column, row] and `facing`, and yours with a `name`, and a `strength` if that isn't full.
 
+For the screen it also has `brief` (the job in one sentence), `goal` (the same in a few words, for under the lamp, `%d` is how many enemies are out) and `won` and `lost` (what the last page says).
+
 | `win` | Won when |
 | --- | --- |
 | `{"kind": "all_out"}` | all enemies are out |

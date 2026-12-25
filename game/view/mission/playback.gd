@@ -8,7 +8,7 @@ signal changed  ## A soldier shows something else: strength, a mark, pinned.
 signal _tick
 
 const FAST := 3.0
-const OWN_LIMIT := 2.7  ## Seconds that your own action takes at most.
+const OWN_LIMIT := 2.3  ## Seconds that your own action takes at most.
 const THEIR_LIMIT := 8.5  ## The same for the enemy's turn.
 const MARCH := 2.4  ## The longest that anyone walks in one go.
 const FREE_KINDS: Array[String] = ["move", "turn", "spotted", "lost", "hidden", "free", "watch", "side"]  ## In the enemy's turn these happen side by side.
@@ -124,7 +124,9 @@ func _guess(step: Array) -> float:
 			return 0.7
 		"side":
 			return 0.45
-		"hurt", "out", "end":
+		"rescued":
+			return 1.1
+		"hurt", "out", "end", "down":
 			return 0.45
 		"mark":
 			return 0.5
@@ -277,8 +279,33 @@ func _one(e: Dictionary, theirs: bool) -> void:
 				effects.add("word", who.position - Vector2(0, 90), {"text": "Out", "colour": "ours" if who.side == "ours" else "theirs"})
 			said.emit("%s is out" % screen.called(e.id, true))
 			screen.shown[e.id].strength = 0
+			screen.shown[e.id].down = 0
 			changed.emit()
 			await pause(0.4)
+		"down":
+			screen.shown[e.id].strength = 0
+			screen.shown[e.id].down = e.turns
+			who.take("down")
+			sound.make("drum")
+			effects.add("word", who.position - Vector2(0, 90), {"text": "Down", "colour": "ours"})
+			said.emit("%s is down" % screen.called(e.id, true))
+			changed.emit()
+			await pause(0.5)
+		"rescued":
+			await _go_to([_at(e.at)])
+			said.emit("%s rescues %s" % [screen.called(e.id, true), screen.called(e.target)])
+			who.turn(e.facing)
+			who.take("work")
+			await pause(0.6)
+			var back: SoldierView = screen.views[e.target]
+			screen.shown[e.target].strength = e.strength
+			screen.shown[e.target].down = 0
+			back.take("crouch")
+			effects.add("word", back.position - Vector2(0, 110), {"text": "+%d" % e.strength, "size": 46, "colour": "ours"})
+			sound.make("paper")
+			changed.emit()
+			await pause(0.5)
+			who.take(screen.rest_pose(e.id))
 		"spotted":
 			await _spotted(e)
 		"lost":

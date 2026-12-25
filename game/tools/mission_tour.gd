@@ -39,6 +39,7 @@ func play_stealth() -> void:
 	await _silent()
 	await _into_the_red()
 	await _nothing_unknown()
+	await _rescue()
 	await _pages()
 	_limits()
 
@@ -480,6 +481,30 @@ func _nothing_unknown() -> void:
 		told.append(all)
 		check(not s.views.has(2) and s.signs.people.size() == 2, "isn't drawn")
 	check(told[0] == told[1], "and changes nothing on the screen")
+
+
+## One of yours goes down. The screen says so, and a friend rescues him.
+func _rescue() -> void:
+	await scene([["rifleman", 9, 18, 0, "Harker"], ["scout", 14, 18, 0, "Corin"], ["enemy_rifleman", 17, 18, 3]], 2, func(m: Mission) -> void:
+		m.soldiers[1].strength = 1
+		m.is_open = true)
+	await end_turn()
+	await f.wait(0.4)
+	check(s.mission.soldiers[1].is_down() and s.shown[1].down == 2 and s.mission.over == "", "Corin is down, with 2 turns to rescue him")
+	await picture("down")
+	await f.tap(f.body(1))
+	check("down" in s.bar.line and s.target == -1, "a tap on him says what it takes: " + s.bar.line)
+	await choose(0)
+	await f.tap(f.hex_at(spot(13, 18)))
+	await f.wait(0.4)
+	await f.tap(f.body(1))
+	check(s.action == "rescue" and s.big.visible, "with someone next to him a tap on him is a rescue")
+	await f.wait(0.35)
+	await picture("rescue")
+	await f.tap(s.big.get_global_rect().get_center())
+	await done()
+	check(not s.mission.soldiers[1].is_out() and s.shown[1].strength > 0, "and he is back")
+	await picture("rescued")
 
 
 ## How it ends: a win, Again, a loss, Back. And the menu.

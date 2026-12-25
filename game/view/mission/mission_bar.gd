@@ -10,7 +10,7 @@ const HIGH := 172.0
 const LINE := 48.0  ## The line of text above the cards.
 const CARD := 112.0
 const ACTIONS := 6
-const PLACES := {"shoot": 0, "distract": 1, "rescue": 2, "leave": 5}  ## The two that only he can do come at 3 and 4.
+const PLACES := {"shoot": 0, "distract": 1, "rescue": 2, "work": 5, "set_off": 5, "leave": 5}  ## The two that only he can do come at 3 and 4.
 
 var line: String = "":
 	set(value):
