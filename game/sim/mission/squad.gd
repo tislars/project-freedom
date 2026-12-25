@@ -4,6 +4,9 @@ extends RefCounted
 
 const OURS := 0
 const THEIRS := 1
+const FREE := 0
+const PINNED := 1  ## Hasn't begun a turn of its own side since.
+const LAST_TURN := 2  ## Began this turn pinned, so it ends with this turn.
 
 var id: int  ## Its place in Mission.soldiers.
 var side: int
@@ -12,8 +15,27 @@ var name: String
 var hex: int
 var facing: int  ## 0 to 5, see Level.DIRECTIONS.
 var strength: int
-# These three start again when a turn of its own side starts.
+var pinned: int = FREE
+var uses: Dictionary = {}  ## Action -> how often it can still do it, for actions that run out.
+var lane: PackedInt32Array = []  ## The hexes of its fire lane.
+var watching: bool = false  ## It shoots at the first enemy that moves in its front.
+var attacked_by: PackedInt32Array = []  ## Who attacked it since its last turn.
+var exposed: bool = false  ## The enemy knows it is there. Only for yours.
+var spotted: bool = false  ## You know where it is. Only for theirs, like the next three.
+var last_hex: int = -1  ## Where you saw it last, -1 for never.
+var last_facing: int = 0
+var last_turn: int = 0
+var group: Group = null  ## Only for theirs, like the rest.
+var post: int  ## Where it belongs.
+var post_facing: int
+var route: Array[Vector2i] = []  ## The stops of a patrol, one for each turn: the hex, and where it looks there or -1. A guard has none.
+var looks: PackedInt32Array = []  ## Where a guard looks, one for each turn. Empty: always the same way.
+var step: int = 0  ## Which stop or look it is at, or on its way to.
+var errand: String = ""  ## "go" to see what it noticed, "back" to its post or route.
+# These start again when a turn of its own side starts.
 var pace: String = ""  ## "walk" or "sneak" once it has moved.
+var steps: int = 0  ## How many steps it has gone.
+var moved: bool = false  ## Its move is over.
 var acted: bool = false
 var attacked: bool = false
 
@@ -27,15 +49,30 @@ func is_low() -> bool:
 	return pace != "walk" and not attacked
 
 
+## Not moved and not attacked.
+func is_still() -> bool:
+	return pace == "" and not attacked
+
+
 func start_turn() -> void:
 	pace = ""
+	steps = 0
+	moved = false
 	acted = false
 	attacked = false
+	watching = false
+	lane = PackedInt32Array()
+	if pinned == PINNED:
+		pinned = LAST_TURN
 
 
 func to_dict() -> Dictionary:
 	return {"side": side, "type": type.id, "name": name, "hex": hex, "facing": facing, "strength": strength,
-			"pace": pace, "acted": acted, "attacked": attacked}
+			"pinned": pinned, "uses": uses.duplicate(), "lane": Array(lane), "watching": watching, "attacked_by": Array(attacked_by),
+			"exposed": exposed, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn,
+			"group": group.name if group else "", "post": post, "post_facing": post_facing, "looks": Array(looks), "step": step, "errand": errand,
+			"route": route.map(func(stop: Vector2i) -> Array: return [stop.x, stop.y]),
+			"pace": pace, "steps": steps, "moved": moved, "acted": acted, "attacked": attacked}
 
 
 static func from_dict(d: Dictionary) -> Squad:
@@ -46,7 +83,27 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.hex = int(d.hex)
 	s.facing = int(d.facing)
 	s.strength = int(d.strength)
+	s.pinned = int(d.pinned)
+	for action: String in d.uses:
+		s.uses[action] = int(d.uses[action])
+	s.lane = PackedInt32Array(d.lane)
+	s.watching = d.watching
+	s.attacked_by = PackedInt32Array(d.attacked_by)
+	s.exposed = d.exposed
+	s.spotted = d.spotted
+	s.last_hex = int(d.last_hex)
+	s.last_facing = int(d.last_facing)
+	s.last_turn = int(d.last_turn)
+	s.post = int(d.post)
+	s.post_facing = int(d.post_facing)
+	s.looks = PackedInt32Array(d.looks)
+	s.step = int(d.step)
+	s.errand = d.errand
+	for stop: Array in d.route:
+		s.route.append(Vector2i(int(stop[0]), int(stop[1])))
 	s.pace = d.pace
+	s.steps = int(d.steps)
+	s.moved = d.moved
 	s.acted = d.acted
 	s.attacked = d.attacked
 	return s

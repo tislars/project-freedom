@@ -120,6 +120,29 @@ func direction(from: int, to: int) -> int:
 	return best
 
 
+## Whether a hex lies in front of someone who looks in a direction: within 60 degrees to either side.
+func in_front(hex: int, facing: int, other: int) -> bool:
+	var to := centres[other] - centres[hex]
+	return Geometry.dot(DIRECTIONS[facing], to) * 2 >= WIDE * Geometry.length(to)
+
+
+## A row of hexes in one direction. Empty when it leaves the level.
+func line(start: int, d: int, long: int) -> PackedInt32Array:
+	var hexes := PackedInt32Array()
+	var hex := start
+	for i in long:
+		if hex < 0:
+			return PackedInt32Array()
+		hexes.append(hex)
+		hex = _neighbour(hex, d)
+	return hexes
+
+
+## Whether one step goes from a hex to another. This is what "next to you" means: not across a wall.
+func is_next(a: int, b: int) -> bool:
+	return b >= 0 and b in next.slice(a * 6, a * 6 + 6)
+
+
 func can_stand(hex: int) -> bool:
 	return hex >= 0 and hex < count and _stand[hex] == 1
 

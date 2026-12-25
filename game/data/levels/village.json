@@ -1,0 +1,81 @@
+{
+  "name": "The village", "cols": 40, "rows": 30, "time": "day",
+  "ground": [
+    {"kind": "field", "points": [[0, 2580], [1720, 2580], [1720, 4191], [0, 4191]]},
+    {"kind": "crops", "points": [[300, 2790], [1560, 2790], [1560, 3900], [300, 3900]]},
+    {"kind": "bushes", "points": [[2020, 150], [2420, 90], [2500, 360], [2120, 480]]},
+    {"kind": "bushes", "points": [[1880, 3560], [2180, 3480], [2300, 3800], [1960, 3960]]},
+    {"kind": "yard", "points": [[2360, 850], [3560, 850], [3560, 1123], [2600, 1123], [2600, 1540], [2360, 1540]]},
+    {"kind": "yard", "points": [[5240, 2652], [5560, 2652], [5560, 3800], [4200, 3800], [4200, 3347], [5240, 3347]]},
+    {"kind": "path", "points": [[1180, 2140], [1340, 2140], [1460, 1200], [2280, 960], [2360, 960], [2360, 840], [2260, 840], [1360, 1090]]},
+    {"kind": "road", "points": [[0, 2110], [1400, 2060], [2600, 1960], [3560, 1960], [3700, 1830], [3700, 0], [4090, 0], [4090, 1830], [4230, 1960], [6480, 1960], [6480, 2380], [4230, 2380], [4090, 2510], [4090, 4191], [3700, 4191], [3700, 2510], [3560, 2380], [2600, 2380], [1400, 2480], [0, 2520]]}
+  ],
+  "houses": [
+    {"id": "farm", "x": 2600, "y": 1123, "w": 960, "d": 695, "ridge": "x", "roof": "tile", "chimney": true,
+      "doors": [{"side": "s", "at": 440}, {"side": "n", "at": 200}],
+      "windows": [{"side": "s", "at": 160}, {"side": "s", "at": 760, "lit": true}, {"side": "e", "at": 235, "lit": true}, {"side": "w", "at": 374}, {"side": "n", "at": 680}],
+      "inner": [{"from": [3160, 1123], "to": [3160, 1818], "doors": [513]}],
+      "things": [{"kind": "table", "x": 2960, "y": 1470}, {"kind": "crates", "x": 3520, "y": 1331}]},
+    {"id": "inn", "x": 4200, "y": 984, "w": 1040, "d": 834, "ridge": "x", "roof": "tile", "chimney": true,
+      "doors": [{"side": "s", "at": 440}, {"side": "e", "at": 347}],
+      "windows": [{"side": "s", "at": 160, "lit": true}, {"side": "s", "at": 800, "lit": true}, {"side": "e", "at": 640}, {"side": "w", "at": 235}, {"side": "w", "at": 625}, {"side": "n", "at": 520}],
+      "inner": [{"from": [4840, 984], "to": [4840, 1818], "doors": [486]}],
+      "things": [{"kind": "table", "x": 4480, "y": 1331}, {"kind": "table", "x": 4640, "y": 1609}, {"kind": "barrel", "x": 5120, "y": 1053}, {"kind": "barrel", "x": 5040, "y": 1748}]},
+    {"id": "church", "x": 5560, "y": 567, "w": 720, "d": 1251, "ridge": "y", "roof": "slate", "church": true,
+      "doors": [{"side": "s", "at": 360}, {"side": "w", "at": 625}],
+      "windows": [{"side": "e", "at": 235}, {"side": "e", "at": 513}, {"side": "e", "at": 791}, {"side": "e", "at": 1041}, {"side": "w", "at": 235}, {"side": "w", "at": 1000}],
+      "things": [{"kind": "table", "x": 5920, "y": 775}, {"kind": "bench", "x": 5740, "y": 1262}, {"kind": "bench", "x": 6080, "y": 1262}, {"kind": "bench", "x": 5740, "y": 1540}, {"kind": "bench", "x": 6080, "y": 1540}]},
+    {"id": "smithy", "x": 2520, "y": 2652, "w": 800, "d": 695, "ridge": "x", "roof": "tile", "chimney": true,
+      "doors": [{"side": "n", "at": 360}, {"side": "e", "at": 208}],
+      "windows": [{"side": "s", "at": 200}, {"side": "s", "at": 600}, {"side": "e", "at": 513, "lit": true}, {"side": "w", "at": 347}, {"side": "n", "at": 640}],
+      "things": [{"kind": "crates", "x": 2720, "y": 3277}, {"kind": "barrel", "x": 3200, "y": 3277}, {"kind": "table", "x": 2960, "y": 3138}]},
+    {"id": "corner", "x": 4280, "y": 2652, "w": 960, "d": 695, "ridge": "x", "roof": "tile", "chimney": true,
+      "doors": [{"side": "w", "at": 208}, {"side": "s", "at": 520}],
+      "windows": [{"side": "s", "at": 200}, {"side": "s", "at": 800, "lit": true}, {"side": "e", "at": 347}, {"side": "w", "at": 486}, {"side": "n", "at": 280}, {"side": "n", "at": 680}],
+      "inner": [{"from": [4760, 2652], "to": [4760, 3347], "doors": [347]}],
+      "things": [{"kind": "table", "x": 4560, "y": 3138}, {"kind": "crates", "x": 5120, "y": 2721}]},
+    {"id": "barn", "x": 5560, "y": 3069, "w": 720, "d": 695, "ridge": "y", "roof": "tile",
+      "doors": [{"side": "w", "at": 347}, {"side": "s", "at": 360}],
+      "windows": [{"side": "e", "at": 347}],
+      "things": [{"kind": "crates", "x": 6160, "y": 3138}, {"kind": "crates", "x": 6160, "y": 3416}, {"kind": "barrel", "x": 5680, "y": 3694}]},
+    {"id": "shed", "x": 2680, "y": 289, "w": 640, "d": 556, "ridge": "y", "roof": "tile",
+      "doors": [{"side": "s", "at": 280}, {"side": "w", "at": 347}],
+      "windows": [{"side": "e", "at": 278}],
+      "things": [{"kind": "crates", "x": 3280, "y": 358}]}
+  ],
+  "lines": [
+    {"kind": "low_wall", "points": [[2360, 567], [2360, 1818]], "gaps": [{"at": 347, "width": 220}, {"at": 1120, "width": 160}]},
+    {"kind": "fence", "points": [[3560, 289], [3560, 845]], "gaps": [{"at": 278, "width": 200}]},
+    {"kind": "low_wall", "points": [[4200, 706], [5400, 706], [5400, 1818]], "gaps": [{"at": 360, "width": 200}, {"at": 1820, "width": 200}]},
+    {"kind": "low_wall", "points": [[4200, 3486], [4200, 3903], [5480, 3903]], "gaps": [{"at": 1000, "width": 200}]},
+    {"kind": "hedge", "points": [[1800, 2652], [1800, 3486]], "gaps": [{"at": 420, "width": 200}]},
+    {"kind": "hedge", "points": [[280, 1679], [1160, 1679]], "gaps": [{"at": 480, "width": 200}]},
+    {"kind": "hedge", "points": [[2520, 3625], [3320, 3625]], "gaps": []},
+    {"kind": "sandbags", "points": [[4360, 2513], [4840, 2513]]},
+    {"kind": "wall", "points": [[5880, 428], [6480, 428]], "gaps": [{"at": 360, "width": 200}]},
+    {"kind": "fence", "points": [[5720, 2652], [6480, 2652]], "gaps": [{"at": 280, "width": 200}]},
+    {"kind": "wire", "points": [[4600, 289], [5480, 289]]}
+  ],
+  "things": [
+    {"kind": "tree", "x": 400, "y": 358}, {"kind": "tree", "x": 800, "y": 775}, {"kind": "tree", "x": 1360, "y": 358}, {"kind": "tree", "x": 560, "y": 1192},
+    {"kind": "tree", "x": 1680, "y": 1470}, {"kind": "tree", "x": 1920, "y": 775}, {"kind": "tree", "x": 1040, "y": 1470}, {"kind": "tree", "x": 2080, "y": 2721},
+    {"kind": "tree", "x": 2160, "y": 1748}, {"kind": "tree", "x": 3040, "y": 3833}, {"kind": "tree", "x": 2320, "y": 3972}, {"kind": "tree", "x": 4480, "y": 497},
+    {"kind": "tree", "x": 5280, "y": 497}, {"kind": "tree", "x": 6320, "y": 2860}, {"kind": "tree", "x": 6000, "y": 3972}, {"kind": "tree", "x": 4720, "y": 3694},
+    {"kind": "tree", "x": 3520, "y": 2999}, {"kind": "tree", "x": 640, "y": 1887}, {"kind": "rock", "x": 1120, "y": 1053}, {"kind": "rock", "x": 1360, "y": 1748},
+    {"kind": "rock", "x": 1760, "y": 219},
+    {"kind": "well", "x": 3520, "y": 2443}, {"kind": "crates", "x": 3360, "y": 1887}, {"kind": "crates", "x": 4320, "y": 1887}, {"kind": "cart", "x": 4960, "y": 2165},
+    {"kind": "crates", "x": 3520, "y": 1053}, {"kind": "barrel", "x": 2480, "y": 1470}, {"kind": "barrel", "x": 5440, "y": 2721}, {"kind": "crates", "x": 5520, "y": 3138},
+    {"kind": "cart", "x": 2640, "y": 2304},
+    {"kind": "lamp", "x": 3630, "y": 1900}, {"kind": "lamp", "x": 4170, "y": 2450}, {"kind": "lamp", "x": 5480, "y": 1890}, {"kind": "lamp", "x": 2420, "y": 1890},
+    {"kind": "sign", "x": 2280, "y": 2560}, {"kind": "bench", "x": 5040, "y": 1880}
+  ],
+  "edges": [
+    {"id": "west", "hexes": [[0, 13], [0, 14], [0, 15], [0, 16], [0, 17]]},
+    {"id": "north", "hexes": [[23, 0], [24, 0]]},
+    {"id": "east", "hexes": [[39, 14], [39, 15], [39, 16]]}
+  ],
+  "places": [
+    {"id": "start", "name": "The field", "hexes": [[4, 20], [6, 21], [3, 22], [5, 23]]},
+    {"id": "inn", "name": "The inn", "hexes": [[27, 10]]}
+  ]
+}

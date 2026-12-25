@@ -1073,6 +1073,17 @@ All were won, except the second against five: 73%. Its commander walks in one by
 
 **Not proven:** the trial has no sight, noise, alarm or way to get into place, and no engineers or tank. The ambush starts with everyone where they should be, so it shows the reward and not the price. A frontal attack takes longer than we want. All of this is measured again with the real rules.
 
+**Measured again** with the real rules ([approaches.sh](../game/tools/approaches.sh)): two riflemen, a machine gunner and a scout on a small open field, against three riflemen and a machine gunner behind low walls and a hedge, 100 fights each. "Out" is at 0 strength, because rescue isn't built yet.
+
+| Approach | Turns | Soldiers out | Against five: turns | Soldiers out |
+| --- | --- | --- | --- | --- |
+| Front, only shooting | 4.3 | 0.95 | 6.2 | 1.60 |
+| Front, all actions | 2.3 | 0.12 | 3.6 | 0.53 |
+| Side and pin, enemy knows | 2.0 | 0.00 | 3.0 | 0.46 |
+| Side and pin, hidden | 2.0 | 0.00 | 2.0 | 0.00 |
+
+All were won, except front with only shooting: 99% and 82%. So the special actions matter, and coming from the side unseen is still the best. A frontal attack is now short instead of too long, and an attack from hiding costs nothing at all. That is on the easy side: in the village fight, with 4 enemies who don't know you are there, the same commander wins in about 4 turns without losing any strength (10 fights). When everyone knows everyone it also takes 4 turns, but costs 15 strength and 0.7 soldiers (12 fights). The two trials differ in their place, so their numbers can't be compared one by one.
+
 **Consequences:** you can lose a shot, but not without having chosen the risk. The chance is always on the screen first, also that of the enemy's shots.
 
 ## ADR-060: The enemy follows roles, and notices who is missing

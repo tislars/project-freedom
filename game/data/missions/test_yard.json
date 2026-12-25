@@ -8,7 +8,7 @@
   ],
   "enemies": [
     {"type": "enemy_gunner", "hex": [11, 3], "facing": 0},
-    {"type": "enemy_rifleman", "hex": [14, 2], "facing": 3},
-    {"type": "enemy_rifleman", "hex": [15, 6], "facing": 3}
+    {"type": "enemy_rifleman", "hex": [14, 2], "facing": 3, "looks": [3, 3, 4, 2]},
+    {"type": "enemy_rifleman", "hex": [15, 6], "facing": 3, "route": [[15, 6, 3], [12, 6], [9, 7, 3], [12, 7]]}
   ]
 }
