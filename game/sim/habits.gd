@@ -19,6 +19,7 @@ func see(b: Battle) -> void:
 			raw[{"barrage": "shell", "smoke": "smoke"}[e.t]] = b.turn
 		if e.t == "fire" and b.unit(e.unit).side == 0 and raw.fire == "-" and seen.call(e.unit):
 			raw.fire = b.unit(e.unit).type.id
+			raw.tf = b.turn
 	var hexes := PackedInt32Array()
 	var moving := PackedInt32Array()
 	for u in b.units:
@@ -37,6 +38,7 @@ func see(b: Battle) -> void:
 			for n in [3, 4, 5]:
 				if d <= n and raw["lead%d" % n] == "-":
 					raw["lead%d" % n] = u.type.id
+					raw["t%d" % n] = b.turn
 	if hexes.size() > _best:
 		_best = hexes.size()
 		raw.most = [b.turn, [2, 3, 4].map(func(l: int) -> Array: return _groups(b, hexes, l))]
