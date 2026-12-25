@@ -1,0 +1,70 @@
+class_name Senses
+extends RefCounted
+## What an enemy sees and hears (design, section 7). Nothing here changes the mission.
+
+const NOTHING := 0
+const NOTICED := 1
+const SEEN := 2
+
+static var numbers: Dictionary = SquadType.data.senses
+
+
+## What an enemy makes of one of yours on a hex. `still` is who hasn't moved or attacked, `low` who sneaks or is still.
+static func perceives(m: Mission, watcher: Squad, hex: int, still: bool, low: bool) -> int:
+	var far := m.level.distance(watcher.hex, hex)
+	if far == 0 or far > int(numbers.light) or not m.level.in_front(watcher.hex, watcher.facing, hex) or not m.sees(watcher.hex, hex, low):
+		return NOTHING
+	var dark := far <= _dark(watcher)
+	if m.level.cover(hex, watcher.hex).cover == "":
+		return SEEN if dark else NOTICED
+	if not dark or (still and far > 1):
+		return NOTHING
+	return NOTICED
+
+
+## What it makes of one of yours as he is now.
+static func perceives_now(m: Mission, watcher: Squad, s: Squad) -> int:
+	return perceives(m, watcher, s.hex, s.is_still(), s.is_low())
+
+
+## The hexes where it sees you in the open (dark) and notices you (light).
+static func red(m: Mission, watcher: Squad) -> Dictionary:
+	var dark := PackedInt32Array()
+	var light := PackedInt32Array()
+	var far := int(numbers.light)
+	var level := m.level
+	for r in range(level.row(watcher.hex) - far, level.row(watcher.hex) + far + 1):
+		for c in range(level.column(watcher.hex) - far, level.column(watcher.hex) + far + 1):
+			var hex := level.at(c, r)
+			if hex < 0 or hex == watcher.hex or not level.can_stand(hex):
+				continue
+			var away := level.distance(watcher.hex, hex)
+			if away <= far and level.in_front(watcher.hex, watcher.facing, hex) and level.clear(watcher.hex, hex):
+				if away <= _dark(watcher):
+					dark.append(hex)
+				else:
+					light.append(hex)
+	return {"dark": dark, "light": light}
+
+
+static func _dark(_watcher: Squad) -> int:
+	return int(numbers.dark)
+
+
+## How many hexes a noise of 0 to 3 carries.
+static func carries(noise: int) -> int:
+	return int(numbers.noise[noise])
+
+
+static func hears(m: Mission, listener: Squad, noise: int, at: int) -> bool:
+	return noise > 0 and m.level.distance(listener.hex, at) <= carries(noise)
+
+
+## Whether one of yours, on a hex, isn't exposed and in nobody's red. With `known_only` as far as your side can know.
+static func is_hidden(m: Mission, s: Squad, hex: int, still: bool, low: bool, known_only: bool) -> bool:
+	if m.is_open or s.exposed or s.side != Squad.OURS:
+		return false
+	for other in m.known(Squad.OURS) if known_only else m.soldiers:
+		if other.side != s.side and not other.is_out() and perceives(m, other, hex, still, low) != NOTHING:
+			return false
+	return true

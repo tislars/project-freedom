@@ -7,7 +7,9 @@ const OPEN := {"name": "Test", "cols": 16, "rows": 12}
 static func fresh(parts: Dictionary = {}) -> Mission:
 	var data := OPEN.duplicate()
 	data.merge(parts)
-	return Mission.on(Level.from_data(data), 1)
+	var m := Mission.on(Level.from_data(data), 1)
+	m.is_open = true
+	return m
 
 
 static func place(m: Mission, side: int, type: String, c: int, r: int, facing: int = 0) -> Squad:
@@ -122,6 +124,7 @@ func test_finding_the_way_is_fast() -> void:
 	var level := Level.from_data({"name": "Large", "cols": 40, "rows": 30, "lines": lines})
 	for on_level: Level in [level, Level.from_data({"name": "Open", "cols": 40, "rows": 30})]:
 		var m := Mission.on(on_level, 1)
+		m.is_open = true
 		var s := m.add(Squad.OURS, "scout", on_level.at(20, 15))
 		for i in 12:
 			m.add(Squad.THEIRS, "enemy_rifleman", on_level.at(3 * i, 2))
@@ -314,6 +317,7 @@ func test_preview_and_result_agree() -> void:
 			luck[0] += 1
 			return Odds.draw(i, luck[0]) % below
 		var m := Mission.on(level, i)
+		m.is_open = true
 		for n in 8:
 			var hex: int = free[pick.call(free.size())]
 			if m.soldiers.all(func(s: Squad) -> bool: return s.hex != hex):

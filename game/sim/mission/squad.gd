@@ -20,6 +20,11 @@ var uses: Dictionary = {}  ## Action -> how often it can still do it, for action
 var lane: PackedInt32Array = []  ## The hexes of its fire lane.
 var watching: bool = false  ## It shoots at the first enemy that moves in its front.
 var attacked_by: PackedInt32Array = []  ## Who attacked it since its last turn.
+var exposed: bool = false  ## The enemy knows it is there. Only for yours.
+var spotted: bool = false  ## You know where it is. Only for theirs, like the next three.
+var last_hex: int = -1  ## Where you saw it last, -1 for never.
+var last_facing: int = 0
+var last_turn: int = 0
 # These start again when a turn of its own side starts.
 var pace: String = ""  ## "walk" or "sneak" once it has moved.
 var steps: int = 0  ## How many steps it has gone.
@@ -37,6 +42,11 @@ func is_low() -> bool:
 	return pace != "walk" and not attacked
 
 
+## Not moved and not attacked.
+func is_still() -> bool:
+	return pace == "" and not attacked
+
+
 func start_turn() -> void:
 	pace = ""
 	steps = 0
@@ -52,6 +62,7 @@ func start_turn() -> void:
 func to_dict() -> Dictionary:
 	return {"side": side, "type": type.id, "name": name, "hex": hex, "facing": facing, "strength": strength,
 			"pinned": pinned, "uses": uses.duplicate(), "lane": Array(lane), "watching": watching, "attacked_by": Array(attacked_by),
+			"exposed": exposed, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn,
 			"pace": pace, "steps": steps, "moved": moved, "acted": acted, "attacked": attacked}
 
 
@@ -69,6 +80,11 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.lane = PackedInt32Array(d.lane)
 	s.watching = d.watching
 	s.attacked_by = PackedInt32Array(d.attacked_by)
+	s.exposed = d.exposed
+	s.spotted = d.spotted
+	s.last_hex = int(d.last_hex)
+	s.last_facing = int(d.last_facing)
+	s.last_turn = int(d.last_turn)
 	s.pace = d.pace
 	s.steps = int(d.steps)
 	s.moved = d.moved

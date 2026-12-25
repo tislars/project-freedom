@@ -9,6 +9,7 @@ static func fresh(parts: Dictionary = {}) -> Mission:
 	data.merge(parts)
 	var m := Mission.on(Level.from_data(data), 1)
 	m.win = {"kind": "all_out"}
+	m.is_open = true
 	return m
 
 
