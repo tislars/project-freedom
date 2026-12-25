@@ -64,12 +64,14 @@ func _fight(f: Front, r: int, g: int, roll: int) -> void:
 		turns = auto.turn - 1
 		end = {"won": auto.won, "left": auto.left}
 	var kept := [0, 0]
+	var alive := [0, 0]
 	for side in 2:
 		for unit_name: String in end.left[side]:
 			kept[side] += end.left[side][unit_name]
-	print("battle %d week=%d %s %s task=%s attacker=%d held=%d late=%d units=%d-%d power=%d-%d strength=%d-%d won=%d turns=%d kept=%d-%d left=%d-%d" % [
+			alive[side] += int(end.left[side][unit_name] > 0)
+	print("battle %d week=%d %s %s task=%s attacker=%d held=%d late=%d units=%d-%d power=%d-%d strength=%d-%d won=%d turns=%d kept=%d-%d left=%d-%d picked_up=%d-%d" % [
 		g, f.week, f.data.regions[r].id, f.weather(), about.replace(" ", "_"), comes, f.holders[r], late, n[0], n[1], power[0], power[1],
-		had[0], had[1], end.won, turns, kept[0], kept[1], end.left[0].size(), end.left[1].size()])
+		had[0], had[1], end.won, turns, kept[0], kept[1], alive[0], alive[1], end.left[0].size() - alive[0], end.left[1].size() - alive[1]])
 	f.settle(r, end.won, end.left)
 
 

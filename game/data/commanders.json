@@ -1,8 +1,8 @@
 [
-  {"name": "Col. Varrick", "style": "Aggressive: attacks with everything and accepts losses", "worst": 1, "trust": 3, "likes": {"All out": 6, "Storm": 8, "Advance": 4}, "prize": "always",
+  {"name": "Col. Varrick", "style": "Aggressive: attacks with everything and accepts losses", "worst": 1, "trust": 3, "survivors": "leave", "likes": {"All out": 6, "Storm": 8, "Advance": 4}, "prize": "always",
     "words": {"Hold": "LANTERN", "Trap": "COPPER", "Flank": "THIMBLE", "Storm": "ANVIL", "All out": "BARLEY", "Smoke": "PISTON", "Advance": "OTTER", "Close the bag": "SADDLE", "Reopen the way": "TROUT", "Creep": "GIMLET"}},
-  {"name": "Maj. Oslin", "style": "Cautious: spares units and avoids risks", "worst": 2, "careful": true, "trust": 2, "likes": {"Hold": 10, "Flank": 8}, "prize": "safe",
+  {"name": "Maj. Oslin", "style": "Cautious: spares units and avoids risks", "worst": 2, "careful": true, "trust": 2, "survivors": "fetch", "likes": {"Hold": 10, "Flank": 8}, "prize": "safe",
     "words": {"Hold": "PEBBLE", "Trap": "CANDLE", "Flank": "HERON", "Storm": "WILLOW", "All out": "SPARROW", "Smoke": "ORCHARD", "Advance": "KETTLE", "Close the bag": "BASKET", "Reopen the way": "MEADOW", "Creep": "SPINDLE"}},
-  {"name": "Capt. Threll", "style": "Deceptive: hides in smoke and lies in ambush", "worst": 1, "trust": 1, "writes": true, "likes": {"Smoke": 20, "Trap": 11, "Creep": 8}, "lies": true,
+  {"name": "Capt. Threll", "style": "Deceptive: hides in smoke and lies in ambush", "worst": 1, "trust": 1, "survivors": "wait", "writes": true, "likes": {"Smoke": 20, "Trap": 11, "Creep": 8}, "lies": true,
     "words": {"Hold": "MARBLE", "Trap": "VIOLIN", "Flank": "HARVEST", "Storm": "JUNIPER", "All out": "SATIN", "Smoke": "CHAPEL", "Advance": "FERRY", "Close the bag": "BUTTON", "Reopen the way": "CANAL", "Creep": "BRAMBLE"}}
 ]
