@@ -14,6 +14,8 @@ const MOST_UNITS := 10  ## Per side on the map at once.
 const SIGNALS := 2  ## Per side in a battle.
 const MOST_WAITING := 2  ## Units per side that can wait for a signal at once.
 const JOLT := 6  ## Suppression for whoever rides on a tank that is hit.
+const STOP := 3  ## The beat after which a side can stop the turn and give new orders.
+const REDIRECTED := 2  ## Units that get new orders then.
 const GUN_TURNS := 3  ## After this many more turns an empty gun is junk.
 const GUESSED := -9  ## The id of a unit that the enemy may call in.
 const GHOST := -10  ## The id of a lost enemy, where the AI fears it could be.
@@ -41,6 +43,9 @@ var gun_seen: Array[Dictionary] = [{}, {}]  ## Per side: hex to the gun it last 
 var _ids: Array[PackedInt32Array] = [[], []]  ## Per side in a supply battle: the ids for its next units. Never changed, only replaced.
 var signals := PackedInt32Array([SIGNALS, SIGNALS])  ## Left per side. Both sides know, because both see each one.
 var _lights := PackedInt32Array()  ## The ids of the units that fired a signal on this beat.
+var stops := PackedInt32Array([1, 1])  ## Left per side. Both sides know, because both hear the radio of who uses it.
+var _stood: Dictionary = {}  ## Unit id to its hex when this turn began. In a view, of an enemy only where it was known.
+var _knew: Array[Dictionary] = [{}, {}]  ## Per side: the contacts it had when this turn began, unit id to hex.
 var prize: int = -1  ## Which of the objectives in the telegram is real. -1 until the telegram comes, and without one.
 var prize_side: int = -1  ## Who got it. Both sides know, like who holds a place.
 var _sealed: int = -1  ## The same as prize, but before the telegram. Only in the battle itself, never in a view.
@@ -248,6 +253,11 @@ func copy() -> Battle:
 	b.gun_seen = [gun_seen[0].duplicate(), gun_seen[1].duplicate()]
 	b._ids = _ids.duplicate()
 	b.signals = signals.duplicate()
+	b.stops = stops.duplicate()
+	b.beat = beat
+	b._stood = _stood
+	b._knew = _knew.duplicate()
+	b._unnoticed = _unnoticed.duplicate()
 	_copy_course(b)
 	b._sealed = _sealed
 	b.withdrawn = withdrawn
@@ -349,10 +359,14 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 		return "This unit is gone"
 	if u.broken:
 		return "Broken units do not listen to orders"
+	if stopped() and orders.size() >= REDIRECTED and not orders.has(u.id):
+		return "Only two units can get new orders now"
 	if o.start < 1 or (o.start > BEATS) != o.waits():
 		return "There is no such beat"
 	if u.on >= 0 and (o.type != Order.RIDE or o.who != u.on):
 		return "They are on a tank, and have to get off first"
+	if stopped() and u.rode >= 0 and u.on < 0:
+		return "They rode on a tank, and do nothing else this turn"
 	if o.type == Order.RIDE and u.on < 0:
 		return _ride_problem(u, o, orders)
 	if o.type == Order.BARRAGE and o.who >= 0 and (unit(o.who) == null or unit(o.who).side == u.side):
@@ -360,6 +374,8 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 	if o.shells():
 		if u.type.barrage == 0:
 			return "Only mortars can do that"
+		if stopped() and u.fired:
+			return "These mortars have fired this turn already"
 		if o.target < 0 or o.target >= map.count:
 			return "There is no such place"
 		var d := map.gap(u.hex, o.target)
@@ -374,6 +390,8 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 	if o.type == Order.BRIDGE:
 		if not u.type.builds:
 			return "Only engineers can do that"
+		if stopped():
+			return "A bridge takes a whole turn"
 		if o.target < 0 or o.target >= map.count or map.gap(u.hex, o.target) != 1 or not map.kinds[o.target] in ["~", "w"]:
 			return "A bridge needs a river right next to this unit"
 	if o.type == Order.MAN:
@@ -381,6 +399,8 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 			return "Only rifles, engineers or a crew without a gun can do that"
 		if not guns.has(u.hex):
 			return "There is no empty gun here"
+		if stopped():
+			return "Manning a gun takes a whole turn"
 	if o.moves():
 		var from := u.hex
 		for h in o.path:
@@ -418,6 +438,8 @@ func _ride_problem(u: Unit, o: Order, orders: Dictionary) -> String:
 		return "Only rifles and engineers can ride on a tank"
 	if tank == null or not tank.alive or tank.side != u.side or not tank.type.vehicle or map.gap(u.hex, tank.hex) != 1:
 		return "Only a tank of yours right next to them can take them"
+	if stopped():
+		return "They can only climb on at the start of a turn"
 	if tank.broken or tank.pinned():
 		return "That tank can't go anywhere this turn"
 	if u.pinned():
@@ -434,6 +456,7 @@ func _ride_problem(u: Unit, o: Order, orders: Dictionary) -> String:
 func give(u: Unit, o: Order) -> void:
 	if problem(u, o) != "":
 		return
+	o = timely(o)
 	var same_way := u.walking() and o.moves() and not o.path.is_empty() and o.path[0] == u.order.path[u.step]
 	if not same_way:
 		u.points = 0
@@ -446,6 +469,38 @@ func give(u: Unit, o: Order) -> void:
 		u.facing = o.facing
 	elif o.shells() and o.target != u.hex:
 		u.facing = map.toward(u.hex, o.target)
+
+
+## Is the turn stopped after beat 3, so that units can get new orders?
+func stopped() -> bool:
+	return beat == STOP
+
+
+## The same order, but never on a beat that has passed. One that waits for a signal keeps waiting.
+func timely(o: Order) -> Order:
+	return o.on_beat(STOP + 1) if stopped() and o.start <= STOP else o
+
+
+## New orders halfway the turn, for at most two units of each side: unit id to Order. This uses the stopwatch of that
+## side, and the other side hears the radio of the first one, wherever it is.
+func redirect(orders: Dictionary) -> void:
+	var count := [0, 0]
+	for id: int in orders:
+		var u := unit(id)
+		if u == null or stops[u.side] == 0 or count[u.side] == REDIRECTED or problem(u, orders[id]) != "":
+			continue
+		count[u.side] += 1
+		if count[u.side] == 1:
+			_lights.append(u.id)
+			_say("radio", {"unit": u.id, "side": u.side, "hex": u.hex})
+		give(u, orders[id])
+		_unnoticed.erase(id)  # Nobody storms by surprise on orders that came by radio.
+		u.arrived = false
+	for side in 2:
+		if count[side] > 0:
+			stops[side] -= 1
+	if watching and count != [0, 0]:
+		look()
 
 
 # --- Supplies ---
@@ -679,16 +734,30 @@ func _man(u: Unit) -> void:
 # --- A turn ---
 
 
-## Plays one turn. orders is unit id to Order; units without one carry on with what they were doing.
-func resolve(orders: Dictionary) -> void:
+## Plays one turn. orders is unit id to Order; units without one carry on with what they were doing. again: the new
+## orders halfway, if any.
+func resolve(orders: Dictionary, again: Dictionary = {}) -> void:
+	begin(orders)
+	play(STOP)
+	redirect(again)
+	play(BEATS)
+
+
+## Gives the orders for a turn, but doesn't play it yet.
+func begin(orders: Dictionary) -> void:
 	events.clear()
+	beat = 0
 	for side in 2:
 		_buy(side, orders.get(buyer(side)))
 		_break_off(side, orders.get(quitter(side)))
 	var noticed := [_contacts(0), _contacts(1)] if _storms(orders) else []
 	if charge != null:
 		_set_charge(orders.get(fuser(1 - attacker())))
-	var stood := {}
+	_stood = {}
+	_knew = [{}, {}]
+	for side in 2:
+		for id: int in known[side]:
+			_knew[side][id] = (known[side][id] as Sighting).hex
 	for u in units:
 		if not u.alive:
 			continue
@@ -696,24 +765,30 @@ func resolve(orders: Dictionary) -> void:
 			give(u, orders[u.id])
 		u.fired = false
 		u.arrived = false
+		u.stopped = false
 		u.heading = -1
 		u.rode = u.on
-		stood[u.id] = u.hex
+		_stood[u.id] = u.hex
 	_find_unnoticed(noticed)
-	for b in range(1, BEATS + 1):
+
+
+## Plays on, up to and including this beat. The last one ends the turn.
+func play(until: int) -> void:
+	for b in range(beat + 1, until + 1):
 		beat = b
 		_move()
 		if b % 2 == 0:
-			_volley(stood)
+			_volley(_stood)
 		else:
 			_land_shells(_blast())
 		_search()
-		_signal(stood)
+		_signal(_stood)
 		if watching:
 			look()
 		if after_beat.is_valid():
 			after_beat.call()
-	_finish(stood)
+	if until == BEATS:
+		_finish(_stood)
 
 
 ## Will a foot unit storm this turn? Only then does it matter who has noticed whom.
@@ -931,6 +1006,7 @@ func _enter(i: int, to: int) -> void:
 ## Ends a unit's move. It turns to its chosen target if that is in range, else to the nearest enemy that its side
 ## sees and that it can see itself from here.
 func _stop(u: Unit) -> void:
+	u.stopped = not u.arrived
 	u.order = Order.hold()
 	u.step = 0
 	u.points = 0
@@ -1022,6 +1098,7 @@ func _assault(i: int) -> void:
 	_enter(i, to)
 	if not overrun and u.walking():
 		_stop(u)
+		u.stopped = false
 	_jolt(load)
 
 
@@ -1085,6 +1162,7 @@ func _get_off() -> bool:
 		_on[h] = units.find(u)
 		u.on = -1
 		_stop(u)
+		u.stopped = false
 		_say("off", {"unit": u.id, "hex": h})
 	return not goal.is_empty()
 
@@ -1111,10 +1189,13 @@ func _beside(u: Unit, tank: Unit, goal: Dictionary) -> int:
 func ahead(u: Unit, o: Order, loaded: bool) -> PackedInt32Array:
 	var places := PackedInt32Array()
 	var at := u.hex
-	var step := 0
-	var points := 0
+	var step := u.step if o == u.order else 0
+	var points := u.points if stopped() else 0
 	var pace: int = u.type.speed + (1 if o.type == Order.RUSH else (-1 if o.type == Order.FALL_BACK else 0))
 	for b in range(1, BEATS + 1):
+		if stopped() and b <= STOP:
+			places.append(at)
+			continue
 		if b >= maxi(o.start, 2 if loaded else 1):
 			points += pace
 		for again in 2:
@@ -1725,6 +1806,9 @@ func view(side: int) -> Battle:
 	b.gun_seen[side] = gun_seen[side].duplicate()
 	b._ids[side] = _ids[side]
 	b.signals = signals.duplicate()
+	b.stops = stops.duplicate()
+	b.beat = beat
+	b._knew[side] = _knew[side]
 	_copy_course(b)
 	b.turn = turn
 	b.held = held
@@ -1736,6 +1820,7 @@ func view(side: int) -> Battle:
 	for u in units:
 		if u.side == side and u.alive:
 			b.units.append(u.copy())
+			b._stood[u.id] = _stood.get(u.id, u.hex)
 	var ids: Array = known[side].keys()
 	ids.sort()
 	# Riders after the tank they are on.
@@ -1757,6 +1842,7 @@ func view(side: int) -> Battle:
 		u.cut = s.cut
 		u.fired = s.seen
 		u.heading = s.heading
+		b._stood[id] = _knew[side].get(id, s.hex)
 		if not s.lane.is_empty():
 			u.order = Order.lane(s.lane, s.facing)
 		var tank := tank_of(side, id)
@@ -1765,6 +1851,8 @@ func view(side: int) -> Battle:
 			b.units.append(u)
 		elif b.unit_at(s.hex) == null:
 			b.units.append(u)
+	if stopped():
+		b._find_unnoticed([b._contacts(0), b._contacts(1)])
 	if charge != null:
 		b.charge = _charge_for(side, b)
 	return b
@@ -1786,9 +1874,10 @@ func read(side: int, enemy_orders: Dictionary) -> Dictionary:
 		for u in units:
 			if u.side == side and u.alive and not u.broken and u.kind == UnitType.SCOUTS and can_see(u, e):
 				var o: Order = enemy_orders.get(e.id, e.order)
+				var way := e.rest_of_path() if o == e.order else o.path
 				var dir := -1
-				if o.moves() and not o.path.is_empty():
-					dir = map.toward(e.hex, o.path[mini(2, o.path.size() - 1)])
+				if o.moves() and not way.is_empty():
+					dir = map.toward(e.hex, way[mini(2, way.size() - 1)])
 				found[e.id] = {"type": o.type, "dir": dir}
 				break
 	return found

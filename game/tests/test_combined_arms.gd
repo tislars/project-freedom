@@ -324,6 +324,32 @@ func test_riders_withdraw_with_their_tank() -> void:
 	same([tank.out, riders.out, b.to_save], [true, true, 1], "both count")
 
 
+func test_riders_when_the_turn_is_stopped() -> void:
+	var b := _column()
+	var late := put(b, 0, "rifles", 6, 8)
+	b.begin({0: Order.along(_east(b, 2, 5, 12)), 1: Order.ride(0)})
+	b.play(Battle.STOP)
+	late.hex = b.map.near[b.units[0].hex * 6 + 1]
+	yes(b.problem(late, Order.ride(0)) != "", "nobody climbs on halfway")
+	var places := b.ahead(b.units[0], b.units[0].order, true)
+	var sooner := Order.ride(0, 4, b.map.at(5, 8))
+	same(b.problem(b.units[1], sooner), "", "riders can get off sooner")
+	b.redirect({1: sooner})
+	b.play(4)
+	same([b.units[1].on, b.units[0].hex], [-1, places[3]], "off on beat 4, where the tank was to be")
+	yes(not b.units[1].stopped, "nothing went wrong")
+	b.play(Battle.BEATS)
+	same(b.units[0].hex, places[5], "and the tank goes on as foretold")
+
+
+func test_riders_who_got_off_get_no_new_orders() -> void:
+	var b := _column()
+	b.begin({0: Order.along(_east(b, 2, 5, 12)), 1: Order.ride(0, 2)})
+	b.play(Battle.STOP)
+	same(b.units[1].on, -1, "off")
+	yes(b.problem(b.units[1], Order.along(_east(b, 5, 6, 1))) != "", "they do nothing else this turn")
+
+
 func test_everyone_fires_at_a_loaded_tank_first() -> void:
 	var b := field()
 	var tank := put(b, 0, "tank", 5, 5)

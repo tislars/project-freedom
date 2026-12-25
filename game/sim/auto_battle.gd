@@ -30,7 +30,7 @@ func play() -> void:
 			var ai := AI.new()
 			orders.merge(ai.plan(_battle.view(side), side, _seed * 7 + side, last[side], _battle.commander if side == 1 else {}))
 			last[side] = ai.name
-		_battle.resolve(orders)
+		Stopwatch.play(_battle, orders)
 		turn = _battle.turn
 	left = Front.survivors(_battle)
 	won = _battle.winner
