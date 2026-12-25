@@ -17,7 +17,7 @@ var winner: int = -1
 var viewer: int = -1  ## The side whose view this is, -1 for the campaign itself.
 var holders := PackedInt32Array()  ## Who was last alone in each region. Both sides know this.
 var columns: Array[Dictionary] = []
-var away: Array[Dictionary] = []  ## Columns that come to the railhead at the end of week `back`: reserves, and those that were captured.
+var away: Array[Dictionary] = []  ## Columns that come to the railhead at the end of week `back`: reserves, those that were captured, and `hurt` ones, picked up after they were lost.
 var fallen := PackedInt32Array([0, 0])  ## Per side: the weeks in a row that the enemy has held its railhead.
 var recruited := PackedInt32Array([0, 0])  ## New units per side so far.
 var fights := PackedInt32Array()  ## The regions where a battle has to be fought this week.
@@ -403,13 +403,14 @@ static func _rank(u: Array) -> int:
 
 
 ## What each side has left after a battle: per side, name to strength. Whoever left the map or never came in lives.
+## Strength 0: lost, but its own side picked up the survivors.
 static func survivors(b: Battle) -> Array[Dictionary]:
 	var left: Array[Dictionary] = [{}, {}]
 	var all: Array[Unit] = b.units.duplicate()
 	for g in b.coming:
 		all.append_array(g.units)
 	for u in all:
-		if u.strength > 0:
+		if u.strength > 0 or u.saved:
 			left[u.side][u.name] = u.strength
 	return left
 
@@ -421,14 +422,15 @@ func settle(r: int, won: int, left: Array[Dictionary]) -> void:
 	var lost: Array[Array] = [[], []]
 	for c in columns:
 		if c.at == r:
-			lost[c.side].append_array(c.units.filter(func(u: Array) -> bool: return not left[c.side].has(u[1])).map(func(u: Array) -> String: return u[1]))
+			lost[c.side].append_array(c.units.filter(func(u: Array) -> bool: return left[c.side].get(u[1], 0) == 0).map(func(u: Array) -> String: return u[1]))
 	_say("battle", {"region": r, "won": won, "task": what, "attacker": comes, "lost": lost})
 	# A side that breaks out saves itself, not the region.
 	var keeps := 1 - comes if what == "break out" else won
 	for c in columns.duplicate():
 		if c.at != r:
 			continue
-		c.units = c.units.filter(func(u: Array) -> bool: return left[c.side].has(u[1]))
+		_send_back(c, c.units.filter(func(u: Array) -> bool: return left[c.side].get(u[1], -1) == 0))
+		c.units = c.units.filter(func(u: Array) -> bool: return left[c.side].get(u[1], 0) > 0)
 		for u: Array in c.units:
 			u[2] = left[c.side][u[1]]
 		if c.units.is_empty():
@@ -438,6 +440,20 @@ func settle(r: int, won: int, left: Array[Dictionary]) -> void:
 	fights.remove_at(fights.find(r))
 	if fights.is_empty():
 		_finish()
+
+
+## Units that were lost and picked up come to the railhead a week later, so they miss the next battle.
+func _send_back(from: Dictionary, units: Array) -> void:
+	if units.is_empty():
+		return
+	for u: Array in units:
+		u[2] = int(data.picked_up)
+	_add(from.side, from.at, units, from.caught)
+	var hurt: Dictionary = columns.pop_back()
+	hurt.back = week + 1
+	hurt.hurt = true
+	away.append(hurt)
+	_say("picked_up", {"side": from.side, "names": units.map(func(u: Array) -> String: return u[1]), "back": hurt.back})
 
 
 # --- The end of a week ---
@@ -550,11 +566,12 @@ func _bring_in() -> void:
 		if p.back > week or holders[railhead(p.side)] != p.side:
 			continue
 		away.erase(p)
-		if p.caught > 0:
+		if p.caught > 0 and not p.has("hurt"):
 			for u: Array in p.units:
 				u[2] = int(data.back_at)
 		p.at = railhead(p.side)
 		p.erase("back")
+		p.erase("hurt")
 		columns.append(p)
 		_say("arrived", {"column": p.id, "side": p.side, "region": p.at})
 
@@ -626,7 +643,7 @@ func news(side: int) -> Array[Dictionary]:
 		match e.t:
 			"march": return int(e.column) / 100 == side
 			"retreat": return int(e.column) / 100 == side or e.to in sight
-			"arrived", "recruit": return e.side == side
+			"arrived", "recruit", "picked_up": return e.side == side
 		return true)
 
 

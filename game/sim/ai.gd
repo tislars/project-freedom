@@ -9,6 +9,7 @@ const WATCH := 4  ## How far from the objective attacking scouts stay.
 const BRIDGE_GAIN := 24  ## The movement points a new bridge must save.
 const FETCH := 15  ## How long a cache may take to reach: a turn is 6.
 const GUN_WAY := 12  ## How long an empty gun may take to reach, in beats.
+const MEN_WAY := 9  ## How long survivors may take to reach, in beats.
 const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
 const CONTACT := 2  ## A unit with a known enemy this close is no reserve.
@@ -92,7 +93,7 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		last_plan = ""
 	if last_plan != "" and _friends.any(func(u: Unit) -> bool: return u.walking()):
 		drafts.append([last_plan, _detours()])  # Carry on with the orders already given.
-		_add_crews(drafts[-1][1], _man_guns(_fetch()))
+		_add_errands(drafts[-1][1], _errands(_fetch()))
 		drafts[-1][1].merge(_sent, true)
 	var guesses := _guesses()
 	_find_ghost()
@@ -422,12 +423,12 @@ func _drafts() -> Array:
 			list.append(extra)
 	var works := _bridge()
 	works.merge(_fetch(), true)
-	var crews := _man_guns(works)
+	var errands := _errands(works)
 	for d: Array in list:
 		_keep_way_clear(d[1])
 		_soldiers_first(d[1])
 		d[1].merge(works, true)
-		_add_crews(d[1], crews)
+		_add_errands(d[1], errands)
 		d[1].merge(_sent, true)
 		var guards: Array[Unit] = []
 		guards.assign(_sent.keys().map(_v.unit))
@@ -1003,11 +1004,55 @@ func _man_guns(busy: Dictionary) -> Dictionary:
 	return orders
 
 
+## What this commander does about survivors that it knows of, of either side. "fetch": the unit that can be there first
+## goes to them, like to a cache. "wait": it lies in ambush right next to them. "leave": nothing.
+func _go_to_survivors(busy: Dictionary) -> Dictionary:
+	var orders := {}
+	var way: String = _leader.get("survivors", "fetch")
+	if way == "leave":
+		return orders
+	var hexes := {}
+	for id: int in _v.wounded:
+		hexes[_v.wounded[id].hex] = maxi(hexes.get(_v.wounded[id].hex, 0), _v.wounded[id].until)
+	for h: int in hexes:
+		var most := mini(MEN_WAY, (hexes[h] - _v.turn + 1) * Battle.BEATS)
+		var best := BattleMap.FAR
+		var who: Unit = null
+		var spot := -1
+		var time := 0
+		for to: int in [h] if way == "fetch" else Array(_v.map.near.slice(h * 6, h * 6 + 6)):
+			if to < 0 or _foe_on(to) != null:
+				continue
+			for u in _friends:
+				var beats: int = _floods[u.id][0][to] / u.type.speed
+				var cost := beats - (0 if way == "fetch" else _v.map.cover[to] * 2)
+				if u.type.barrage == 0 and not u.broken and (u.hex == to or not u.pinned()) and not busy.has(u.id) and not orders.has(u.id) and beats <= most and cost < best:
+					best = cost
+					time = beats
+					who = u
+					spot = to
+		if who == null:
+			continue
+		if way == "wait":
+			var face := _v.map.toward(spot, h)
+			orders[who.id] = _go(who, spot, face, false) if who.hex != spot or who.fired else Order.ambush(mini(2, who.type.range_max), face)
+		elif not _foes.any(func(e: Unit) -> bool: return not e.broken and _v.map.gap(e.hex, h) * 6 / e.type.speed < time):
+			orders[who.id] = _go(who, spot, -1, false)
+	return orders
+
+
+## What units do on the side in every plan: man empty guns and go to survivors.
+func _errands(busy: Dictionary) -> Dictionary:
+	var orders := _man_guns(busy)
+	orders.merge(_go_to_survivors(busy.merged(orders)))
+	return orders
+
+
 ## Whoever storms an enemy in this plan does that first.
-func _add_crews(orders: Dictionary, crews: Dictionary) -> void:
-	for id: int in crews:
+func _add_errands(orders: Dictionary, errands: Dictionary) -> void:
+	for id: int in errands:
 		if (orders.get(id, _v.unit(id).order) as Order).type != Order.ASSAULT:
-			orders[id] = crews[id]
+			orders[id] = errands[id]
 
 
 ## The kinds of units to call in now: an answer to the tanks it has seen, else what it has least of for a balanced force.

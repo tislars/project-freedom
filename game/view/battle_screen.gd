@@ -181,12 +181,14 @@ func _start_turn(all: Dictionary) -> void:
 	board.sights = [battle.in_sight(0)]
 	board.depots = [battle.cache_seen[0].keys()]
 	board.empties = [battle.gun_seen[0].duplicate()]
+	board.litters = [_lying(battle, battle.wounded_seen[0])]
 	battle.after_beat = func() -> void:
 		_frames.append(_snapshot())
 		board.smokes.append(battle.smoke.duplicate())
 		board.sights.append(battle.in_sight(0))
 		board.depots.append(battle.cache_seen[0].keys())
 		board.empties.append(battle.gun_seen[0].duplicate())
+		board.litters.append(_lying(battle, battle.wounded_seen[0]))
 	battle.begin(all)
 	battle.play(Battle.STOP)
 	_story = _seen_story()
@@ -240,10 +242,10 @@ func _blur_lane(e: Dictionary) -> void:
 
 ## May the player know that this happened? An enemy that falls or surrenders must be in sight at that moment. One that
 ## comes in or takes a cache does so in secret, unless its hex was in sight just before, and the unit is in sight after.
-## Whoever mans a gun must be in sight before and after. That a crew left one shows only on the map, if the player sees
-## it lie there.
+## Whoever mans a gun or picks up survivors must be in sight before and after. That a crew left a gun shows only on the
+## map, if the player sees it lie there.
 func _witnessed(e: Dictionary) -> bool:
-	if e.t in ["destroyed", "left", "surrender"]:
+	if e.t in ["destroyed", "left", "surrender", "captured"]:
 		return e.seen or battle.unit(e.unit).side == 0
 	if e.t == "found":
 		return battle.attacker() == 0
@@ -253,8 +255,8 @@ func _witnessed(e: Dictionary) -> bool:
 		return not e.path.is_empty()
 	if e.t in ["starts", "waited"]:
 		return battle.unit(e.unit).side == 0  # Who waited for a signal is a secret too.
-	if e.t in ["gun_left", "manned"] and battle.unit(e.unit).side == 1:
-		return e.t == "manned" and [_frames[-1], _snapshot()].all(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen)
+	if e.t in ["gun_left", "manned", "picked_up"] and battle.unit(e.unit).side == 1:
+		return e.t != "gun_left" and [_frames[-1], _snapshot()].all(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen)
 	if not e.t in ["arrive", "cache"] or battle.unit(e.unit).side == 0:
 		return true
 	var after: Dictionary = _snapshot() if e.t == "arrive" else _frames[e.beat]
@@ -580,7 +582,7 @@ func _study() -> void:
 	var b := _new_battle()
 	for i in history.size():
 		var all := _orders_from(history[i])
-		var chapter := {"frames": [_truth(b)] as Array[Dictionary], "smokes": [b.smoke.duplicate()] as Array[Dictionary], "bridges": b.bridges.duplicate(), "owners": b.owners.duplicate(), "depots": [b.caches.duplicate()], "empties": [b.guns.duplicate()], "marks": _marks(b)}
+		var chapter := {"frames": [_truth(b)] as Array[Dictionary], "smokes": [b.smoke.duplicate()] as Array[Dictionary], "bridges": b.bridges.duplicate(), "owners": b.owners.duplicate(), "depots": [b.caches.duplicate()], "empties": [b.guns.duplicate()], "marks": _marks(b), "litters": [_lying(b, b.wounded)]}
 		chapter.plan = plans[i] if i < plans.size() and plans[i] != "" else "stay"
 		chapter.papers = ("He believed your papers. " if Satchel.believed(b, 1) else "He didn't believe your papers. ") if Satchel.counts(b, 1) else ""
 		var arrows: Array[Dictionary] = []
@@ -596,6 +598,7 @@ func _study() -> void:
 			chapter.smokes.append(b.smoke.duplicate())
 			chapter.depots.append(b.caches.duplicate())
 			chapter.empties.append(b.guns.duplicate())
+			chapter.litters.append(_lying(b, b.wounded))
 		b.resolve(all, from_pairs(history[i].get("stop", [])))
 		b.after_beat = Callable()
 		chapter.story = _dressed(b)
@@ -616,6 +619,7 @@ func _open_chapter(i: int) -> void:
 	board.depots = c.depots
 	board.marks = c.marks
 	board.empties = c.empties
+	board.litters = c.litters
 	board.bridges = c.bridges
 	board.wreck = c.wreck
 	board.owners = c.owners
@@ -703,6 +707,7 @@ func _over() -> void:
 	for h in battle.caches:
 		board.caches.append({"hex": h, "seen": true})
 	board.guns = battle.guns.duplicate()
+	board.lying = _lying(battle, battle.wounded)
 	board.queue_redraw()
 	if board.large:
 		lens.reset()
@@ -799,6 +804,14 @@ func _token_of(u: Unit) -> Dictionary:
 	return {"side": u.side, "kind": u.kind, "hex": u.hex, "facing": u.facing, "strength": u.strength, "suppression": u.suppression, "state": u.state_name(), "dug": u.dug_in, "cut": u.cut > 0, "seen": true}
 
 
+## Survivors on the map, with the number of turns in which they can still be picked up.
+func _lying(b: Battle, book: Dictionary) -> Array[Dictionary]:
+	var all: Array[Dictionary] = []
+	for id: int in book:
+		all.append({"id": id, "hex": book[id].hex, "side": book[id].side, "turns": mini(Battle.LIE_TURNS, book[id].until - b.turn + 1)})
+	return all
+
+
 func _snapshot() -> Dictionary:
 	var all := {}
 	for u in battle.units:
@@ -807,7 +820,7 @@ func _snapshot() -> Dictionary:
 	for id: int in battle.known[0]:
 		var s: Sighting = battle.known[0][id]
 		var state := "Broken" if s.broken else ("Pinned" if s.suppression >= Unit.PINNED else "Steady")
-		all[id] = {"side": 1, "kind": s.kind, "hex": s.hex, "facing": s.facing, "strength": s.strength, "suppression": s.suppression, "state": state, "dug": s.dug_in, "cut": s.cut > 0, "seen": s.seen, "turn": s.turn, "told": s.told}
+		all[id] = {"side": 1, "kind": s.kind, "hex": s.hex, "facing": s.facing, "strength": s.strength, "suppression": s.suppression, "state": state, "dug": s.dug_in, "cut": s.cut > 0, "seen": s.seen, "turn": s.turn, "told": s.told, "prisoners": s.prisoners}
 	return all
 
 
@@ -835,6 +848,18 @@ func _tell(expected: Array[Dictionary]) -> String:
 			said.append("%s manned the %s" % [battle.unit(e.unit).name if battle.unit(e.unit).side == 0 else "the enemy", UnitType.all[e.kind].name.to_lower()])
 		elif e.t == "gun_left" and battle.unit(e.unit).side == 0 and battle.unit(e.unit).alive:
 			said.append(battle.unit(e.unit).name + " left its gun behind")
+		elif e.t == "picked_up":
+			var ours: bool = battle.unit(e.unit).side == 0
+			var who := battle.unit(e.unit).name if ours else "the enemy"
+			if e.from == 0:
+				said.append("%s %s survivors of %s" % [who, "picked up" if ours else "captured", battle.unit(e.lost).name])
+			else:
+				said.append(who + (" took prisoners" if ours else " picked up survivors"))
+		elif e.t == "captured":
+			said.append("survivors of %s fell into enemy hands" % battle.unit(e.unit).name if e.side == 0 else "you took prisoners")
+	var told := battle.known[0].values().filter(func(s: Sighting) -> bool: return s.prisoners and s.turn == battle.turn).size()
+	if told > 0:
+		said.append("prisoners told where %d enem%s" % [told, "y is" if told == 1 else "ies are"])
 	var called := _story.filter(func(e: Dictionary) -> bool: return e.t == "arrive" and e.has("token"))
 	var ours := called.filter(func(e: Dictionary) -> bool: return e.token.side == 0).size()
 	if ours > 0:
@@ -1342,6 +1367,10 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 	_refresh()
 	if id < 0:
 		_what.text = _ground_text(h)
+		var men := battle.wounded_seen[0].values().filter(func(m: Dictionary) -> bool: return m.hex == h)
+		if not men.is_empty():
+			_said.text = _what.text
+			_what.text = ". ".join(men.map(_men_text))
 
 
 func _on_laid(path: PackedInt32Array) -> void:
@@ -1408,7 +1437,7 @@ func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
 			_said.text = no
 			return
 	else:
-		foot = board.tokens[id].kind >= 0 and UnitType.all[board.tokens[id].kind].foot
+		foot = board.tokens[id].get("told", false) or board.tokens[id].kind >= 0 and UnitType.all[board.tokens[id].kind].foot
 	var way := _join(from, path, foot)
 	if way.is_empty():
 		return
@@ -1614,7 +1643,7 @@ func _caught() -> String:
 	var near: PackedStringArray = []
 	for u in _then.units:
 		if u.alive and battle.map.gap(u.hex, o.target) <= 1:
-			var who := ("your " if u.side == 0 else "enemy ") + ("unknown vehicle" if u.name == "Engine noise" else u.type.name.to_lower())
+			var who := ("your " if u.side == 0 else "enemy ") + ("unknown vehicle" if u.name == "Engine noise" else "unknown unit" if u.name == "Unknown unit" else u.type.name.to_lower())
 			if u.hex == o.target:
 				on = who
 			else:
@@ -1661,6 +1690,7 @@ func _refresh(full: bool = true) -> void:
 	board.shut = []
 	board.caches = []
 	board.guns = battle.gun_seen[0].duplicate()
+	board.lying = _lying(battle, battle.wounded_seen[0])
 	board.bridges = battle.bridges
 	board.wreck = _wreck_of(battle)
 	board.reach = {}
@@ -1744,12 +1774,15 @@ func _refresh(full: bool = true) -> void:
 	for id: int in board.tokens:
 		var t: Dictionary = board.tokens[id]
 		if t.side == 1 and not t.seen:
-			board.notes.append({"hex": t.hex, "text": ("On the radio" if t.told else "Engine noise") if t.kind < 0 else _ago(t.turn)})
+			board.notes.append({"hex": t.hex, "text": (("From prisoners" if t.prisoners else "On the radio") if t.told else "Engine noise") if t.kind < 0 else _ago(t.turn)})
 	if full and _state == "plan" and show_forecast:
 		forecast = Forecast.make(battle, 0, orders, assumed, read)
 		_show_forecast()
 	elif not show_forecast:
 		forecast = null
+	for men in board.lying:
+		if board.token_at(men.hex) < 0:
+			board.notes.append({"hex": men.hex, "text": battle.unit(men.id).name if men.side == 0 else "Enemy survivors", "foe": men.side == 1})
 	_show_charge()
 	_show_bar()
 	_show_supplies()
@@ -1808,7 +1841,7 @@ func _show_forecast() -> void:
 		if u.side == 0 and board.selected >= 0 and u.id != board.selected:
 			continue
 		if forecast.outcomes.has(u.id) and start.seen:
-			board.notes.append({"hex": u.hex if there else start.hex, "text": forecast.outcomes[u.id], "foe": (u.side == 0) != (u.out or forecast.outcomes[u.id] in ["Bridge ready", "Mans the gun"])})
+			board.notes.append({"hex": u.hex if there else start.hex, "text": forecast.outcomes[u.id], "foe": (u.side == 0) != (u.out or forecast.outcomes[u.id] in ["Bridge ready", "Mans the gun", "Picks up survivors", "Takes prisoners"])})
 
 
 ## Shows only what matters for the selected unit now.
@@ -2072,6 +2105,12 @@ func _light_reach(u: Unit) -> void:
 		var d := battle.map.gap(u.hex, h)
 		if d >= 1 and d <= type.range_max and battle.map.in_front(u.hex, facing, h) and battle.map.clear(u.hex, h, battle.smoke):
 			board.reach[h] = true
+
+
+func _men_text(men: Dictionary) -> String:
+	if men.side == 1:
+		return "Enemy survivors, until turn %d. End a turn here to take them, and they tell where two of their units are" % men.until
+	return "Survivors of %s, until turn %d. End a turn here, not pinned or broken: %s%s" % [men.name, men.until, "+%d strength" % Battle.PICKED_UP, "" if scenario.is_empty() else ", and %s live on" % men.name]
 
 
 func _ground_text(h: int) -> String:

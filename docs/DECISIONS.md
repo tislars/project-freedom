@@ -789,3 +789,31 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 **Left out:** trust that carries over to the next battle. The issue says that a liar who is caught isn't believed next time, but with one satchel per battle that needs a memory between battles, which free battles don't have. The campaign could keep it.
 
 **Consequences:** with command points (ADR-052) the limit of one per battle became a price of 1. A second satchel in a battle also makes the lost trust count within the battle.
+
+## ADR-055: Survivors
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** a unit at strength zero was simply gone. With issue 111 its survivors lie on that hex for two turns, for whoever ends a turn there. In the long front the lost unit can live on.
+
+**Decision:**
+- `Battle.wounded` holds what lies where, by the id of the lost unit, so several can lie on one hex. `Battle.wounded_seen` is what each side knows. `Battle._remember()` keeps it, as with empty guns, and the enemy's are dropped as soon as their hex is out of sight. In the code *survivors* already meant the units that are left after a battle, hence the other word.
+- Picking up is no order. It happens at the end of the turn, before the recovery, so a unit pinned at that moment has to wait a turn. Whoever mans a gun on the same hex does both.
+- *Surrounded* in the issue is *cut off* of ADR-039. Who is destroyed while cut off, or surrenders, falls into enemy hands at once. If the enemy didn't see that loss, it gets no prisoners either: they would give away a loss that ADR-040 keeps secret.
+- You always know where your own were left. But if the enemy takes them out of your sight, you aren't told, because that would give away an enemy (ADR-006).
+- Prisoners tell where the two nearest enemies are that you have no trace of. That is a contact without a type (`Sighting.told`). The view takes it for rifles, whatever it is, and the forecast says that unclear contacts could change the result.
+- A unit that was picked up goes into `Front.away`, like reserves and prisoners. It comes to the railhead at the end of the next week, at strength 3, so it misses that week's battle. It counts for the limit of the railway and for the end of the campaign. The report tells you only about your own: the enemy's unit counts as lost for you until you meet it again.
+- An older campaign can go on, so the version of its save stays.
+- The commanders differ by one value in `commanders.json`: fetch, leave or wait. It is added to whichever plan they play, as with empty guns, so there is no new plan and no new codeword.
+
+**Measured:** against main with the blind side, on the same seeds.
+- 810 battles, 90 per map: the player won 430 instead of 406 (53% and 50%, with a margin of about 2.5 points on the difference). Per map, main and new: Brannock 37 and 34, Corvane 41 and 43, Halden 49 and 49, Kestrel 53 and 62, Orrin 46 and 48, Ostrel 49 and 51, Sorrel 47 and 47, Tessel 40 and 47, Veldon 44 and 49.
+- 810 battles on other seeds, with the stopwatch and choosing your force: 432 instead of 422. Together that is 862 instead of 828 of 1620, 53% and 51%, with a margin of about 1.8 points. Halden, Corvane and Orrin fell there and Kestrel rose by only 3 of 90, so no single map stands out. Per weather, main and new of 324: summer 175 and 187, rain 163 and 170, fog 152 and 138, night 151 and 160, winter 187 and 207.
+- Per battle the player's side picks up its own 0.58 times and takes prisoners 0.91 times, the enemy 0.26 and 0.67 times. Another 0.70 of the player's units and 0.62 of the enemy's are cut off when they are destroyed. Something is picked up in 88% of the battles.
+- Oslin fetches his own 0.41 times per battle, Varrick 0.22 and Threll 0.17: they also pick up what happens to lie where they end.
+- 100 campaigns with real battles: side 0 won 44 instead of 41, 48 instead of 45 were decided by week 3, and who was ahead after week 3 won 88 both times. Only 48 units lived on, about one in two campaigns. Letting the computer walk 12 beats instead of 9 for its survivors didn't change that (tried before the blind side).
+- Thinking time per turn, 9 battles per map, taken in turns with main: -2% on Halden and Orrin, +7% on Veldon.
+
+**Left out:** carrying, a hospital, survivors who are still lying there when the battle ends (they are lost), and any effect of fire on them.
+
+**Consequences:** each new way to destroy a unit must call `_leave_survivors`. `Front.survivors` gives strength 0 for a unit that was picked up, so a name in that list doesn't always mean a unit that can fight.
