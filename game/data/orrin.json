@@ -28,7 +28,7 @@
   ],
   "enemy": [
     [["rifles", 14, 3], ["rifles", 16, 8], ["mg", 16, 7], ["scouts", 19, 5], ["tank", 18, 6]],
-    [["rifles", 16, 8], ["rifles", 15, 10], ["mg", 15, 3], ["mortar", 20, 8], ["atgun", 17, 7]],
-    [["rifles", 16, 8], ["rifles", 14, 6], ["mg", 16, 9], ["mortar", 21, 9], ["tank", 17, 4]]
+    [["rifles", 16, 8], ["rifles", 15, 10], ["mg", 15, 3], ["mortar", 20, 8], ["atgun", 17, 7], ["rifles", 18, 8]],
+    [["rifles", 16, 8], ["rifles", 14, 6], ["mg", 16, 9], ["mortar", 21, 9], ["tank", 17, 4], ["rifles", 18, 8]]
   ]
 }
