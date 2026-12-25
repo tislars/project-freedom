@@ -13,7 +13,6 @@ The level is larger than the screen.
 | **One finger** | Moves the view. It never moves a soldier |
 | **Two fingers** | Zoom, from one room to the whole level |
 | **A portrait** | Selects him, and brings him into view if he isn't. A second tap always does |
-| **Tilted / From above** | One button. Tilted to play, from above to study |
 
 - A roof opens when one of yours is inside, and turns pale when it hides someone you know of.
 - Whatever happens out of view, the view goes there first. It returns to where you were.

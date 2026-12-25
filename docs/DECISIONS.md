@@ -1115,7 +1115,7 @@ All were won, except the second against five: 73%. Its commander walks in one by
 - A hex is 1.6 metres and holds one person. A unit is one named soldier, not a squad.
 - A level is about 65 × 45 metres, larger than the screen. One finger pans, two fingers zoom.
 - Cover is a thing between you and the shooter, such as a wall or a hedge, and no longer a kind of terrain. So the side of a unit is simply where its cover isn't.
-- Soldiers, houses and ground are real 3D in Godot, still with the Compatibility renderer, seen from a tilted camera and optionally from straight above. The rules stay flat and in whole numbers.
+- Soldiers, houses and ground are real 3D in Godot, still with the Compatibility renderer, seen from a tilted camera. (The view from straight above was dropped in ADR-064.) The rules stay flat and in whole numbers.
 - The art style is in ADR-064. Until it is built: plain shapes.
 
 **What stays:** act and see at once, hit chances, hiding, noise, missing reports, the alarm and the campaign.
@@ -1139,8 +1139,7 @@ All were won, except the second against five: 73%. Its commander walks in one by
 
 **Proposed way to make it:** the camera is fixed, without perspective, 50° down and 35° round. So a level can be drawn beforehand in Blender: colour, lines, hatching and shadows become one picture, and soldiers become small sheets of frames. The tablet draws only pictures and dots.
 
-**Not decided:**
-- The view from straight above needs its own set of pictures. It could also go.
-- Lamplight at night is only for show. Whether light makes you easier to see is a rule, and belongs in the design.
+- **There is no view from straight above.** It would need a second set of pictures for every level.
+- Lamplight will make you easier to see at night. That rule comes after the first playable (design, section 7). Until then light is only for show.
 
 **Consequences:** the camera can't turn. Roofs that open and walls that are blown up need a second picture of that part. What stands in front of a soldier must be a separate layer, or he walks over it. Making a level means placing simple shapes, not painting. A soldier needs frames for each pose in each direction, so the number of poses costs memory. The old painted map, miniatures and map pictures aren't used by the new game.

@@ -170,6 +170,8 @@ A group looks to its front. Walls of houses block the view, doors and windows le
 
 *In cover* means that something of light or heavy cover stands between you, right next to you, or that you are in crops or bushes. *Still* means: not moved and not attacked since the start of the enemy's last turn. During the alarm all red is dark.
 
+*Later, after the first playable:* **light.** On a night mission it is easier to see you in lamplight than in the dark. **Lars** agreed to the idea. How much it counts is written here when it is built.
+
 ### What they hear
 
 | Noise | Reach | For example |
@@ -266,7 +268,7 @@ Each is a test on the data.
 5. The two of the reserve stand and walk at least 4 hexes apart, so one burst doesn't pin both. Neighbours are a puzzle we place on purpose.
 6. A script that only waits and takes loners does worse than all three ways.
 7. At most one scout of yours, until tested.
-8. Everything you can walk to can be reached, and every house has a door. No place that matters is hidden from both camera views.
+8. Everything you can walk to can be reached, and every house has a door. No place that matters is hidden from the camera, except inside a house, where the roof opens.
 
 The first full mission is [Halden bridge](missions/halden.md).
 
@@ -329,7 +331,7 @@ Chosen for him, to judge in the first playable:
 1. A unit that has moved may wait with its action. Or must it finish first?
 2. Everything takes a second tap. Safe, or slow?
 3. Sneaking is half as far as walking. Careful, or dull?
-4. One unit is one person, and the camera is tilted. Lars liked the sample that has both, but wasn't asked separately.
+4. One unit is one person. Lars liked the sample that has it, but wasn't asked separately.
 5. No overwatch for your units.
 6. *Slip away* instead of walking back. (First full mission.)
 
