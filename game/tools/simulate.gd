@@ -26,6 +26,7 @@ func _init() -> void:
 		var storms := 0
 		var surprises := [0, 0]
 		var special := [0, 0, 0]  # Plans that creep, have a rear guard, or send a scout to look.
+		var lanes := 0  # Beats on which a gun fired along its lane.
 		var gave_up := [0, 0]
 		var cut := 0  # Units that were cut off, counted once each time.
 		var bags := 0
@@ -78,6 +79,7 @@ func _init() -> void:
 			for e in b.events:
 				if e.t == "stormed" and e.surprise:
 					surprises[b.unit(e.unit).side] += 1
+			lanes += b.events.filter(func(e: Dictionary) -> bool: return e.t == "lane").size()
 			shots.append(b.events.filter(func(e: Dictionary) -> bool: return e.t in ["fire", "barrage"]).size())
 		var left := [0, 0]
 		var strength := [0, 0]
@@ -85,8 +87,8 @@ func _init() -> void:
 			if u.alive:
 				left[u.side] += 1
 				strength[u.side] += u.strength
-		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d surprises=%d-%d creeps=%d guards=%d looks=%d bridges=%d signals=%d-%d guns=%d/%d/%d shots=%s" % [
-			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, time / 2 / (b.turn - 1), float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, surprises[0], surprises[1], special[0], special[1], special[2], b.bridges.size(), signals[0], signals[1], guns[0], guns[1], guns[2], ",".join(Array(shots).map(str))])
+		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d surprises=%d-%d creeps=%d guards=%d looks=%d bridges=%d signals=%d-%d guns=%d/%d/%d lanes=%d shots=%s" % [
+			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, time / 2 / (b.turn - 1), float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, surprises[0], surprises[1], special[0], special[1], special[2], b.bridges.size(), signals[0], signals[1], guns[0], guns[1], guns[2], lanes, ",".join(Array(shots).map(str))])
 		if data.has("charge"):
 			print("  charge: %s,%s" % [["north", "south"][b.charge.bridges.find(b.charge.hex)], charge])
 		if data.has("supplies"):

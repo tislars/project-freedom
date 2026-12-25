@@ -810,6 +810,7 @@ func _tour() -> void:
 	check(Array(b.battle.zone).all(func(z: int) -> bool: return not panel.grow(33).has_point(b.board.get_global_transform() * b.board.at(z))), "the objective is in view behind the result")
 	await shot("7-end")
 	await _blind_side()
+	await _fire_lane()
 	await _signals()
 	await _guns()
 	await _two_places()
@@ -870,6 +871,60 @@ func _blind_side() -> void:
 		sizes.append(b.board.pale.size())
 		await shot("14-old-contact-%d" % (i + 1))
 	check(sizes[0] > 1 and sizes[1] > sizes[0], "the stain grows: %s" % [sizes])
+
+
+## A machine gun that fires at three hexes: the button, a drag, the turn, and a lane of the enemy.
+func _fire_lane() -> void:
+	Weather.set_calm(false)
+	main.open("halden", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var gun := b.battle.unit(3)
+	await tap(at(b, 9, 6))
+	var lane_button: Button = b._order_buttons[Order.LANE]
+	check(lane_button.visible and lane_button.size.y >= Look.TOUCH, "a machine gun has a fire lane button")
+	await press(lane_button)
+	await shot("14-lane-aim")
+	await drag(b, [Vector2i(12, 6), Vector2i(11, 7)])
+	check(not b.orders.has(gun.id) and b._said.text == BattleScreen.LANE_HELP, "two hexes are too few, and it says so")
+	await drag(b, [Vector2i(12, 6), Vector2i(11, 7), Vector2i(11, 8), Vector2i(10, 8)])
+	var hexes := PackedInt32Array([b.battle.map.at(12, 6), b.battle.map.at(11, 7), b.battle.map.at(11, 8)])
+	check(b.orders.has(gun.id) and b.orders[gun.id].type == Order.LANE and b.orders[gun.id].path == hexes, "a drag over the ground lays the lane, three hexes long")
+	await shot("14-lane-plan")
+	await press(b._order_buttons[Order.HOLD])
+	check(b.orders[gun.id].type == Order.HOLD and b.board.lanes.is_empty(), "hold takes it back")
+	await press(lane_button)
+	await drag(b, [Vector2i(9, 6), Vector2i(10, 6), Vector2i(11, 6), Vector2i(12, 6)])
+	check(b.orders[gun.id].type == Order.LANE and b.orders[gun.id].path[0] == b.battle.map.at(10, 6), "it may start at the gun")
+	await press(lane_button)
+	await drag(b, [Vector2i(12, 6), Vector2i(11, 7), Vector2i(11, 8)])
+	# Rifles walk into it, and an enemy gun has a lane of its own over yours.
+	var foes := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1)
+	var mine := b.battle.unit(2)
+	mine.hex = b.battle.map.at(12, 9)
+	foes[0].hex = b.battle.map.at(13, 6)
+	b.battle.look()
+	b.enemy_orders = {foes[0].id: Order.along(PackedInt32Array([b.battle.map.at(12, 6), b.battle.map.at(11, 7)]))}
+	var theirs := PackedInt32Array([b.battle.map.at(12, 7), b.battle.map.at(12, 8), b.battle.map.at(12, 9)])
+	var other: Unit = foes[3]
+	b.enemy_orders[other.id] = Order.lane(theirs, FireLane.facing_for(b.battle.map, other.hex, other.facing, theirs))
+	check(b.battle.problem(other, b.enemy_orders[other.id]) == "", "the enemy may lay its lane")
+	b._execute()
+	var beats := b._story.filter(func(e: Dictionary) -> bool: return e.t == "lane" and e.unit == gun.id).map(func(e: Dictionary) -> int: return e.beat)
+	check(beats == [2, 4, 6], "it fires on beats 2, 4 and 6")
+	var shown: Dictionary = b._story.filter(func(e: Dictionary) -> bool: return e.t == "lane" and e.beat == 2)[0]
+	while b.board.beat() < 2 or b.board.moment() < shown.start + Board.SHOT * 0.45:
+		await process_frame
+	b.board.running = false
+	await shot("14-lane-watch")
+	b.board.running = true
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.board.lanes.any(func(l: Dictionary) -> bool: return l.side == 1 and l.path == theirs), "a lane that you saw firing stays on the map")
+	check(b.board.lanes.any(func(l: Dictionary) -> bool: return l.side == 0 and l.path == hexes), "and yours goes on")
+	await tap(at(b, 9, 6))
+	await shot("14-lane-next")
+	Weather.set_calm(true)
 
 
 ## A storm that waits until the machine gun has pinned the enemy, and a signal of the enemy.
@@ -1291,6 +1346,10 @@ func _secrets() -> void:
 		b.board.clock = 99
 		b.board.running = true
 		await ready_to_plan(b)
+		# With more units the enemy may choose another plan, and the radio and your scouts may tell that by the rules.
+		b.enemy_plan = twins[0].enemy_plan
+		b.read = twins[0].read
+		b._refresh()
 		b._on_supplies()
 		texts[i].append(_readable(b))
 	var foes := twins.map(func(b: BattleScreen) -> int: return b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1 and u.alive).size())
