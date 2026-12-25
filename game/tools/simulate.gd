@@ -2,6 +2,7 @@ extends SceneTree
 ## Plays battles between two AIs and prints one line per battle. -- --map=halden --weather=rain --from=0 --games=6
 ## --prize0=never, safe or always changes how side 0 weighs the prize of the telegram, --break0=5 lets it break off on turn 5.
 ## --fuse=2.4 sets the charge for turn 2, beat 4, whatever the AI wants, and --fuse=never leaves it. --bridge=0 is the first.
+## --helpers=pell+tarn gives side 0 Old Pell and side 1 Ines Tarn. --helpers=no+no leaves everyone at home.
 ## --satchel=1 lets side 0 write papers as Capt. Threll does.
 ## In a supply battle --buy0=... and --buy1=... let a side call in units in a fixed way instead of by the AI's choice.
 ## --force=0 plays with chosen forces: the enemy takes a list of its commander, and the player one of all nine lists in
@@ -11,11 +12,13 @@ const MIX: Array[String] = ["tank", "rifles", "mg", "rifles"]
 
 
 func _init() -> void:
-	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "prize0": "", "break0": "0", "buy0": "", "buy1": "", "fuse": "", "bridge": "", "force": "", "satchel": ""}
+	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "prize0": "", "break0": "0", "buy0": "", "buy1": "", "fuse": "", "bridge": "", "helpers": "", "force": "", "satchel": ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		opt[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	var data := Battle.load_data(opt.map)
+	if opt.helpers != "":
+		data.specialists = Array(opt.helpers.split("+")).map(func(id: String) -> Array: return [] if id == "no" else [id])
 	var weather := maxi(0, Battle.choices(data).find(opt.weather)) * 100
 	for g in range(int(opt.from), int(opt.from) + int(opt.games)):
 		var b := Battle.create(data, weather + g) if opt.force == "" else _with_force(data, weather + g, g + g / 9 + weather / 100 + int(opt.force))
@@ -40,6 +43,7 @@ func _init() -> void:
 		var rides := [0, 0]
 		var surprised := [0, 0]  # Stops that were possible: something unexpected happened, and the stopwatch wasn't used yet.
 		var charge := ""
+		var acts := ""
 		var guns := [0, 0, 0]  # Left behind, manned, and manned by the other side.
 		var planes := [0, 0]
 		var struck := [0, 0]  # Enemies that a plane hit and that are still there, by the side of the plane.
@@ -106,6 +110,14 @@ func _init() -> void:
 				elif e.t in ["found", "pulled", "blast"]:
 					var there := b.units.filter(func(u: Unit) -> bool: return u.alive and u.side == b.attacker() and b.map.gap(u.hex, e.hex) <= 1)
 					charge += " %s:%d.%d" % [e.t, b.turn - 1, e.beat] + ("(%d near after the turn)" % there.size() if e.t == "blast" else "")
+				elif e.t == "officer":
+					acts += " officer%d:%d" % [e.side, b.turn - 1]
+				elif e.t == "ford":
+					var crossed := {}
+					for m in b.events:
+						if m.t == "move" and m.to == e.hex:
+							crossed[m.unit] = true
+					acts += " ford:%d(%d crossed, %s)" % [b.turn - 1, crossed.size(), "seen" if b.specialists[e.side].noticed else "unseen"]
 				elif e.t == "signal":
 					signals[e.side] += 1
 				elif e.t == "off":
@@ -146,6 +158,8 @@ func _init() -> void:
 				print("  papers of %d: place=%d found=%d caught=%s" % [side, s.place, s.found, s.caught])
 		if data.has("telegram"):
 			print("  prize=%s side=%d withdrawn=%s" % [data.telegram.prizes[b._sealed].kind, b.prize_side, b.withdrawn])
+		if data.has("specialists"):
+			print("  specialists:" + acts)
 		if data.has("charge"):
 			print("  charge: %s,%s" % [["north", "south"][b.charge.bridges.find(b.charge.hex)], charge])
 		if not forces.is_empty():

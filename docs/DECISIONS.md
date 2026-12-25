@@ -847,6 +847,31 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 
 **Consequences:** with command points (issue 98) the limit of one per battle becomes a price of 1. `Satchel.problem` is the place for that. A second satchel in a battle also makes the lost trust count within the battle.
 
+## ADR-054: Specialists
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** a named person with one trick should open a plan that wasn't there, not finish one that already was (issue 103).
+
+**Decision:**
+- Who they are is data, in `specialists.json`. Which of them can come along on which side is `specialists` in the data of a battle. Only *Cross the Orrin* has it.
+- Choice and act are one order of a side, `Order.SPECIALIST`, under `Battle.helper(side)`. So the save, a continued battle and studying work as before.
+- A ford lasts one turn. `Battle.fords` holds it and `_cost()` reads it, so the map itself doesn't change and the enemy can't use it.
+- `Specialist.from_outside()` is what the other side knows: who it is, and the unit and the act only once it saw them. The ford itself is never in the enemy's view. A crossing that nobody saw isn't in the playback either.
+- "Unseen" for Ines Tarn means unseen by any other enemy. The unit itself sees two hexes behind it, so otherwise she could never succeed.
+- Nobody does it from a tank. Neither act can start in a stopped turn, but new orders halfway can still use the ford. A unit without its officer gets no new order then either.
+- The enemy uses them with the plans it already makes: an advance over the ford, and a way to someone's back when that costs its plan little.
+
+**Measured** in automatic games on Orrin:
+- **Old Pell opens a plan.** The player's side won 245 of 396 with him, and 232 without anyone on the same seeds, 99 in each of four conditions: summer 45 and 45, rain 73 and 73, fog 67 and 64, night 60 and 50. The ford was used in 320, and in 37 of those nobody saw it. Before the flight lines it was 238 and 213, with 67 and 49 in fog. In a script two rifles units waded far in the south: 55 of 96, against 45 without a ford, and unseen in 38 (measured before the blind side).
+- **Ines Tarn gives openings that a player can take.** From 96 games of the AI we tried 517 turns twice: her unit goes to the back of an enemy, with and without taking the officer. In 26 of the 96 battles she led to an enemy broken or destroyed that would have got away.
+- With her on both sides the player won 92 of 240, against 98 without anyone (before the stopwatch). The AI itself rarely finds the moment: 4 times for the player and 7 for the enemy.
+- Thinking takes 8 to 12% longer on Orrin (three runs of 12 to 24 games, on one machine, before the flight lines), and nothing on other maps.
+
+**Left out:** Corporal Roke, whose noise turns an enemy one hex side. In 96 battles we tried 427 noises, each with the same turn played without it. None of them led to an enemy pinned, broken or stormed that wasn't otherwise. Nine in ten weren't even heard in a sample of 43, because the enemy moved or had a target. Turning all the way towards him, and also with a target, gave nothing either (740 more tries, in 48 battles). Also left out: specialists on other maps and in the campaign.
+
+**Consequences:** the enemy on Orrin defends and hardly ever finds a use for Ines Tarn, so she is mostly a threat. In the campaign, `Front.scenario` would have to pass them on, the campaign's save would have to keep who is still alive, and the player would need a place to choose.
+
 ## ADR-055: Survivors
 
 **Status:** Proposed, to be judged by Lars on the tablet

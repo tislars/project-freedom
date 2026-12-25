@@ -324,6 +324,16 @@ In *Delay at Tessel* the defender has one charge under one of the bridges.
 - **A foot unit of the attacker next to the bridge at the end of a beat finds the charge.** After two beats in a row on the bridge, without being pinned, it pulls the charge out. Marching over it takes that long too. Next to the other bridge it learns that there is nothing there. The defender isn't told who found it, only that it was pulled out.
 - Scouts and tanks don't look for it.
 
+### Specialists
+
+In *Cross the Orrin* one named person can come along with a foot unit. He or she isn't a piece on the map, and does one thing, once per battle.
+
+- **You choose who, and with which unit,** while planning turn 1. After that it is fixed. The choice is part of the save.
+- **Old Pell** knows the river. Until the end of the turn, one river hex next to his unit is a ford for your foot units, at half speed. Nobody digs in there. A unit that is still in the river when the turn ends can walk out, but nobody gets in any more. In winter he stays at home, because the river is frozen.
+- **Ines Tarn** takes the officer. It works if her unit ends the turn next to an enemy foot unit, outside its front, steady, and no other enemy sees it. A unit that fires is seen from further away. That enemy can't get a new order next turn and goes on with the old one. If it fails, she can try again.
+- **When their unit is lost, they are gone too.** They can't do anything while it is broken or rides on a tank.
+- **The enemy has someone as well.** You know who, not with which unit, until you see the act.
+
 ### Example: taking a village
 
 Enemy rifles are dug in in a village and face west. Their protection is 2 + 1 = 3.
@@ -557,6 +567,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Ask about a side objective | Tap its question mark |
 | Break off the battle | *Menu*, then *Break off the battle*. You can take it back until you execute |
 | Set the charge | Tap the bridge, or *Charge* at the top. On turn 1, tap the bridge you want. Then slide along the twelve beats of this turn and the next: the map shows where everyone would be, as far as you know |
+| Use a specialist | Tap the portrait on the unit, or its button at the top. Every place where the act works lights up: tap one, or tap it again to take it back. On turn 1 you choose there who comes along, and tap the unit to go with |
 | Execute | Hold the button briefly, so it never happens by accident |
 
 **Watching a turn on a large map.** The view goes once to where you see something happen, as close as fits, and stays there. Move the map and it stays where you put it. Otherwise it goes back to where you were planning.
