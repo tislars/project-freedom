@@ -29,7 +29,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats, hidden, noise, hears, eyes`. For `"move"` the target is the hex |
 | `known(side)` | Who that side knows of and is still in the fight. **Draw only these enemies** |
 | `remembered()` | Enemies you saw before and don't see now: `id, hex, facing, turn` of the last time |
-| `objective()` | What has to be done: `kind`, `state` ("", "done", "failed"), `hexes` it is about, `get_out` 1 if everyone has to leave after it, `exits` (hexes where they can). And `count, over` (break_out), `ready` 1 when the big charge lies there (blow_up), `held`, who can be freed: `name, type, hex, facing` (free) |
+| `objective()` | What has to be done: `kind`, `state` ("", "done", "failed"), `hexes` it is about, `get_out` 1 if everyone has to leave after it, `exits` (hexes where they can). And `count, over` (break_out), `ready` 1 when the big charge lies there (blow_up), `held`, who can be freed: `name, type, hex, facing` (free). With `unsure` 1 you don't know yet at which place it is, and `hexes` has them all. `lost`, only while there is someone: who can join you on the way, the same as `held` |
 | `lamp()` | The lamp, empty in a mission without alarm. `state` "quiet", "suspicious" or "alarm", `signs` of `signs_most`, `report`: your turns until they all report, 0 at the end of this one, -1 when you don't know. In the alarm `unseen` of `unseen_most` turns. `wave`: your turns until the reinforcements come, -1 when none do. `flag`: the hex where they think you are, or -1 |
 | `orders(id)` | An enemy that was observed, also when he is out of view: `role` ("" or "reserve"), `route` (`hex, facing`, one for each turn; facing -1 is where he walks), `looks` (a facing for each turn, if he stands and looks round), `alarm_post` (-1: he stays). Otherwise empty |
 | `fates()` | What became of each of yours, as in the event `end`: `id, fate`. "" for who is still in it |
@@ -70,7 +70,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `work` | `id`, `from`, `at`, `facing`, `left`: turns of work after this one. With 0 he only has to hold there |
 | `ready` | `id`, `at`. The big charge lies there, anyone can set it off |
 | `job` | `state` "done" or "failed", when there is still a way out to go. Otherwise `end` follows at once |
-| `freed` | `id` of a new soldier of yours, `at`, `name` |
+| `freed` | `id` of a new soldier of yours, `at`, `name`. Who was held, or was lost and joins you |
+| `learned` | `place`, `hexes`: now you know where the job is |
 | `home` | `id`, `at`, `how`: "edge", he walked off, "slip", he slipped away, or "carried": he was down, the job is done and no enemy is left. Nobody slips away while a friend can still be rescued. He is `is_out()` now |
 | `knife`, `go`, `patch` | `id`, `target`, `from`, `at`, `facing`, `left`. `patch` also has the `strength` he has now |
 | `stow`, `climb`, `trap`, `cut_down`, `fuse` | `id`, `from`, `at` (hex), `facing`, `left`. `stow` also has the `body`, the number of the enemy who isn't drawn any more. After `climb` comes a `move`, after `cut_down` an `opened`, and a fuse ends in a `blast` |
@@ -118,6 +119,8 @@ For the screen it also has `briefing` (the job in one sentence), `goal` (the sam
 | `{"kind": "free", "place": "cell", "soldiers": [{"name", "type", "hex", "facing"}]}` | as `take`. At least one of them must get home |
 | `{"kind": "break_out", "edge": "west", "count": 3}` | so many went over that edge |
 
+- `"among": ["upper", "lower"]` in `win`: `place` is one of these, and the player doesn't know which. He learns it when one of his observes an enemy with `"tells": true`, or stands on one of the places. A set of routes can have its own `win`, so each set has it somewhere else.
+- `"lost": [{"name", "type", "hex", "facing"}]`: soldiers on the way who join as soon as one of yours stands next to them, and can move and act at once. They count for `break_out`. `"strength"` if that isn't full.
 - `"get_out": true`: after the job everyone still has to get out, by an edge or by slipping away. That is so for the last three unless it says `false`, and not for the first two unless it says `true`.
 - `"exits": ["west"]`: the edges of the level where they can leave. Without it: all of them.
 - You lose when nobody of yours is left in it and the job isn't done, or nobody got home. If the job has become impossible it is "failed", and the others can still walk off.

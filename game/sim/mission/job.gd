@@ -2,6 +2,8 @@ class_name Job
 extends RefCounted
 ## What a mission is about, how far it is, and getting out (design, section 8). What to do is in Mission.win, from the mission's data:
 ## {"kind": "all_out"}, {"kind": "take", "place"}, {"kind": "blow_up", "place"}, {"kind": "free", "place", "soldiers"} or {"kind": "break_out", "edge", "count"}.
+## With "among", some places of which "place" is one, you don't know which it is until one of yours observes an enemy with "tells" in its data, or stands on one of them.
+## Mission.lost has who can join you on the way: he does when one of yours stands next to him.
 ## With "get_out" the mission only ends when nobody of yours is left in it. All but the first two have that unless they say no.
 
 const GET_OUT: Array[String] = ["blow_up", "free", "break_out"]
@@ -9,6 +11,7 @@ const GET_OUT: Array[String] = ["blow_up", "free", "break_out"]
 var state: String = ""  ## "done" or "failed".
 var work: Dictionary = {}  ## Who works on the big charge: id -> [hex, how many turns of work are left].
 var freed: PackedInt32Array = []  ## Who was held and is yours now.
+var learned: bool = false  ## You know which of the places it is.
 
 
 static func gets_out(m: Mission) -> bool:
@@ -18,6 +21,44 @@ static func gets_out(m: Mission) -> bool:
 ## The hexes it is about.
 static func hexes(m: Mission) -> PackedInt32Array:
 	return m.level.places.get(m.win.get("place", ""), m.level.edges.get(m.win.get("edge", ""), PackedInt32Array()))
+
+
+## Whether you still have to find out which place it is.
+func is_unsure(m: Mission) -> bool:
+	return m.win.has("among") and not learned
+
+
+## The hexes as far as you know: of all the places that it can be.
+func known_hexes(m: Mission) -> PackedInt32Array:
+	if not is_unsure(m):
+		return hexes(m)
+	var list := PackedInt32Array()
+	for id: String in m.win.among:
+		list.append_array(m.level.places[id])
+	return list
+
+
+## After each action: did you find out where it is, and does someone join you?
+func find_out(m: Mission) -> void:
+	var standing := _ours(m).filter(func(s: Squad) -> bool: return not s.is_out())
+	if is_unsure(m):
+		var on := known_hexes(m)
+		if standing.any(func(s: Squad) -> bool: return s.hex in on) or m.groups.values().any(func(g: Group) -> bool: return g.tells and g.observed):
+			learned = true
+			m._say({"kind": "learned", "place": m.win.place, "hexes": hexes(m)})
+	for d: Dictionary in m.lost.duplicate():
+		var at := m.level.at(int(d.hex[0]), int(d.hex[1]))
+		if standing.any(func(s: Squad) -> bool: return s.hex == at or m.level.can_touch(s.hex, at)):
+			m.lost.erase(d)
+			_join(m, d)
+
+
+static func _join(m: Mission, d: Dictionary) -> Squad:
+	var s := m.add(Squad.OURS, d.type, m.free_hex(m.level.at(int(d.hex[0]), int(d.hex[1]))), int(d.get("facing", 0)), d.name)
+	s.strength = int(d.get("strength", s.strength))
+	m._say({"kind": "freed", "id": s.id, "at": s.hex, "name": s.name})
+	m.look_round()
+	return s
 
 
 ## The hexes where yours can leave.
@@ -104,10 +145,7 @@ func after_enemy(m: Mission, stood: PackedInt32Array) -> void:
 
 func _free(m: Mission) -> void:
 	for d: Dictionary in m.win.soldiers:
-		var s := m.add(Squad.OURS, d.type, m.free_hex(m.level.at(int(d.hex[0]), int(d.hex[1]))), int(d.get("facing", 0)), d.name)
-		freed.append(s.id)
-		m._say({"kind": "freed", "id": s.id, "at": s.hex, "name": s.name})
-	m.look_round()
+		freed.append(_join(m, d).id)
 
 
 func set_state(m: Mission, to: String) -> void:
@@ -148,13 +186,14 @@ func check(m: Mission) -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"state": state, "freed": Array(freed), "work": work.keys().map(func(id: int) -> Array: return [id, work[id][0], work[id][1]])}
+	return {"state": state, "freed": Array(freed), "learned": learned, "work": work.keys().map(func(id: int) -> Array: return [id, work[id][0], work[id][1]])}
 
 
 static func from_dict(d: Dictionary) -> Job:
 	var it := Job.new()
 	it.state = d.state
 	it.freed = PackedInt32Array(d.freed)
+	it.learned = d.get("learned", false)
 	for one: Array in d.work:
 		it.work[int(one[0])] = [int(one[1]), int(one[2])]
 	return it
