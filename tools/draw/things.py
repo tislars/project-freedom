@@ -1,0 +1,202 @@
+"""Builds a level file from simple shapes: one mesh for all that stays, and each house twice, closed and cut open.
+Here lengths are metres and y counts to the NORTH, as Blender does."""
+import math, random
+import bpy  # brings mathutils along
+from mathutils import Vector as V, Matrix
+import level as L
+from shapes import Mesh, ico
+
+THICK = .30
+FRONT, BACK_WALL, INNER = 1.0, 2.3, 1.35    # how high the walls of an open house are: towards the camera, away from it, inside
+OUT = 15                                    # how far roads run on past the edge of the level
+
+rng = random.Random(7)
+P = lambda p: V((p[0] / 100, -p[1] / 100, 0))
+
+
+def build(level):
+    global rng
+    rng = random.Random(level['name']); rest = Mesh('rest'); ground(rest, level)
+    for l in level.get('lines', []): line(rest, l)
+    for t in level.get('things', []): thing(rest, t)
+    houses = {}
+    for h in level.get('houses', []):
+        rng = random.Random(level['name'] + h['id']); r = rng.random()
+        closed, opened = Mesh('closed ' + h['id']), Mesh('open ' + h['id']); close(closed, h, r); open_up(opened, h, r)
+        houses[h['id']] = closed, opened
+    return rest, houses
+
+
+def flat(m, pts, z, mat, r=None): m.add([(x, y, z) for x, y in pts], [tuple(range(len(pts)))], mat, r)
+
+
+# Ground
+
+def ground(m, level):
+    flat(m, [(-150, -150), (200, -150), (200, 100), (-150, 100)], -.04, 'paper', .5); w, h = L.size(level)
+    def on(p):    # what runs off the level runs on outside it
+        x, y = p; return (x - 100 * OUT * (x <= 0) + 100 * OUT * (x >= w - 5), y - 100 * OUT * (y <= 0) + 100 * OUT * (y >= h - 5))
+    for i, g in enumerate(level.get('ground', [])):
+        kind, pts = g['kind'], g['points']; z = -.035 + i * .003; around = [P(on(p)) for p in pts]; xy = [(p.x, p.y) for p in around]
+        if kind in ('grass', 'road', 'path', 'yard', 'field', 'water', 'bridge', 'ford'):
+            # Roads of one kind have the same number, so no line is drawn where they meet.
+            flat(m, xy, z, {'grass': 'paper', 'bridge': 'wood', 'ford': 'path'}.get(kind, kind), L.GROUND and .11 + .07 * sorted(L.GROUND).index(kind))
+        x0, x1, y0, y1 = min(p[0] for p in pts), max(p[0] for p in pts), min(p[1] for p in pts), max(p[1] for p in pts)
+        spots = lambda dx, dy: [(x, y) for i in range(int((x1 - x0) / dx) + 1) for j in range(int((y1 - y0) / dy) + 1) for x, y in [(x0 + dx * (i + .5), y0 + dy * (j + .5))] if L.inside((x, y), pts)]
+        if kind == 'field':
+            for x, y in spots(160, 85):
+                q = P((x, y)); m.box((q.x, q.y, z + .004), (1.62, .10, .004), 'furrow', r=.3)
+        if kind == 'water':
+            for x, y in spots(230, 170): q = P((x + rng.uniform(-90, 90), y + rng.uniform(-60, 60))); m.box((q.x, q.y, z + .004), (rng.uniform(.6, 2.0), .07, .004), 'ripple', r=.3)
+            for a, b in zip(pts, pts[1:] + pts[:1]):
+                if not ((a[0] == b[0] and a[0] in (0, w)) or (a[1] == b[1] and a[1] in (0, h))): m.beam(P(on(a)), P(on(b)), .45, .16, 'bank')
+        if kind == 'bridge':
+            for a, b in zip(pts, pts[1:] + pts[:1]):
+                if math.dist(a, b) > 1.2 * min(x1 - x0, y1 - y0): m.beam(P(a) + V((0, 0, .5)), P(b) + V((0, 0, .5)), .25, 1.0, 'stone')
+        if kind == 'crops':
+            for x, y in spots(128, 112): q = P((x, y)); m.box((q.x, q.y, .42), (1.12, .74, .84 + rng.uniform(-.08, .08)), 'corn', r=rng.random())
+        if kind == 'bushes':
+            for x, y in spots(75, 65): q = P((x + rng.uniform(-20, 20), y + rng.uniform(-20, 20))); s = rng.uniform(.38, .58); ball(m, (q.x, q.y, s * .55), s, rng.random())
+    # Tufts of grass where nothing else is.
+    for _ in range(level['cols'] * level['rows'] // 11):
+        x, y = rng.uniform(100, w - 100), rng.uniform(100, h - 100)
+        if any(L.inside((x, y), g['points']) for g in level.get('ground', [])) or any(q['x'] - 80 < x < q['x'] + q['w'] + 80 and q['y'] - 80 < y < q['y'] + q['d'] + 80 for q in level.get('houses', [])): continue
+        q = P((x, y))
+        for k in range(3): m.beam(q + V((.16 * k, 0, 0)), q + V((.16 * k + .05, 0, .38 - .05 * k)), .07, .04, 'ink')
+
+
+def ball(m, c, s, r):
+    vs, fs = ico(3); m.add([V((v.x, v.y, v.z * .95)) * s * (1 + .035 * math.sin(7 * v.x + 5 * v.y + c[0])) + V(c) for v in vs], fs, 'leaf', r)
+
+
+# Lines and things
+
+def line(m, l):
+    kind = l['kind']; r = rng.random()
+    for a, b in L.line_pieces(l):
+        a, b = P(a), P(b); long = (b - a).length; along = (b - a) / long; turn = Matrix.Rotation(math.atan2(along.y, along.x), 3, 'Z')
+        def bar(z0, z1, thick, mat, more=0, r=None): c = (a + b) / 2; m.box((c.x, c.y, (z0 + z1) / 2), (long + more, thick, z1 - z0), mat, turn, r=r)
+        if kind == 'low_wall': bar(0, 1.1, .42, 'stone', .42, r)
+        elif kind == 'wall': bar(0, 2.3, .40, 'wall', .40, r); bar(2.3, 2.42, .56, 'stone', .56, r)
+        elif kind == 'hedge':
+            n = max(1, round(long / .62)); q = rng.random()
+            for i in range(n + 1): p = a.lerp(b, i / n); s = rng.uniform(.50, .62); ball(m, (p.x, p.y, .62), s, q + rng.uniform(-.004, .004))
+        elif kind == 'fence':
+            n = max(1, round(long / 1.5))
+            for i in range(n + 1): p = a.lerp(b, i / n); m.box((p.x, p.y, .55), (.16, .16, 1.15), 'wood')
+            for z in (.45, .88): m.beam(a + V((0, 0, z)), b + V((0, 0, z)), .07, .13, 'wood')
+        elif kind == 'sandbags':
+            n = max(2, round(long / .66))
+            for k in range(3):
+                for i in range(n - k % 2): p = a + along * (long / n) * (i + .5 + .5 * (k % 2)); m.box((p.x, p.y, .19 + k * .34), (.62, .46, .33), 'stone', turn, jitter=.03)
+        elif kind == 'wire':
+            n = max(1, round(long / 1.6)); side = along.cross(V((0, 0, 1)))
+            for i in range(n + 1):
+                p = a.lerp(b, i / n)
+                for s in (-1, 1): m.beam(p + side * .32 * s, p - side * .32 * s + V((0, 0, .95)), .07, .07, 'ink')
+            turns = round(long / .42); last = None
+            for i in range(turns * 7 + 1):
+                f = i / (turns * 7); g = 2 * math.pi * i / 7; p = a.lerp(b, f) + side * .36 * math.cos(g) + V((0, 0, .5 + .36 * math.sin(g)))
+                if last: m.beam(last, p, .035, .035, 'ink', r=.5)
+                last = p
+
+
+def crate(m, x, y, s, z=0, yaw=.0): m.box((x, y, z + s / 2), (s, s, s), 'wood', Matrix.Rotation(yaw, 3, 'Z'))
+
+
+def thing(m, t):
+    p = P((t['x'], t['y'])); x, y = p.x, p.y; kind = t['kind']
+    if kind == 'crates': crate(m, x - .03, y + .05, .86, yaw=.1); crate(m, x - .08, y + .08, .55, .86, .5); crate(m, x + .32, y - .42, .46, yaw=.35)
+    elif kind == 'tree':
+        s = rng.uniform(1.25, 1.75); h = s * 1.25 + .6; m.tube((x, y, 0), (x, y, h), .17, .14, 'wood', 6); q = rng.random()
+        for dx, dy, dz, f in ((0, 0, .1, .92), (-.42, .1, -.1, .62), (.40, -.18, -.28, .62), (.12, .3, .32, .6)): ball(m, (x + dx * s, y + dy * s, h + dz * s), s * f, q + dx * .001)
+    elif kind == 'well':
+        m.lathe(p, [(.78, 0), (.78, 1.0), (.56, 1.0), (.56, .5)], 'stone', 8); m.lathe(p + V((0, 0, .8)), [(.57, 0), (.57, .02)], 'dark', 8)
+        for s in (-1, 1): m.box((x + s * .68, y, 1.25), (.12, .12, 2.5), 'wood')
+        for s in (-1, 1):
+            a = [(x - 1.05, y + s * .8, 2.2), (x + 1.05, y + s * .8, 2.2), (x + 1.05, y, 2.8), (x - 1.05, y, 2.8)]
+            m.add([(u, v, w + .1) for u, v, w in a] + a, [(0, 1, 2, 3) if s < 0 else (3, 2, 1, 0), (4, 5, 1, 0), (5, 6, 2, 1)], 'roof', .77)
+    elif kind == 'rock':
+        for dx, dy, w, h, q in ((0, 0, 1.3, .85, .3), (.62, -.45, .62, .42, 1.1), (-.55, -.4, .5, .3, .7)): m.box((x + dx, y + dy, h / 2), (w, w * .8, h), 'stone', Matrix.Rotation(q, 3, 'Z'), jitter=.09, taper=.62)
+    elif kind == 'cart':
+        m.box((x, y, .82), (2.0, 1.15, .12), 'wood')
+        for s in (-1, 1): m.box((x, y + s * .55, 1.06), (2.0, .07, .40), 'wood')
+        for s in (-1, 1): m.beam((x + .9, y + s * .3, .80), (x + 2.0, y + s * .3, .22), .09, .09, 'wood')
+        for s in (-1, 1): m.loft([(V((x - .1, y + s * .62, .6)), V((1, 0, 0)), V((0, 0, 1)), .6, .6), (V((x - .1, y + s * .74, .6)), V((1, 0, 0)), V((0, 0, 1)), .6, .6)], 'ink', 14)
+        for dx, w in ((-.5, .8), (.35, .7)): m.box((x + dx, y, 1.12), (w, .85, .5), 'canvas', jitter=.05)
+    elif kind == 'barrel':
+        for dx, dy, h in ((-.18, .2, 1.05), (.32, -.22, 1.0)): m.lathe((x + dx, y + dy, 0), [(.30, 0), (.36, .3), (.36, h - .3), (.30, h)], 'wood', 9)
+    elif kind == 'table':
+        m.box((x, y, .80), (1.25, .80, .10), 'wood')
+        for dx in (-.52, .52):
+            for dy in (-.3, .3): m.box((x + dx, y + dy, .38), (.10, .10, .76), 'wood')
+        m.box((x + .2, y + .05, .93), (.34, .26, .16), 'white'); m.box((x - .3, y - .1, .90), (.16, .16, .12), 'ink')
+    elif kind == 'bench': m.box((x, y, .45), (1.5, .42, .10), 'wood'); [m.box((x + dx, y, .2), (.10, .36, .4), 'wood') for dx in (-.6, .6)]
+    elif kind == 'lamp': m.tube(p, p + V((0, 0, 3.7)), .11, .09, 'ink', 6); m.loft([(p + V((0, 0, z)), V((1, 0, 0)), V((0, 1, 0)), q, q) for q, z in ((.16, 3.6), (.40, 3.95), (.40, 4.05), (.12, 4.35))], 'lamp', 6)
+    elif kind == 'sign': m.tube(p, p + V((0, 0, 2.1)), .07, .06, 'ink', 6); m.box((x + .35, y - .06, 1.85), (1.15, .08, .34), 'wood'); m.box((x - .25, y - .06, 1.45), (.95, .08, .30), 'wood')
+
+
+# Houses
+
+def close(m, h, r):
+    x0, y1 = h['x'] / 100, -h['y'] / 100; w, d = h['w'] / 100, h['d'] / 100; x1, y0 = x0 + w, y1 - d; church = h.get('church'); roof = 'roof2' if h.get('roof') == 'slate' else 'roof'
+    high = 4.8 if church else 3.2; along = h.get('ridge', 'x') == 'x'; rise = min(3.6, max(2.0, (d if along else w) * (.52 if church else .42))); o = .5
+    # Walls up to the ridge, then two slabs of roof that stick out.
+    if along:
+        ym = (y0 + y1) / 2; m.add([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0), (x0, y0, high), (x1, y0, high), (x1, y1, high), (x0, y1, high), (x0, ym, high + rise), (x1, ym, high + rise)], [(0, 1, 5, 4), (1, 2, 6, 9, 5), (2, 3, 7, 6), (3, 0, 4, 8, 7)], 'wall', r)
+        k = rise / (d / 2); lo = high - o * k
+        for s, ye in ((-1, y0 - o), (1, y1 + o)):
+            a = [(x0 - o, ye, lo), (x1 + o, ye, lo), (x1 + o, ym, high + rise), (x0 - o, ym, high + rise)]; m.add([(x, y, z + .16) for x, y, z in a] + a, [(0, 1, 2, 3) if s < 0 else (3, 2, 1, 0), (4, 5, 1, 0), (5, 6, 2, 1), (7, 4, 0, 3), (7, 6, 5, 4)], roof, r)
+        stack = (x0 + w * .68, ym - 1.0, high + rise - k)
+    else:
+        xm = (x0 + x1) / 2; m.add([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0), (x0, y0, high), (x1, y0, high), (x1, y1, high), (x0, y1, high), (xm, y0, high + rise), (xm, y1, high + rise)], [(0, 1, 5, 8, 4), (1, 2, 6, 5), (2, 3, 7, 9, 6), (3, 0, 4, 7)], 'wall', r)
+        k = rise / (w / 2); lo = high - o * k
+        for s, xe in ((-1, x0 - o), (1, x1 + o)):
+            a = [(xe, y0 - o, lo), (xe, y1 + o, lo), (xm, y1 + o, high + rise), (xm, y0 - o, high + rise)]; m.add([(x, y, z + .16) for x, y, z in a] + a, [(3, 2, 1, 0) if s < 0 else (0, 1, 2, 3), (4, 7, 3, 0), (0, 1, 5, 4)], roof, r)
+        stack = (xm + 1.0, y0 + d * .68, high + rise - k)
+    if h.get('chimney'): m.box((stack[0], stack[1], stack[2] + .55), (.95, .8, 1.5), 'white')
+    if church:
+        c = ((x0 + x1) / 2, y0 + 1.6) if along is False else (x0 + 1.6, (y0 + y1) / 2); top = high + rise
+        m.box((c[0], c[1], top + .3), (2.0, 2.0, 2.8), 'wall'); m.box((c[0], c[1] - 1.0, top + .85), (.7, .08, 1.0), 'window'); m.box((c[0] + 1.0, c[1], top + .85), (.08, .7, 1.0), 'window'); q = 1.35; z = top + 1.7
+        m.add([(c[0] - q, c[1] - q, z), (c[0] + q, c[1] - q, z), (c[0] + q, c[1] + q, z), (c[0] - q, c[1] + q, z), (c[0], c[1], z + 2.3)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)], 'roof', .4)
+    for v in h.get('windows', []):
+        x, y, side = spot(h, v)
+        if church: panel(m, x, y, 2.7, .95, 2.5, side, 'lit' if v.get('lit') else 'window')
+        else:
+            panel(m, x, y, 1.85, .95, 1.15, side, 'lit' if v.get('lit') else 'window'); q = V(side) * .10
+            m.box((x + q.x, y + q.y, 1.18), (1.25, .26, .14) if side[0] == 0 else (.26, 1.25, .14), 'white')
+    for v in h.get('doors', []):
+        x, y, side = spot(h, v); q = V(side) * .3; panel(m, x, y, 1.1, 1.2, 2.2, side, 'door'); m.box((x + q.x, y + q.y, .08), (1.6, .6, .16) if side[0] == 0 else (.6, 1.6, .16), 'stone')
+
+
+def spot(h, o):
+    """The middle of a door or window, and which way is out."""
+    a, b = L.sides(h)[o['side']]; long = math.dist(a, b); f = o['at'] / long; p = P((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
+    return p.x, p.y, {'n': (0, 1, 0), 's': (0, -1, 0), 'e': (1, 0, 0), 'w': (-1, 0, 0)}[o['side']]
+
+
+def panel(m, x, y, z, w, h, side, mat): m.box((x + side[0] * .02, y + side[1] * .02, z), (w, .10, h) if side[0] == 0 else (.10, w, h), mat)
+
+
+def open_up(m, h, r):
+    x0, y1 = h['x'] / 100, -h['y'] / 100; w, d = h['w'] / 100, h['d'] / 100; x1, y0 = x0 + w, y1 - d
+    flat(m, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], .03, 'floor', .5); n = round(d / .8)
+    for i in range(1, n): m.box(((x0 + x1) / 2, y0 + d * i / n, .034), (w, .05, .006), 'plank', r=.3)
+    def bar(a, b, z0, z1, thick, mat='wall', q=r):
+        c = (a + b) / 2; v = b - a; m.box((c.x, c.y, (z0 + z1) / 2), (abs(v.x) + thick * (abs(v.x) < .01), abs(v.y) + thick * (abs(v.y) < .01), z1 - z0), mat, r=q)
+    for side, (a, b) in L.sides(h).items():
+        high = FRONT if side in 'se' else BACK_WALL; into = {'n': V((0, -1, 0)), 's': V((0, 1, 0)), 'e': V((-1, 0, 0)), 'w': V((1, 0, 0))}[side] * (THICK / 2); along = (P(b) - P(a)).normalized()
+        holes = [(o['at'], L.WINDOW) for o in h.get('windows', []) if o['side'] == side]; doors = [(o['at'], L.DOOR) for o in h.get('doors', []) if o['side'] == side]
+        for p, q in L.openings(a, b, holes + doors): bar(P(p) + into, P(q) + into, 0, high, THICK)
+        for at, wide in holes:
+            c = P(a) + along * (at / 100) + into; half = along * (wide / 200); sill = .62 if side in 'se' else .95
+            bar(c - half, c + half, 0, sill, THICK); bar(c - half, c + half, sill, sill + .10, THICK + .12, 'white', .2)
+            if side in 'nw': bar(c - half, c + half, sill + .10, high - .22, .08, 'window', .2); bar(c - half, c + half, high - .22, high, THICK)
+        for at, wide in doors:
+            # The door stands open, into the room.
+            c = P(a) + along * (at / 100); hinge = c - along * .56 + into * 2; m.box(hinge + into.normalized() * .5 + V((0, 0, min(high, 2.1) / 2)), (.09, 1.0, min(high, 2.1)) if side in 'ns' else (1.0, .09, min(high, 2.1)), 'door', r=.3)
+            s = c + into; m.box((s.x, s.y, .03), (1.2, THICK, .05) if side in 'ns' else (THICK, 1.2, .05), 'wood', r=.3); s = c - into * 2; m.box((s.x, s.y, .08), (1.6, .6, .16) if side in 'ns' else (.6, 1.6, .16), 'stone', r=.3)
+    for wall in h.get('inner', []):
+        a, b = sorted((tuple(wall['from']), tuple(wall['to'])))
+        for p, q in L.openings(a, b, [(at, L.DOOR) for at in wall.get('doors', [])]): bar(P(p), P(q), 0, INNER, .22)
+    for t in h.get('things', []): thing(m, t)
