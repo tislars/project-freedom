@@ -12,6 +12,7 @@ const GUN_WAY := 12  ## How long an empty gun may take to reach, in beats.
 const MEN_WAY := 9  ## How long survivors may take to reach, in beats.
 const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
+const CONTACT := 2  ## A unit with a known enemy this close is no reserve.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
 const GUARD := "rear guard"
 const SCOUT := "scout looks"
@@ -43,6 +44,7 @@ var _floods: Dictionary = {}
 var _ways: Dictionary = {}  ## Enemy id to its way to the nearest place or exit.
 var _danger: PackedInt32Array
 var _raked: PackedInt32Array  ## The same for units without armour: known fire lanes are worse for them.
+var _sent: Dictionary = {}  ## The unit that goes because of papers, by id to its order.
 var _target: Unit
 var _friends: Array[Unit]
 var _foes: Array[Unit]
@@ -82,12 +84,14 @@ func _take_in(view: Battle, side: int, leader: Dictionary) -> void:
 func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", leader: Dictionary = {}) -> Dictionary:
 	_take_in(view, side, leader)
 	last_plan = last_plan.get_slice(", ", 0)
+	_sent = _reserve()
 	var drafts := _drafts()
 	if _is_over(last_plan):
 		last_plan = ""
 	if last_plan != "" and _friends.any(func(u: Unit) -> bool: return u.walking()):
 		drafts.append([last_plan, _detours()])  # Carry on with the orders already given.
 		_add_errands(drafts[-1][1], _errands(_fetch()))
+		drafts[-1][1].merge(_sent, true)
 	var guesses := _guesses()
 	_find_ghost()
 	var results: Array[PackedInt32Array] = []
@@ -118,6 +122,9 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		orders[Battle.buyer(_side)] = Order.buy(wanted)
 	if _v.charge != null and _side != _v.attacker():
 		orders[Battle.fuser(_side)] = _fuse(orders, guesses)
+	var papers := Satchel.draft(_v, _side, seed_value) if _leader.get("writes", false) else null
+	if papers != null:
+		orders[Battle.satcheler(_side)] = papers
 	return orders
 
 
@@ -234,7 +241,7 @@ func _rear_guard(orders: Dictionary) -> Dictionary:
 	var best := 1 << 30
 	var guard: Unit = null
 	for u in _friends:
-		if u.broken or u.type.barrage > 0 or u.kind == UnitType.SCOUTS:
+		if u.broken or u.type.barrage > 0 or u.kind == UnitType.SCOUTS or _sent.has(u.id):
 			continue
 		var s := _v.map.gap(u.hex, _ghost.hex) + (0 if u.kind in fit else 4)
 		if s < best:
@@ -419,7 +426,9 @@ func _drafts() -> Array:
 		_soldiers_first(d[1])
 		d[1].merge(works, true)
 		_add_errands(d[1], errands)
+		d[1].merge(_sent, true)
 		var guards: Array[Unit] = []
+		guards.assign(_sent.keys().map(_v.unit))
 		for p in _v.places.size():
 			if _v.owners[p] == _side:
 				_keep_garrison(d[1], _v.places[p], guards)
@@ -743,7 +752,7 @@ func _creep() -> Dictionary:
 			extra[h] = watched[h] * SNEAK + (FRONTAL if _v.map.gap(h, e.hex) == 1 and _v.map.in_front(e.hex, e.facing, h) else 0)
 		# From the target back to everyone at once.
 		var flood := _v.map.flood(e.hex, true, extra)
-		var able := _friends.filter(func(u: Unit) -> bool: return u.type.foot and u.type.barrage == 0 and not u.broken and not u.pinned() and flood[0][u.hex] < FRONTAL)
+		var able := _friends.filter(func(u: Unit) -> bool: return u.type.foot and u.type.barrage == 0 and not u.broken and not u.pinned() and not _sent.has(u.id) and flood[0][u.hex] < FRONTAL)
 		able.sort_custom(func(a: Unit, b: Unit) -> bool: return flood[0][a.hex] < flood[0][b.hex])
 		for u: Unit in able:
 			var way := PackedInt32Array()
@@ -921,6 +930,38 @@ func _bridge() -> Dictionary:
 		elif bank >= 0:
 			orders[u.id] = _go(u, bank, -1, false)
 	return orders
+
+
+## Sends a unit to the place in papers that this side found and believes: the one that can be near it first, of those
+## that no known enemy is close to and that don't guard a place alone.
+func _reserve() -> Dictionary:
+	if not Satchel.believed(_v, _side):
+		return {}
+	var s: Satchel = _v.satchels[1 - _side]
+	var near := func(h: int) -> bool: return Satchel._gap(_v, h, s.place) <= Satchel.CLOSE
+	var best := (s.found + Satchel.LASTS - _v.turn + 1) * Battle.BEATS
+	var who: Unit = null
+	var spot := -1
+	for u in _friends:
+		if u.broken or u.pinned() or u.type.barrage > 0 or u.kind == UnitType.SCOUTS or u.id in s.there:
+			continue
+		if near.call(u.hex):
+			return {u.id: Order.hold(_facing_from(u.hex))}
+		if _foes.any(func(e: Unit) -> bool: return not e.broken and _v.map.gap(e.hex, u.hex) <= CONTACT) or _guards_alone(u):
+			continue
+		var cost: PackedInt32Array = _floods[u.id][0]
+		for h in _v.map.count:
+			var time := cost[h] / u.type.speed
+			if time < best and near.call(h) and _v.unit_at(h) == null:
+				best = time
+				who = u
+				spot = h
+	return {who.id: _go(who, spot, -1, false)} if who != null else {}
+
+
+func _guards_alone(u: Unit) -> bool:
+	return _v.places.any(func(p: PackedInt32Array) -> bool:
+		return u.hex in p and not _friends.any(func(f: Unit) -> bool: return f != u and not f.broken and f.hex in p))
 
 
 ## Sends the unit that can be there first to each cache and to the prize of the telegram, unless that takes too long or a

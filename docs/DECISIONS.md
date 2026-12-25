@@ -741,6 +741,37 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 
 **Consequences:** the campaign treats a withdrawal as a lost battle whose survivors live. If it should cost less than that, it has to read `withdrawn`. A new prize needs a kind that `_claim()` knows. Lars has to judge whether a turn 4 that depends on the seed feels open or like a dice roll.
 
+## ADR-053: The lost satchel
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** nothing let you mislead the enemy on purpose, except by moving troops. Issue 102 lets one of your units carry papers about one place, for the enemy to find.
+
+**Decision:**
+- `Satchel` holds the place, the carrier, the turn it was found and whether the lie was caught. Writing one is an order of a side under a key of its own (`Battle.satcheler`), as with buying (ADR-036). So the save, the draft and the study view need no new format.
+- Trust is data: `trust` in `data/commanders.json`, and `writes` for who writes papers. During a battle it is in `Battle.trust`. The screen where you write shows the trust he starts with, because it is part of his known character.
+- A view holds your own papers without whether they were found, and the enemy's only once your side found them, without who carried them. So the forecast, the radio and the playback can't tell more. The forecast only warns when an enemy you know of will come next to the carrier.
+- Acting on papers is not a plan of its own: the same reserve order goes into every draft. So it needs no codeword, the radio says nothing new, and no extra draft has to be played out. The best plan is chosen with the reserve on its way.
+- A reserve is any unit but scouts and mortars that isn't broken or pinned, has no known enemy within 2 hexes, doesn't guard a place alone, and can be there in time. The one that is there first goes. Units that were already near that place when the papers were found don't count.
+- The papers fit the side: an attacker names where it comes, a defender what it holds.
+- May the enemy lie to you as well: yes, as the issue proposes. Capt. Threll writes once per battle, as soon as an enemy he knows of is within 6 hexes. The seed decides whether he names the place with the most of his units nearby (one in three) or the fewest.
+- You judge papers yourself, so his are shown for 3 turns whatever you see.
+
+**Tried first,** as the issue asks: papers put in the enemy's hands on turn 1 or 3, about each place in turn, with a trust of 3. Each battle was also played without them, in summer, rain, fog and night. A move counts as noticed when the player's side sees the unit at least three hexes from where it is on that beat without the papers.
+
+| Papers | Reserve went | Noticed | Noticed, if he didn't catch the lie |
+| --- | --- | --- | --- |
+| The Ostrel road | 84 of 160 | 67 of 160 (42%) | 51 of 96 |
+| The Veldon crossings | 215 of 240 | 172 of 240 (72%) | 134 of 188 |
+
+At first a reserve had to be more than 4 hexes from every known enemy. On the Ostrel road that failed: 13 of 80 were noticed, and only 1 of 40 about the village of Ostrel. With 2 hexes that became 32 of 80, and 11 of 40. On that road half of the papers still show nothing, mostly because he sees your main force elsewhere, or has no unit to spare. Papers about Ostrel are noticed least, in 27 of 80.
+
+**Balance:** 320 automatic games over all maps but the practice battle, the same seeds as on main, were the same game for game, because the automatic player writes no papers. In 90 games per map it did, by the rule of Capt. Threll: it won 47 instead of 49 on the Ostrel road, and 41 instead of 44 on the Veldon crossings. That is within the chance error. So papers written without a plan behind them bring nothing. Whether a player gains by them isn't measured. Thinking takes as long as on main, with and without papers (12 games each, one machine). All of this was played before the stopwatch and choosing your force came in.
+
+**Left out:** trust that carries over to the next battle. The issue says that a liar who is caught isn't believed next time, but with one satchel per battle that needs a memory between battles, which free battles don't have. The campaign could keep it.
+
+**Consequences:** with command points (issue 98) the limit of one per battle becomes a price of 1. `Satchel.problem` is the place for that. A second satchel in a battle also makes the lost trust count within the battle.
+
 ## ADR-055: Survivors
 
 **Status:** Proposed, to be judged by Lars on the tablet
@@ -759,6 +790,7 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 
 **Measured:** against main with the blind side, on the same seeds.
 - 810 battles, 90 per map: the player won 430 instead of 406 (53% and 50%, with a margin of about 2.5 points on the difference). Per map, main and new: Brannock 37 and 34, Corvane 41 and 43, Halden 49 and 49, Kestrel 53 and 62, Orrin 46 and 48, Ostrel 49 and 51, Sorrel 47 and 47, Tessel 40 and 47, Veldon 44 and 49.
+- 810 battles on other seeds, with the stopwatch and choosing your force: 432 instead of 422. Together that is 862 instead of 828 of 1620, 53% and 51%, with a margin of about 1.8 points. Halden, Corvane and Orrin fell there and Kestrel rose by only 3 of 90, so no single map stands out. Per weather, main and new of 324: summer 175 and 187, rain 163 and 170, fog 152 and 138, night 151 and 160, winter 187 and 207.
 - Per battle the player's side picks up its own 0.58 times and takes prisoners 0.91 times, the enemy 0.26 and 0.67 times. Another 0.70 of the player's units and 0.62 of the enemy's are cut off when they are destroyed. Something is picked up in 88% of the battles.
 - Oslin fetches his own 0.41 times per battle, Varrick 0.22 and Threll 0.17: they also pick up what happens to lie where they end.
 - 100 campaigns with real battles: side 0 won 44 instead of 41, 48 instead of 45 were decided by week 3, and who was ahead after week 3 won 88 both times. Only 48 units lived on, about one in two campaigns. Letting the computer walk 12 beats instead of 9 for its survivors didn't change that (tried before the blind side).
