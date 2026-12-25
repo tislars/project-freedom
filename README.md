@@ -2,15 +2,16 @@
 
 *Working title.* A turn-based tactical strategy game for one player, made for Android tablets.
 
-You command a small force in a fictional war between the 1920s and 1950s. Each turn you and the enemy plan in secret, then both plans play out at the same time. You win by reading your opponent. There are no dice rolls.
+You lead a handful of squads behind enemy lines, in a fictional war between the 1920s and 1950s. They don't know you are there. Sneak past, set an ambush or walk in shooting: every mission can be done in several ways.
 
-In the campaign, *The long front*, two armies fight over a small region for five weeks. Where their columns meet, you play the battle. You can stop at any moment and continue later.
+**The game is being rebuilt into this.** The latest release, v0.8, is still the old game, in which both sides plan in secret.
 
-**Status:** v0.8, in phase 3: the battlefield. A first campaign, nine battles and a practice battle, in five kinds of weather, against three enemy commanders. One of them is a supply battle, where both sides call in units. The APK is under Releases. `make help` lists the build commands (needs Docker).
+**Status:** the new design is written, nothing of it is built yet. The APK of v0.8 is under Releases. `make help` lists the build commands (needs Docker).
 
 | Document | Contents |
 | --- | --- |
 | [docs/GAME-DESIGN.md](docs/GAME-DESIGN.md) | What the game is and how it plays |
+| [docs/INTERFACE.md](docs/INTERFACE.md) | How it is controlled, and what it shows |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture decision records (ADRs): what we chose and why |
 | [docs/PLAN.md](docs/PLAN.md) | Phases, and the test each one must pass |
 | [CLAUDE.md](CLAUDE.md) | Working rules for the coding agent |

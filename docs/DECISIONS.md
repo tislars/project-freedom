@@ -16,7 +16,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-002: Both sides plan in secret, then act at once
 
-**Status:** Accepted
+**Status:** Replaced by ADR-058. Was: accepted
 
 **Context:** the alternatives were alternating turns with visible enemy intentions, an XCOM-like squad, and a deck of order cards.
 
@@ -26,7 +26,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-003: No chance in the rules
 
-**Status:** Accepted
+**Status:** Replaced by ADR-059. Was: accepted
 
 **Context:** XCOM's hit percentages create stories, but also losses that feel undeserved.
 
@@ -46,7 +46,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-005: Runs with unlocks that never add power
 
-**Status:** Accepted
+**Status:** Replaced by ADR-058, after ADR-043. Was: accepted
 
 **Context:** the choice was between long campaigns of 8+ hours and shorter, replayable sessions.
 
@@ -64,7 +64,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-007: The AI searches with the real rules
 
-**Status:** Proposed
+**Status:** Replaced by ADR-060. Was: proposed
 
 **Context:** scripted behaviour is quickly recognised and exploited. A trained neural network would be hard to explain, adjust and debug.
 
@@ -110,7 +110,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-012: One automatic save per run
 
-**Status:** Proposed
+**Status:** Replaced by ADR-061. Was: proposed
 
 **Decision:** the save is a versioned JSON file with the seed, the state and all orders so far. It is written after every order and every executed turn, first to a temporary file and then swapped in.
 
@@ -1035,3 +1035,72 @@ Where he had a unit ready (140 battles per habit) it was 50.8% without a file, â
 **Left out:** his file during a battle (leave the battle to read it, the briefing is in its menu), a word in the report about new stamps, and files that commanders share.
 
 **Consequences:** `game/tools/his_file.gd` repeats these trials. Whether you would play differently because of this can't be measured. That is the question for Lars.
+
+## ADR-058: The revamp: one game about approaching, acting and seeing
+
+**Status:** Accepted. Replaces ADR-002 and ADR-005
+
+**Context:** after v0.8 Lars likes the look and the base, but not the playing. You give a unit a place to go and then wait to see what happens, units feel the same, battles are many turns of trading shots, and the modes feel like several games. Most of the mechanics added in v0.8 came on top of that core and didn't change it. The cause is ADR-002 itself: when both sides plan in secret, no single order has a result of its own.
+
+**Decision:** Lars chose:
+- One unit moves and acts, and you see the result at once. Then the next, then the enemy's turn.
+- A small task force of 4 to 6 named units, each with actions of its own.
+- Every mission starts unseen. Sneaking, an ambush and an open attack are all possible, and can turn into each other.
+- One campaign of hand-made missions. The long front, choosing a force, supply battles, large maps and separate battles go.
+
+**Consequences:** reading the enemy's plan is no longer the heart of the game. Choosing your approach is. Many rules from ADR-031 to ADR-057 go with the old battle, and each gets its verdict when that code is deleted (phase D). The parts that stay: the painted map, the miniatures, effects, sounds, hexes and lines of sight.
+
+## ADR-059: Hit chances, and certainty that you earn
+
+**Status:** Accepted for chances, no undo and permanent loss. Proposed for the numbers. Replaces ADR-003
+
+**Context:** ADR-003 allowed no chance in the rules. Lars now wants percentages, and a harsh game: no undo, and lost is lost. Together those two can feel unfair.
+
+**Decision:** an attack starts at 75%, with four modifiers and no more. An attack from hiding, or from the side on a pinned enemy, is certain. At 0 strength a unit is down for two turns and can be rescued.
+
+**Measured** with a throwaway trial ([combat_sim.py](revamp/combat_sim.py)): two rifles, a machine gun and scouts against riflemen and a machine gun in cover, 600 fights each.
+
+| Approach | Turns | Units lost | Against five: turns | Units lost |
+| --- | --- | --- | --- | --- |
+| Front, all actions | 5.2 | 0.13 | 6.2 | 0.34 |
+| Side and pin, enemy knows | 3.3 | 0.20 | 8.2 | 2.01 |
+| Side and pin, rifles hidden | 2.8 | 0.00 | 3.3 | 0.21 |
+| Ambush, all hidden | 2.0 | 0.00 | 2.3 | 0.00 |
+
+All were won, except the second against five: 73%. Its commander walks in one by one, so a person may do better.
+
+**Tried:** a unit that can be rescued any number of times. Then a frontal attack against five lost nobody any more (0.35 â†’ 0.00). So a second time down is final. Back with 5 strength instead of 3: 0.10.
+
+**Not proven:** the trial has no sight, noise, alarm or way to get into place, and no engineers or tank. The ambush starts with everyone where they should be, so it shows the reward and not the price. A frontal attack takes longer than we want. All of this is measured again with the real rules.
+
+**Consequences:** you can lose a shot, but not without having chosen the risk. The chance is always on the screen first, also that of the enemy's shots.
+
+## ADR-060: The enemy follows roles, and notices who is missing
+
+**Status:** Accepted for the missing reports. Proposed for the details. Replaces ADR-007
+
+**Context:** Lars wants no turn limit, but saw that waiting and picking off loners would then win everything. The present AI searches over secret plans, which no longer exist.
+
+**Decision:** each enemy group has a role in the mission's data: guard, patrol or reserve. It acts by a few fixed rules on what it saw and heard itself. All report every 4 turns. One missing group brings a search, two bring the alarm. Only the reserve ever comes for you, and reinforcements go to the objective. So waiting makes the objective stronger and brings nothing.
+
+**Consequences:** a small program instead of 1,800 lines, and no thinking time. Good enemies now come from good maps, so each mission needs a script that plays its three ways, and one that only waits. That waiting doesn't pay is still a claim from a rough model.
+
+## ADR-061: The mission is saved before you see the result
+
+**Status:** Proposed. Replaces ADR-012
+
+**Context:** with chance and no undo, closing the app during a miss must not help. The old save is a replay of seed and orders.
+
+**Decision:** after every action, and after the whole enemy turn, the full state is written before anything is shown. Chance comes from the seed and a counter of the numbers drawn, not from a generator's state: JSON can't hold that precisely. Every shot draws two numbers, also when it is certain. A preview draws none.
+
+**Consequences:** there is no manual save and no *Start again*. Copying the file still cheats, and we ignore that.
+
+## ADR-062: Build the new game beside the old one
+
+**Status:** Proposed
+
+**Context:** the six beats run through the rules, the AI, the forecast, playback, saves and nearly every test. There is no working point halfway between the old and the new turn.
+
+**Decision:** the long front, choosing a force, and the menu for supply and large battles are removed at once. The new game is built in `game/sim/mission/` and `game/view/mission/`, with new class names, numbers in `data/squads.json`, and maps from the existing files. It never uses `Battle`, `Unit`, `Order`, `AI`, `Forecast` or `BattleScreen`, and a test guards that. The old battle is deleted whole, after Lars has closed the gate of the first full mission.
+
+**Consequences:** the game can be played after every change, and there is no work on the old battle any more. For a while there are two. If the first playable fails its gate twice, the old battles are still there. Old saves can't be carried over.

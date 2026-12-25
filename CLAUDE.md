@@ -1,8 +1,8 @@
 # CLAUDE.md – Project Freedom
 
-An offline, single-player tactical game for Android tablets, in Godot 4 and GDScript. Both sides plan in secret, then act at once.
+An offline, single-player tactical game for Android tablets, in Godot 4 and GDScript. You lead a small task force behind enemy lines: move a unit, act, see the result at once. **The game is being rebuilt (ADR-058, ADR-062).** The secret, simultaneous battle in the code is the old game: don't add to it.
 
-Read `docs/GAME-DESIGN.md` before changing how the game plays, and `docs/DECISIONS.md` before changing how it is built. `docs/PLAN.md` says which phase we are in.
+Read `docs/GAME-DESIGN.md` before changing how the game plays, and `docs/DECISIONS.md` before changing how it is built. `docs/INTERFACE.md` says how it is controlled. `docs/PLAN.md` says which phase we are in. The rules of the old battle are in the design at tag `v0.8`.
 
 ## Rules
 
@@ -11,7 +11,7 @@ Read `docs/GAME-DESIGN.md` before changing how the game plays, and `docs/DECISIO
 3. All game rules live in `game/sim/`, without nodes or scenes. The view only plays events (ADR-008).
 4. The simulation is deterministic: whole numbers, a fixed order, and chance only from the saved seed.
 5. Never give the AI, the forecast or the view information that its side does not have (ADR-006).
-6. Work test-first in `game/sim/`. Every rule in the design has a test, including the village example.
+6. Work test-first in `game/sim/`. Every rule in the design has a test.
 7. Units, terrain and numbers are data, not code (ADR-011).
 8. Record decisions with consequences as a short ADR. When a rule changes, update the design in the same commit.
 9. Ask Lars about anything that changes how the game feels.
