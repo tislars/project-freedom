@@ -453,9 +453,9 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 **Consequences:** a new kind of plan needs a word per commander, or the test fails. A word must never change once it is released, or it breaks the codebooks of players. Whether this is fun or homework can't be measured: play three battles, and then say what each word meant.
 
-## ADR-043: The rules of the long front, as a trial
+## ADR-043: The long front replaces the run
 
-**Status:** Proposed. A trial of the rules without a screen: whether this replaces the run of seven battles is for Lars to decide
+**Status:** Proposed, to be judged by Lars on the tablet. It replaces the run of seven battles in ADR-005 and the save per run in ADR-012
 
 **Context:** issue 109 proposes a campaign of six regions and five weeks, and asks for 100 automatic campaigns before anything is drawn. It has to change if more than half of the battles are worse than 2 against 1, or if most campaigns are decided by week 3.
 
@@ -493,6 +493,18 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 **Consequences:** the trial passes, but not by much: 40 of 100 leaves about 10 either way. The side ahead after week 3 still won 90 of 100 campaigns, so a comeback is rare even when the campaign goes on. A campaign has 5.5 battles, and a battle costs the winner about 30% of its strength and the loser 60 to 90%, which is why a lead grows. 29 campaigns reached week 5, 53 ended at a railhead and 32 because one side had too few units left. Between equal sides an attack on Corvane by the enemy wins more often (45 of 58) than one by the player (35 of 76), which has not been looked into. All of this is computer against computer. The battle AI has no plan of its own for delaying or breaking out.
 
 `FrontAI` estimates battles with the odds in `front.json`, taken from real battles of these trials. When the rules of a battle change, they need another look, with `make campaigns` and `REAL=1`.
+
+**The playable part:**
+- `Campaign` holds the front, your draft and the save. `FrontScreen` runs the week, and `FrontMap` draws it. The map only gets `Front.view(0)`, and the arrows of a march come from the view before and after it. The report uses `Front.news`, which leaves out what the enemy did out of sight.
+- The land is painted by the same code as a battle, from `data/theatre.json`.
+- Splitting and joining happen in a copy of the front. The enemy plans from the front as it was when the week began, also when it plans last.
+- The task of each battle is fixed at the march. Before, the result of one battle could open a way back and change the task of another that had already begun.
+- A battle gets its scenario and its own save file. The campaign takes the result as soon as the last turn is decided, before the battle save goes away. So leaving at any moment repeats a turn at most.
+- `AutoBattle` fights the battles you don't lead on a worker thread, after yours. After leaving, it starts over with the same result.
+
+**Measured:** the same 100 campaigns with real battles, on new seeds, before and after fixing the tasks: side 0 won 46 and 45, and 42 and 44 were decided by week 3. In both, 13% of the battles were worse than 2 to 1, and the side ahead after week 3 won 95. So the trial still passes. Of the 100, 34 ended at a railhead, 52 because one side had too few units and 14 by the count. This counts a railhead only when it was held long enough, which the numbers above don't. In four campaigns on a computer the slowest of 20 battles by the computer took 1.5 seconds, and a plan for a week 0.15. The tablet has not been measured. It made plans faster than that computer before (ADR-020).
+
+**Left out:** the enemy doesn't split or join its columns, though the rules allow it. You can't watch the computer's battles.
 
 ## ADR-044: The signal
 
