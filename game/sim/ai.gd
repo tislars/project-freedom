@@ -404,7 +404,7 @@ func _advance_plan(fast: bool) -> Dictionary:
 	return orders
 
 
-## The same orders, but machine guns that stay where they are fire along the likely routes of the opponent. Empty
+## The same orders, but machine guns that stay where they are fire where known enemies will probably come. Empty
 ## when none of them can. idle: only those without a known enemy in range to aim at.
 func _lay_lanes(plan_orders: Dictionary, idle: bool) -> Dictionary:
 	var orders := plan_orders.duplicate()
@@ -434,25 +434,10 @@ func _lay_lanes(plan_orders: Dictionary, idle: bool) -> Dictionary:
 	return orders if found else {}
 
 
-## Per hex, how many routes of the opponent probably pass: from its own edge to each place or exit, and from every
-## enemy this side knows of.
+## Per hex, how many of the enemies this side knows of will probably pass on foot.
 func _traffic() -> PackedInt32Array:
 	var count := PackedInt32Array()
 	count.resize(_v.map.count)
-	var goals := _v.exits.duplicate()
-	for p in _v.places:
-		goals.append(p[0])
-	var edge := _v.map.home[(1 - _side) * 2 + 1]
-	for goal in goals:
-		var h := goal
-		while h >= 0:
-			count[h] += 1
-			var next := -1
-			for d in 6:
-				var to := _v.map.near[h * 6 + d]
-				if to >= 0 and edge[to] < edge[h if next < 0 else next]:
-					next = to
-			h = next
 	for e in _foes:
 		if e.broken or e.type.vehicle or e.type.barrage > 0:
 			continue
