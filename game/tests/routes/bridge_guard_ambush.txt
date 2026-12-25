@@ -1,0 +1,28 @@
+# One stone brings all who are left to the field beside the barn, where three men wait.
+mission bridge_guard
+seed 1
+turn 1
+  Harker move 17,16
+  Vale move 15,16
+  Brandt move 14,18
+  Corin sneak 21,21; observe #5
+turn 2
+  Brandt towards 17,14
+turn 3
+  Corin sneak 23,20; takedown #5
+turn 4
+  Corin sneak 21,22
+  Vale sneak 14,14
+turn 5
+  Harker distract 21,14
+  Harker face 0
+turn 6
+  Brandt suppress #4
+  Harker sneak 19,15; grenades 21,13
+  Vale move 18,16; grenades 21,13
+  Corin sneak 25,18
+turn 7
+  Corin move 28,11
+turn 8
+expect won
+expect losses 0

@@ -1,0 +1,31 @@
+# Pin and storm: the gun in the window of the barn holds the house down, and the rifles run in.
+mission bridge_guard
+seed 1
+turn 1
+  Harker move 17,16
+  Vale move 16,16
+  Brandt move 14,17
+  Corin sneak 21,21; observe #5
+turn 2
+  Brandt move 16,14
+turn 3
+  Brandt suppress #6
+  Corin sneak 23,20; takedown #5
+  Harker move 21,14; shoot #7
+  Vale move 20,15; shoot #7
+turn 4
+  Brandt suppress #6
+  Harker move 23,8; storm #6
+  Vale shoot best
+  Corin move 26,16
+turn 5
+  Harker move 24,9; shoot #4
+  Vale move 23,14; shoot #4
+  ? Brandt shoot #4
+  ? Corin shoot #4
+turn 6
+  ? Harker shoot #4
+  ? Vale shoot #4
+  Corin move 28,12
+turn 7
+expect won

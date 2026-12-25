@@ -1,0 +1,16 @@
+{
+  "name": "The bridge guard", "level": "bridge_guard", "win": {"kind": "take", "place": "bridge"},
+  "briefing": "Take the end of the bridge, and still stand there when they have had their turn.",
+  "soldiers": [
+    {"name": "Corin", "type": "scout", "hex": [17, 21], "facing": 5},
+    {"name": "Harker", "type": "rifleman", "hex": [14, 21], "facing": 5},
+    {"name": "Vale", "type": "rifleman", "hex": [14, 23], "facing": 5},
+    {"name": "Brandt", "type": "gunner", "hex": [12, 21], "facing": 5}
+  ],
+  "enemies": [
+    {"name": "Bridge", "type": "enemy_rifleman", "hex": [28, 11], "facing": 0, "looks": [0, 3, 0, 0]},
+    {"name": "Bank", "type": "enemy_rifleman", "hex": [26, 13], "facing": 1, "route": [[26, 13], [26, 19], [22, 19], [26, 19]]},
+    {"name": "House", "type": "enemy_gunner", "hex": [22, 8], "facing": 2},
+    {"name": "Road", "type": "enemy_rifleman", "hex": [17, 11], "facing": 3, "route": [[17, 11], [22, 11], [25, 11, 0], [22, 11]]}
+  ]
+}

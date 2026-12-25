@@ -1,0 +1,17 @@
+# Two knives. The patrol where his round ends, at the edge of the wood, then the guard on the bridge, while the other one walks away from it.
+mission bridge_guard
+seed 1
+turn 1
+  Corin sneak 21,21; observe #5
+  Harker move 17,20
+  Vale sneak 15,24
+turn 2
+turn 3
+  Corin sneak 23,20; takedown #5
+turn 4
+  Corin move 26,16
+turn 5
+  Corin sneak 28,12; takedown #4
+turn 6
+expect won
+expect marks 0
