@@ -36,7 +36,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-004: Small hidden hexes
 
-**Status:** Accepted
+**Status:** Replaced by ADR-063. Was: accepted
 
 **Context:** Lars wants to feel free on a medium to large map. Free movement makes exact results hard to compute and to understand.
 
@@ -82,7 +82,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-009: Godot 4, GDScript, 2D
 
-**Status:** Proposed, carries over from project-zero
+**Status:** Proposed, carries over from project-zero. The choice for 2D is replaced by ADR-063
 
 **Context:** Godot already runs on the tablet through the project-zero toolchain, with Android and web builds. The alternatives, Unity or a web app, would cost time without a clear benefit here.
 
@@ -92,7 +92,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-010: Living staff map
 
-**Status:** Accepted, exact style settled by ADR-013
+**Status:** Replaced by ADR-063. Was: accepted
 
 **Context:** the look must be minimal with realistic elements, and not childish. In project-zero, bright flat colours were rejected in favour of an old paper map.
 
@@ -118,7 +118,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-013: Painted relief with 3D miniatures
 
-**Status:** Accepted. Settles the exact style that ADR-010 left open, and replaces its unit counters
+**Status:** Replaced by ADR-063. Was: accepted
 
 **Context:** Lars chose the painted relief from three mock-ups and asked for 3D units if they fit. The map is seen from straight above, and a unit is about 1 cm wide on the tablet.
 
@@ -1048,7 +1048,7 @@ Where he had a unit ready (140 battles per habit) it was 50.8% without a file, â
 - Every mission starts unseen. Sneaking, an ambush and an open attack are all possible, and can turn into each other.
 - One campaign of hand-made missions. The long front, choosing a force, supply battles, large maps and separate battles go.
 
-**Consequences:** reading the enemy's plan is no longer the heart of the game. Choosing your approach is. Many rules from ADR-031 to ADR-057 go with the old battle, and each gets its verdict when that code is deleted (phase D). The parts that stay: the painted map, the miniatures, effects, sounds, hexes and lines of sight.
+**Consequences:** reading the enemy's plan is no longer the heart of the game. Choosing your approach is. Many rules from ADR-031 to ADR-057 go with the old battle, and each gets its verdict when that code is deleted (phase D). The parts that stay: effects, sounds, hexes and lines of sight. (The painted map and the miniatures were on this list too, until ADR-063.)
 
 ## ADR-059: Hit chances, and certainty that you earn
 
@@ -1101,6 +1101,25 @@ All were won, except the second against five: 73%. Its commander walks in one by
 
 **Context:** the six beats run through the rules, the AI, the forecast, playback, saves and nearly every test. There is no working point halfway between the old and the new turn.
 
-**Decision:** the long front, choosing a force, and the menu for supply and large battles are removed at once. The new game is built in `game/sim/mission/` and `game/view/mission/`, with new class names, numbers in `data/squads.json`, and maps from the existing files. It never uses `Battle`, `Unit`, `Order`, `AI`, `Forecast` or `BattleScreen`, and a test guards that. The old battle is deleted whole, after Lars has closed the gate of the first full mission.
+**Decision:** the long front, choosing a force, and the menu for supply and large battles are removed at once. The new game is built in `game/sim/mission/` and `game/view/mission/`, with new class names, numbers in `data/squads.json`, and levels of its own (ADR-063). It never uses `Battle`, `Unit`, `Order`, `AI`, `Forecast` or `BattleScreen`, and a test guards that. The old battle is deleted whole, after Lars has closed the gate of the first full mission.
 
 **Consequences:** the game can be played after every change, and there is no work on the old battle any more. For a while there are two. If the first playable fails its gate twice, the old battles are still there. Old saves can't be carried over.
+
+## ADR-063: Life size: play inside the village
+
+**Status:** Accepted for the scale, panning and walking soldiers. Proposed for the numbers and for how it is drawn. The art style is open. Replaces ADR-004, ADR-010 and ADR-013, and the choice for 2D in ADR-009
+
+**Context:** on the old maps a village is one hex of 100 metres, and a unit is a piece on a round base. Lars wants to play inside the village or the field, with soldiers that walk, and doesn't mind panning. He tried [a sample in the browser](mockups/README.md) and it was what he expected, except for its art style.
+
+**Decision:**
+- A hex is 1.6 metres and holds one person. A unit is one named soldier, not a squad.
+- A level is about 65 Ã— 45 metres, larger than the screen. One finger pans, two fingers zoom.
+- Cover is a thing between you and the shooter, such as a wall or a hedge, and no longer a kind of terrain. So the side of a unit is simply where its cover isn't.
+- Soldiers, houses and ground are real 3D in Godot, still with the Compatibility renderer, seen from a tilted camera and optionally from straight above. The rules stay flat and in whole numbers.
+- The art style is chosen by Lars from examples, in a session of its own. Until then: plain shapes.
+
+**What stays:** act and see at once, hit chances, hiding, noise, missing reports, the alarm and the campaign.
+
+**Not proven:** the sample ran in a browser, not in Godot, and nobody could shoot. The speed on the tablet is measured before the screen is built. The new speeds, ranges, sight and noise are a conversion at a desk. The trial of ADR-059 had no positions, so its results say nothing about getting into place.
+
+**Consequences:** new levels instead of the ten hex maps, so Halden is designed again. The painted ground, the miniatures and `Board` aren't used by the new game. Making levels and models becomes the largest part of the work. A tank is as large as a street, so it becomes rare. If the tablet is too slow, soldiers can still be rendered beforehand to pictures, as before.

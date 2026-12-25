@@ -1,5 +1,11 @@
 # Mission: Halden bridge
 
+> **The map and the routes below no longer hold.** They were made for hexes of 100 metres. The game is now life size (ADR-063), so Halden becomes a new level: the last houses, the road, the river bank and the bridge.
+>
+> **What stays:** the job, the five people, the two sides to come from, the guard on the bridge, the patrol along the bank, the machine gun in the house on the road, a reserve pair, the missing report that pulls them away, and the lorries that need the bridge.
+>
+> **What is made again,** at the start of phase C: the level, the routes, the timing and the route test. The trial in phase B uses a smaller piece of it (#151).
+
 The first full mission (phase C). Its south half is also the trial *The bridge guard* (phase B). The rules are in [GAME-DESIGN.md](../GAME-DESIGN.md). Hexes are (column, row), both from 0, as in `game/data/halden.json`. T5 = your 5th turn.
 
 **This is a paper version.** It was written before the rules were final, and nobody has played it. The route test decides what stays.

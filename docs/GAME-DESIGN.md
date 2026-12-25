@@ -4,19 +4,20 @@ The revamp after v0.8. Lars chose the core (marked **Lars** in section 11). Ever
 
 ## 1. The game in short
 
-**You lead a handful of squads behind enemy lines. They don't know you are there. How you change that is up to you.**
+**You lead a handful of soldiers behind enemy lines. They don't know you are there. How you change that is up to you.**
 
-Tap a unit, move it, choose what it does and to whom, and see it happen at once. Sneak past, set an ambush, or walk in shooting. Every mission can be done in at least three ways, and you can change your mind halfway.
+Tap a soldier, move him, choose what it does and to whom, and see it happen at once. Sneak past, set an ambush, or walk in shooting. Every mission can be done in at least three ways, and you can change your mind halfway.
 
 | | |
 | --- | --- |
 | Platform | Android tablet, landscape, offline. Reference device: Xiaomi Pad 7 |
 | Players | One, against the computer |
-| You command | 4 to 6 named units. Three in the first lesson |
-| Mission | One map on one screen, one job. 15 to 25 minutes, no turn limit. Aim: 6 to 10 turns for each way |
+| You command | 4 to 6 named soldiers. Three in the first lesson |
+| Scale | **Life size.** You play inside a village, a field or a wood. A hex holds one person, a house is a building you walk into |
+| Mission | One level, larger than the screen, and one job. 15 to 25 minutes, no turn limit. Aim: 6 to 10 turns for each way |
 | Campaign | One. 7 or 8 missions, with the same task force. Can be stopped at any moment |
 | Setting | A fictional war with the technology of the 1920s to 1950s |
-| Look | A painted relief map with 3D miniatures: muted, serious, readable. Unchanged |
+| Look | Real 3D soldiers that walk, seen from a tilted camera. **The art style is open:** Lars chooses it from examples ([#157](https://github.com/tislars/project-freedom/issues/157)) |
 
 | Game | What we take | What we leave out |
 | --- | --- | --- |
@@ -33,7 +34,7 @@ When an idea conflicts with a pillar, the idea goes.
 2. **You choose how.** At least three ways into every mission, and each can turn into another.
 3. **Planning beats luck.** Chance is what you get when you improvise, certainty is what you get when you prepare.
 4. **The enemy notices.** Sight, noise and missing men have consequences that you could have seen coming.
-5. **Few units, each one different.** You know them by name. Each has something only it can do.
+5. **Few soldiers, each one different.** You know them by name. Each has something only it can do.
 6. **One game.** One campaign, one way to play. No modes.
 7. **Made for a tablet.** One finger, nothing needs speed, and what you can do is always on the screen.
 
@@ -54,16 +55,24 @@ Campaign  mission → who is hurt or lost → choose the next team
 - You end up facing the way you moved. Turning is free before the action.
 - If a unit comes upon a group you didn't know about, it stops there. It keeps the rest of its move and its action.
 
-**Moving.** The map has hexes of about 100 metres. A **walk** is up to the unit's speed and is heard. A **sneak** is up to half of it, rounded up, and is silent. The distance you tap decides which it is. *Later:* running, farther and louder, instead of an action.
+"Unit" is one soldier, yours or theirs.
 
-| Terrain | Cover | On foot | Vehicles | Blocks sight |
-| --- | --- | --- | --- | --- |
-| Open | none | normal | normal | no |
-| Road | none | normal | double speed | no |
-| Forest | light | normal | half speed | yes |
-| Hill | light | half speed | half speed | yes, and sees over lower ground |
-| Village | heavy | normal | half speed | yes |
-| River | – | only at bridges and fords | only at bridges and fords | no |
+**Moving.** A hex is 1.6 metres and holds one person. A **walk** is up to the unit's speed and is heard. A **sneak** is up to half of it, rounded up, and is silent. The distance you tap decides which it is. *Later:* running, farther and louder, instead of an action.
+
+**The level** is about 65 × 45 metres, or 40 × 30 hexes, and built from the things below. Sneaking from one side to the other takes about 8 turns, so a larger level needs a good reason.
+
+| Thing | Cover behind it | Can you pass? | Blocks sight |
+| --- | --- | --- | --- |
+| Road, grass, yard | none | yes | no |
+| Crops, bushes | light | yes | only if you sneak or stay still in them |
+| Hedge, fence, cart | light | through a gap | no |
+| Tree | light | round it | no |
+| Low wall, crates, well | heavy | round it | no |
+| House wall | full: no shot at all | through a door | yes |
+| Window, doorway | heavy, for who stands right behind it | door yes, window no | no |
+| Water | none | only at bridges and fords | no |
+
+**Houses** are open to everyone. The roof opens when one of yours goes in. What is inside a room you only know once someone can see into it.
 
 ## 5. Shooting and fighting
 
@@ -73,16 +82,16 @@ Start at **75%** and use what applies. Nothing else counts: not range, weather o
 
 | | |
 | --- | --- |
-| Target in light cover, from its front | −15 |
-| Target in heavy cover, from its front | −30 |
+| Light cover between you, right next to the target | −15 |
+| Heavy cover between you, right next to the target | −30 |
 | Target is pinned | +25 |
 | The shooter is pinned | −50 |
 | **The shooter is hidden** | **always 100%, and the target is pinned** |
 
-Never below 5 or above 100. So: front on a village 45%, side 75%, **side on a pinned unit 100%**.
+Never below 5 or above 100. So: at someone behind a low wall 45%, from his side 75%, **from his side while he is pinned 100%**.
 
-- **Front and side.** A unit's front is three hex sides. From the other three, cover doesn't count.
-- **A unit that is shot at turns to the shooter,** unless it is pinned. One unit draws its eye, the other gets the side.
+- **Cover is a thing, not a place.** A wall helps only against shots that come over it. Walk round it, and it is gone.
+- **Someone who is shot at turns to the shooter,** unless he is pinned. In his own turn he looks for cover from the shots he knows of. One draws his eye, the other gets the side.
 - The enemy follows the same table, but gets no bonus for being hidden.
 
 ### Damage
@@ -93,7 +102,7 @@ Never below 5 or above 100. So: front on a village 45%, side 75%, **side on a pi
 
 ### Pinned
 
-**The only state there is.** A pinned unit moves at most 1 hex, shoots at −50, and can't turn or watch. It lasts until the end of the first turn of its own side that it *began* pinned. A second pin adds nothing.
+**The only state there is.** A pinned unit crawls at most 2 hexes, shoots at −50, and can't turn or watch. It lasts until the end of the first turn of its own side that it *began* pinned. A second pin adds nothing.
 
 ### Down
 
@@ -109,23 +118,23 @@ Everyone on foot can:
 | Action | Rule | Noise |
 | --- | --- | --- |
 | **Shoot** | One enemy you choose, in range and in view | 3 |
-| **Distract** | Throw a stone up to 3 hexes. Whoever hears it turns to it, and comes to look | 2, where it lands |
+| **Distract** | Throw a stone up to 8 hexes. Whoever hears it turns to it, and comes to look | 2, where it lands |
 | **Rescue** | A friend who is down next to you | 0 |
 
 And what only they can do:
 
 | Unit | Speed | Range | Action | Rule | Noise |
 | --- | --- | --- | --- | --- | --- |
-| **Rifles** finish it | 3 | 3 | **Storm** | Always 6 on an enemy on foot next to you, but only if it is pinned or you are hidden. If it falls, you stand on its hex | 2 |
-| | | | **Grenades**, 2 per mission | Always 3 within 2 hexes. Cover doesn't help | 3 |
-| **Machine gun** holds them down | 2 | 4 | **Suppress** | Pins the target and enemies on foot next to it, without damage. Only if the gun didn't move | 3 |
-| | | | **Fire lane** | Three hexes in a row within 4. Until your next turn, every enemy on foot that enters one is pinned and stops | 0, then 3 |
-| **Scouts** know and strike | 4 | 3 | **Observe** | Shows the whole route, reports and alarm post of an enemy in view, for the rest of the mission | 0 |
+| **Rifleman** finishes it | 10 | 12 | **Storm** | Always 6 on an enemy on foot next to you, but only if it is pinned or you are hidden. If he falls, you stand on his hex | 2 |
+| | | | **Grenades**, 2 per mission | Throw up to 6 hexes. Always 3 to everyone on that hex and next to it, friends too. Cover doesn't help | 3 |
+| **Machine gunner** holds them down | 8 | 16 | **Suppress** | Pins the target and enemies on foot within 2 hexes of it, without damage. Only if the gun didn't move | 3 |
+| | | | **Fire lane** | A straight line of 6 hexes, within range and in view. Until your next turn, every enemy on foot that enters one is pinned and stops | 0, then 3 |
+| **Scout** knows and strikes | 12 | 10 | **Observe** | Shows the whole route, reports and alarm post of an enemy in view, for the rest of the mission | 0 |
 | | | | **Takedown** | Always 6 on an enemy on foot next to you, only if you are hidden. Doesn't give you away | 0 |
-| **Engineers** make a way | 3 | 2 | **Charge**, 2 per mission | Place it next to you. In a later turn, set it off from anywhere: 8 on that hex, 4 next to it, friends too | 0, blast 3 |
-| | | | **Open the way** | Cut wire or bridge a river hex next to you. Ready next turn | 0 or 2 |
+| **Engineer** makes a way | 10 | 8 | **Charge**, 2 per mission | Place it next to you. In a later turn, set it off from anywhere: 8 on that hex and next to it, 4 one hex further, friends too. Breaks walls | 0, blast 3 |
+| | | | **Open the way** | Cut wire, a hedge or a locked door next to you. Ready next turn | 0 or 2 |
 
-*From the second step on.* **Tank** (armour, speed 5, range 4, 4-6): **Overrun**, drive through pinned troops, and **Shield**, cover for friends beside it. **Mortar** (range 3-7): **Smoke** and **Barrage**. Their rules are written when they are built.
+*Later.* A **tank** fills a street at this scale. It comes first as an enemy: rare, loud, and something to avoid or blow up. A **mortar** has no place in a level this small, but **smoke** may come as a grenade. Their rules are written when they are built.
 
 Your units have no overwatch: waiting for the enemy to walk into a shot is what we want to leave behind. The fire lane is the one exception, and you choose where it lies.
 
@@ -141,35 +150,34 @@ Your units have no overwatch: waiting for the enemy to walk into a shot is what 
 
 | Enemy | The puzzle |
 | --- | --- |
-| **Riflemen** | *When* is he alone and looking away? |
-| **Machine gun**, can suppress | Its front is closed. Go round, or pin it first |
-| **Anti-tank gun**, later | The road is closed to your tank until someone on foot takes it |
-| **Tank**, later | You need its side, or a charge. Or avoid it |
+| **Rifleman** | *When* is he alone and looking away? |
+| **Machine gunner**, can suppress | His front is closed. Go round, or pin it first |
+| **Tank**, later | You need a charge. Or avoid it |
 
 ## 7. Stealth and alarm
 
-"Group" is one enemy unit.
+"Group" is one enemy soldier, or two who always walk together.
 
 ### What they see
 
-A group looks to its front. Woods, villages and hills block the view. Behind it, it sees nothing.
+A group looks to its front. Walls of houses block the view, doors and windows let it through. Behind it, it sees nothing.
 
-| You are… | Dark red, 1-3 hexes | Light red, 4-6 hexes |
+| You are… | Dark red, 1-4 hexes | Light red, 5-8 hexes |
 | --- | --- | --- |
 | in the open | **seen** | noticed |
 | moving in cover | noticed | nothing |
 | still in cover | nothing, or noticed if right in front of it | nothing |
 
-*Still* means: not moved and not attacked since the start of the enemy's last turn. During the alarm all red is dark.
+*In cover* means that something of light or heavy cover stands between you, right next to you, or that you are in crops or bushes. *Still* means: not moved and not attacked since the start of the enemy's last turn. During the alarm all red is dark.
 
 ### What they hear
 
 | Noise | Reach | For example |
 | --- | --- | --- |
 | 0 | – | Sneaking, observing, a takedown |
-| 1 | 2 hexes | Walking |
-| 2 | 5 hexes | A storm, a stone, building, an engine |
-| 3 | 10 hexes | Shots and explosions |
+| 1 | 4 hexes | Walking |
+| 2 | 10 hexes | A storm, a stone, building, an engine |
+| 3 | The whole level | Shots and explosions |
 
 Noise counts from the hex where the unit stands after its action, or where the stone or charge is.
 
@@ -221,6 +229,8 @@ This is what stops you from waiting in a wood and taking them one by one.
 
 ### The enemy's turn
 
+During the alarm a group sees you in light red, but shoots as far as its weapon reaches.
+
 In this order: is the alarm still on · calls · reports · reinforcements arrive · each group turns, moves and shoots, the reserve first. A group that fights does the first of these that fits:
 
 1. Pinned in the open: crawl to cover.
@@ -251,17 +261,18 @@ Each is a test on the data.
 
 1. Three ways in that each work, played out by a script: quiet, ambush, open.
 2. On no way more than one turn in a row without a useful action. The first choice comes on turn 1 or 2.
-3. At most 9 groups at the start, and at most 3 within 3 hexes of the objective.
+3. At most 9 groups at the start, and at most 3 within 10 hexes of the objective.
 4. A lone group is seen by another for most of its route, so a quiet kill needs timing.
-5. The two of the reserve stand and walk 2 hexes apart, so one burst doesn't pin both. Neighbours are a puzzle we place on purpose.
+5. The two of the reserve stand and walk at least 4 hexes apart, so one burst doesn't pin both. Neighbours are a puzzle we place on purpose.
 6. A script that only waits and takes loners does worse than all three ways.
-7. At most one scout unit of yours, until tested.
+7. At most one scout of yours, until tested.
+8. Everything you can walk to can be reached, and every house has a door. No place that matters is hidden from both camera views.
 
 The first full mission is [Halden bridge](missions/halden.md).
 
 ## 9. The campaign: *The long way home*
 
-> This spring they crossed the river. In one night the front moved sixty kilometres, and passed over your heads. You are six squads behind their lines, with a radio that works on dry days. Every bridge, depot and gun you take away on your way home makes the road shorter for the army that must come back.
+> This spring they crossed the river. In one night the front moved sixty kilometres, and passed over your heads. You are six soldiers behind their lines, with a radio that works on dry days. Every bridge, depot and gun you take away on your way home makes the road shorter for the army that must come back.
 
 ```
 1 Millbrook ── 2 Halden ──won──> 3A Ostrel ──┬──> 4 Orrin ──> 7 Brannock
@@ -276,10 +287,10 @@ This is the first version: six missions made, five played. Later, four more come
 | **2 Halden bridge** | Blow up the bridge |
 | **3A Two villages** (Ostrel) | Take the orders, in one of two villages. Observe a runner to learn which |
 | **3B The gap** (Sorrel) | Break out with three units. More patrols, because they are looking for you |
-| **4 The ferry** (Orrin) | Free a tank crew. The tank is yours after this |
+| **4 The ferry** (Orrin) | Free a tank crew. Whether they bring the tank is decided in phase E |
 | **7 The road home** (Brannock) | Blow up the guns that close the road |
 
-- **A failed mission changes the road.** The way on is harder, but there is a lost squad on it that can join you.
+- **A failed mission changes the road.** The way on is harder, but there is a lost soldier on it who can join you.
 - **Your task force** starts with six and has at most eight. For each mission you choose who comes.
 - **Strength is full again** before each mission. A unit that was down is wounded: it rests one mission, or comes along at half strength.
 - **Veterans.** After two missions a unit chooses one of two skills, for good. A skill is something new to do, never a better chance. Kills count for nothing.
@@ -303,7 +314,9 @@ See [INTERFACE.md](INTERFACE.md). In short:
 | Decided by **Lars** | |
 | --- | --- |
 | Turns | Act and see at once |
-| Force | A small task force of named units |
+| Force | A small task force of named soldiers |
+| Scale | Life size: you play inside the village, and pan the view |
+| Soldiers | Real models that walk, no pieces on a base |
 | Approach | Your choice in every mission, may change midway |
 | Modes | One campaign of missions, the rest goes |
 | Turn limit | None. The enemy notices what is missing |
@@ -315,19 +328,19 @@ Chosen for him, to judge in the first playable:
 
 1. A unit that has moved may wait with its action. Or must it finish first?
 2. Everything takes a second tap. Safe, or slow?
-3. Sneaking is 2 hexes for most and 1 for the machine gun. Careful, or dull?
-4. Scouts go on foot, with their old miniature for now.
+3. Sneaking is half as far as walking. Careful, or dull?
+4. One unit is one person, and the camera is tilted. Lars liked the sample that has both, but wasn't asked separately.
 5. No overwatch for your units.
 6. *Slip away* instead of walking back. (First full mission.)
 
-**What we don't know yet.** The numbers come from a simple combat simulation without sight, alarm or noise (ADR-059 in [DECISIONS.md](DECISIONS.md)). In it an attack from hiding takes 2-3 turns and loses almost nobody, and a frontal one takes 5-6, which is longer than we want. That waiting doesn't pay follows from a rough model. Tank, mortar and engineers haven't been simulated. None of it shows that the game is fun: the gates do.
+**What we don't know yet.** Speeds, ranges, sight and noise were converted to life size at a desk. Only the walking and the sight were tried, in [the sample](mockups/README.md), and nobody could shoot in it. It isn't known either whether the tablet draws such a level fast enough: that is tested first. The other numbers come from a simple combat simulation without sight, alarm or noise (ADR-059 in [DECISIONS.md](DECISIONS.md)). In it an attack from hiding takes 2-3 turns and loses almost nobody, and a frontal one takes 5-6, which is longer than we want. That waiting doesn't pay follows from a rough model. Engineers haven't been simulated. None of it shows that the game is fun: the gates do.
 
 ## 12. What goes
 
-**Modes:** the long front, choose your force, supply battles, large maps, separate battles.
+**Modes:** the long front, choose your force, supply battles, separate battles, and the ten maps with hexes of 100 metres.
 
 **Rules:** secret plans, six beats, signals, the stopwatch, the forecast, command points, planes, codewords, the satchel, telegrams, enemy characters and the file on you, suppression points, broken, cut off, surrender, prisoners, empty guns, riding on tanks, specialists, digging in, fixed damage, automatic targets.
 
 **Not coming back without a new decision:** building bases, production, research, card decks, online play, faked reports, disguises, rewards for playing unseen.
 
-*Weather, night and smoke* return when missions need them. The pictures stay.
+*Weather, night and smoke* return when missions need them. What we keep of the pictures depends on the art style.

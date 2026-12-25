@@ -2,7 +2,7 @@
 
 *Working title.* A turn-based tactical strategy game for one player, made for Android tablets.
 
-You lead a handful of squads behind enemy lines, in a fictional war between the 1920s and 1950s. They don't know you are there. Sneak past, set an ambush or walk in shooting: every mission can be done in several ways.
+You lead a handful of soldiers behind enemy lines, in a fictional war between the 1920s and 1950s. They don't know you are there. Sneak past, set an ambush or walk in shooting: every mission can be done in several ways.
 
 **The game is being rebuilt into this.** The latest release, v0.8, is still the old game, in which both sides plan in secret.
 

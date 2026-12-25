@@ -1,6 +1,6 @@
 # Plan
 
-The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-062). Each phase answers one question, and ends with a gate: a test Lars does on the tablet. The next phase starts only when the gate is passed. Issues are written one phase ahead, not further, with labels `revamp A` to `revamp F`.
+The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-063). Each phase answers one question, and ends with a gate: a test Lars does on the tablet. The next phase starts only when the gate is passed. Issues are written one phase ahead, not further, with labels `revamp A` to `revamp F`.
 
 | Phase | Question | Result |
 | --- | --- | --- |
@@ -9,9 +9,11 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-062). Each phase
 | **C First mission** | Is a mission fun, and fun again another way? | All of [Halden bridge](missions/halden.md) |
 | **D The switch** | Can the old game go? | One start screen, the old battle deleted |
 | **E First campaign** | Do you care who comes home? | Six missions, wounds, veterans, replacements |
-| **F The rest** | Does it last? | Four more missions, mortar, weather, polish |
+| **F The rest** | Does it last? | Four more missions, smoke, weather, polish |
 
-**This is the current phase: A, with the rules of B beside it.**
+**This is the current phase: A, with the rules and the speed test of B beside it.**
+
+**The art style** is chosen in a session of its own ([#157](https://github.com/tislars/project-freedom/issues/157)). Until then the first playable uses plain shapes. Phase C needs the choice.
 
 ## Gates
 
@@ -38,11 +40,14 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-062). Each phase
 
 ```
 Clean-up     long front → choose your force → one list of battles ─┐
+Speed        a level in 3D on the tablet ──────────────────────────┤
 Rules        move and fire ────────────────────────────────────────┴→ screen → actions → LARS TRIES IT ─┐
                     └→ sight, noise, hiding → guards ───────────────────────────────────────────────────┴→ stealth on screen → trial → gate B
 ```
 
 The first touch is after the actions: *The village fight*, four of yours against four of theirs, without patrols or alarm. If one turn of that isn't fun, stealth won't save it.
+
+The speed test comes before the screen. If the tablet can't draw a village with walking soldiers at a steady 30 frames per second, we choose fewer details, or pictures made beforehand, before anything is built on it.
 
 ## Risks
 
@@ -51,9 +56,12 @@ The first touch is after the actions: *The village fight*, four of yours against
 | Sneaking is another way of waiting | A first choice on turn 1 or 2, everyone can throw a stone, and at most one empty turn in a row. Tested by script |
 | Everything ends in the same ambush | Maps with witnesses, a reserve that keeps its distance, and other jobs |
 | Bad luck feels unfair | The chance is always shown first, planned attacks are certain, and there are two turns to save a unit |
+| Life size is slow on the tablet | A speed test before the screen is built |
+| Levels and models cost much more work than hex maps | One village first. Levels are put together from the same houses, walls and hedges |
+| You lose the overview when the level is larger than the screen | Zoom out to all of it, the view goes to what happens, arrows at the edge |
 | Two games in the code for long | No new work on the old one, and a gate early |
 | The project grows too big again | Seven pillars, few actions, one mode. A new one only comes in when another goes, or when a gate asks for it |
 
 ## Before the revamp
 
-Phases 0 (design), 1 (one battle) and 3 (the battlefield) gave us the toolchain, the rules engine approach, and the look that stays. Phases 2, 4 and 5 of the old plan are dropped. That plan is at tag [`v0.8`](https://github.com/tislars/project-freedom/blob/v0.8/docs/PLAN.md).
+Phases 0 (design), 1 (one battle) and 3 (the battlefield) gave us the toolchain, the rules engine approach, and a look we partly leave behind (ADR-063). Phases 2, 4 and 5 of the old plan are dropped. That plan is at tag [`v0.8`](https://github.com/tislars/project-freedom/blob/v0.8/docs/PLAN.md).
