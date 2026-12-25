@@ -26,6 +26,8 @@ var _head: PanelContainer
 var _week: Label
 var _count: Label
 var _leave: Button
+var _open: FilePanel  ## That file, while you read it.
+var _file: Button  ## Opens what the enemy commander has on you.
 var _bar: PanelContainer
 var _name: Label
 var _info: Label
@@ -58,7 +60,9 @@ func _exit_tree() -> void:
 
 ## The Android back button.
 func back() -> void:
-	if battle != null:
+	if is_instance_valid(_open):
+		_open.queue_free()
+	elif battle != null:
 		battle.back()
 	else:
 		closed.emit()
@@ -538,7 +542,7 @@ func _open_map() -> void:
 
 
 func _show_controls(on: bool) -> void:
-	for c: Control in [_head, _leave, _bar]:
+	for c: Control in [_head, _leave, _file, _bar]:
 		c.visible = on
 
 
@@ -564,6 +568,18 @@ func _build() -> void:
 		_leave.add_theme_stylebox_override(s, Look.box(Look.PAPER, Look.LINE, 14))
 	_leave.pressed.connect(func() -> void: closed.emit())
 	add_child(_leave)
+	_file = Look.button("His file on you", 20)
+	_file.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+	_file.grow_horizontal = GROW_DIRECTION_BEGIN
+	_file.position += Vector2(-140, 16)
+	_file.custom_minimum_size = Vector2(160, Look.TOUCH)
+	for s: String in ["normal", "hover", "pressed", "disabled"]:
+		_file.add_theme_stylebox_override(s, Look.box(FilePanel.FOLDER, Look.LINE, 14))
+	_file.pressed.connect(func() -> void:
+		_sound.make("paper")
+		_open = FilePanel.new(campaign.file, campaign.commander())
+		add_child(_open))
+	add_child(_file)
 
 	_bar = PanelContainer.new()
 	_bar.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE))

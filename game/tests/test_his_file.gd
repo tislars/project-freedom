@@ -133,3 +133,12 @@ func test_the_unit_stays_ready_and_the_player_learns_nothing_else() -> void:
 		var plan := AI.new().plan(x.view(0), 0, 3)
 		return plan.keys().map(func(id: int) -> Array: return [id, (plan[id] as Order).to_dict()]))
 	same(orders[0], orders[1], "an AI on your side doesn't use his file")
+
+
+func test_every_commander_has_something_to_say() -> void:
+	for leader: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json")):
+		for mark: String in [""] + HisFile.PLAIN.keys():
+			yes(leader.file.get(mark, "") != "", "%s: %s" % [leader.name, mark])
+	same(_file(["two", "two", "two", "two"], "groups").surest(), ["two"], "one line")
+	var f := HisFile.from_dict({"pace": ["early", "early", "early", "early"], "lead": ["tanks", "tanks", "tanks", "tanks", "tanks"]})
+	same(f.surest(), ["tanks", "early"], "the surest first")

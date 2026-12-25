@@ -7,6 +7,7 @@ const LINES := {"pace": ["early", "late"], "groups": ["one", "two"], "lead": ["t
 const KEEPS := 5
 const SURE := 4  ## This many the same of the last five is a conviction.
 const POST := 3  ## Hexes in front of his men where the unit stands that he prepares.
+const UNTIL := 3  ## The last turn on which that unit waits there.
 const ASIDE := 30  ## Movement points that a hex near the shortest way counts extra, to find the other way in.
 const PLAIN := {"early": "you come close early", "late": "you take your time", "one": "you come in one group", "two": "you come in two groups",
 	"tanks": "your tanks come first", "infantry": "your infantry comes first"}
@@ -41,6 +42,16 @@ func convictions() -> Dictionary:
 	return sure
 
 
+## What he is sure of, the surest first.
+func surest() -> Array:
+	var sure := convictions()
+	var lines := sure.keys()
+	lines.sort_custom(func(a: String, b: String) -> bool:
+		var n := [pages[a].count(sure[a]), pages[b].count(sure[b])]
+		return n[0] > n[1] if n[0] != n[1] else LINES.keys().find(a) < LINES.keys().find(b))
+	return lines.map(func(line: String) -> String: return sure[line])
+
+
 ## Adds the marks of one battle. When he was sure and is wrong for the second time in a row, he tears out that page.
 func add(marks: Dictionary) -> void:
 	for line: String in marks:
@@ -61,16 +72,12 @@ func prepare(scenario: Dictionary, who: String) -> void:
 	if sure.is_empty() or int(scenario.attacker) != 0:
 		return
 	scenario.expects = sure
-	var lines := sure.keys()
-	lines.sort_custom(func(a: String, b: String) -> bool:
-		var n := [pages[a].count(sure[a]), pages[b].count(sure[b])]
-		return n[0] > n[1] if n[0] != n[1] else LINES.keys().find(a) < LINES.keys().find(b))
 	var ready := ""
-	for line: String in lines:
-		ready = _post(scenario, sure[line])
+	for mark: String in surest():
+		ready = _post(scenario, mark)
 		if ready != "":
 			break
-	scenario.brief += " %s counts on it that %s%s." % [who, Forecast._list(PackedStringArray(sure.keys().map(func(line: String) -> String: return PLAIN[sure[line]]))), ready]
+	scenario.brief += " %s counts on it that %s%s." % [who, Forecast._list(PackedStringArray(surest().map(func(mark: String) -> String: return PLAIN[mark]))), ready]
 
 
 ## Puts one unit where it is ready for this. Returns how the briefing says that, or "" when he has nobody for it.
@@ -101,10 +108,19 @@ func _post(d: Dictionary, mark: String) -> String:
 				extra[h] = ASIDE
 		way = BattleMap.route(map.flood(from, foot, extra)[1], to)
 	var kind := UnitType.all[UnitType.index(unit[0])]
-	for h in way:
-		if map.gap(h, to) <= POST and not h in taken and (kind.foot or map.wheel_cost[h] > 0):
-			unit[1] = h % map.width
-			unit[2] = h / map.width
-			d.post = {"name": unit[3], "hex": [unit[1], unit[2]], "until": int(d.turns) / 2}
-			return ". His %s stands ready %s" % [unit[3], "on the other way in" if mark == "two" else "in front"]
-	return ""
+	var spot := -1
+	var best := 0
+	for h in map.count:
+		var off := Array(way).map(func(w: int) -> int: return map.gap(w, h)).min() as int if map.gap(h, to) <= POST else POST
+		if off > 1 or h in taken or (map.foot_cost if kind.foot else map.wheel_cost)[h] == 0:
+			continue
+		var s := 100 + map.gap(h, to) * 4 - off * 2 + (map.cover[h] * 8 if kind.foot else 0)
+		if s > best:
+			best = s
+			spot = h
+	if spot < 0:
+		return ""
+	unit[1] = spot % map.width
+	unit[2] = spot / map.width
+	d.post = {"name": unit[3], "hex": [unit[1], unit[2]], "until": UNTIL}
+	return ". His %s stands ready %s" % [unit[3], "on the other way in" if mark == "two" else "in front"]
