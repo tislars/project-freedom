@@ -30,7 +30,8 @@ const GIVES_UP := 8  ## How much sooner it goes for an enemy that is cut off.
 const TRIES := 4  ## Places it looks at to close the way home of the enemy.
 const BAG := "Close the bag"
 const REOPEN := "Reopen the way"
-const WORTH := 20  ## What new orders halfway must gain, because a side can do that only once.
+const WORTH := 12  ## What new orders halfway must gain, on top of the command point.
+const POINT := 8  ## What a command point is worth at the start of the battle, to who has no character.
 const NEAREST := 3  ## Units it then considers, besides mortars.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
@@ -48,6 +49,7 @@ var _target: Unit
 var _friends: Array[Unit]
 var _foes: Array[Unit]
 var _leader: Dictionary
+var _point: int  ## What a command point is worth to it now. Nothing at the end of the battle.
 var _far_creep: bool  ## The storm of a creep comes after the turns it looks ahead.
 var _ghost: Unit  ## The most dangerous lost enemy, where it would hurt most. null without one.
 var _ghost_order: Order
@@ -58,6 +60,7 @@ var _aims: PackedInt32Array  ## The hexes this side goes for or stays close to.
 func _take_in(view: Battle, side: int, leader: Dictionary) -> void:
 	_v = view
 	_leader = leader
+	_point = int(leader.get("point", POINT)) * (view.last_turn() - view.turn) / view.last_turn()
 	_side = side
 	_friends = []
 	_foes = []
@@ -122,7 +125,7 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	if _v.charge != null and _side != _v.attacker():
 		orders[Battle.fuser(_side)] = _fuse(orders, guesses)
 	var papers := Satchel.draft(_v, _side, seed_value) if _leader.get("writes", false) else null
-	if papers != null:
+	if papers != null and _v.command[_side] > Command.cost(_v, _side, orders):
 		orders[Battle.satcheler(_side)] = papers
 	return orders
 
@@ -936,7 +939,7 @@ func _bridge() -> Dictionary:
 func _reserve() -> Dictionary:
 	if not Satchel.believed(_v, _side):
 		return {}
-	var s: Satchel = _v.satchels[1 - _side]
+	var s: Satchel = _v.finds[_side]
 	var near := func(h: int) -> bool: return Satchel._gap(_v, h, s.place) <= Satchel.CLOSE
 	var best := (s.found + Satchel.LASTS - _v.turn + 1) * Battle.BEATS
 	var who: Unit = null
@@ -1290,6 +1293,8 @@ func _score(b: Battle) -> int:
 	var s := 0
 	if b.winner >= 0:
 		s = 400 if b.winner == _side else -400
+	else:
+		s = (b.command[_side] - _v.command[_side]) * _point
 	var gaps: Array[int] = []
 	for u in b.units:
 		var v := 0

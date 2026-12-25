@@ -10,6 +10,7 @@ var outcomes: Dictionary = {}  ## Unit id to a short text, for units to which so
 var reasons: Dictionary = {}  ## Unit id to a sentence: what happens to it, and why.
 var lines: PackedStringArray = []
 var trouble: Dictionary = {}  ## The worst that happens to each unit of this side, as Stopwatch.trouble tells it.
+var _wrote: bool = false  ## This side writes papers this turn.
 var unsure: bool = false  ## Unidentified or old contacts could change this.
 
 
@@ -22,6 +23,7 @@ static func make(battle: Battle, side: int, orders: Dictionary, assumed: Diction
 	for e in f.after.units:
 		if e.side != side and (battle.known[side][e.id].kind < 0 or not battle.known[side][e.id].seen):
 			f.unsure = true
+	f._wrote = orders.has(Battle.satcheler(side))
 	var all := _with_enemy(f.after, side, orders, assumed, read)
 	f.after.after_beat = func() -> void: Stopwatch.worst(f.trouble, Stopwatch.trouble(f.after, side))
 	if f.after.stopped():
@@ -187,6 +189,7 @@ func _tell_blocked(side: int) -> void:
 func _tell(side: int) -> void:
 	var text := {}
 	var waiting := 0
+	var broke := false
 	for e in after.events:
 		var id: int = e.get("unit", -1)
 		match e.t:
@@ -213,13 +216,14 @@ func _tell(side: int) -> void:
 			"pulled":
 				lines.append("The charge is pulled out on beat %d" % e.beat)
 			"papers":
-				if before.satchels[side] == null or not Satchel.exposed(before, side):
+				if _wrote or not Satchel.exposed(before, side):
 					lines.append("The enemy will find your papers on beat %d" % e.beat)
 			"waited":
 				waiting += 1
+				broke = e.broke
 				text.get_or_add(id, "No signal")
 	if waiting > 0:
-		lines.append("No signal: %d unit%s will wait" % [waiting, "" if waiting == 1 else "s"])
+		lines.append("No %s: %d unit%s will wait" % ["command points left for a signal" if broke else "signal", waiting, "" if waiting == 1 else "s"])
 	for u in after.units:
 		if before.unit(u.id) == null:
 			continue  # It has just arrived.
@@ -229,7 +233,7 @@ func _tell(side: int) -> void:
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
-			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Mans the gun": "it has the gun at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire."}.get(outcomes[u.id], "")
+			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Mans the gun": "it has the gun at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": ("no command points are left for the signal" if broke else "the signal doesn't come") + ", so it stays here and doesn't fire."}.get(outcomes[u.id], "")
 			reasons[u.id] = "Forecast: " + (done if done != "" else _reason(u, side, loss))
 			if done != "" and loss > 0:
 				outcomes[u.id] += ", -%d" % loss

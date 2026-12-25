@@ -25,7 +25,7 @@ func _halfway(b: Battle, orders: Dictionary) -> Array[Dictionary]:
 
 
 static func _state_of(b: Battle) -> Array:
-	return b.units.map(func(u: Unit) -> Array: return [u.hex, u.facing, u.strength, u.suppression, u.alive, u.points, u.order.to_dict()]) + [b.turn, b.stops, b.events]
+	return b.units.map(func(u: Unit) -> Array: return [u.hex, u.facing, u.strength, u.suppression, u.alive, u.points, u.order.to_dict()]) + [b.turn, b.command, b.events]
 
 
 func test_a_new_enemy_close_by_is_unexpected() -> void:
@@ -77,7 +77,7 @@ func test_going_on_is_the_same_turn_and_free() -> void:
 	b.redirect({})
 	b.play(Battle.BEATS)
 	same(_state_of(b), _state_of(whole), "the same turn")
-	same(b.stops, PackedInt32Array([1, 1]), "nothing used")
+	same(b.command, PackedInt32Array([3, 3]), "nothing used")
 
 
 func test_new_orders_start_on_beat_4_and_cost_the_stopwatch() -> void:
@@ -86,16 +86,17 @@ func test_new_orders_start_on_beat_4_and_cost_the_stopwatch() -> void:
 	b.units[0].suppression = 0  # Or the gun pins them first.
 	var at := b.units[0].hex
 	b.redirect({0: Order.along(way(b, [Vector2i(at % 16 - 1, 5)]), Order.FALL_BACK), 1: Order.along(way(b, [Vector2i(2, 8)]))})
-	same(b.stops, PackedInt32Array([0, 1]), "used, and the enemy still has its own")
+	same(b.command, PackedInt32Array([2, 3]), "paid, and the enemy pays nothing")
 	same(b.units[0].order.start, 4, "from beat 4")
 	b.play(Battle.BEATS)
 	same(b.units[0].hex, at - 1, "the tanks fell back")
 	same(b.units[0].facing, 0, "with their front to the gun")
 	same(b.units[1].hex, b.map.at(2, 8), "and the rifles moved")
+	b.command[0] = 0
 	_halfway(b, {})
 	b.redirect({1: Order.along(way(b, [Vector2i(3, 8)]))})
 	b.play(Battle.BEATS)
-	same(b.units[1].hex, b.map.at(2, 8), "there is no second time")
+	same(b.units[1].hex, b.map.at(2, 8), "not without a point")
 
 
 func test_two_units_at_most_and_none_that_is_broken() -> void:
@@ -160,7 +161,7 @@ func test_new_orders_and_a_signal() -> void:
 		same(b.units[1].order.waits(), stays, "new orders replace the waiting")
 		b.play(Battle.BEATS)
 		same(b.units[1].hex, b.map.at(1, 9) if stays else b.map.at(1, 10), "without the end of the path no signal comes" if stays else "it doesn't wait any more")
-		same(b.signals[0], 2, "no light went up")
+		same(b.command[0], 2, "no light went up, so only the stopwatch is paid")
 
 
 func test_new_orders_can_wait_for_a_signal() -> void:
@@ -173,7 +174,7 @@ func test_new_orders_can_wait_for_a_signal() -> void:
 	yes(b.units[0].arrived, "it has arrived already")
 	b.redirect({0: Order.along(way(b, [Vector2i(3, 5)])), 1: Order.along(way(b, [Vector2i(2, 9)])).on_signal(0, Order.ARRIVED)})
 	b.play(4)
-	same(b.signals[0], 2, "the old arrival doesn't count for the new path")
+	same(b.command[0], 2, "the old arrival doesn't count for the new path")
 	b.play(Battle.BEATS)
 	same(b.events.filter(func(e: Dictionary) -> bool: return e.t == "signal").map(func(e: Dictionary) -> int: return e.beat), [5], "the new one does")
 

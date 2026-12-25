@@ -7,6 +7,7 @@ const HELP := [
 	["Pin, then storm", "A pinned unit can't move. Drag your unit onto it to storm it. Without that, only soldiers that nobody has noticed can storm it, from behind."],
 	["Tap to ask", "Tap a unit to see who it is good against, and what the forecast says will happen to it. Tap an enemy to see what it sees."],
 	["Listen in", "Scouts, or a unit on a hill, that stand still a whole turn overhear the enemy's codeword for its next plan. Find out what it means. The enemy can't listen to you."],
+	["Spend your points", "The pins beside Execute pay for signals, papers and new orders halfway a turn. They never come back. A pin that leans over can be spent this turn."],
 ]
 const LIGHT := Color("f1ead6")  ## Text on the table.
 const PRACTICE := "millbrook"

@@ -7,7 +7,8 @@ signal again(map_id: String, seed_value: int)
 signal ended(battle: Battle)  ## As soon as somebody has won, before the last turn plays.
 
 const SAVE := "user://battle.json"
-const VERSION := 6  ## Goes up when a rule or a map changes: replaying an old save would give another battle.
+const VERSION := 7  ## Goes up when a rule or a map changes: replaying an old save would give another battle.
+const PIN := 32.0  ## From one pin to the next, in pixels.
 const LANE_HELP := "Drag over three hexes next to each other"
 
 var battle: Battle
@@ -82,6 +83,7 @@ var _fuse_buttons: Array[Button] = []
 var _then: Battle  ## Where everyone would be when it goes off, or null.
 var _charge: Button  ## Opens that clock.
 var _said: Label
+var _pins: Control  ## Your command points.
 var _go: Button
 var _go_fill: ColorRect
 var _watch: PanelContainer
@@ -407,7 +409,7 @@ func _process(delta: float) -> void:
 			_sound.make("radio")
 		_save()
 		_refresh()
-		if _found_papers() != "" and battle.satchels[1].found == battle.turn - 1 and not (is_instance_valid(_telegram) and _telegram == _menu and _menu.visible):
+		if _found_papers() != "" and battle.finds[0].found == battle.turn - 1 and not (is_instance_valid(_telegram) and _telegram == _menu and _menu.visible):
 			_read_papers()
 	if _state == "plan":
 		_held = _held + delta if _go.button_pressed else 0.0
@@ -444,9 +446,9 @@ func _execute() -> void:
 	for id: int in all:
 		turn[str(id)] = (all[id] as Order).to_dict()
 	_expected = battle.expected(0)
-	var foreseen := [Forecast.make(battle, 0, orders, assumed, read).trouble if _armed and battle.stops[0] > 0 else {}, Stopwatch.foresee(battle, 1, enemy_orders)]
+	var foreseen := [Forecast.make(battle, 0, orders, assumed, read).trouble if _armed and Stopwatch.ready(battle, 0) else {}, Stopwatch.foresee(battle, 1, enemy_orders)]
 	_start_turn(all)
-	_why = Stopwatch.surprises(battle, 0, foreseen[0]) if _armed and battle.stops[0] > 0 else []
+	_why = Stopwatch.surprises(battle, 0, foreseen[0]) if _armed and Stopwatch.ready(battle, 0) else []
 	# The enemy decides now, before the player does. In the practice battle it has no stopwatch.
 	if not battle.data.get("enemy_waits", false):
 		var again := Stopwatch.answer(battle, 1, foreseen[1], battle.commander)
@@ -477,6 +479,7 @@ func _resume(again: Dictionary) -> void:
 		_armed = false
 	var played := battle.turn
 	_end_turn(from_pairs(turn.get("stop", [])))
+	_armed = _armed and Stopwatch.ready(battle, 0)
 	_keep_traces(played, Battle.STOP if stopped else 0)
 	history.append(turn)
 	plans.append(enemy_plan)
@@ -546,13 +549,13 @@ func _take_back() -> void:
 func _on_timer() -> void:
 	if _state != "plan" or battle.stopped():
 		return
-	if battle.stops[0] > 0:
+	if Stopwatch.ready(battle, 0):
 		_armed = not _armed
 		_sound.make("pencil")
 		_save()
 	board.selected = -1
 	_refresh()
-	_said.text = "You have used your stopwatch in this battle" if battle.stops[0] == 0 else ("Stopwatch on: the turn stops after beat 3 if a new enemy appears within 5 hexes, or a unit of yours is pinned, broken, stopped or lost against the forecast. Then you can go on, or give two units new orders, once per battle" if _armed else "Stopwatch off: the turn plays to its end")
+	_said.text = "You don't have the command points for the stopwatch" if not Stopwatch.ready(battle, 0) else ("Stopwatch on: the turn stops after beat 3 if a new enemy appears within 5 hexes, or a unit of yours is pinned, broken, stopped or lost against the forecast. Then you can go on, or pay %d command point and give two units new orders" % Command.price("stopwatch") if _armed else "Stopwatch off: the turn plays to its end")
 
 
 ## Passes the light of this moment to the ground, and the time to the traces.
@@ -811,7 +814,7 @@ func _snapshot() -> Dictionary:
 ## The most important things that happened, for the start of the next turn. expected: who was on the way before.
 func _tell(expected: Array[Dictionary]) -> String:
 	var said: PackedStringArray = []
-	if _found_papers() != "" and battle.satchels[1].found == battle.turn - 1:
+	if _found_papers() != "" and battle.finds[0].found == battle.turn - 1:
 		said.append("you found enemy papers")
 	for e in _story:
 		if e.t == "objective":
@@ -819,7 +822,7 @@ func _tell(expected: Array[Dictionary]) -> String:
 		elif e.t == "prize":
 			said.append("%s the %s: %s" % ["you have" if e.side == 0 else "the enemy has", battle.data.telegram.prizes[battle.prize].name, _gain(battle.prize, e.side)])
 		elif e.t == "waited":
-			said.append("no signal came for " + battle.unit(e.unit).name)
+			said.append(("no command points were left for the signal to " if e.broke else "no signal came for ") + battle.unit(e.unit).name)
 		elif e.t == "signal" and e.side == 1:
 			said.append("the enemy fired a signal")
 		elif e.t == "radio" and e.side == 1:
@@ -1166,7 +1169,7 @@ func _choices(box: VBoxContainer, items: Array, name_of: Callable, chosen: Calla
 
 ## What the papers say that your side found, as long as that counts, or "".
 func _found_papers() -> String:
-	return Satchel.text(battle, 1, battle.satchels[1].place) if Satchel.counts(battle, 0) else ""
+	return Satchel.text(battle, 1, battle.finds[0].place) if Satchel.counts(battle, 0) else ""
 
 
 func _read_papers() -> void:
@@ -1178,10 +1181,10 @@ func _read_papers() -> void:
 
 ## Where the papers are that you wrote, now or on an earlier turn: [unit, place], or empty.
 func _written() -> PackedInt32Array:
-	if battle.satchels[0] != null:
-		return [battle.satchels[0].carrier, battle.satchels[0].place]
 	var o: Order = orders.get(Battle.satcheler(0))
-	return [o.aim, o.target] if o != null else []
+	if o != null:
+		return [o.aim, o.target]
+	return [battle.satchels[0].carrier, battle.satchels[0].place] if battle.satchels[0] != null else []
 
 
 func _on_write() -> void:
@@ -1189,10 +1192,10 @@ func _on_write() -> void:
 	if u == null or _state != "plan":
 		return
 	var leader := battle.commander
-	var box := _open_menu("Write a satchel", "%s will carry it. The enemy finds it when he comes within 1 hex, or when this unit breaks or is stormed. If he believes it, one of his reserves goes there. It counts for %d turns.\nOne satchel per battle. You won't hear if it was found.\n%s trusts papers %d out of 4. He acts on them from %d." % [u.name, Satchel.LASTS, leader.name, int(leader.trust), Satchel.BELIEVES])
+	var box := _open_menu("Write a satchel", "%s will carry it. The enemy finds it when he comes within 1 hex, or when this unit breaks or is stormed. If he believes it, one of his reserves goes there. It counts for %d turns.\nIt costs %d command point, and replaces papers you wrote before. You won't hear if they were found.\n%s trusts papers %d out of 4. He acts on them from %d." % [u.name, Satchel.LASTS, Command.price("satchel"), leader.name, int(leader.trust), Satchel.BELIEVES])
 	_papers = _menu
-	var now := _written()
-	var place := now[1] if not now.is_empty() and now[0] == u.id else -1
+	var now: Order = orders.get(Battle.satcheler(0))
+	var place := now.target if now != null and now.aim == u.id else -1
 	box.add_child(Sheet.new(Satchel.text(battle, 0, place) if place >= 0 else "Tap a place."))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -1514,8 +1517,8 @@ func _on_beat(n: int) -> void:
 
 
 func _on_flare() -> void:
-	if battle.signals[0] == 0:
-		_said.text = "You have no signals left in this battle"
+	if not battle.can_signal(0):
+		_said.text = "You don't have the command points for a signal"
 		return
 	aiming = "signal"
 	_signaller = -1
@@ -1868,9 +1871,8 @@ func _show_bar() -> void:
 		var papers := _written()
 		if not papers.is_empty() and papers[0] == u.id:
 			_said.text = "Carries papers: \u201c%s\u201d They can be found when an enemy is next to it, or when it breaks" % Satchel.text(battle, 0, papers[1])
-			Look.paint(_write, true)
-		else:
-			Look.paint(_write, false)
+		var mine: Order = orders.get(Battle.satcheler(0))
+		Look.paint(_write, mine != null and mine.aim == u.id)
 		var aim := _aim_of(u)
 		if board.tokens.has(aim) and board.tokens[aim].seen:
 			_said.text = "Fires at the enemy %s first when it can. Tap that enemy again to let go" % UnitType.all[board.tokens[aim].kind].name.to_lower()
@@ -1939,8 +1941,32 @@ func _show_bar() -> void:
 	if forecast != null and forecast.reasons.has(id):
 		_said.text = forecast.reasons[id] + ("\n" + _said.text if u == null else "")
 	if aiming == "signal" and u != null:
-		var left := battle.signals[0]
-		_said.text = "Both sides see the light, and who fired it. You have %d signal%s left in this battle" % [left, "" if left == 1 else "s"] if _signaller < 0 else "An enemy: when it is pinned. The ground: when an enemy comes there. The unit itself: at the end of its path"
+		_said.text = "Both sides see the light, and who fired it. It costs %d command point when it goes up. You have %d" % [Command.price("signal"), battle.command[0]] if _signaller < 0 else "An enemy: when it is pinned. The ground: when an enemy comes there. The unit itself: at the end of its path"
+	_show_points(u)
+
+
+## The pins beside Execute, and in words what this plan can cost when it matters for what is selected.
+func _show_points(u: Unit) -> void:
+	var cost := Command.cost(battle, 0, orders, _armed)
+	var left := battle.command[0]
+	_pins.visible = not battle.data.get("enemy_waits", false)
+	_pins.queue_redraw()
+	if cost == 0 or aiming != "" or _state != "plan" or (u == null and board.selected >= 0):
+		return
+	var text := "This plan can cost %d command points, and you have %d. What happens first is paid first" % [cost, left] if cost > left else "Can cost %d of your %d command points" % [cost, left]
+	if u == null:
+		_said.text = text + ". " + _said.text
+	elif cost > left and (order_of(u).waits() or (orders.has(Battle.satcheler(0)) and orders[Battle.satcheler(0)].aim == u.id)):
+		_said.text = text
+
+
+## One pin for each point that is left. Those that this plan can cost lean over, and all are red when it can cost more.
+func _draw_pins() -> void:
+	var cost := Command.cost(battle, 0, orders, _armed) if _state == "plan" else 0
+	var left := battle.command[0]
+	for i in left:
+		var at := Vector2(_pins.size.x / 2 - 2, _pins.size.y / 2 + (i - (left - 1) / 2.0) * PIN)
+		Look.pin(_pins, at, Look.FOE if cost > left else (Look.AMBER if i < cost else Look.INK), i < cost)
 
 
 ## An eye on each step that an enemy in sight would see, facing as it does now.
@@ -2175,7 +2201,7 @@ func _build() -> void:
 			_timer = Look.button("")
 			_timer.custom_minimum_size = Vector2(62, 62)
 			_timer.pressed.connect(_on_timer)
-			_timer.draw.connect(func() -> void: Look.watch(_timer, _timer.size / 2, Color("f3ecd6") if _armed else Color(Look.INK, 0.35 if battle.stops[0] == 0 else 1.0)))
+			_timer.draw.connect(func() -> void: Look.watch(_timer, _timer.size / 2, Color("f3ecd6") if _armed else Color(Look.INK, 1.0 if Stopwatch.ready(battle, 0) else 0.35)))
 			corner.add_child(_timer)
 			_undo = Look.button("Take back", 20)
 			_undo.custom_minimum_size = Vector2(0, 62)
@@ -2274,7 +2300,7 @@ func _build_bar() -> void:
 	_buttons = line
 	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE, Order.LANE, Order.MAN]:
 		var b := Look.button(Order.NAMES[kind], 21)
-		b.custom_minimum_size = Vector2(124, 62)
+		b.custom_minimum_size = Vector2(114, 62)
 		b.pressed.connect(_on_order.bind(kind))
 		line.add_child(b)
 		_order_buttons[kind] = b
@@ -2320,6 +2346,10 @@ func _build_bar() -> void:
 		_fuse_buttons.append(b)
 	line.add_child(_fuse)
 
+	_pins = Control.new()
+	_pins.custom_minimum_size.x = 38
+	_pins.draw.connect(_draw_pins)
+	row.add_child(_pins)
 	_go = Look.button("Execute", 27, Look.title)
 	_go.custom_minimum_size = Vector2(160, 0)
 	for s: String in ["normal", "hover", "pressed", "disabled"]:
