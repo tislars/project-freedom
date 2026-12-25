@@ -232,6 +232,15 @@ In some battles both sides call in units themselves. These battles have 14 turns
 - A cache taken out of your sight stays on your map as you last saw it, until you see its hex. The map says how long ago that was.
 - A side with nothing on the map and nothing on its way has lost, even with supplies left.
 
+### Choose your force
+
+*Take Halden* and *The Ostrel road* can also be played with units that both sides choose themselves.
+
+- **You choose after you have seen the map, the weather and who commands the enemy.** You know the three lists of units this commander chooses from, but not which one it is. The enemy chooses at the same time and doesn't know what you bring, only that it is at most 9 units.
+- **Each side has 100 supplies, for 6 to 9 units.** Prices are those of a supply battle, and 14 for the anti-tank gun. What you don't spend is lost, and nothing comes in later except the prize of the telegram.
+- **You place your units yourself,** anywhere in your marked starting area. Most of the enemy's units are still marching up: at the start they are up to three turns away from what the battle is about, and only a few may hold it already. An equal force that has dug in there first can hardly be beaten.
+- You can keep a force under a name and bring it again, on any map. Only the units are kept, not where they stand.
+
 ### The telegram
 
 *Take Halden* and *The Ostrel road* have three possible side objectives. Both sides see them on the map from the start, as question marks. **At the start of turn 4 a telegram tells both sides which one is real.**
@@ -452,6 +461,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Find your way on a large map | It opens at your troops, and one finger moves it. *Whole map* shows all of it; from there *Your troops*, or a double tap on a place, goes back in. Only a drag from the selected unit gives an order. Hold the arrow near the edge of the screen, and the map moves along |
 | Read the codebook | Tap the strip of paper with the word on the radio, then a word to pencil in what you think it means. This pauses a turn that plays |
 | Call in units, in a supply battle | Tap the button with your supplies, then plus or minus at a kind of unit. You can take it back until you execute |
+| Choose your units before a battle | Plus or minus at a kind of unit. Drag a unit to where it starts, or tap it and then the place. On top of another unit, they change places |
 | Ask about a side objective | Tap its question mark |
 | Break off the battle | *Menu*, then *Break off the battle*. You can take it back until you execute |
 | Set the charge | Tap the bridge, or *Charge* at the top. On turn 1, tap the bridge you want. Then slide along the twelve beats of this turn and the next: the map shows where everyone would be, as far as you know |
@@ -470,7 +480,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Execute the week | Hold the button |
 | Choose your battle | Tap its region, then *Lead this battle* |
 
-**Start screen.** The first page has Continue, The long front, Battles, How to play and Settings. *Battles* has a row to choose between *Battle* and *Supply battle*, a list, and of the chosen battle its picture, objective and conditions. Starting a battle or a campaign asks first if that gives up a saved one. The back button of the tablet goes one page back, and in a battle opens its menu.
+**Start screen.** The first page has Continue, The long front, Battles, How to play and Settings. *Battles* has a row to choose between *Battle*, *Supply battle* and *Choose your force*, a list, and of the chosen battle its picture, objective and conditions. Starting a battle or a campaign asks first if that gives up a saved one. The back button of the tablet goes one page back, and in a battle opens its menu.
 
 Touch targets are at least 9 mm. Colour is never the only way to tell two sides apart.
 
