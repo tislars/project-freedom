@@ -185,7 +185,7 @@ func test_a_crew_holds_a_place_but_takes_none() -> void:
 
 func test_each_side_remembers_a_gun_as_it_last_saw_it() -> void:
 	var b := field({Vector2i(8, 5): "f"})
-	var far := put(b, 0, "rifles", 0, 5, 3)
+	var far := put(b, 0, "rifles", 0, 5)
 	var foe := put(b, 1, "mg", 8, 5)
 	foe.alive = false
 	b._leave_gun(foe)

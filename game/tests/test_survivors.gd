@@ -9,13 +9,13 @@ func _spare(b: Battle) -> void:
 
 
 ## A unit that has just been destroyed here.
-func _lose(b: Battle, side: int, c: int, r: int, cut: int = 0) -> Unit:
+func _lose(b: Battle, side: int, c: int, r: int, cut: int = 0, seen: bool = true) -> Unit:
 	var u := put(b, side, "rifles", c, r)
 	u.name = "3rd Rifles"
 	u.cut = cut
 	b._on = PackedInt32Array()
 	b._on.resize(b.map.count)
-	b._hurt(u, 10, b.units.find(u))
+	b._hurt(u, 10, b.units.find(u), seen)
 	return u
 
 
@@ -141,21 +141,34 @@ func test_who_was_cut_off_falls_into_enemy_hands_at_once() -> void:
 		var hidden := put(b, 1, "rifles", 14, 5)
 		b.resolve({})
 		same([foe.alive, b.wounded.size(), b.known[0].has(hidden.id)], [false, 1 - cut, cut == 1], "cut off: %d" % cut)
-	var b := field({}, {}, "night")
-	b.turn = 3
-	_spare(b)
-	put(b, 1, "rifles", 14, 5)
-	var gone := put(b, 1, "rifles", 7, 5)
-	b._prisoners = []
-	gone.cut = 1
-	gone.broken = true
-	gone.suppression = 16
-	var none := PackedByteArray()
-	none.resize(b.map.count)
-	var all := none.duplicate()
-	all.fill(1)
-	b._check_ways_home([none, all] as Array[PackedByteArray])
-	same([gone.alive, b._prisoners, b.wounded], [false, [[0, gone.hex]], {}], "a unit that surrenders too")
+	for watched: bool in [true, false]:
+		var b := field({}, {}, "night")
+		b.turn = 3
+		_spare(b)
+		if watched:
+			put(b, 0, "rifles", 6, 5)
+		var gone := put(b, 1, "rifles", 7, 5)
+		b._prisoners = []
+		gone.cut = 1
+		gone.broken = true
+		gone.suppression = 16
+		var none := PackedByteArray()
+		none.resize(b.map.count)
+		var all := none.duplicate()
+		all.fill(1)
+		b._check_ways_home([none, all] as Array[PackedByteArray])
+		same([gone.alive, b._prisoners, b.wounded], [false, [[0, gone.hex]] if watched else [], {}], "a unit that surrenders too, seen: %s" % watched)
+
+
+func test_nobody_takes_prisoners_from_a_loss_that_nobody_saw() -> void:
+	for seen: bool in [true, false]:
+		var b := field()
+		_lose(b, 1, 14, 5, 1, seen)
+		var screen := BattleScreen.new()
+		screen.battle = b
+		var told := b.events.filter(screen._witnessed)
+		same([b._prisoners.size(), b.wounded.size(), told.size()], [1, 0, 2] if seen else [0, 0, 0], "seen: %s" % seen)
+		screen.free()
 
 
 func test_a_gun_and_survivors_on_one_hex() -> void:
@@ -165,7 +178,7 @@ func test_a_gun_and_survivors_on_one_hex() -> void:
 	foe.strength = 1
 	b._on = PackedInt32Array()
 	b._on.resize(b.map.count)
-	b._hurt(foe, 5, 2)
+	b._hurt(foe, 5, 2, true)
 	same([b.guns.keys(), b.wounded.keys()], [[foe.hex], [foe.id]], "both lie there")
 	var hidden := put(b, 1, "rifles", 15, 1)
 	var mine := put(b, 0, "rifles", 6, 5)
