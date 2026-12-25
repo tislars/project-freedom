@@ -33,7 +33,10 @@ func test_ai_orders_are_allowed() -> void:
 					if u == Battle.buyer(side):
 						same(b.buy_problem(side, (orders[u] as Order).path), "", "it can pay")
 						continue
-					same(b.problem(b.unit(u), orders[u]), "", "%s, turn %d, %s" % [id, t + 1, b.unit(u).name])
+					if u == Battle.helper(side):
+						yes((orders[u] as Order).target < 0 or b._act_on(side, orders, b.specialists[side].act()) >= 0, "the act is possible")
+						continue
+					same(b.problem(b.unit(u), orders[u], orders), "", "%s, turn %d, %s" % [id, t + 1, b.unit(u).name])
 					same(b.unit(u).side, side, "its own units")
 				all.merge(orders)
 			b.resolve(all)

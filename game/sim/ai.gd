@@ -20,6 +20,8 @@ const GIVES_UP := 8  ## How much sooner it goes for an enemy that is cut off.
 const TRIES := 4  ## Places it looks at to close the way home of the enemy.
 const BAG := "Close the bag"
 const REOPEN := "Reopen the way"
+const NOISE_GAIN := 6  ## What a noise must do on average over the guesses, because it works once.
+const NOISES := 2  ## Enemies it tries a noise on.
 const FORD_GAIN := 18  ## The movement points a ford must save.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 
@@ -107,6 +109,10 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		orders[Battle.fuser(_side)] = _fuse(orders, guesses)
 	if _v.turn == 1 and not _crossing.is_empty() and not orders.has(Battle.helper(_side)):
 		orders[Battle.helper(_side)] = _act(-1)
+	if _v.specialists[_side] != null and _v.specialists[_side].act() == "noise":
+		var noise := _noise(orders, guesses)
+		if noise != null:
+			orders[Battle.helper(_side)] = noise
 	return orders
 
 
@@ -709,6 +715,54 @@ func _ford_plan(fast: bool) -> Dictionary:
 		return {}
 	orders[Battle.helper(_side)] = _act(_crossing[2])
 	return orders
+
+
+## On turn 1 the specialist joins the foot unit that is closest to an enemy or else to what the battle is about. After
+## that a noise, when it opens the side of an enemy to a friend and the plan goes better with it. Null for nothing.
+func _noise(orders: Dictionary, guesses: Array[Dictionary]) -> Order:
+	var s := _v.specialists[_side]
+	if _v.turn == 1:
+		var best := 1 << 30
+		for u in _friends:
+			var near: int = _foes.reduce(func(n: int, e: Unit) -> int: return mini(n, _v.map.gap(u.hex, e.hex)), 99)
+			var rank := near * 100 + _zone_gap(u.hex)
+			if u.type.foot and u.type.barrage == 0 and rank < best:
+				best = rank
+				s.unit = u.id
+		return Order.specialist(s.who, s.unit)
+	if s.used:
+		return null
+	var tries := PackedInt32Array()
+	for h in s.works_on(_v):
+		var to := s.turned(_v, h)
+		var facing := _v.unit_at(h, 1 - _side).facing
+		if _friends.any(func(u: Unit) -> bool: return _v.map.gap(u.hex, h) <= u.type.range_max and _v.map.in_front(h, facing, u.hex) and not _v.map.in_front(h, to, u.hex) and _v.map.clear(u.hex, h, _v.smoke)):
+			tries.append(h)
+	if tries.is_empty():
+		return null
+	var without := _worth_of(orders, guesses)
+	var most := without + NOISE_GAIN * guesses.size()
+	var best: Order = null
+	for h in tries.slice(0, NOISES):
+		var o := Order.specialist(s.who, s.unit, h)
+		var worth := _worth_of(orders.merged({Battle.helper(_side): o}), guesses)
+		if worth >= most:
+			most = worth
+			best = o
+	return best
+
+
+func _worth_of(orders: Dictionary, guesses: Array[Dictionary]) -> int:
+	var total := 0
+	for g in guesses:
+		var b := _v.copy()
+		for t in SOON:
+			b.resolve(orders.merged(g) if t == 0 else {})
+			thought += 1
+			if b.winner >= 0:
+				break
+		total += _score(b)
+	return total
 
 
 ## Sends the unit that can be there first to each cache and to the prize of the telegram, unless that takes too long or a

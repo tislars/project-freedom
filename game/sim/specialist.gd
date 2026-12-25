@@ -3,6 +3,7 @@ extends RefCounted
 ## Someone with one trick, who goes along with a foot unit and can use it once per battle. Read from data/specialists.json.
 
 const FORD_COST := 12  ## The movement points a ford takes: half speed.
+const EARSHOT := 4  ## How far a noise carries, in hexes.
 
 static var all: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/specialists.json"))
 
@@ -81,6 +82,24 @@ func problem(b: Battle, h: int) -> String:
 		return "%s is with a broken unit" % name()
 	if h < 0 or h >= b.map.count:
 		return "There is no such place"
+	if act() == "noise":
+		return "" if b.map.gap(u.hex, h) <= EARSHOT else "Too far away to hear %s" % name()
 	if b.map.gap(u.hex, h) != 1 or b.map.kinds[h] != "~":
 		return "%s needs a river right next to this unit" % name()
 	return ""
+
+
+## The hexes where the act does something now. b: the view of his or her own side, so this tells nothing new.
+func works_on(b: Battle) -> PackedInt32Array:
+	return PackedInt32Array(range(b.map.count).filter(func(h: int) -> bool:
+		return problem(b, h) == "" and (act() != "noise" or turned(b, h) >= 0)))
+
+
+## The way the enemy on this hex would face after the noise, or -1 when it takes no notice.
+func turned(b: Battle, h: int) -> int:
+	var u := b.unit(unit)
+	var e := b.unit_at(h, 1 - u.side)
+	if e == null or not e.type.foot or e.pinned() or e.broken or e.walking() or b._target(e) != null:
+		return -1
+	var off := posmod(b.map.toward(h, u.hex) - e.facing, 6)
+	return posmod(e.facing + (1 if off <= 3 else 5), 6) if off > 0 else -1

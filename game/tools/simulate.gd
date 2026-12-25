@@ -2,23 +2,23 @@ extends SceneTree
 ## Plays battles between two AIs and prints one line per battle. -- --map=halden --weather=rain --from=0 --games=6
 ## --prize0=never, safe or always changes how side 0 weighs the prize of the telegram, --break0=5 lets it break off on turn 5.
 ## --fuse=2.4 sets the charge for turn 2, beat 4, whatever the AI wants, and --fuse=never leaves it. --bridge=0 is the first.
-## --helpers=no leaves the specialists at home.
+## --helpers=pell+roke gives side 0 Old Pell and side 1 Corporal Roke. --helpers=no+no leaves everyone at home.
 ## In a supply battle --buy0=... and --buy1=... let a side call in units in a fixed way instead of by the AI's choice.
 
 const MIX: Array[String] = ["tank", "rifles", "mg", "rifles"]
 
 
 func _init() -> void:
-	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "prize0": "", "break0": "0", "buy0": "", "buy1": "", "fuse": "", "bridge": "", "helpers": "yes"}
+	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "prize0": "", "break0": "0", "buy0": "", "buy1": "", "fuse": "", "bridge": "", "helpers": ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		opt[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	var data := Battle.load_data(opt.map)
+	if opt.helpers != "":
+		data.specialists = Array(opt.helpers.split("+")).map(func(id: String) -> Array: return [] if id == "no" else [id])
 	var weather := maxi(0, Battle.choices(data).find(opt.weather)) * 100
 	for g in range(int(opt.from), int(opt.from) + int(opt.games)):
 		var b := Battle.create(data, weather + g)
-		if opt.helpers == "no":
-			b.specialists = [null, null]
 		var last := ["", ""]
 		var bought := [0, 0]
 		var first := [0, 0]  # Units called in on turn 1.
@@ -70,6 +70,8 @@ func _init() -> void:
 				elif e.t in ["found", "pulled", "blast"]:
 					var there := b.units.filter(func(u: Unit) -> bool: return u.alive and u.side == b.attacker() and b.map.gap(u.hex, e.hex) <= 1)
 					charge += " %s:%d.%d" % [e.t, b.turn - 1, e.beat] + ("(%d near after the turn)" % there.size() if e.t == "blast" else "")
+				elif e.t == "noise":
+					acts += " noise%d:%d" % [e.side, b.turn - 1]
 				elif e.t == "ford":
 					var crossed := {}
 					for m in b.events:
