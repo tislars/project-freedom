@@ -814,6 +814,7 @@ func _tour() -> void:
 	check(b.get_global_rect().encloses(panel), "the result fits on the screen")
 	check(Array(b.battle.zone).all(func(z: int) -> bool: return not panel.grow(33).has_point(b.board.get_global_transform() * b.board.at(z))), "the objective is in view behind the result")
 	await shot("7-end")
+	await _blind_side()
 	await _fire_lane()
 	await _signals()
 	await _guns()
@@ -821,6 +822,60 @@ func _tour() -> void:
 	await _reinforcements()
 	await _cut_off()
 	quit()
+
+
+## Storming an enemy from behind, what it sees, and how far a lost one can be.
+func _blind_side() -> void:
+	main.open("millbrook", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	check(b._turn.text.contains("you know of 1 of at most 1"), "the panel counts the enemies: " + b._turn.text.replace("\n", ", "))
+	var foe := b.battle.unit(3)
+	var mine := b.battle.unit(1)
+	mine.hex = b.battle.map.at(15, 7)
+	mine.facing = 3
+	b.battle.known[1].clear()
+	b.battle.look()
+	for id: int in [0, 2]:  # Or they would pin it first.
+		b.orders[id] = Order.hold(3)
+	b._refresh()
+	check(not b.battle.known[1].has(mine.id), "nobody noticed the unit behind the enemy")
+	await tap(at(b, 12, 7))
+	check(b.board.selected == foe.id and b.board.pale.size() > 20 and not mine.hex in b.board.pale and b.battle.map.at(9, 7) in b.board.pale, "a tap on an enemy shows what it sees: %d hexes" % b.board.pale.size())
+	await shot("14-its-view")
+	await tap(at(b, 15, 7))
+	await drag(b, [Vector2i(15, 7), Vector2i(14, 7), Vector2i(13, 7), Vector2i(12, 7)])
+	check(b.orders[mine.id].type == Order.ASSAULT and not b.board.eyes.is_empty() and b.board.eyes.size() < 3, "eyes on the steps close to it: %d" % b.board.eyes.size())
+	check(b.forecast.outcomes.get(foe.id, "").begins_with("Surprised"), "the forecast: %s" % b.forecast.reasons.get(foe.id))
+	await shot("14-creep")
+	b.board.selected = -1
+	b._refresh()
+	await shot("14-creep-forecast")
+	b._execute()
+	var storm: Array = b._story.filter(func(e: Dictionary) -> bool: return e.t == "stormed")
+	check(storm.size() == 1 and storm[0].surprise, "it is stormed from behind")
+	b.board.running = false
+	b.board.clock = Sound.when(b.board, storm[0]) + 0.5
+	b.board.queue_redraw()
+	await wait(0.1)
+	await shot("14-surprise")
+	main.open("kestrel", 0)
+	b = main._screen
+	await ready_to_plan(b)
+	var tank: Sighting = b.battle.known[0].values().filter(func(s: Sighting) -> bool: return s.kind == UnitType.TANK)[0]
+	var sizes: Array[int] = []
+	b.read = {}
+	for i in 2:
+		b.battle.turn += 1
+		tank.seen = false
+		b._refresh()
+		b.board.selected = -1
+		b._last_tap = -1000
+		await tap(b.board.get_global_transform() * b.board.at(tank.hex))
+		check(b._what.text.begins_with("It can be anywhere on the pale ground"), "an old contact explains itself: " + b._what.text)
+		sizes.append(b.board.pale.size())
+		await shot("14-old-contact-%d" % (i + 1))
+	check(sizes[0] > 1 and sizes[1] > sizes[0], "the stain grows: %s" % [sizes])
 
 
 ## A machine gun that fires at three hexes: the button, a drag, the turn, and a lane of the enemy.
@@ -996,14 +1051,14 @@ func _guns() -> void:
 	var second := b.battle.unit(2)
 	foe.suppression = 0
 	foe.broken = false
-	var hexes := [second.hex, foe.hex, b.battle.map.at(7, 9)]
+	var hexes := [second.hex, foe.hex, b.battle.map.at(10, 9)]
 	for i in 3:
 		b.battle.guns[hexes[i]] = {"kind": [UnitType.MG, UnitType.MORTAR, UnitType.ANTI_TANK][i], "facing": i, "side": 1, "until": b.battle.turn + 3}
 	b.battle.look()
 	b.board.selected = -1
 	b._refresh()
 	check(b.board.guns.size() == 3, "all three are on the map")
-	await tap(at(b, 7, 9))
+	await tap(at(b, 10, 9))
 	check(b._what.text.begins_with("Empty gun: anti-tank gun"), "a tap explains it: " + b._what.text)
 	await wait(0.4)
 	await tap(b.board.get_global_transform() * b.board.at(second.hex))

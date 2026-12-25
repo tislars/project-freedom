@@ -149,7 +149,7 @@ func test_the_ai_goes_out_and_is_glad_of_it() -> void:
 
 func test_the_ai_expects_the_enemy_at_the_nearest_exit() -> void:
 	var b := _field(1)
-	put(b, 0, "rifles", 6, 8)
+	put(b, 0, "rifles", 6, 8, 3)
 	var foe := put(b, 1, "rifles", 2, 11)
 	b.look()
 	var ai := AI.new()

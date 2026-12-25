@@ -17,6 +17,14 @@ func test_only_what_the_player_knows_makes_a_sound() -> void:
 		same(_heard({"t": "fire", "unit": mine.id}, b, frame), ["rifles"], "our own fire")
 
 
+func test_who_mans_a_gun_later_fired_what_it_had_then() -> void:
+	var b := field()
+	var mine := put(b, 0, "rifles", 1, 5)
+	var frame := {mine.id: {"side": 0, "seen": true, "hex": mine.hex, "kind": UnitType.RIFLES}}
+	b._become(mine, UnitType.MORTAR)
+	same(_heard({"t": "fire", "unit": mine.id}, b, frame), ["rifles"], "rifles that have mortars by the end of the turn")
+
+
 func test_engines_follow_the_hearing_rule() -> void:
 	for weather: String in ["summer", "rain"]:
 		for c in [7, 9, 13]:
