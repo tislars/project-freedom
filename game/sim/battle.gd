@@ -566,9 +566,8 @@ func _step() -> bool:
 			to = _fall_back(u)
 			if to == -2:
 				if u.points >= 6:
-					u.alive = false
 					_on[u.hex] = -1
-					_say("left", {"unit": u.id, "hex": u.hex})
+					_fall(u, "left", _is_seen(u))
 				continue
 		elif u.walking() and not u.pinned() and beat >= u.order.start:
 			to = u.order.path[u.step]
@@ -707,7 +706,7 @@ func _assault(i: int) -> void:
 	u.fired = true
 	if not e.pinned() and not e.broken and not surprise:
 		_say("repelled", {"unit": u.id, "target": e.id, "hex": to, "noticed": behind})
-		_hurt(u, ASSAULT_LOSS, i)
+		_hurt(u, ASSAULT_LOSS, i, true)
 		if u.alive:
 			_stop(u)
 			u.facing = dir
@@ -719,7 +718,7 @@ func _assault(i: int) -> void:
 			back = h
 			break
 	_say("stormed", {"unit": u.id, "target": e.id, "hex": to, "back": back, "surprise": surprise})
-	_hurt(e, ASSAULT_LOSS if back >= 0 else Unit.MAX_STRENGTH, j)
+	_hurt(e, ASSAULT_LOSS if back >= 0 else Unit.MAX_STRENGTH, j, true)
 	_on[to] = -1
 	if e.alive:
 		e.hex = back
@@ -734,13 +733,27 @@ func _assault(i: int) -> void:
 	_enter(i, to)
 
 
-func _hurt(u: Unit, damage: int, index: int) -> void:
+func _hurt(u: Unit, damage: int, index: int, seen: bool) -> void:
 	u.strength = maxi(0, u.strength - damage)
 	if u.strength == 0:
-		u.alive = false
 		if _on[u.hex] == index:
 			_on[u.hex] = -1
-		_say("destroyed", {"unit": u.id, "hex": u.hex})
+		_fall(u, "destroyed", seen)
+
+
+## Takes a unit off the map. Only an enemy that saw it at that moment knows. For others it stays an old contact.
+func _fall(u: Unit, what: String, seen: bool) -> void:
+	u.alive = false
+	_say(what, {"unit": u.id, "hex": u.hex, "seen": seen})
+	if seen:
+		known[1 - u.side].erase(u.id)
+		lost[1 - u.side].erase(u.id)
+		fallen[1 - u.side] += 1
+
+
+## Does the other side see this unit now? Only of use to whoever keeps track of what the sides know.
+func _is_seen(u: Unit) -> bool:
+	return watching and units.any(func(f: Unit) -> bool: return f.side != u.side and f.alive and can_see(f, u))
 
 
 # --- Fire ---
@@ -903,6 +916,11 @@ func _land_shells(hits: Array) -> void:
 			front[id] = front.get(id, 0) + h[2]
 		else:
 			other[id] = other.get(id, 0) + h[2]
+	# Units that fall at the same moment still see each other.
+	var seen := {}
+	for u in units:
+		if damage.has(u.id) and damage[u.id] >= u.strength:
+			seen[u.id] = _is_seen(u)
 	for i in units.size():
 		var u := units[i]
 		if not damage.has(u.id):
@@ -919,7 +937,7 @@ func _land_shells(hits: Array) -> void:
 			u.order = Order.hold()
 			u.step = 0
 			u.points = 0
-		_hurt(u, damage[u.id], i)
+		_hurt(u, damage[u.id], i, seen.get(u.id, false))
 		if u.alive and u.state_name() != was:
 			_say("state", {"unit": u.id, "hex": u.hex, "state": u.state_name()})
 
@@ -988,6 +1006,7 @@ func _finish(stood: Dictionary) -> void:
 
 ## Which units are cut off now. A broken one that already was surrenders, but not on the last turn.
 func _check_ways_home(shut: Array[PackedByteArray]) -> void:
+	var gave_up: Array[Unit] = []
 	for side in 2:
 		var found := WayHome.cut_off(self, side, shut[side])
 		for u in units:
@@ -996,9 +1015,11 @@ func _check_ways_home(shut: Array[PackedByteArray]) -> void:
 			u.shut = found.get(u.id, -1)
 			u.cut = u.cut + 1 if found.has(u.id) else 0
 			if u.cut >= 2 and u.broken and turn < last_turn():
-				u.alive = false
-				u.strength = 0
-				_say("surrender", {"unit": u.id, "hex": u.hex})
+				gave_up.append(u)
+	var seen := gave_up.map(_is_seen)
+	for i in gave_up.size():
+		gave_up[i].strength = 0
+		_fall(gave_up[i], "surrender", seen[i])
 
 
 ## What this side can tell about the enemies it knows of. shut: where its own units close their way.
@@ -1110,12 +1131,8 @@ func look() -> void:
 					s.heading = e.heading
 			elif book.has(e.id):
 				var s: Sighting = book[e.id]
-				var fell := not e.alive and not e.out and (s.seen or _looks_at(side, e.hex))
 				s.seen = false
-				if fell:
-					book.erase(e.id)
-					fallen[side] += 1
-				elif turn - s.turn > MEMORY or _looks_at(side, s.hex):
+				if turn - s.turn > MEMORY or _looks_at(side, s.hex):
 					book.erase(e.id)
 					lost[side][e.id] = s
 		for h: int in cache_seen[side].keys():

@@ -151,6 +151,137 @@ func test_a_unit_that_was_seen_to_fall_is_no_suspicion() -> void:
 	same([foe.alive, b.known[0].size(), b.lost[0].size(), b.fallen[0]], [false, 0, 0, 1], "it is gone")
 
 
+## What side 0 knows of the other side: contacts, suspicions, how many it saw fall, and the most there can be.
+func _books(b: Battle) -> Array:
+	return [b.known[0].keys(), b.lost[0].keys(), b.fallen[0], b.most_enemies(0)]
+
+
+## Weak rifles walk out of sight into a wood, while their own mortar shells that wood or another place on this beat.
+## Plays it on a screen that isn't shown.
+func _into_the_wood(falls: bool, shells: int) -> BattleScreen:
+	var b := field({Vector2i(9, 5): "f"}, {"enemy": [["rifles", "mortar"]]})
+	put(b, 0, "rifles", 5, 5)
+	var foe := put(b, 1, "rifles", 8, 5, 3)
+	put(b, 1, "mortar", 15, 5, 3)
+	foe.strength = 1
+	b.look()
+	yes(b.known[0].has(foe.id) and b.known[0][foe.id].seen, "in sight at first")
+	var screen := BattleScreen.new()
+	screen.battle = b
+	screen.board = Board.new()
+	screen.board.map = b.map
+	screen._traces = Traces.new()
+	screen._traces.ground = Ground.new()
+	screen._traces.ground.map = b.map
+	screen._run({foe.id: Order.along(way(b, [Vector2i(9, 5)])), 2: Order.shell(b.map.at(9, 5) if falls else b.map.at(9, 9), shells)})
+	screen.board.play(screen._frames, screen._story)
+	return screen
+
+
+## Everything the player gets to see of it, but for where the shells land.
+func _told(screen: BattleScreen) -> String:
+	var story := screen._story.filter(func(e: Dictionary) -> bool: return e.t != "barrage")
+	return str([screen._frames, story.map(func(e: Dictionary) -> Array: return [e.t, e.beat]), screen._tell([])])
+
+
+func test_a_fall_out_of_sight_stays_unknown() -> void:
+	var beats: Array = []
+	for falls in [false, true]:
+		var screen := _into_the_wood(falls, 1 if beats.is_empty() else beats[0])
+		beats = screen.battle.events.filter(func(e: Dictionary) -> bool: return e.t == "move").map(func(e: Dictionary) -> int: return e.beat)
+		same(beats.size(), 1, "it walks into the wood")
+		_drop(screen)
+	var screens := [false, true].map(func(falls: bool) -> BattleScreen: return _into_the_wood(falls, beats[0]))
+	var fell: Array = screens[1].battle.events.filter(func(e: Dictionary) -> bool: return e.t == "destroyed")
+	same(fell.map(func(e: Dictionary) -> int: return e.beat), beats, "it falls on that beat")
+	same(_books(screens[1].battle), _books(screens[0].battle), "as if it still lived")
+	same(_told(screens[1]), _told(screens[0]), "and so on the screen")
+	screens.map(_drop)
+
+
+func _drop(screen: BattleScreen) -> void:
+	screen.board.free()
+	screen._traces.ground.free()
+	screen._traces.free()
+	screen.free()
+
+
+## Broken and cut off for the second time, behind a wall of trees, with an old contact of it.
+func test_a_surrender_out_of_sight_stays_unknown() -> void:
+	for seen in [false, true]:
+		var b := field({}, {"enemy": [["rifles"]]})
+		put(b, 0, "rifles", 1, 5)
+		var foe := put(b, 1, "rifles", 5, 5, 3)
+		if not seen:
+			for r in 12:
+				b.map.blocks[b.map.at(3, r)] = 1
+		b.known[0].clear()
+		var s := Sighting.new()
+		s.id = foe.id
+		s.hex = foe.hex
+		s.turn = b.turn
+		b.known[0][foe.id] = s
+		foe.cut = 1
+		foe.broken = true
+		var shut := PackedByteArray()
+		shut.resize(b.map.count)
+		shut.fill(1)
+		b._check_ways_home([shut, shut] as Array[PackedByteArray])
+		b.look()
+		same([foe.alive] + _books(b), [false, [], [], 1, 0] if seen else [false, [foe.id], [], 0, 1], "seen: %s" % seen)
+
+
+func test_looking_later_at_where_it_fell_tells_nothing() -> void:
+	for falls in [false, true]:
+		var b := field({Vector2i(9, 5): "f", Vector2i(9, 4): "f", Vector2i(9, 6): "f", Vector2i(10, 5): "f"}, {"enemy": [["rifles", "mortar"]]})
+		var scout := put(b, 0, "scouts", 0, 0)
+		var foe := put(b, 1, "rifles", 12, 8, 3)
+		put(b, 1, "mortar", 15, 5, 3)
+		foe.strength = 1
+		var s := Sighting.new()
+		s.id = foe.id
+		s.kind = foe.kind
+		s.hex = b.map.at(10, 5)
+		s.turn = b.turn
+		b.known[0][foe.id] = s
+		b.resolve({2: Order.shell(foe.hex if falls else b.map.at(1, 11), 1)})
+		same(foe.alive, not falls, "shells")
+		same([b.known[0].has(foe.id), b.fallen[0]], [true, 0], "an old contact, falls: %s" % falls)
+		foe.hex = b.map.at(12, 8) if falls else b.map.at(9, 5)
+		scout.hex = b.map.at(12, 11)
+		scout.facing = 1
+		b.look()
+		same([b._looks_at(0, b.map.at(12, 8)), b._looks_at(0, s.hex)], [true, false], "now it looks at where it fell, falls: %s" % falls)
+		same([b.known[0].has(foe.id), b.fallen[0]], [true, 0], "still an old contact, falls: %s" % falls)
+
+
+## Both fall in the same volley, and the one that saw it is first or last in line.
+func test_a_fall_in_sight_counts() -> void:
+	for first in 2:
+		var b := field({}, {"enemy": [["rifles"]], "player": [["rifles"]]})
+		var pair := [put(b, first, "rifles", 6 if first == 0 else 8, 5, 0 if first == 0 else 3), put(b, 1 - first, "rifles", 8 if first == 0 else 6, 5, 3 if first == 0 else 0)]
+		for u: Unit in pair:
+			u.strength = 1
+		b.look()
+		b.resolve({})
+		same(pair.map(func(u: Unit) -> bool: return u.alive), [false, false], "both fall")
+		for side in 2:
+			same([b.known[side].size(), b.lost[side].size(), b.fallen[side]], [0, 0, 1], "side %d saw it" % side)
+
+
+func test_a_fall_counts_when_nobody_looks_there_any_more() -> void:
+	var b := field({}, {"enemy": [["rifles", "mortar"]]})
+	var u := put(b, 0, "rifles", 2, 5)
+	var foe := put(b, 1, "rifles", 9, 5, 3)
+	put(b, 1, "mortar", 15, 5, 3)
+	foe.strength = 1
+	b.look()
+	yes(b.known[0].has(foe.id), "in sight")
+	b.resolve({2: Order.shell(foe.hex, 1), u.id: Order.along(way(b, [Vector2i(1, 5), Vector2i(0, 5)]), Order.MOVE, 2)})
+	yes(not b._looks_at(0, foe.hex), "nobody looks there now")
+	same([foe.alive] + _books(b), [false, [], [], 1, 1], "it counts")
+
+
 func test_the_most_enemies() -> void:
 	for id: String in Battle.all():
 		var data := Battle.load_data(id)

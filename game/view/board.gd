@@ -919,6 +919,5 @@ func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, 
 		"arrive":
 			_label(at(e.hex), [Vector2(0, -38), Vector2(0, 40)], "New", Look.MINE if e.token.side == 0 else Look.FOE, paper, 15)
 		"destroyed", "left":
-			var seen := [frames[e.beat - 1], frames[e.beat]].any(func(f: Dictionary) -> bool: return f.has(e.unit) and f[e.unit].seen)
-			if seen and t < e.start + 1.2:
+			if t < e.start + 1.2:
 				_label(at(e.hex), [Vector2.ZERO], "Destroyed" if e.t == "destroyed" else "Left the field", Color("1b1813"), paper, 17)

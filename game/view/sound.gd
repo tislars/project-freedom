@@ -131,7 +131,7 @@ static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionar
 		"surrender":
 			return ["drum"] if seen.call(now) else []
 		"destroyed":
-			if not seen.call(was):
+			if not seen.call(was) and not e.get("seen", false):
 				return []
 			return ["cannon", "drum"] if u.type.vehicle else ["drum"]
 		"move":
