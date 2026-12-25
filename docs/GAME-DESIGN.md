@@ -435,8 +435,8 @@ The enemy commander writes down how you fight, and you can always read all of it
 
 - A battle that you lead gives at most one stamp per line, and none for what his troops didn't see at that moment. Scouts and broken units don't count. He keeps the last five of each line.
 - Four of five the same is a **conviction**. If he is then wrong twice in a row, he tears out that page.
-- **He counts on it** in the battles where you attack. Who comes close early he doesn't expect later, and the other way around. Of tanks and infantry he expects the usual ones first. Against one group he doesn't fear for his back, and against two he sooner sets a rear guard.
-- **He prepares** for what he is surest of, with one unit that he already has. It waits in front of the others for the first three turns, or on the other way in against two groups. Against someone who comes late it stays in reserve all battle. The briefing says what he counts on, and which unit it is.
+- **He counts on it** in the battles where you have to take a place. Who comes close early he doesn't expect later, and the other way around. Of tanks and infantry he expects the usual ones first. Against one group he doesn't fear for his back, and against two he sooner sets a rear guard.
+- **He prepares** for what he is surest of, with one unit that he already has, in a region that he holds. It starts dug in, in front of the others, or on the other way in against two groups. Against someone who comes late it stays behind in reserve. It waits there on the first turn, and after that it takes part in his plans. The briefing says what he counts on, and which unit it is.
 - Each commander has his own file. It goes on in your next campaign against him, because a campaign has too few battles to learn much.
 
 ### The end

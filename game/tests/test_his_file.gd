@@ -78,14 +78,14 @@ func test_a_damaged_file_does_no_harm() -> void:
 	same(HisFile.from_dict({"lead": ["tanks", 3.0, "x"], "pace": "early"}).pages, {"pace": [], "groups": [], "lead": ["tanks"]}, "only what he can have written")
 
 
-## A battle of the first campaign weeks in which you attack.
-func _scenario(seed_value: int = 0) -> Dictionary:
-	var f := Front.create(Front.load_data(), seed_value)
+## A battle in which you attack Halden, or another region.
+func _scenario(region: int = 5) -> Dictionary:
+	var f := Front.create(Front.load_data(), 0)
 	f.columns.clear()
 	f._add(0, 4, [["rifles", "1st Rifles", 10], ["mg", "1st Machine gun", 10], ["tank", "1st Tanks", 10]])
-	f._add(1, 5, [["rifles", "1st Rifles", 10], ["mg", "1st Machine gun", 10], ["tank", "1st Tanks", 10]])
-	f.march({0: PackedInt32Array([5])})
-	return f.scenario(5)
+	f._add(1, 5 if region == 5 else 2, [["rifles", "1st Rifles", 10], ["mg", "1st Machine gun", 10], ["tank", "1st Tanks", 10]])
+	f.march({0: PackedInt32Array([region]), 100: PackedInt32Array([region] if region != 5 else [])})
+	return f.scenario(region)
 
 
 func test_he_prepares_with_a_unit_that_he_has() -> void:
@@ -104,6 +104,15 @@ func test_he_prepares_with_a_unit_that_he_has() -> void:
 			for u in b.units:
 				yes(not hexes.has(u.hex) and b.map.foot_cost[u.hex] > 0, mark + ": a hex of its own")
 				hexes[u.hex] = true
+
+
+func test_nobody_is_ready_in_a_region_that_he_does_not_hold() -> void:
+	var d := _scenario(1)
+	d.attacker = 0
+	var before := d.duplicate(true)
+	_file(["tanks", "tanks", "tanks", "tanks"]).prepare(d, "Col. Varrick")
+	same([d.enemy, d.has("post"), d.expects], [before.enemy, false, {"lead": "tanks"}], "he only counts on it")
+	yes((d.brief as String).ends_with("Col. Varrick expects tanks in front."), "the briefing: " + d.brief)
 
 
 func test_the_longest_briefing_fits_on_the_screen() -> void:

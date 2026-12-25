@@ -7,7 +7,7 @@ const LINES := {"pace": ["early", "late"], "groups": ["one", "two"], "lead": ["t
 const KEEPS := 5
 const SURE := 4  ## This many the same of the last five is a conviction.
 const POST := 3  ## Hexes in front of his men where the unit stands that he prepares.
-const UNTIL := 3  ## The last turn on which that unit waits there.
+const UNTIL := 1  ## The last turn on which that unit waits there.
 const ASIDE := 30  ## Movement points that a hex near the shortest way counts extra, to find the other way in.
 const PLAIN := {"early": "an early attack", "late": "a late attack", "one": "one group", "two": "two groups", "tanks": "tanks in front", "infantry": "infantry in front"}
 const FIT := {  ## Who he prepares, best first.
@@ -79,7 +79,8 @@ func prepare(scenario: Dictionary, who: String) -> void:
 	scenario.brief += " %s expects %s%s." % [who, Forecast._list(PackedStringArray(surest().map(func(mark: String) -> String: return PLAIN[mark]))), ready]
 
 
-## Puts one unit where it is ready for this. Returns how the briefing says that, or "" when he has nobody for it.
+## Puts one unit where it is ready for this. Returns how the briefing says that, or "" when he has
+## nobody for it, or doesn't hold the region yet.
 func _post(d: Dictionary, mark: String) -> String:
 	var line: Array = d.enemy[0]
 	var one := -1
@@ -87,7 +88,8 @@ func _post(d: Dictionary, mark: String) -> String:
 		one = line.find_custom(func(e: Array) -> bool: return e[0] == kind)
 		if one >= 0:
 			break
-	if one < 0 or line.size() < 2:
+	var home: Array = line[0].slice(1, 3)
+	if one < 0 or line.size() < 2 or not (d.places as Array).any(func(p: Dictionary) -> bool: return home in p.hexes):
 		return ""
 	var unit: Array = line[one]
 	if mark == "late":
