@@ -13,6 +13,7 @@ var dug_in: bool = false
 var facing: int = 0
 var heading: int = -1
 var on: int = -1  ## The tank it rode on when it was last seen, by unit id.
+var lane := PackedInt32Array()  ## The hexes it was seen firing at as a fire lane.
 var cut: int = 0  ## Ends of turns in a row that it was cut off, as far as this side can tell.
 var turn: int = 0  ## When this was last true.
 var seen: bool = false  ## In sight right now.
@@ -31,6 +32,7 @@ func copy() -> Sighting:
 	s.facing = facing
 	s.heading = heading
 	s.on = on
+	s.lane = lane
 	s.cut = cut
 	s.turn = turn
 	s.seen = seen

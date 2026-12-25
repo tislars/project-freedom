@@ -282,6 +282,17 @@ func test_riders_can_get_off_on_an_empty_gun() -> void:
 	same(b.problem(b.units[1], Order.man()), "", "they may")
 
 
+func test_a_fire_lane_does_not_hit_riders() -> void:
+	var b := _column()
+	var gun := put(b, 1, "mg", 7, 3)
+	b.units[0].hex = b.map.at(5, 5)
+	b.units[1].hex = b.map.at(4, 5)
+	var lane := way(b, [Vector2i(6, 5), Vector2i(7, 5), Vector2i(8, 5)])
+	b.resolve({0: Order.along(_east(b, 5, 5, 9)), 1: Order.ride(0), gun.id: Order.lane(lane, FireLane.facing_for(b.map, gun.hex, 0, lane))})
+	yes(not _said(b, "lane").is_empty(), "the gun fires")
+	yes(not _said(b, "lane").any(func(e: Dictionary) -> bool: return 1 in e.hits), "but not at them")
+
+
 func test_everyone_fires_at_a_loaded_tank_first() -> void:
 	var b := field()
 	var tank := put(b, 0, "tank", 5, 5)
@@ -362,14 +373,14 @@ func test_a_ride_replays_from_the_save() -> void:
 # --- The enemy ---
 
 
-func test_the_enemy_rides_in_an_attack() -> void:
+func test_the_enemy_rides_when_it_clearly_helps() -> void:
 	var b := field(_road(5), {"attacker": 1, "places": [{"name": "Halden", "hexes": [[2, 5]]}]})
 	put(b, 1, "tank", 14, 5)
 	var rifles := put(b, 1, "rifles", 15, 5)
 	put(b, 0, "mortar", 1, 11)
 	b.look()
 	var ai := AI.new()
-	b.turn = 5
+	b.turn = 8
 	var orders := ai.plan(b.view(1), 1, 0)
 	same((orders[rifles.id] as Order).type, Order.RIDE, "with the plan " + ai.name)
 

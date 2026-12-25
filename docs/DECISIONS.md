@@ -432,6 +432,45 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 **Consequences:** many units that are cut off are destroyed or pushed back before they can surrender, or fall back through a hex that is only watched. If you want more surrenders, let a broken unit that is cut off stay where it is.
 
+## ADR-041: Fire lanes
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** a machine gun could only fire at an enemy that it sees, so in fog or at a road nobody has come down yet it did nothing. Issue #94 lets it fire at ground.
+
+**Decision:**
+- `Order.LANE` holds three connected hexes in `path` and the front in `facing`. The rules of where a lane can lie are in `fire_lane.gd`, the suppression per beat is `lane` in `units.json`.
+- Your own men are hit too, as the issue suggests. A pinned gun keeps its lane at full strength, because the issue names no exception.
+- A lane counts as fire from the front, so it can break a unit that is cut off (ADR-039).
+- The gun turns to its lane by itself, so laying one is a single drag.
+- A side knows an enemy lane from the moment it sees that gun fire along it. The lane is kept with the contact (`Sighting.lane`), so the forecast, the AI and the map use it. When the gun is out of sight, the player only sees dust where it hits their own units, and nothing is remembered.
+- When the AI holds, a gun without a known enemy in range lays a lane where the enemies it knows of will probably walk. If there are none, it stays in ambush. Other guns get a lane in one extra draft of *Hold*. Lanes stay off hexes where its own soldiers and scouts are or will pass.
+- For units without armour, a hex in a known enemy lane costs the AI 12 more movement points.
+
+**Measured:** AI against AI, on the same fresh seeds with and without lanes, both with *Cut off* and before *Leave the gun* and the long fuse.
+
+| Defender won | Without lanes | With lanes |
+| --- | --- | --- |
+| Hold Kestrel, summer | 67 of 100 | 67 of 100 |
+| Hold Kestrel, fog | 56 of 100 | 60 of 100 |
+| Take Halden, summer | 43 of 100 | 45 of 100 |
+| Take Halden, fog | 123 of 300 | 123 of 300 |
+
+The limit in the issue was 10 points more for the defender, so the lane stays three hexes long.
+
+**Tried first:** the AI also laid lanes on the ways from your edge to each place, without knowing of anybody there. On Halden in fog the defender then won 176 of 300, against 133 without lanes. These did not solve it, or not fully:
+
+| Halden in fog | Defender won |
+| --- | --- |
+| Lanes of two hexes | 175 of 300 |
+| The attacker ignores the lanes it knows | 176 of 300 |
+| No lanes on the first turn, or never instead of an ambush | 156 of 300, both |
+| Only where a known enemy may come (chosen) | 133 of 300 |
+
+So the attacker did not become timid. The enemy thinks 8% longer per turn on Halden and 1% shorter on Kestrel (80 games each). In the 200 games that were compared, all 28 that went from a win to a loss opened with *Hold*. In the seven looked at in detail, both guns laid a lane on the first turn instead of waiting in ambush. Why that helps the defender is not known. Those 200 games had only four pairs of opening plans, so one opening weighs heavily in the result.
+
+**Consequences:** the enemy lays lanes in few battles: 25 of 324, over nine maps in summer and fog. More of them needs a better sense of where you may come, without giving up the ambush. The AI only uses lanes while holding, not to cover an attack. A person may place them better than the AI does.
+
 ## ADR-042: Codewords
 
 **Status:** Proposed, to be judged by Lars on the tablet

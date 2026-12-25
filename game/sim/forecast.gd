@@ -39,7 +39,7 @@ static func _with_enemy(b: Battle, side: int, orders: Dictionary, assumed: Dicti
 			all[e.id] = assumed[e.id]
 		elif read.has(e.id):
 			var dir: int = read[e.id].dir
-			all[e.id] = AI.carry_on(b, e, dir) if dir >= 0 else Order.hold()
+			all[e.id] = AI.carry_on(b, e, dir) if dir >= 0 else (e.order if read[e.id].type == Order.LANE else Order.hold())
 		elif not e.walking():
 			all[e.id] = AI.carry_on(b, e)
 	return all
@@ -91,6 +91,8 @@ func _reason(u: Unit, side: int, loss: int) -> String:
 	var flank := false
 	for e in after.events:
 		var hit: bool = e.t == "fire" and (e.target == u.id or (u.rode >= 0 and e.target == u.rode))
+		if e.t == "lane":
+			hit = u.id in e.hits
 		if e.t in ["barrage", "blast"]:
 			hit = after.map.gap(e.to, _hex_on(u.id, e.beat)) <= 1
 		if hit and e.beat <= until:

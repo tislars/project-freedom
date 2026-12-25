@@ -95,6 +95,7 @@ Orders can cover several turns, and units keep following them. You only adjust w
 | Ride | Rifles and engineers only: climb on a tank next to them, and get off on a beat you choose |
 | Barrage | Mortars only: hit a hex and its six neighbours on a chosen beat. Scouts can guide it onto an enemy |
 | Bridge | Engineers only: build a bridge on a river hex next to them. It is ready at the end of the turn, unless they are pinned then. In that case they carry on next turn. They don't fire meanwhile |
+| Fire lane | Machine guns only: fire at three connected hexes in front, within range, instead of at enemies. It stays until another order |
 | Man the gun | Rifles, engineers or a crew without a gun, on the hex of an empty gun: take it over. See *Empty guns* |
 | Smoke | Mortars only, instead of a barrage: the same seven hexes fill with smoke until the end of the next turn |
 
@@ -133,6 +134,18 @@ Every hit adds **suppression** equal to the attack value, even when the damage i
 - Fire from the front can raise suppression to 11 at most. **It can pin a unit, but never break it,** unless that unit is cut off. Otherwise breaking takes a flank or a barrage.
 - At the end of each turn, every unit loses 4 suppression. It never rises above 16, so a broken unit can recover in three quiet turns.
 - A broken unit whose way back is taken steps sideways to a hex that is just as close to its edge.
+
+### Fire lanes
+
+A machine gun can make three hexes dangerous for everyone, also for those it can't see.
+
+- On beats 2, 4 and 6 the lane hits every unit without armour in it that changed hex this turn, or that has no cover and isn't dug in. **Friends too.**
+- It adds 2 suppression, or 3 on the beat the unit enters a hex of the lane. It does no damage. Like fire from the front it can pin, but not break, unless the unit is cut off.
+- Smoke, fog and night don't stop it, but terrain that blocks the view does. A unit in two lanes is hit once.
+- The gun fires at nothing else, is seen as firing, and doesn't dig in that turn. It turns by itself if the lane isn't in front of it. The gun being pinned doesn't weaken the lane. Being broken ends it.
+- You know an enemy lane once you see the gun fire it, and it stays on your map with that contact. From a gun out of sight you only see where it hits your own units.
+
+*Example.* Fog. A lane lies along a road. Rifles that nobody has seen walk into it on beat 2, for 3 suppression, and further along it on beat 4, for 6: pinned in the open. Had they crossed the road instead, they would have taken 3 and walked on.
 
 ### Cut off
 
@@ -393,6 +406,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke and ambushes. They play by the same rules, but prefer other plans.
 - **It combines.** It can pin a unit and storm it in the same turn, on a fixed beat or on a signal, whichever holds up best, and its engineers build a bridge where that saves a long way around.
 - **It rides.** In an attack, its rifles and engineers climb on a tank beside them when that brings them at least 2 hexes closer this turn and its look ahead says that the plan gets better. They get off before the tank comes in front of an enemy it knows of.
+- **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires where units of yours that it knows of will probably walk, but never where its own troops are or will pass. If it knows of nobody who may come, it stays in ambush. Its soldiers walk around a lane it has seen.
 - **It cuts off, and gets out.** When one unit can close the way home of two or more enemies within two turns, it considers *Close the bag*: that unit goes there and the others keep the enemy busy. When its own units are cut off, it considers *Reopen the way*.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
 - **It minds the charge.** Maj. Oslin keeps his tanks and scouts away from a bridge that can have it, until his soldiers have pulled it out or half of the battle is over. The others just drive.
@@ -418,6 +432,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | See who beats whom | Tap a unit: a word at each unit on the other side says what one does to the other |
 | See the way home | Tap your unit: a thin pencil line shows it, around the enemies you know of. A unit that is cut off has a broken ring, and a hatched area shows roughly where its way is closed |
 | See what will happen, and why | Tap a unit that has a forecast |
+| Lay a fire lane | Tap a machine gun, then *Fire lane*, and drag over three of the lit hexes |
 | Set the timing | Slide along the six beats at the bottom |
 | Wait for a signal | Tap the light after beat 6, then the unit that gives it. Then tap an enemy (when it is pinned), a place (when an enemy comes there), or that unit again (at the end of its path) |
 | Test the enemy's move | Drag from an enemy unit |

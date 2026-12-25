@@ -8,6 +8,7 @@ signal ended(battle: Battle)  ## As soon as somebody has won, before the last tu
 
 const SAVE := "user://battle.json"
 const VERSION := 6  ## Goes up when a rule or a map changes: replaying an old save would give another battle.
+const LANE_HELP := "Drag over three hexes next to each other"
 
 var battle: Battle
 var map_id: String
@@ -25,7 +26,7 @@ var read: Dictionary = {}
 var forecast: Forecast
 var plans: Array = []  ## The names of the enemy's plans, turn by turn.
 var history: Array = []  ## The orders of both sides, turn by turn. Together with the seed, this is the save.
-var aiming: String = ""  ## "barrage", "smoke", "bridge" or "signal" while waiting for a target. "charge" while setting its clock.
+var aiming: String = ""  ## "barrage", "smoke", "bridge", "fire lane" or "signal" while waiting for a target. "charge" while setting its clock.
 var _signaller: int = -1  ## While aiming a signal: who gives it, or -1 while that is still the question.
 var enemy_plan: String = ""
 var _plan_before: String = ""  ## What the enemy was doing when it made this plan. A reload must start from the same.
@@ -136,7 +137,11 @@ func _run(all: Dictionary) -> void:
 		board.empties.append(battle.gun_seen[0].duplicate())
 	battle.resolve(all)
 	battle.after_beat = Callable()
-	_story = _dressed(battle).filter(_witnessed)
+	_story = _dressed(battle)
+	for e in _story:
+		if e.t == "lane":
+			_blur_lane(e)
+	_story = _story.filter(_witnessed)
 	_traces.add(battle, played, _frames, _story)
 
 
@@ -152,6 +157,17 @@ func _dressed(b: Battle) -> Array[Dictionary]:
 	return all
 
 
+## Leaves of a fire lane only what the player can notice: who was hit in sight, and of a gun out of sight only the hexes
+## where it hits your own units.
+func _blur_lane(e: Dictionary) -> void:
+	var now := _frames[e.beat]
+	var seen := func(id: int) -> bool: return now.has(id) and now[id].seen
+	e.hits = Array(e.hits).filter(seen)
+	if not seen.call(e.unit):
+		e.hits = e.hits.filter(func(id: int) -> bool: return now[id].side == 0)
+		e.path = PackedInt32Array(e.hits.map(func(id: int) -> int: return now[id].hex))
+
+
 ## May the player know that this happened? An enemy that surrenders must be in sight. One that comes in or takes a
 ## cache does so in secret, unless its hex was in sight just before, and the unit is in sight after. Whoever
 ## mans a gun must be in sight before and after. That a crew left one shows only on the map, if the player sees it lie there.
@@ -160,6 +176,8 @@ func _witnessed(e: Dictionary) -> bool:
 		return battle.attacker() == 0
 	if e.t == "surrender":
 		return _frames[-1].has(e.unit) and _frames[-1][e.unit].seen
+	if e.t == "lane":
+		return not e.path.is_empty()
 	if e.t in ["starts", "waited"]:
 		return battle.unit(e.unit).side == 0  # Who waited for a signal is a secret too.
 	if e.t in ["gun_left", "manned"] and battle.unit(e.unit).side == 1:
@@ -907,7 +925,7 @@ func give(u: Unit, o: Order) -> void:
 		_refresh()
 		_said.text = no
 		return
-	orders[u.id] = o.aimed_at(_aim_of(u))
+	orders[u.id] = o if o.type == Order.LANE else o.aimed_at(_aim_of(u))
 	_sound.make("pencil")
 	_save()
 	_refresh()
@@ -926,6 +944,8 @@ func _can_aim(u: Unit, id: int) -> bool:
 	if (u.type.hard if foe.vehicle else u.type.soft) == 0:
 		return false
 	var o := order_of(u)
+	if o.type == Order.LANE:
+		return false
 	var on_the_way := o.moves() and not o.path.is_empty()
 	var from: int = o.path[-1] if on_the_way else u.hex
 	var to: int = board.tokens[id].hex
@@ -954,6 +974,11 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 			_set_fuse(h, _fuse_order().start)
 		return
 	var u := _chosen()
+	if u != null and aiming == "fire lane" and board.reach.has(h):
+		_said.text = LANE_HELP
+		return
+	if u != null and aiming == "fire lane":
+		aiming = ""
 	if u != null and aiming == "signal":
 		_choose_signal(u, h)
 		return
@@ -1027,6 +1052,18 @@ func _tank_beside(u: Unit) -> int:
 		if battle.problem(u, Order.ride(x.id), orders) == "":
 			return x.id
 	return -1
+
+
+func _on_laid(path: PackedInt32Array) -> void:
+	var u := _chosen()
+	if u == null:
+		return
+	if path.size() < FireLane.LENGTH:
+		_said.text = LANE_HELP
+		board.queue_redraw()
+		return
+	aiming = ""
+	give(u, Order.lane(path, FireLane.facing_for(battle.map, u.hex, u.facing, path)))
 
 
 ## First who gives the signal, then what for: an enemy, a place, or the end of its own path.
@@ -1181,6 +1218,9 @@ func _on_order(kind: int) -> void:
 			aiming = "bridge"
 			_refresh()
 			_said.text = "Tap the river next to this unit"
+		Order.LANE:
+			aiming = "fire lane"
+			_refresh()
 		Order.MAN:
 			give(u, now.manning(not now.mans) if now.moves() else Order.man(u.facing if now.facing < 0 else now.facing))
 
@@ -1334,6 +1374,8 @@ func _refresh(full: bool = true) -> void:
 	board.ghosts = []
 	board.notes = []
 	board.shells = []
+	board.lanes = []
+	board.laning = aiming == "fire lane"
 	board.signals = []
 	board.sites = []
 	board.entries = []
@@ -1391,6 +1433,11 @@ func _refresh(full: bool = true) -> void:
 			tank.rider = u.kind
 			if u.on < 0:
 				board.arrows.append({"path": PackedInt32Array([u.hex, tank.hex]), "colour": Look.ORDER, "width": 11.0 if u.id == board.selected else 7.0, "dashed": false})
+		elif o.type == Order.LANE:
+			if not (board.laning and u.id == board.selected):
+				board.lanes.append({"from": u.hex, "path": o.path, "side": 0})
+				board.notes.append({"hex": o.path[1], "text": "Fire lane"})
+			board.tokens[u.id].facing = o.facing
 		elif o.facing >= 0:
 			board.tokens[u.id].facing = o.facing
 		if o.waits() and battle.unit(o.signaller).alive:
@@ -1400,6 +1447,11 @@ func _refresh(full: bool = true) -> void:
 		var aim := _aim_of(u)
 		if board.tokens.has(aim) and board.tokens[aim].seen:
 			board.aims.append({"from": o.path[-1] if o.moves() and not o.path.is_empty() else u.hex, "to": board.tokens[aim].hex, "strong": u.id == board.selected})
+	for id: int in battle.known[0]:
+		var s: Sighting = battle.known[0][id]
+		if not s.lane.is_empty() and not assumed.has(id):
+			board.lanes.append({"from": s.hex, "path": s.lane, "side": 1})
+			board.notes.append({"hex": s.lane[1], "text": "Enemy fire lane", "foe": true})
 	for id: int in assumed.keys():
 		if not board.tokens.has(id):
 			assumed.erase(id)
@@ -1487,6 +1539,8 @@ func _show_bar() -> void:
 				useful = [Order.HOLD, Order.BARRAGE, Order.SMOKE]
 			if u.type.builds and not _banks(u).is_empty():
 				useful = [Order.HOLD, Order.AMBUSH, Order.BRIDGE]
+			if u.type.lane > 0:
+				useful = [Order.HOLD, Order.AMBUSH, Order.LANE]
 			if u.type.mans and battle.guns.has(u.hex):
 				useful.append(Order.MAN)
 			if u.on >= 0:
@@ -1528,19 +1582,20 @@ func _show_bar() -> void:
 		if board.tokens[id].has("rider"):
 			_what.text = "Carries %s, so it leaves from beat 2. A hit throws them off. " % UnitType.all[board.tokens[id].rider].name.to_lower() + _what.text
 		_match_ups(u, true)
-		board.turning = not on_the_way and not o.shells() and o.type != Order.BRIDGE and o.type != Order.RIDE and not u.broken
+		board.turning = not on_the_way and not o.shells() and not o.type in [Order.BRIDGE, Order.LANE, Order.RIDE] and aiming != "fire lane" and not u.broken
 		_show_beats(u, o)
 		if board.turning and aiming == "":
 			_light_reach(u)
 		if aiming != "":
 			_what.text = {
 				"barrage": "Tap where the shells should land. They hit seven hexes, friends too",
+				"fire lane": "Drag over three hexes. Everyone who crosses them or stands there in the open is hit, friends too",
 				"smoke": "Tap where the smoke should come. It hides seven hexes until the end of next turn",
 				"bridge": "Tap the river next to this unit. The bridge is ready at the end of the turn, unless they are pinned",
 				"signal": "Tap the unit that gives the signal. Until then %s waits and doesn't fire" % u.name if _signaller < 0 else "When does %s fire the signal? Tap one of these:" % battle.unit(maxi(0, _signaller)).name}[aiming]
 			for h in PackedInt32Array() if aiming == "signal" else _banks(u) if aiming == "bridge" else PackedInt32Array(range(battle.map.count)):
 				var d := battle.map.gap(u.hex, h)
-				if d >= u.type.min_range and d <= u.type.range_max:
+				if d >= u.type.min_range and d <= u.type.range_max and (aiming != "fire lane" or FireLane.covers(battle.map, u, h)):
 					board.reach[h] = true
 	elif aiming == "charge" and _can_blow():
 		_show_fuse_bar()
@@ -1564,7 +1619,7 @@ func _show_bar() -> void:
 			_said.text = "Cut off: fire from the front can break it. If it is broken when a turn ends, and still cut off, it surrenders" if t.cut else UnitType.all[t.kind].beat
 	else:
 		_name.text = "Your orders"
-		var idle := battle.units.filter(func(x: Unit) -> bool: return x.side == 0 and x.alive and not orders.has(x.id) and not x.walking() and not x.broken).size()
+		var idle := battle.units.filter(func(x: Unit) -> bool: return x.side == 0 and x.alive and not orders.has(x.id) and not x.walking() and not x.broken and x.order.type != Order.LANE).size()
 		_info.text = "%d units without a new order\nThey stay and hold" % idle if idle > 0 else "Every unit has an order"
 		_what.text = "Tap a unit, then drag from it to move it"
 		if _report != "" and orders.is_empty():
@@ -1643,6 +1698,8 @@ func _order_text(u: Unit, o: Order) -> String:
 			return "Storms the enemy. This only works if that unit is pinned or broken by then" + (". In the open, tanks roll on over broken soldiers" if u.type.vehicle else "")
 		Order.RIDE:
 			return "Rides on %s. Tap the ground next to its way to choose where they get off" % battle.unit(o.who).name
+		Order.LANE:
+			return "Fires at these three hexes on beats 2, 4 and 6, and at nothing else, until it gets another order"
 		Order.BRIDGE:
 			return "Builds a bridge. It is ready at the end of the turn, if they are not pinned then"
 		Order.MAN:
@@ -1741,6 +1798,7 @@ func _build() -> void:
 	board.large = lens.whole < 1
 	board.tapped.connect(_on_tapped)
 	board.drawn.connect(_on_drawn)
+	board.laid.connect(_on_laid)
 	board.slid.connect(func(from: Vector2, to: Vector2, done: bool) -> void:
 		lens.move(lens.zoom, from, to)
 		if done:
@@ -1882,7 +1940,7 @@ func _build_bar() -> void:
 	line.add_theme_constant_override("separation", 6)
 	main.add_child(line)
 	_buttons = line
-	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE, Order.MAN, Order.RIDE]:
+	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE, Order.LANE, Order.MAN, Order.RIDE]:
 		var b := Look.button(Order.NAMES[kind], 21)
 		b.custom_minimum_size = Vector2(130, 62)
 		b.pressed.connect(_on_order.bind(kind))
