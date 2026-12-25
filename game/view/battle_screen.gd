@@ -92,6 +92,7 @@ var _codebook := Codebook.new()
 var _listened: Array[bool] = []  ## Per turn played: whether someone could overhear the enemy's word.
 var _strip: Button  ## The word on the radio. Opens the codebook.
 var _codes: PanelContainer  ## The codebook, while it is the open menu.
+var _telegram: PanelContainer  ## The telegram, while it is the open menu.
 
 
 func start(id: String, new_seed: int, saved: Dictionary = {}) -> void:
@@ -266,7 +267,9 @@ func _plan() -> void:
 	var rest := " or ".join(open) if lacking == 1 else Forecast._list(open)
 	if lacking > 1 and lacking < open.size():
 		rest = "%d of %s" % [lacking, rest]
-	if battle.held > 0 and battle.can_win_early():
+	if battle.leaver == 0:
+		_turn.text += "\nYou broke off. %d more %s to get out" % [battle.to_save, "has" if battle.to_save == 1 else "have"]
+	elif battle.held > 0 and battle.can_win_early():
 		_turn.text += "\nHold %s %s" % ["it" if battle.need() == 1 else "them", "one more turn" if battle.hold_turns() - battle.held == 1 else "%d more turns" % (battle.hold_turns() - battle.held)]
 	elif battle.can_win_early() and not battle.in_time():
 		_turn.text += "\nToo late to take " + rest
@@ -274,7 +277,7 @@ func _plan() -> void:
 		_turn.text += "\nLast chance to take " + rest
 	elif battle.can_win_early() and battle.places.size() > 1:
 		_turn.text += "\nYou still need " + rest
-	if not battle.exits.is_empty():
+	if not battle.exits.is_empty() and battle.leaver < 0:
 		_turn.text += "\n" + _out_text()
 	if _waiting() > 0:
 		_turn.text += "\nWaiting for room: %d of your units" % _waiting()
@@ -289,6 +292,8 @@ func _plan() -> void:
 			_turn.text += "\nYour help from %s waits for room: %d" % [g.from, (g.units as Array).size()]
 	_weather.text = _conditions_text() + (_leader_text() if battle.turn == 1 else "")
 	_refresh()
+	if battle.prize >= 0 and battle.turn == int(battle.data.telegram.turn):
+		_show_telegram()
 
 
 ## How many units have left over the exit, and how many it takes.
@@ -402,7 +407,7 @@ func _study() -> void:
 	var b := Battle.create(battle.data, seed_value)
 	for i in history.size():
 		var all := _orders_from(history[i])
-		var chapter := {"frames": [_truth(b)] as Array[Dictionary], "smokes": [b.smoke.duplicate()] as Array[Dictionary], "bridges": b.bridges.duplicate(), "owners": b.owners.duplicate(), "depots": [b.caches.duplicate()], "empties": [b.guns.duplicate()]}
+		var chapter := {"frames": [_truth(b)] as Array[Dictionary], "smokes": [b.smoke.duplicate()] as Array[Dictionary], "bridges": b.bridges.duplicate(), "owners": b.owners.duplicate(), "depots": [b.caches.duplicate()], "empties": [b.guns.duplicate()], "marks": _marks(b)}
 		chapter.plan = plans[i] if i < plans.size() and plans[i] != "" else "stay"
 		var arrows: Array[Dictionary] = []
 		for u in b.units:
@@ -435,6 +440,7 @@ func _open_chapter(i: int) -> void:
 	board.smokes = c.smokes
 	board.sights = []
 	board.depots = c.depots
+	board.marks = c.marks
 	board.empties = c.empties
 	board.bridges = c.bridges
 	board.wreck = c.wreck
@@ -476,7 +482,7 @@ func _play() -> void:
 	_hint.hide()
 	_supplies.hide()
 	_charge.hide()
-	if _shopping() or _reading():
+	if _shopping() or _reading() or (is_instance_valid(_telegram) and _telegram == _menu):
 		_menu.hide()
 	_show_word()
 	_watch.show()
@@ -529,7 +535,9 @@ func _over() -> void:
 	var mine := Forecast._list(_names(func(p: int) -> bool: return battle.owners[p] == 0))
 	var theirs := Forecast._list(_names(func(p: int) -> bool: return battle.owners[p] == 1))
 	var why: String
-	if not battle.exits.is_empty() and not battle.gone(1 - battle.attacker()):
+	if battle.leaver == 0:
+		why = "You broke off the battle, and enough of your units got out over your own edge." if battle.withdrawn else "You broke off the battle, but too few of your units got out over your own edge."
+	elif not battle.exits.is_empty() and not battle.gone(1 - battle.attacker()):
 		why = ("%d of your units got out. You needed %d." if battle.attacker() == 0 else "%d enemy units got out. They needed %d.") % [battle.out, battle.need()]
 	elif battle.gone(1 - battle.winner):
 		why = "Nothing is left of the other side." if won else "None of your units are left."
@@ -539,7 +547,7 @@ func _over() -> void:
 		why = "%s %s yours." % [mine, "is" if battle.owners.count(0) == 1 else "are"] if won else "Time ran out, and the enemy still holds %s." % theirs
 	else:
 		why = "%s %s yours after the last turn." % [mine, "is" if battle.owners.count(0) == 1 else "are"] if won else "The enemy holds %s." % theirs
-	var box := _open_menu("Victory" if won else "Defeat", why + "\nTurns: %d. Units lost: %d of yours, %d of the enemy." % [battle.turn - 1, lost[0], lost[1]])
+	var box := _open_menu("Victory" if won else ("Withdrawn in good order" if battle.withdrawn else "Defeat"), why + "\nTurns: %d. Units lost: %d of yours, %d of the enemy." % [battle.turn - 1, lost[0], lost[1]])
 	_put_menu_beside(battle.zone)  # So you see how it ended.
 	box.custom_minimum_size.x = 400
 	_menu_button(box, "Look at the field", func() -> void: pass)
@@ -613,7 +621,7 @@ func _snapshot() -> Dictionary:
 	for id: int in battle.known[0]:
 		var s: Sighting = battle.known[0][id]
 		var state := "Broken" if s.broken else ("Pinned" if s.suppression >= Unit.PINNED else "Steady")
-		all[id] = {"side": 1, "kind": s.kind, "hex": s.hex, "facing": s.facing, "strength": s.strength, "suppression": s.suppression, "state": state, "dug": s.dug_in, "cut": s.cut > 0, "seen": s.seen, "turn": s.turn}
+		all[id] = {"side": 1, "kind": s.kind, "hex": s.hex, "facing": s.facing, "strength": s.strength, "suppression": s.suppression, "state": state, "dug": s.dug_in, "cut": s.cut > 0, "seen": s.seen, "turn": s.turn, "told": s.told}
 	return all
 
 
@@ -623,6 +631,8 @@ func _tell(expected: Array[Dictionary]) -> String:
 	for e in _story:
 		if e.t == "objective":
 			said.append("%s is %s" % [battle.place_name(e.place), "yours" if e.side == 0 else "lost"])
+		elif e.t == "prize":
+			said.append("%s the %s: %s" % ["you have" if e.side == 0 else "the enemy has", battle.data.telegram.prizes[battle.prize].name, _gain(battle.prize, e.side)])
 		elif e.t == "waited":
 			said.append("no signal came for " + battle.unit(e.unit).name)
 		elif e.t == "signal" and e.side == 1:
@@ -800,6 +810,76 @@ func _show_supplies() -> void:
 		row[1].disabled = not kind in chosen
 		row[2].text = str(chosen.count(kind))
 		row[3].disabled = not can
+
+
+# --- The telegram, and breaking off ---
+
+
+## The three side objectives, as both sides know them in this battle.
+static func _marks(b: Battle) -> Array[Dictionary]:
+	var all: Array[Dictionary] = []
+	for i in (b.data.telegram.prizes as Array).size() if b.data.has("telegram") else 0:
+		var p: Dictionary = b.data.telegram.prizes[i]
+		var name: String = (p.name as String).left(1).to_upper() + (p.name as String).substr(1)
+		if b.prize < 0:
+			all.append({"hex": b.prize_hex(i), "state": "?", "text": name + "?"})
+		elif i == b.prize:
+			all.append({"hex": b.prize_hex(i), "state": "real", "text": name if b.prize_side < 0 else name + (", yours" if b.prize_side == 0 else ", the enemy's"), "side": b.prize_side})
+		elif b.prize_side < 0:
+			all.append({"hex": b.prize_hex(i), "state": "crossed", "text": ""})
+	return all
+
+
+## What a side gets for this side objective.
+func _gain(i: int, side: int) -> String:
+	var p: Dictionary = battle.data.telegram.prizes[i]
+	if p.has("turns"):
+		return "for %d turns %s every enemy that moves" % [int(p.turns), "you see" if side == 0 else "it sees"]
+	if p.kind == "depot":
+		return "new %s come in from %s" % [p.unit, battle.entry(side).from]
+	return "%s with strength %d join %s there" % [p.unit, int(p.strength), "you" if side == 0 else "it"]
+
+
+func _mark_text(i: int) -> String:
+	var name: String = battle.data.telegram.prizes[i].name
+	if battle.prize < 0:
+		return "Perhaps a %s. A telegram tells on turn %d. If real: %s" % [name, int(battle.data.telegram.turn), _gain(i, 0)]
+	if i != battle.prize:
+		return "There is no %s here, says the telegram" % name
+	if battle.prize_side >= 0:
+		return "The %s. %s has it" % [name, "Your side" if battle.prize_side == 0 else "The enemy"]
+	return "The %s. For who is here at the end of a turn, once: %s" % [name, _gain(i, 0)]
+
+
+func _show_telegram() -> void:
+	var p: Dictionary = battle.data.telegram.prizes[battle.prize]
+	var box := _open_menu("Telegram", "The %s is real. The other two are not.\n\nWhoever has an unbroken unit there at the end of a turn gets it, once. For you: %s.\n\nThe enemy reads the same telegram. You can win without it." % [p.name, _gain(battle.prize, 0)])
+	box.custom_minimum_size.x = 420
+	_telegram = _menu
+	_put_menu_beside(PackedInt32Array([battle.prize_hex(battle.prize)]))
+	_menu_button(box, "Understood", func() -> void: pass)
+	var slip := _telegram
+	await get_tree().process_frame
+	if not is_instance_valid(slip):
+		return
+	var to := slip.position.y
+	slip.position.y = -slip.size.y
+	create_tween().tween_property(slip, "position:y", to, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _breaks_off() -> bool:
+	return orders.has(Battle.quitter(0))
+
+
+func _ask_break_off() -> void:
+	var n := battle.half(0)
+	var box := _open_menu("Break off?", "You can't win any more after this turn. If %d of your units get out over your own edge, on the left, before turn %d is over, you have withdrawn in good order. That is less bad than a defeat.\n\nA unit gets out when it is on the edge at the end of a turn and not broken. The enemy will come after you." % [n, battle.last_turn()])
+	_menu_button(box, "Break off the battle", func() -> void:
+		orders[Battle.quitter(0)] = Order.break_off()
+		_sound.make("pencil")
+		_save()
+		_refresh())
+	_menu_button(box, "Fight on", func() -> void: pass)
 
 
 # --- The enemy's radio ---
@@ -1311,6 +1391,7 @@ func _refresh(full: bool = true) -> void:
 	board.laning = aiming == "fire lane"
 	board.signals = []
 	board.sites = []
+	board.marks = _marks(battle)
 	board.entries = []
 	board.way_home = []
 	board.shut = []
@@ -1342,6 +1423,8 @@ func _refresh(full: bool = true) -> void:
 		board.entries.append({"hexes": g.area, "side": g.side, "text": "%s help, turn %d" % ["Your" if g.side == 0 else "Enemy", g.turn] if g.turn > battle.turn else "Waiting for room"})
 	if not battle.exits.is_empty():
 		board.entries.append({"hexes": battle.exits, "side": battle.attacker(), "text": "Your exit" if battle.attacker() == 0 else "Enemy exit"})
+	if _breaks_off() or battle.leaver == 0:
+		board.entries.append({"hexes": PackedInt32Array(range(battle.map.count).filter(func(h: int) -> bool: return battle.map.edge(0, h) and battle.map.foot_cost[h] > 0)), "side": 0, "text": "Way out"})
 	for e in _story:
 		if e.t == "arrive" and battle.unit(e.unit).side == 0:
 			board.notes.append({"hex": e.hex, "text": "New", "below": false})
@@ -1390,7 +1473,7 @@ func _refresh(full: bool = true) -> void:
 	for id: int in board.tokens:
 		var t: Dictionary = board.tokens[id]
 		if t.side == 1 and not t.seen:
-			board.notes.append({"hex": t.hex, "text": "Engine noise" if t.kind < 0 else _ago(t.turn)})
+			board.notes.append({"hex": t.hex, "text": ("On the radio" if t.told else "Engine noise") if t.kind < 0 else _ago(t.turn)})
 	if full and _state == "plan" and show_forecast:
 		forecast = Forecast.make(battle, 0, orders, assumed, read)
 		_show_forecast()
@@ -1517,7 +1600,7 @@ func _show_bar() -> void:
 		_show_fuse_bar()
 	elif id >= 0 and board.tokens.has(id):
 		var t: Dictionary = board.tokens[id]
-		_name.text = "Unknown vehicle" if t.kind < 0 else "Enemy " + UnitType.all[t.kind].name.to_lower()
+		_name.text = ("Unknown unit" if t.told else "Unknown vehicle") if t.kind < 0 else "Enemy " + UnitType.all[t.kind].name.to_lower()
 		if t.seen:
 			_info.text = "%s%s%s. Strength %d of 10\nRange %d" % [t.state, ", dug in" if t.dug else "", ", cut off" if t.cut else "", t.strength, UnitType.all[t.kind].range_max]
 			_match_ups(battle.view(0).unit(id), false)
@@ -1538,6 +1621,8 @@ func _show_bar() -> void:
 		_what.text = "Tap a unit, then drag from it to move it"
 		if _report != "" and orders.is_empty():
 			_what.text = _report
+		if _breaks_off():
+			_what.text = "You break off this turn, and can't win any more. Get %d units to your edge" % battle.half(0)
 		if forecast != null:
 			# What is always possible has its own place on the screen.
 			var lines := Array(forecast.lines).filter(func(l: String) -> bool: return l != Forecast.POSSIBLE)
@@ -1647,6 +1732,9 @@ func _light_reach(u: Unit) -> void:
 
 
 func _ground_text(h: int) -> String:
+	for i in (battle.data.telegram.prizes as Array).size() if battle.data.has("telegram") else 0:
+		if h == battle.prize_hex(i):
+			return _mark_text(i)
 	if battle.cache_seen[0].has(h):
 		var seen: int = battle.cache_seen[0][h]
 		return "Supply cache. Your first unit here gets %d supplies, if it isn't broken%s" % [int(battle.data.supplies.cache), "" if seen == battle.turn else ". %s, so it may be gone" % _ago(seen)]
@@ -1990,6 +2078,15 @@ func _on_menu() -> void:
 			_refresh())
 	_menu_button(box, Settings.effects_text(), func() -> void: Weather.set_calm(not Weather.calm))
 	_volumes = Settings.volume_row(box, func() -> void: _sound.make("paper"))
+	if not battle.data.get("enemy_waits", false) and battle.leaver < 0:
+		_menu_button(box, "Don't break off after all" if _breaks_off() else ("Break off the battle" if battle.turn >= battle.halfway() else "Break off the battle (from turn %d)" % battle.halfway()), func() -> void:
+			if not _breaks_off():
+				_ask_break_off()
+				return
+			orders.erase(Battle.quitter(0))
+			_save()
+			_refresh())
+		(box.get_child(-1) as Button).disabled = _state != "plan" or battle.turn < battle.halfway()
 	if scenario.is_empty():
 		_menu_button(box, "Start this battle again", func() -> void: again.emit(map_id, seed_value))
 	_menu_button(box, "Leave (you can continue later)", func() -> void: closed.emit())
