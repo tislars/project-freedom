@@ -33,6 +33,7 @@ var engine: bool
 var barrage: int
 var lane: int  ## The suppression its fire lane adds on a beat, 0 when it can't lay one.
 var builds: bool  ## Can make bridges.
+var rides: bool  ## Can climb on a tank.
 var gun: bool  ## Its crew can leave it behind, and others can man it.
 var mans: bool  ## Can man an empty gun.
 var takes: bool  ## Can take a place, and not only hold it.
@@ -66,6 +67,7 @@ static func _load() -> Array[UnitType]:
 		t.barrage = int(d.get("barrage", 0))
 		t.lane = int(d.get("lane", 0))
 		t.builds = d.get("builds", false)
+		t.rides = d.get("rides", false)
 		t.gun = d.get("gun", false)
 		t.mans = d.get("mans", false)
 		t.takes = d.get("takes", true)

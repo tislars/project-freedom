@@ -50,7 +50,7 @@ Campaign  five weeks over six regions, or until one side is beaten         1-2 h
 
 ### Battlefield
 
-The map is about 24 × 16 hexes, each roughly 100 metres. The map of a large battle can be 36 × 24. You see a natural landscape. The hexes only appear while you plan, and the arrows you draw are smoothed. One unit fits in a hex.
+The map is about 24 × 16 hexes, each roughly 100 metres. The map of a large battle can be 36 × 24. You see a natural landscape. The hexes only appear while you plan, and the arrows you draw are smoothed. One unit fits in a hex, and only rifles or engineers on a tank share one (see *Combined arms*).
 
 | Terrain | Cover | Infantry | Vehicles | Blocks sight |
 | --- | --- | --- | --- | --- |
@@ -92,7 +92,8 @@ Orders can cover several turns, and units keep following them. You only adjust w
 | Hold | Stay, face a direction and fire. A foot unit or gun that holds for a full turn is dug in: +1 cover until it moves |
 | Ambush | Hold, but wait until an enemy comes within a range you choose. The first volley gets +2 attack |
 | Assault | Enter a hex held by the enemy |
-| Barrage | Mortars only: hit a hex and its six neighbours on a chosen beat. They turn to that hex |
+| Ride | Rifles and engineers only: climb on a tank next to them, and get off on a beat you choose |
+| Barrage | Mortars only: hit a hex and its six neighbours on a chosen beat. They turn to that hex. Scouts can guide it onto an enemy |
 | Bridge | Engineers only: build a bridge on a river hex next to them. It is ready at the end of the turn, unless they are pinned then. In that case they carry on next turn. They don't fire meanwhile |
 | Fire lane | Machine guns only: fire at three connected hexes in front, within range, instead of at enemies. It stays until another order |
 | Man the gun | Rifles, engineers or a crew without a gun, on the hex of an empty gun: take it over. See *Empty guns* |
@@ -117,7 +118,7 @@ Once per battle you can stop a turn halfway, when things go wrong, and give two 
 - You can go on, which is free. Or you change the orders of one or two units that aren't broken, from beat 4. That uses the stopwatch.
 - The first of them becomes a contact for the enemy, wherever it is: it is heard on the radio.
 - A new order replaces the old one completely, also when that one waited for a signal. It can wait for a signal itself. If the unit that should give a signal gets another path, the signal comes at the end of the new one.
-- Mortars that have fired this turn can't fire again. A bridge and manning a gun take a whole turn, so they can't start halfway. A storm ordered then is never a surprise.
+- Mortars that have fired this turn can't fire again. A bridge and manning a gun take a whole turn, so they can't start halfway. A storm ordered then is never a surprise. Nobody climbs on a tank halfway. Riders can choose a later beat to get off, and whoever already got off gets no new orders.
 - The enemy has one too, by the same rules, and decides before you do. When it uses it, you hear its first unit.
 
 ### Planes
@@ -144,7 +145,7 @@ The practice battle has no planes.
 - **Damage = attack − protection**, never below 0. Protection is the cover of the terrain plus digging in. Vehicles use their armour instead.
 - **Protection only works from the front.** Fire from the other three sides ignores it.
 - All fire on a beat is resolved at the same moment, so there is no advantage in being processed first.
-- A unit fires at the nearest enemy, then at the one it damages most. It leaves broken enemies alone while there is another target.
+- A unit fires at a tank with riders first, then at the nearest enemy, then at the one it damages most. It leaves broken enemies alone while there is another target.
 - **You can choose its target:** tap an enemy in range with your unit selected. It fires at that enemy whenever it can, until you choose otherwise.
 - **Smoke** blocks the view like a forest, for both sides. A unit in smoke is seen only from nearby, unless it fired this turn. It does no harm.
 
@@ -178,7 +179,7 @@ A machine gun can make three hexes dangerous for everyone, also for those it can
 
 Every unit needs an open way home: a chain of open hexes to its own map edge. An entry area of its side, or an exit for an attacker, is a way home too.
 
-- **A hex is closed** when an unbroken enemy stands on it or watches it. A unit watches the hexes it can see in its front within 2, engineers within 1. Pinned or rushing units, scouts and mortars don't watch, and neither does anyone into, out of or through smoke.
+- **A hex is closed** when an unbroken enemy stands on it or watches it. A unit watches the hexes it can see in its front within 2, engineers within 1. Pinned or rushing units, units that rode on a tank this turn, scouts and mortars don't watch, and neither does anyone into, out of or through smoke.
 - Your own unbroken unit keeps its hex open.
 - At the end of each turn, after the recovery, a unit without a way home is **cut off**. Until the next check, fire from the front can break it.
 - **A unit that is cut off at two checks in a row, and is broken at the second, surrenders.** It is lost. This never happens on the last turn.
@@ -193,6 +194,33 @@ Every unit needs an open way home: a chain of open hexes to its own map edge. An
 - **A defender with no free hex to fall back to is destroyed.** Encirclement is the checkmate of this game.
 
 If two enemies enter the same free hex on the same beat, or try to swap places, both stop where they were. If two friends want the same hex, one waits. An enemy who walks up behind a unit doesn't protect it from an assault.
+
+### Combined arms
+
+**Ride.** Rifles or engineers next to a tank of yours at the start of a turn can climb on it. On foot, rifles do 3 road hexes in a turn. On a tank they do 8, and stand beside the village the same turn.
+
+- They climb on during beat 1, so the tank leaves from beat 2. A tank takes one unit. Pinned units can't climb on, and a pinned or broken tank takes nobody.
+- **On a beat you choose, from beat 2, they get off** onto a free hex beside the tank, after it moved on that beat. You can choose a hex to be close to, otherwise it is behind the tank. They only get off in the way of their own tank if there is no other hex. They do nothing else that turn: no fire, no digging in.
+- **With no free hex they stay on,** and get off as soon as there is one. That can be the next turn, from beat 1. If enemies want to get off on the same hex on the same beat, both stay on for that beat.
+- While they ride, nobody can hit them separately, not with shells or a plane either. But **every hit on the tank gives them 6 suppression**, and that pins them. Two hits from the side on one beat break them. The blast of a charge under the bridge they are on is the exception: it hits them like everyone there.
+- **Pinned or broken riders fall off there and then.**
+- The other side sees them only when it sees the tank, and then always. A tank that is only heard doesn't tell that it carries anyone.
+- Everyone fires at a tank with riders first, unless you chose another target.
+- Riders can carry papers. An enemy within 1 hex of the tank finds them.
+
+| What happens to the tank | What happens to its riders |
+| --- | --- |
+| It is hit, breaks, or its own storm fails | They get 6 suppression and fall off beside it. Without a free hex they stay on, also when it flees |
+| It is destroyed | They lose no strength, get the 6 suppression, and stand on its hex |
+| It storms an enemy | They ride along |
+| It is stormed and pushed back | They are pushed back with it, get 6 suppression and fall off |
+| It is stormed without a hex to fall back to | They are lost with it |
+| It surrenders | They stay behind on its hex |
+| It leaves over an exit | Riders who are still on leave too, and count. Broken riders stay behind |
+
+**Called fire.** Scouts that hold still for the whole turn can guide a barrage onto an enemy they see, instead of onto a hex. The shells land where that enemy stands on that beat, if that is at most 1 hex from where it was, in range of the mortars, and still in sight of scouts that hold still. Otherwise they land where it was. Any scouts of yours will do, but not broken ones.
+
+**Overrun.** A tank that storms a *broken* unit on foot doesn't stop there, but follows the rest of its path. Not in a forest or village. The broken unit loses 4 strength as always, and makes way to the side if it can. After any other storm the attacker stops.
 
 ### Units
 
@@ -231,6 +259,7 @@ A unit that is shot to zero isn't simply gone. Its survivors lie on that hex for
 - **The enemy's** talk. You learn where the two nearest enemies are that you have no trace of, as contacts, but not what they are.
 - **A unit that is destroyed while it is cut off, or that surrenders, falls into enemy hands at once.** The enemy then hears the same, without going there, unless it didn't see it happen.
 - You see the enemy's survivors only while you see their hex. Your own stay on your map. If the enemy takes them out of your sight, you notice only when you see the hex.
+- Riders pick up nobody while they are on a tank, but the tank does. A tank that is lost leaves its survivors on the hex where its riders then stand, and riders who are lost leave survivors too. Prisoners don't tell of riders.
 - They block nothing, and fire does nothing to them. When an empty gun lies on the same hex, whoever mans it also picks them up at the end of that turn.
 - Units that flee over the edge or leave over an exit have no survivors.
 - The computer sends the unit that can be there first, within a turn and a half, unless an enemy it knows of is closer. The enemy commanders differ: Oslin does the same, Varrick leaves them where they are, and Threll lays an ambush right next to them.
@@ -466,6 +495,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It can be fooled.** It acts on papers that its own troops found, by the trust of its commander (see *The satchel*).
 - **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke, ambushes and creeping up. They play by the same rules, but prefer other plans.
 - **It combines.** It can pin a unit and storm it in the same turn, on a fixed beat or on a signal, whichever holds up best, and its engineers build a bridge where that saves a long way around.
+- **It rides.** In an attack, its rifles and engineers climb on a tank beside them when that brings them at least 2 hexes closer this turn and its look ahead says that the plan gets better. They get off before the tank comes in front of an enemy it knows of, and at least 8 hexes from the places it is after, where enemies it hasn't seen may wait. So it only rides on a long approach.
 - **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires where units of yours that it knows of will probably walk, but never where its own troops are or will pass. If it knows of nobody who may come, it stays in ambush. Its soldiers walk around a lane it has seen.
 - **It cuts off, and gets out.** When one unit can close the way home of two or more enemies within two turns, it considers *Close the bag*: that unit goes there and the others keep the enemy busy. When its own units are cut off, it considers *Reopen the way*.
 - **It minds survivors, each commander in his own way.** Maj. Oslin fetches them, Col. Varrick leaves them, and Capt. Threll waits next to them for whoever comes.
@@ -487,6 +517,9 @@ This decides whether the game works. The computer must feel like someone with a 
 | --- | --- |
 | Give a move order | Drag from the unit |
 | Storm an enemy | Drag the unit onto it |
+| Ride on a tank | Drag rifles or engineers onto a tank beside them, or tap *Ride*. Then tap the ground next to the way of the tank to choose where they get off, or a beat. If they are still on it, tap the tank twice to select them |
+| Guide shells | Tap *Barrage*, then an enemy that your scouts see while they hold still |
+| Overrun | Drag a tank through an enemy on foot, and on |
 | Choose another order | Tap the unit, then an order. Only orders that fit the situation are shown |
 | Choose a target | With your unit selected, tap an enemy in range. Tap it again to let go and look at it |
 | See who beats whom | Tap a unit: a word at each unit on the other side says what one does to the other |
