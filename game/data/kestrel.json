@@ -27,8 +27,8 @@
     [["rifles", 8, 8], ["rifles", 8, 11], ["mg", 7, 9], ["scouts", 12, 7], ["tank", 5, 8], ["mortar", 4, 7]]
   ],
   "enemy": [
-    [["rifles", 20, 6], ["rifles", 20, 8], ["rifles", 19, 9], ["rifles", 19, 4], ["mg", 20, 7], ["scouts", 18, 7], ["tank", 21, 7], ["mortar", 22, 8], ["mg", 21, 5], ["rifles", 21, 8]],
-    [["rifles", 18, 3], ["rifles", 17, 4], ["rifles", 20, 8], ["rifles", 19, 6], ["mg", 19, 3], ["scouts", 18, 11], ["tank", 20, 5], ["mortar", 21, 6], ["mg", 20, 6], ["rifles", 19, 2]],
-    [["rifles", 18, 11], ["rifles", 17, 12], ["rifles", 20, 8], ["rifles", 19, 10], ["mg", 19, 12], ["scouts", 18, 5], ["tank", 20, 10], ["mortar", 21, 9], ["mg", 20, 9], ["rifles", 20, 11]]
+    [["rifles", 18, 6], ["rifles", 18, 8], ["rifles", 17, 9], ["rifles", 17, 4], ["mg", 18, 7], ["scouts", 16, 7], ["tank", 19, 7], ["mortar", 20, 8], ["mg", 19, 5], ["rifles", 19, 8]],
+    [["rifles", 16, 3], ["rifles", 15, 4], ["rifles", 18, 8], ["rifles", 17, 6], ["mg", 17, 3], ["scouts", 16, 11], ["tank", 18, 5], ["mortar", 19, 6], ["mg", 18, 6], ["rifles", 17, 2]],
+    [["rifles", 16, 11], ["rifles", 15, 12], ["rifles", 18, 8], ["rifles", 17, 10], ["mg", 17, 12], ["scouts", 16, 5], ["tank", 18, 10], ["mortar", 19, 9], ["mg", 18, 9], ["rifles", 18, 11]]
   ]
 }
