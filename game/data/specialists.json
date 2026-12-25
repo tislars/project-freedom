@@ -1,0 +1,4 @@
+[
+  {"id": "pell", "name": "Old Pell", "act": "ford", "about": "Forty years a ferryman. He knows where the river can be waded.",
+    "does": "Until the end of the turn, one river hex next to his unit is a ford for your foot units, at half speed."}
+]

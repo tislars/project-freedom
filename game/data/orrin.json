@@ -1,7 +1,7 @@
 {
   "id": "orrin", "name": "Cross the Orrin",
   "brief": "Take the village across the river and hold it for two turns in a row. Your engineers can build a second bridge.",
-  "turns": 10, "attacker": 0, "hold_turns": 2,
+  "turns": 10, "attacker": 0, "hold_turns": 2, "specialists": [["pell"], []],
   "rows": [
     "ffffff......~....ffff...",
     "fffff......~......fff...",
