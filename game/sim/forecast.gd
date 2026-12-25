@@ -158,6 +158,28 @@ func _tell_cut_off(side: int) -> void:
 		lines.append("You cut off %d enemy unit%s" % [count[1 - side], "" if count[1 - side] == 1 else "s"])
 
 
+## Units that end the turn where survivors lie.
+func _tell_picked_up(side: int) -> void:
+	for e in after.events:
+		if e.t != "picked_up":
+			continue
+		var u := after.unit(e.unit)
+		var lost := before.unit(e.lost)
+		var who: String = "the survivors" + (" of " + (lost.name if lost != null else before.wounded[e.lost].name) if e.from == side else "")
+		var why := "picks up %s at the end of this turn%s." % [who, ", and gets %d strength" % e.gain if e.gain > 0 else ""]
+		var what := "picks up survivors"
+		if e.from != u.side:
+			why = "takes %s prisoner. They tell where %d %s are." % [who, Battle.TOLD, "more enemies" if u.side == side else "of your units"]
+			what = "takes prisoners"
+		if outcomes.has(u.id):
+			outcomes[u.id] += ", " + what
+			reasons[u.id] += " Also " + why
+		else:
+			outcomes[u.id] = what.left(1).to_upper() + what.substr(1)
+			reasons[u.id] = "Forecast: " + why
+		lines.append("%s: %s" % [u.name if u.side == side else "Enemy " + _enemy_name(u), what])
+
+
 ## Units of this side that end the turn waiting behind a friend.
 func _tell_blocked(side: int) -> void:
 	for u in after.units:
@@ -186,6 +208,7 @@ func _tell_blocked(side: int) -> void:
 
 func _tell(side: int) -> void:
 	var text := {}
+	var gained := {}  # Unit id to the strength it gets from survivors.
 	var waiting := 0
 	for e in after.events:
 		var id: int = e.get("unit", -1)
@@ -214,6 +237,8 @@ func _tell(side: int) -> void:
 				lines.append("The bridge goes up on beat %d" % e.beat)
 			"pulled":
 				lines.append("The charge is pulled out on beat %d" % e.beat)
+			"picked_up":
+				gained[id] = gained.get(id, 0) + e.gain
 			"papers":
 				if before.satchels[side] == null or not Satchel.exposed(before, side):
 					lines.append("The enemy will find your papers on beat %d" % e.beat)
@@ -225,7 +250,7 @@ func _tell(side: int) -> void:
 	for u in after.units:
 		if before.unit(u.id) == null:
 			continue  # It has just arrived.
-		var loss := before.unit(u.id).strength - u.strength
+		var loss: int = before.unit(u.id).strength + gained.get(u.id, 0) - u.strength
 		if text.has(u.id):
 			outcomes[u.id] = text[u.id]
 		elif loss > 0:
@@ -243,6 +268,7 @@ func _tell(side: int) -> void:
 	for e in after.events:
 		if e.t == "gun_left" and reasons.has(e.unit):
 			reasons[e.unit] += " Its gun stays behind."
+	_tell_picked_up(side)
 	_tell_blocked(side)
 	_tell_cut_off(side)
 	for mine in [false, true]:

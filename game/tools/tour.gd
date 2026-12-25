@@ -835,6 +835,7 @@ func _tour() -> void:
 	await _signals()
 	await _stopwatch()
 	await _guns()
+	await _survivors()
 	await _two_places()
 	await _reinforcements()
 	await _cut_off()
@@ -1209,6 +1210,95 @@ func _guns() -> void:
 	await ready_to_plan(b)
 	check(b._what.text.contains("the enemy manned the mortars"), "the report: " + b._what.text)
 	await shot("18-end")
+
+
+## Both sides lose a unit. You pick up your own men, take the enemy's prisoner, and then lose some to the enemy.
+func _survivors() -> void:
+	main.open("millbrook", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var map := b.battle.map
+	var lost := b.battle.add(0, UnitType.RIFLES, map.at(10, 7), 0)
+	lost.name = "4th Rifles"
+	lost.strength = 1
+	var foe := b.battle.add(1, UnitType.RIFLES, map.at(11, 9), 3)
+	foe.strength = 1
+	var hidden: Array[Unit] = []
+	for place: Vector2i in [Vector2i(17, 3), Vector2i(17, 11), Vector2i(19, 7)]:
+		hidden.append(b.battle.add(1, UnitType.TANK, map.at(place.x, place.y), 3))
+	b.battle.unit(0).hex = map.at(9, 6)
+	b.battle.unit(0).strength = 6
+	b.battle.look()
+	for u in hidden:
+		b.battle.known[0].erase(u.id)
+	b._refresh()
+	b.orders[0] = Order.hold(0)
+	await execute(b)
+	var ends := b._story.filter(func(e: Dictionary) -> bool: return e.t == "destroyed")
+	check(ends.size() == 2 and b.battle.wounded.size() == 2, "both sides lose a unit, and its survivors lie there")
+	await _shot_at(b, ends[-1], 0.95, "22-lost")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.board.lying.size() == 2 and b.board.notes.any(func(n: Dictionary) -> bool: return n.text == "4th Rifles") and b.board.notes.any(func(n: Dictionary) -> bool: return n.text == "Enemy survivors"), "you see both, and who your own are")
+	await tap(at(b, 11, 9))
+	check(b._what.text.begins_with("Enemy survivors, until turn 3"), "a tap explains them: " + b._what.text)
+	await wait(0.4)
+	await tap(at(b, 10, 7))
+	check(b._what.text.begins_with("Survivors of 4th Rifles, until turn 3") and _fits(b._what), "your own too, and it fits: " + b._what.text)
+	await shot("22-tap")
+	b.battle.unit(3).suppression = 6
+	for u in hidden:
+		b.battle.known[0].erase(u.id)
+	await drag(b, [Vector2i(9, 6), Vector2i(9, 7), Vector2i(10, 7)])
+	await drag(b, [Vector2i(9, 9), Vector2i(10, 9), Vector2i(11, 9)])
+	check(b.forecast.outcomes.get(0, "").contains("icks up survivors") and b.forecast.outcomes.get(1, "").contains("akes prisoners"), "the forecast: %s" % b.forecast.outcomes)
+	await shot("22-plan")
+	b.battle.unit(3).broken = true
+	b.enemy_orders = {}
+	await execute(b)
+	var took := b._story.filter(func(e: Dictionary) -> bool: return e.t == "picked_up")
+	check(took.size() == 2, "both are picked up")
+	await _shot_at(b, took[0], 0.5, "22-pick-up")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b._what.text.contains("picked up survivors of 4th Rifles"), "the report: " + b._what.text)
+	var told := b.board.tokens.values().filter(func(t: Dictionary) -> bool: return t.get("prisoners", false))
+	check(told.size() <= Battle.TOLD and not told.is_empty() and b._what.text.contains("prisoners told where"), "%d contacts from prisoners" % told.size())
+	await shot("22-told")
+	# An enemy takes survivors out of sight: they stay on your map, and nothing is said.
+	var men := b.battle.add(0, UnitType.RIFLES, map.at(21, 8), 0)
+	men.name = "5th Rifles"
+	men.alive = false
+	men.strength = 0
+	b.battle._leave_survivors(men, false)
+	hidden[2].hex = men.hex
+	for id: int in [0, 1, 2]:
+		b.battle.unit(id).hex = map.at(1, 4 + id * 2)
+	b.battle.known[0].clear()
+	b.enemy_orders = {}
+	b.orders = {}
+	await execute(b)
+	check(b.battle.wounded.is_empty() and not b._story.any(func(e: Dictionary) -> bool: return e.t == "picked_up"), "the enemy takes them, and you don't see it")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.board.lying.size() == 1 and not b._what.text.contains("captured"), "so they are still on your map: " + b._what.text)
+	# Under a unit, with a gun on the same hex, and both next to each other.
+	b.battle.unit(0).hex = map.at(5, 6)
+	for h: int in [map.at(5, 6), map.at(8, 6)]:
+		b.battle.guns[h] = {"kind": UnitType.MG, "facing": 0, "side": 0, "until": b.battle.turn + 3}
+		b.battle.wounded[100 + h] = {"hex": h, "side": 0, "kind": 0, "name": "4th Rifles", "until": b.battle.turn + 1}
+		b.battle.wounded[600 + h] = {"hex": h, "side": 1, "kind": 0, "name": "4th Rifles", "until": b.battle.turn}
+	b.battle.look()
+	b.board.lying = b._lying(b.battle, b.battle.wounded_seen[0])
+	b.board.guns = b.battle.gun_seen[0].duplicate()
+	b.board.tokens = b._snapshot()
+	b.board.queue_redraw()
+	await shot("22-crowded")
+
+
+## Is all of this one line in view?
+func _fits(l: Label) -> bool:
+	return l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x <= l.size.x
 
 
 ## Stops the playback this far into an event, in parts of what a manned gun takes.
