@@ -107,7 +107,7 @@ func test_prisoners_tell_where_the_two_nearest_unknown_enemies_are() -> void:
 	ids.sort()
 	same(ids, [seen.id, near.id, next.id], "and then two more, not %d" % far.id)
 	var s: Sighting = b.known[0][near.id]
-	same([s.hex, s.kind, s.told, s.seen, s.strength, s.name], [near.hex, -1, true, false, 10, ""], "where, and nothing else")
+	same([s.hex, s.kind, s.told and s.prisoners, s.seen, s.strength, s.name], [near.hex, -1, true, false, 10, ""], "where, and nothing else")
 	var v := b.view(0).unit(near.id)
 	same([v.kind, v.name], [UnitType.RIFLES, "Unknown unit"], "a guess in the view")
 	near.type = UnitType.all[UnitType.TANK]
