@@ -833,7 +833,7 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 - The pins stand beside *Execute*. The order buttons are 10 pixels narrower for that. The practice battle has no pins, but a signal costs a point there too.
 - The save has version 7. An older battle can have spent more than there is now, so it can't go on.
 
-**Measured:** 1620 automatic games, 180 on each of nine maps, in all conditions, against main on the same seeds. The player's side won 902 of them, and 887 on main. On the other eight maps and in each condition over all maps, chance can explain the difference.
+**Measured:** 1620 automatic games, 180 on each of nine maps, in all conditions, against main on the same seeds, before specialists and veterans came in. The player's side won 902 of them, and 887 on main. On the other eight maps and in each condition over all maps, chance can explain the difference.
 
 | Map | Main, of 180 | Points | Condition | Main, of 324 | Points |
 | --- | --- | --- | --- | --- | --- |
@@ -848,6 +848,21 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 | Corvane | 92 | 96 | | | |
 
 **Halden became easier in fog and rain, and that is not chance.** On 420 more games there, half of them from new starting positions, it went the same way. In all 600 games on Halden the player's side won 396 instead of 335; 128 games flipped its way and 67 the other. Nearly all of it comes from fog and rain, where it won 169 instead of 96 of 240. The automatic player gives new orders halfway 1.9 times per battle there instead of once. Probably bad sight brings more surprises, and so more reasons to stop. With a stopwatch for 2 points Halden is back where it was (113 of 210, against 116 on main and 141 with a price of 1), and Brannock, Corvane, Kestrel and Veldon stay as they are on main (218 of 420 against 214). The price is still 1, as issue 98 asks. Raising it is for Lars to decide: `stopwatch` in `data/command.json`.
+
+**Kestrel, Orrin and Ostrel**, which had become too easy, stay about as easy: the player's side won 827 of 1350 games there (61%) against 847 on main (63%).
+
+| | Main | Points |
+| --- | --- | --- |
+| Kestrel, of 450 | 302 | 278 |
+| Orrin, of 450 | 282 | 283 |
+| Ostrel, of 450 | 263 | 266 |
+| All three, seeds 0 to 17 | 186 of 270 | 161 of 270 |
+| All three, seeds 20 to 57, before veterans | 334 of 540 | 322 of 540 |
+| All three, new starting positions | 327 of 540 | 344 of 540 |
+
+Only Kestrel may have become a little harder (28 games flipped to the player's side and 52 away from it). The large drop on seeds 0 to 17 doesn't come back on other seeds. These are the seeds on which the maps were found too easy, so they give too bright a picture. The maps still need their own tuning.
+
+**With specialists and veterans** (main at 535994d, 810 games, seeds 0 to 17) the player's side won 452 games against 465 on main, and Halden went the same way as before: 52 of 90 against 46.
 
 What each commander used per battle, on main and then with points (540 games each):
 
