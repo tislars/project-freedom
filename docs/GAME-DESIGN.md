@@ -13,7 +13,7 @@ You study the map, work out what the enemy wants, and draw orders for your whole
 | Platform | Android tablet, landscape, offline. Reference device: Xiaomi Pad 7 |
 | Players | One, against the computer |
 | Battle | 8 to 16 turns, by battle, and 10 to 15 minutes for a short one. On one screen, except a large one, which is on a map larger than the screen |
-| Run | 7 battles, 1 to 2 hours, can be stopped at any moment |
+| Campaign | Five weeks over six regions, about 5 battles, 1 to 2 hours, can be stopped at any moment |
 | Setting | A fictional war with the technology of the 1920s to 1950s |
 | Look | A painted relief map with 3D miniatures: muted, serious, readable |
 
@@ -40,10 +40,10 @@ When an idea conflicts with a pillar, the idea goes.
 ## 3. How the game flows
 
 ```
-Turn    read the map → draw orders → test the forecast → execute → watch     ~1.5 min
-Battle  8-16 turns towards one objective, sometimes with several places  10-25 min
-Run     choose a route → battle → reward → repeat, 7 battles              1-2 hours
-Long    unlock new options, try another army, raise the difficulty        many runs
+Turn      read the map → draw orders → test the forecast → execute → watch   ~1.5 min
+Battle    8-16 turns towards one objective, sometimes with several places  10-25 min
+Week      send your columns → march → lead one battle → read the report    10-30 min
+Campaign  five weeks over six regions, or until one side is beaten         1-2 hours
 ```
 
 ## 4. Battle
@@ -94,6 +94,7 @@ Orders can cover several turns, and units keep following them. You only adjust w
 | Assault | Enter a hex held by the enemy |
 | Barrage | Mortars only: hit a hex and its six neighbours on a chosen beat |
 | Bridge | Engineers only: build a bridge on a river hex next to them. It is ready at the end of the turn, unless they are pinned then. In that case they carry on next turn. They don't fire meanwhile |
+| Fire lane | Machine guns only: fire at three connected hexes in front, within range, instead of at enemies. It stays until another order |
 | Man the gun | Rifles, engineers or a crew without a gun, on the hex of an empty gun: take it over. See *Empty guns* |
 | Smoke | Mortars only, instead of a barrage: the same seven hexes fill with smoke until the end of the next turn |
 
@@ -132,6 +133,18 @@ Every hit adds **suppression** equal to the attack value, even when the damage i
 - Fire from the front can raise suppression to 11 at most. **It can pin a unit, but never break it,** unless that unit is cut off. Otherwise breaking takes a flank or a barrage.
 - At the end of each turn, every unit loses 4 suppression. It never rises above 16, so a broken unit can recover in three quiet turns.
 - A broken unit whose way back is taken steps sideways to a hex that is just as close to its edge.
+
+### Fire lanes
+
+A machine gun can make three hexes dangerous for everyone, also for those it can't see.
+
+- On beats 2, 4 and 6 the lane hits every unit without armour in it that changed hex this turn, or that has no cover and isn't dug in. **Friends too.**
+- It adds 2 suppression, or 3 on the beat the unit enters a hex of the lane. It does no damage. Like fire from the front it can pin, but not break, unless the unit is cut off.
+- Smoke, fog and night don't stop it, but terrain that blocks the view does. A unit in two lanes is hit once.
+- The gun fires at nothing else, is seen as firing, and doesn't dig in that turn. It turns by itself if the lane isn't in front of it. The gun being pinned doesn't weaken the lane. Being broken ends it.
+- You know an enemy lane once you see the gun fire it, and it stays on your map with that contact. From a gun out of sight you only see where it hits your own units.
+
+*Example.* Fog. A lane lies along a road. Rifles that nobody has seen walk into it on beat 2, for 3 suppression, and further along it on beat 4, for 6: pinned in the open. Had they crossed the road instead, they would have taken 3 and walked on.
 
 ### Cut off
 
@@ -310,44 +323,59 @@ You take a location when only your side has unbroken units in it at the end of a
 
 Units can leave the map over your own edge to survive. Losing a battle with your veterans alive can be better than winning it without them.
 
-## 7. The run
+## 7. The campaign: the long front
 
-### Route
+Two armies fight over six regions, for five weeks. Each week you draw arrows between regions as you do in a battle, and both sides march at once. Where they meet there is a battle, **with exactly the units that got there**.
 
-A campaign map with branches leads to a final battle. Seven battles, in three stages with rising difficulty. At each step you choose between two or three battles. You see the objective, terrain, expected enemy and reward of each.
+### The front
 
-Each lost battle costs ground. After the third loss, or a lost final battle, the run ends.
+| Region | At the start | Linked to | Worth |
+| --- | --- | --- | --- |
+| Kestrel | Yours | Corvane, Brannock | |
+| Corvane | Nobody's | Kestrel, Sorrel, Ostrel | Railway: a new unit each week |
+| Sorrel | The enemy's | Corvane, Halden | |
+| Brannock | Yours | Kestrel, Ostrel | Your railhead |
+| Ostrel | Nobody's | Corvane, Brannock, Halden | Radio post: where one enemy column goes |
+| Halden | The enemy's | Sorrel, Ostrel | The enemy's railhead |
 
-### Your force
+Each region is one of our battle maps. A region belongs to the side that was last alone in it.
 
-- You start with 6 units and can have at most 10.
-- Units have a name and a history: battles, victories, losses.
-- After every two battles it fought in, a unit chooses one of two **abilities**, up to three. Abilities give new possibilities instead of higher numbers.
-- Between battles each unit recovers 3 strength. Destroyed units do not return.
+### A week
 
-### Rewards
+1. **Plan.** Each side has ten named units in columns of 2 to 4. Three of the ten come to the railhead in week 3. A column goes over one link, or stays. A column of only tanks and scouts can go over two. You can split and join columns that are in the same region.
+2. **Execute.** All columns march at once. Columns that meet on a road fight in the region that the smaller group was leaving. That group is stopped and defends. With equal numbers the seed decides.
+3. **Battles.** You choose which battle you lead. The computer fights the others for both sides, by the same rules. They are all fought at the same time, so one doesn't change another.
+4. **Report.** It says what happened, as far as you can know.
 
-| Reward | Effect |
-| --- | --- |
-| New unit | Joins your force |
-| Equipment | Changes one unit, for example a radio |
-| Doctrine | A rule change for your whole force, up to four per run |
-| Rest | Full recovery for three units |
-| Intelligence | See part of the enemy force before the next battle |
+The enemy plans before you do, and sees only the regions next to its own. Whoever holds the radio post plans last, because it hears where one column of the other side goes. If that is the enemy, it plans after you, and the screen says so.
 
-Doctrines create the playstyle of a run. Examples:
+### Battles of a campaign
 
-- **Night fighters:** your units are only identified within 2 hexes.
-- **Elastic defence:** units that fall back do so in good order and can fire again next turn.
-- **Rolling fire:** infantry entering a hex hit by your barrage this turn assaults as if the defender were pinned.
+- The units have the strength they arrived with. Who stood in the region defends. In a region that nobody holds, the larger side has to take it.
+- A column that comes over a second road comes in on turn 4, from that side of the map.
+- A side with less than half the units of the other gets another task: **delay**, or **break out** when it attacks or has no way back. Whoever breaks out saves its units and leaves the region.
+- A destroyed unit is lost for good. A unit that left the map, or came too late, is not.
+- A battle can't be played again. You can leave it and continue later.
 
-### From run to run
+### Supply, prisoners and new units
 
-Playing unlocks new unit types, doctrines, starting forces and difficulty levels. **They add variety, never strength.** Higher difficulty means a better opponent, stronger enemy forces and less intelligence, all shown openly.
+- Units in a region linked to their railhead over regions of their own side recover 3 strength a week. Cut off, they recover nothing.
+- A beaten column goes back to a region of its own side without an enemy in it. Without such a way back it is captured. It returns after two weeks, at half strength, and the second time it doesn't.
+- The railway brings one unit a week to the railhead, up to ten in all, while it is linked to it.
+
+### The end
+
+- You win by holding Halden at the end of two weeks in a row, and lose if the enemy does that with Brannock. In week 5 once is enough.
+- It also ends when a side has less than a third of the units of the other, counting those that still come back in time.
+- After week 5 it counts who holds more regions, then who has more units, then more strength. If all is equal, the enemy wins.
 
 ### Saving
 
-The game saves after every order and every turn. Each run has one save, so an executed turn cannot be undone.
+The game saves after every order, march and battle. A campaign has one save, and one for the battle you lead, next to that of a single battle. If you leave while the computer fights, it starts that battle again, with the same result.
+
+### Ideas for later
+
+None of this is built. Units could earn **abilities** that give new possibilities instead of higher numbers. Doctrines, one rule change for your whole force, could create a playstyle. Examples: units that are only identified within 2 hexes, or that fall back in good order. Whatever you unlock from campaign to campaign **adds variety, never strength**.
 
 ## 8. The opponent
 
@@ -359,6 +387,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It does not cheat.** No hidden information, and no view of your orders.
 - **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke and ambushes. They play by the same rules, but prefer other plans.
 - **It combines.** It can pin a unit and storm it in the same turn, on a fixed beat or on a signal, whichever holds up best, and its engineers build a bridge where that saves a long way around.
+- **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires where units of yours that it knows of will probably walk, but never where its own troops are or will pass. If it knows of nobody who may come, it stays in ambush. Its soldiers walk around a lane it has seen.
 - **It cuts off, and gets out.** When one unit can close the way home of two or more enemies within two turns, it considers *Close the bag*: that unit goes there and the others keep the enemy busy. When its own units are cut off, it considers *Reopen the way*.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
 - **It minds the charge.** Maj. Oslin keeps his tanks and scouts away from a bridge that can have it, until his soldiers have pulled it out or half of the battle is over. The others just drive.
@@ -381,6 +410,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | See who beats whom | Tap a unit: a word at each unit on the other side says what one does to the other |
 | See the way home | Tap your unit: a thin pencil line shows it, around the enemies you know of. A unit that is cut off has a broken ring, and a hatched area shows roughly where its way is closed |
 | See what will happen, and why | Tap a unit that has a forecast |
+| Lay a fire lane | Tap a machine gun, then *Fire lane*, and drag over three of the lit hexes |
 | Set the timing | Slide along the six beats at the bottom |
 | Wait for a signal | Tap the light after beat 6, then the unit that gives it. Then tap an enemy (when it is pinned), a place (when an enemy comes there), or that unit again (at the end of its path) |
 | Test the enemy's move | Drag from an enemy unit |
@@ -394,7 +424,18 @@ This decides whether the game works. The computer must feel like someone with a 
 
 **Watching a turn on a large map.** The view goes once to where you see something happen, as close as fits, and stays there. Move the map and it stays where you put it. Otherwise it goes back to where you were planning.
 
-**Start screen.** The first page has Continue, Battles, How to play and Settings. *Battles* has a row to choose between *Battle*, *Supply battle* and *Choose your force*, a list, and of the chosen battle its picture, objective and conditions. Starting a battle asks first if that gives up a saved one. The back button of the tablet goes one page back, and in a battle opens its menu.
+**The campaign.** One painted map shows the six regions, the roads, who holds what and the columns. A coloured road carries supply.
+
+| Action | Gesture |
+| --- | --- |
+| Send a column | Drag it to a region. If it can't go there, the bar says why |
+| Take an order back | Drag the column back, or tap it and *Stay here* |
+| Split or join columns | Tap a column and its units, then *New column* or *Join a column* |
+| Ask | Tap a region or an enemy column |
+| Execute the week | Hold the button |
+| Choose your battle | Tap its region, then *Lead this battle* |
+
+**Start screen.** The first page has Continue, The long front, Battles, How to play and Settings. *Battles* has a row to choose between *Battle*, *Supply battle* and *Choose your force*, a list, and of the chosen battle its picture, objective and conditions. Starting a battle or a campaign asks first if that gives up a saved one. The back button of the tablet goes one page back, and in a battle opens its menu.
 
 Touch targets are at least 9 mm. Colour is never the only way to tell two sides apart.
 
@@ -411,5 +452,5 @@ No base building, income or production. Supply battles have a fixed pool and a f
 | Do the 3D units stay readable on the tablet at full-map size? | Yes; flat symbols are the fallback | Phase 3 |
 | Do six beats per turn feel right? | Yes | Phase 1 |
 | Is the forecast helpful, or does it take the thinking away? | Helpful; test with and without | Phase 1 |
-| Is losing a veteran exciting or discouraging? | Exciting, because runs are short | Phase 4 |
+| Is losing a veteran exciting or discouraging? | Exciting, because a campaign is short | Phase 4 |
 | A longer campaign of 8+ hours | Not planned; possible on top of the same battles | After phase 5 |

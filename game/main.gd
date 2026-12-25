@@ -17,7 +17,7 @@ const MODES: Array[String] = ["Battle", "Supply battle", "Choose your force"]
 const NORMAL_WIDTH := 24  ## In hexes. A wider map is called large in the list.
 
 var _screen: Control
-var _page: String = "home"  ## home, battles, help or settings
+var _page: String = "home"  ## home, front, battles, help or settings
 var _battles: Array = Battle.all()
 var _battle: String = ""  ## The battle chosen on the page with battles.
 var _kind: String = ""  ## The chosen one of MODES.
@@ -50,6 +50,8 @@ func back() -> void:
 		(_screen as BattleScreen).back()
 	elif _screen is ForceScreen:
 		(_screen as ForceScreen).back()
+	elif _screen is FrontScreen:
+		(_screen as FrontScreen).back()
 	elif _page == "home":
 		get_tree().quit()
 	else:
@@ -108,6 +110,7 @@ func home() -> void:
 		var sorry := Look.label("The rules have changed since your last battle, so it can't be continued. Please start a new one.", 22, Look.plain, LIGHT)
 		sorry.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		page.add_child(sorry)
+	_home_button(page, "The long front", front)
 	_home_button(page, "Battles", battles, saved.is_empty())
 	_home_button(page, "How to play", help)
 	_home_button(page, "Settings", settings)
@@ -184,6 +187,41 @@ func battles() -> void:
 	sheet.add_child(_detail)
 	_show_battle(_battle)
 	scroll.ensure_control_visible.call_deferred(_rows[_shown.find(_battle)])
+
+
+## The campaign: what it is, and the way in.
+func front() -> void:
+	var page := _open_page("front")
+	_head(page, "The long front")
+	var weeks := int(Front.load_data().weeks)
+	for text: String in ["A campaign of %d weeks over six regions. Each week you send your columns over the roads, in secret, and so does the enemy. Then all of them march at once. Where they meet there is a battle, with exactly the units that got there. You lead one battle a week yourself, and the computer fights the others." % weeks,
+			"Hold Halden, the enemy's railhead, at the end of two weeks in a row and you win. Lose Brannock for that long and you lose. In the last week once is enough. Otherwise whoever holds more regions after week %d wins, and it is over sooner when a side has too few units left." % weeks,
+			"Units linked to their railhead recover. A beaten column without a way back is captured. Destroyed units stay lost. Both sides get three more units in week 3."]:
+		var l := Look.label(text, 26, Look.plain, Color("ddd6bf"))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		page.add_child(l)
+	var saved := Campaign.resume()
+	var start := func() -> void: _campaign(Campaign.begin(randi() % 100000))
+	if saved == null:
+		if Campaign.outdated():
+			page.add_child(Look.label("The rules have changed, so your last campaign can't be continued.", 24, Look.plain, LIGHT))
+		_home_button(page, "Start the campaign", start, true)
+		return
+	_home_button(page, _front_text(saved), _campaign.bind(saved), true)
+	_home_button(page, "Start again", func() -> void:
+		_ask_first("You have a saved campaign", [[_front_text(saved), _campaign.bind(saved)], ["Give it up and start again", start]]))
+
+
+func _front_text(saved: Campaign) -> String:
+	return "Continue, week %d" % saved.front.week if saved.front.winner < 0 else "See how it ended"
+
+
+func _campaign(c: Campaign) -> void:
+	var s := FrontScreen.new()
+	s.campaign = c
+	s.closed.connect(front)
+	s.again.connect(func() -> void: _campaign(Campaign.begin(randi() % 100000)))
+	_swap(s)
 
 
 func help() -> void:
@@ -368,6 +406,11 @@ func play(id: String, start: Callable = func() -> void: open(id, _seed(id))) -> 
 	if saved.is_empty() or (saved.turns.is_empty() and saved.draft.is_empty() and not saved.has("force")):
 		start.call()
 		return
+	_ask_first("You have a saved battle", [[_continue_text(saved), _continue], ["Give it up and play %s" % Battle.load_data(id).name, start]])
+
+
+## Asks before something saved is given up. items: [text, what it does].
+func _ask_first(head: String, items: Array) -> void:
 	_ask = ColorRect.new()
 	(_ask as ColorRect).color = Color(0, 0, 0, 0.55)
 	add_child(_ask)
@@ -382,9 +425,9 @@ func play(id: String, start: Callable = func() -> void: open(id, _seed(id))) -> 
 	box.custom_minimum_size.x = 620
 	box.add_theme_constant_override("separation", 12)
 	sheet.add_child(box)
-	box.add_child(Look.label("You have a saved battle", 36, Look.title))
+	box.add_child(Look.label(head, 36, Look.title))
 	box.add_child(Look.label("Starting a new one gives it up.", 24))
-	for item: Array in [[_continue_text(saved), _continue], ["Give it up and play %s" % Battle.load_data(id).name, start], ["Cancel", func() -> void: pass]]:
+	for item: Array in items + [["Cancel", func() -> void: pass]]:
 		var b := Look.button(item[0], 24)
 		b.custom_minimum_size.y = 70
 		var does: Callable = item[1]

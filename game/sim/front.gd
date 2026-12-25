@@ -8,6 +8,7 @@ extends RefCounted
 
 const STOOD := -1  ## The road of a column that was in its region already.
 const NOBODY := -1
+const LEAST := 2  ## Units in a column. One can be left over after a battle.
 
 var data: Dictionary
 var seed_value: int = 0
@@ -20,6 +21,7 @@ var away: Array[Dictionary] = []  ## Columns that come to the railhead at the en
 var fallen := PackedInt32Array([0, 0])  ## Per side: the weeks in a row that the enemy has held its railhead.
 var recruited := PackedInt32Array([0, 0])  ## New units per side so far.
 var fights := PackedInt32Array()  ## The regions where a battle has to be fought this week.
+var about: Dictionary = {}  ## Region as text to [task, attacker], for this week's battles. All are fought at the same time, so one doesn't change another.
 var sizes := PackedInt32Array()  ## Units per side. Both sides know this, because they meet in every battle.
 var events: Array[Dictionary] = []  ## What happened in the last week.
 
@@ -59,6 +61,7 @@ func copy() -> Front:
 	f.fallen = fallen.duplicate()
 	f.recruited = recruited.duplicate()
 	f.fights = fights.duplicate()
+	f.about = about.duplicate()
 	f.sizes = sizes.duplicate()
 	f.events = events.duplicate(true)
 	return f
@@ -66,7 +69,7 @@ func copy() -> Front:
 
 func to_dict() -> Dictionary:
 	return {"seed": seed_value, "week": week, "winner": winner, "holders": Array(holders), "columns": columns.duplicate(true),
-		"away": away.duplicate(true), "fallen": Array(fallen), "recruited": Array(recruited), "fights": Array(fights), "events": events.duplicate(true)}
+		"away": away.duplicate(true), "fallen": Array(fallen), "recruited": Array(recruited), "fights": Array(fights), "about": about.duplicate(), "events": events.duplicate(true)}
 
 
 ## Also from a dictionary that has been through JSON, where every number is a float.
@@ -83,6 +86,7 @@ static func from_dict(setup: Dictionary, saved: Dictionary) -> Front:
 	f.fallen = PackedInt32Array(d.fallen)
 	f.recruited = PackedInt32Array(d.recruited)
 	f.fights = PackedInt32Array(d.fights)
+	f.about = d.about
 	f.events.assign(d.events)
 	f._count()
 	return f
@@ -164,7 +168,7 @@ func weather() -> String:
 	return Conditions.all[_chance(1).randi_range(0, Conditions.all.size() - 1)].id
 
 
-func _prize(what: String) -> int:
+func prize(what: String) -> int:
 	return range(holders.size()).filter(func(r: int) -> bool: return data.regions[r].get("prize", "") == what)[0]
 
 
@@ -193,6 +197,43 @@ func _say(what: String, more: Dictionary) -> void:
 	events.append(more)
 
 
+# --- Splitting and joining ---
+
+
+## Why these units can't leave their column for this one in the same region, or for a new one (to: -1), or "".
+func regroup_problem(id: int, names: Array, to: int) -> String:
+	var from := column(id)
+	var other := column(to)
+	if to >= 0 and (id == to or other.is_empty() or other.at != from.at or other.side != from.side):
+		return "They have to be in the same region"
+	var rest: int = (from.units as Array).size() - names.size()
+	var there: int = names.size() + (0 if to < 0 else (other.units as Array).size())
+	if to < 0 and rest == 0:
+		return "Some units have to stay behind"
+	if there > int(data.column):
+		return "A column has at most %d units" % int(data.column)
+	if names.is_empty() or there < LEAST or (rest > 0 and rest < LEAST):
+		return "A column has at least %d units" % LEAST
+	return ""
+
+
+## Before the march. A column that has been captured before takes that along.
+func regroup(id: int, names: Array, to: int) -> void:
+	if regroup_problem(id, names, to) != "":
+		return
+	var from := column(id)
+	var leaving: Array = from.units.filter(func(u: Array) -> bool: return u[1] in names)
+	from.units = from.units.filter(func(u: Array) -> bool: return not u[1] in names)
+	if to < 0:
+		_add(from.side, from.at, leaving, from.caught)
+	else:
+		var other := column(to)
+		other.units.append_array(leaving)
+		other.caught = maxi(other.caught, from.caught)
+	if from.units.is_empty():
+		columns.erase(from)
+
+
 # --- A week ---
 
 
@@ -211,6 +252,7 @@ func problem(c: Dictionary, path: PackedInt32Array) -> String:
 ## Moves both sides at once. orders: column id to the regions on its way. Columns without an order stay.
 func march(orders: Dictionary) -> void:
 	events.clear()
+	about.clear()
 	var ways := {}
 	for c in columns:
 		c.from = c.at
@@ -235,6 +277,8 @@ func march(orders: Dictionary) -> void:
 	for r in holders.size():
 		if units_in(r, 0) > 0 and units_in(r, 1) > 0:
 			fights.append(r)
+	for r in fights:
+		about[str(r)] = [task(r), attacker(r)]
 	if fights.is_empty():
 		_finish()
 
@@ -266,6 +310,8 @@ func _coin(what: int) -> bool:
 ## What the battle in this region is about: "take", "delay" for a defender with far fewer units, or "break out"
 ## for an attacker with far fewer, or a defender without a way back.
 func task(r: int) -> String:
+	if about.has(str(r)):
+		return about[str(r)][0]
 	var n := [units_in(r, 0), units_in(r, 1)]
 	var few := 0 if n[0] < n[1] else 1
 	if n[few] * int(data.fewer) >= n[1 - few]:
@@ -274,6 +320,8 @@ func task(r: int) -> String:
 
 
 func attacker(r: int) -> int:
+	if about.has(str(r)):
+		return about[str(r)][1]
 	if task(r) == "break out":
 		return 0 if units_in(r, 0) < units_in(r, 1) else 1
 	return _comer(r)
@@ -315,18 +363,18 @@ func battle_seed(r: int) -> int:
 func scenario(r: int) -> Dictionary:
 	var place: Dictionary = data.regions[r]
 	var map := Battle.load_data(place.id)
-	var about := task(r)
+	var what := task(r)
 	var comes := attacker(r)
 	var d := {"id": place.id, "name": place.name, "rows": map.rows, "attacker": comes, "turns": data.turns, "hold_turns": 2,
 		"conditions": [weather()], "commander": seed_value / 3, "places": [], "reinforcements": [],
-		"brief": (data.briefs[about][0 if comes == 0 else 1] as String).replace("$", place.name)}
-	if about == "take":
+		"brief": (data.briefs[what][0 if comes == 0 else 1] as String).replace("$", place.name)}
+	if what == "take":
 		d.places = place.get("places", map.places)
 	else:
 		d.exits = place.exits[1 - comes]
 		d.need = _must_get_out(r, comes)
 	for side in 2:
-		var inside := side != comes and (about == "break out" or holders[r] == side)
+		var inside := side != comes and (what == "break out" or holders[r] == side)
 		var spots: Array = place.inside if inside else place.starts[side]
 		var parts := groups(r, side)
 		var line: Array = parts[0][1].duplicate()
@@ -368,11 +416,15 @@ static func survivors(b: Battle) -> Array[Dictionary]:
 
 ## The result of the battle in this region. left: see survivors().
 func settle(r: int, won: int, left: Array[Dictionary]) -> void:
-	var about := task(r)
+	var what := task(r)
 	var comes := attacker(r)
-	_say("battle", {"region": r, "won": won, "task": about, "attacker": comes})
+	var lost: Array[Array] = [[], []]
+	for c in columns:
+		if c.at == r:
+			lost[c.side].append_array(c.units.filter(func(u: Array) -> bool: return not left[c.side].has(u[1])).map(func(u: Array) -> String: return u[1]))
+	_say("battle", {"region": r, "won": won, "task": what, "attacker": comes, "lost": lost})
 	# A side that breaks out saves itself, not the region.
-	var keeps := 1 - comes if about == "break out" else won
+	var keeps := 1 - comes if what == "break out" else won
 	for c in columns.duplicate():
 		if c.at != r:
 			continue
@@ -435,6 +487,13 @@ func _hopeless(side: int) -> bool:
 		if p.back <= int(data.weeks):
 			n[p.side] += (p.units as Array).size()
 	return n[side] * int(data.hopeless) < n[1 - side] or n[side] == 0
+
+
+## Why it is over: "railhead", "hopeless" for a side that had too few units left, or "count" after the last week.
+func reason() -> String:
+	if fallen[1 - winner] >= (1 if week >= int(data.weeks) else int(data.hold_weeks)):
+		return "railhead"
+	return "hopeless" if _hopeless(1 - winner) else "count"
 
 
 func _retreat() -> void:
@@ -507,7 +566,7 @@ func _supply(side: int) -> void:
 			for u: Array in c.units:
 				u[2] = mini(Unit.MAX_STRENGTH, u[2] + int(data.recovery))
 	var have := (columns + away).reduce(func(n: int, c: Dictionary) -> int: return n + ((c.units as Array).size() if c.side == side else 0), 0) as int
-	if not _prize("railway") in safe or have >= int(data.most) or recruited[side] >= (data.recruits as Array).size():
+	if not prize("railway") in safe or have >= int(data.most) or recruited[side] >= (data.recruits as Array).size():
 		return
 	var new: Array = [data.recruits[recruited[side]][0], data.recruits[recruited[side]][1], Unit.MAX_STRENGTH]
 	recruited[side] += 1
@@ -559,10 +618,22 @@ func view(side: int) -> Front:
 	return f
 
 
+## What happened in the last week, as far as this side knows: every battle and who holds what, but of the other
+## side's columns only a retreat to where it can see them.
+func news(side: int) -> Array[Dictionary]:
+	var sight := in_sight(side)
+	return events.filter(func(e: Dictionary) -> bool:
+		match e.t:
+			"march": return int(e.column) / 100 == side
+			"retreat": return int(e.column) / 100 == side or e.to in sight
+			"arrived", "recruit": return e.side == side
+		return true)
+
+
 ## What the radio post tells the side that holds it: where one enemy column stands and where it goes, or {}.
 func radio(side: int, enemy_orders: Dictionary) -> Dictionary:
 	var theirs := columns.filter(func(c: Dictionary) -> bool: return c.side != side)
-	if holders[_prize("radio")] != side or theirs.is_empty():
+	if holders[prize("radio")] != side or theirs.is_empty():
 		return {}
 	var c: Dictionary = theirs[_chance(2).randi_range(0, theirs.size() - 1)]
 	return {"column": c.id, "at": c.at, "path": enemy_orders.get(c.id, PackedInt32Array())}

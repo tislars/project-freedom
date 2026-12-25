@@ -8,7 +8,7 @@ Each phase answers one question, and ends with a gate: a test Lars does on the t
 | 1 One battle | Is planning against a hidden plan fun? | A playable battle with plain shapes |
 | 2 The opponent | Does the enemy feel like someone with a plan? | A believable AI and all objectives |
 | 3 The battlefield | Does it look and feel right? | The living staff map, effects, sound |
-| 4 The run | Do you want to start another run? | Campaign map, veterans, rewards, saves |
+| 4 The campaign | Do you want to start another campaign? | The long front, veterans, saves |
 | 5 Content and polish | Does it stay interesting and fair? | Full content, balance, tutorial |
 
 ## Phase 0: Design
@@ -85,8 +85,8 @@ After playing v0.6, Lars also asked for longer battles, large maps and a mode wi
 
 | Phase | Scope | Gate |
 | --- | --- | --- |
-| 4 The run | Route map, abilities, equipment, doctrines, unlocks, saves | Lars finishes a run and starts another without being asked |
-| 5 Content and polish | More doctrines, maps and commanders, difficulty levels, tutorial, balance through automatic games | Ten runs with clearly different playstyles, and none that always wins |
+| 4 The campaign | The long front (ADR-043, in v0.8 as a first version), veterans, abilities, doctrines, unlocks | Lars finishes a campaign and starts another without being asked |
+| 5 Content and polish | More doctrines, maps and commanders, difficulty levels, tutorial, balance through automatic games | Ten campaigns with clearly different playstyles, and none that always wins |
 
 ## Risks
 

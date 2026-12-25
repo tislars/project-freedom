@@ -432,6 +432,45 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 **Consequences:** many units that are cut off are destroyed or pushed back before they can surrender, or fall back through a hex that is only watched. If you want more surrenders, let a broken unit that is cut off stay where it is.
 
+## ADR-041: Fire lanes
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** a machine gun could only fire at an enemy that it sees, so in fog or at a road nobody has come down yet it did nothing. Issue #94 lets it fire at ground.
+
+**Decision:**
+- `Order.LANE` holds three connected hexes in `path` and the front in `facing`. The rules of where a lane can lie are in `fire_lane.gd`, the suppression per beat is `lane` in `units.json`.
+- Your own men are hit too, as the issue suggests. A pinned gun keeps its lane at full strength, because the issue names no exception.
+- A lane counts as fire from the front, so it can break a unit that is cut off (ADR-039).
+- The gun turns to its lane by itself, so laying one is a single drag.
+- A side knows an enemy lane from the moment it sees that gun fire along it. The lane is kept with the contact (`Sighting.lane`), so the forecast, the AI and the map use it. When the gun is out of sight, the player only sees dust where it hits their own units, and nothing is remembered.
+- When the AI holds, a gun without a known enemy in range lays a lane where the enemies it knows of will probably walk. If there are none, it stays in ambush. Other guns get a lane in one extra draft of *Hold*. Lanes stay off hexes where its own soldiers and scouts are or will pass.
+- For units without armour, a hex in a known enemy lane costs the AI 12 more movement points.
+
+**Measured:** AI against AI, on the same fresh seeds with and without lanes, both with *Cut off* and before *Leave the gun* and the long fuse.
+
+| Defender won | Without lanes | With lanes |
+| --- | --- | --- |
+| Hold Kestrel, summer | 67 of 100 | 67 of 100 |
+| Hold Kestrel, fog | 56 of 100 | 60 of 100 |
+| Take Halden, summer | 43 of 100 | 45 of 100 |
+| Take Halden, fog | 123 of 300 | 123 of 300 |
+
+The limit in the issue was 10 points more for the defender, so the lane stays three hexes long.
+
+**Tried first:** the AI also laid lanes on the ways from your edge to each place, without knowing of anybody there. On Halden in fog the defender then won 176 of 300, against 133 without lanes. These did not solve it, or not fully:
+
+| Halden in fog | Defender won |
+| --- | --- |
+| Lanes of two hexes | 175 of 300 |
+| The attacker ignores the lanes it knows | 176 of 300 |
+| No lanes on the first turn, or never instead of an ambush | 156 of 300, both |
+| Only where a known enemy may come (chosen) | 133 of 300 |
+
+So the attacker did not become timid. The enemy thinks 8% longer per turn on Halden and 1% shorter on Kestrel (80 games each). In the 200 games that were compared, all 28 that went from a win to a loss opened with *Hold*. In the seven looked at in detail, both guns laid a lane on the first turn instead of waiting in ambush. Why that helps the defender is not known. Those 200 games had only four pairs of opening plans, so one opening weighs heavily in the result.
+
+**Consequences:** the enemy lays lanes in few battles: 25 of 324, over nine maps in summer and fog. More of them needs a better sense of where you may come, without giving up the ambush. The AI only uses lanes while holding, not to cover an attack. A person may place them better than the AI does.
+
 ## ADR-042: Codewords
 
 **Status:** Proposed, to be judged by Lars on the tablet
@@ -453,9 +492,9 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 **Consequences:** a new kind of plan needs a word per commander, or the test fails. A word must never change once it is released, or it breaks the codebooks of players. Whether this is fun or homework can't be measured: play three battles, and then say what each word meant.
 
-## ADR-043: The rules of the long front, as a trial
+## ADR-043: The long front replaces the run
 
-**Status:** Proposed. A trial of the rules without a screen: whether this replaces the run of seven battles is for Lars to decide
+**Status:** Proposed, to be judged by Lars on the tablet. It replaces the run of seven battles in ADR-005 and the save per run in ADR-012
 
 **Context:** issue 109 proposes a campaign of six regions and five weeks, and asks for 100 automatic campaigns before anything is drawn. It has to change if more than half of the battles are worse than 2 against 1, or if most campaigns are decided by week 3.
 
@@ -493,6 +532,18 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 **Consequences:** the trial passes, but not by much: 40 of 100 leaves about 10 either way. The side ahead after week 3 still won 90 of 100 campaigns, so a comeback is rare even when the campaign goes on. A campaign has 5.5 battles, and a battle costs the winner about 30% of its strength and the loser 60 to 90%, which is why a lead grows. 29 campaigns reached week 5, 53 ended at a railhead and 32 because one side had too few units left. Between equal sides an attack on Corvane by the enemy wins more often (45 of 58) than one by the player (35 of 76), which has not been looked into. All of this is computer against computer. The battle AI has no plan of its own for delaying or breaking out.
 
 `FrontAI` estimates battles with the odds in `front.json`, taken from real battles of these trials. When the rules of a battle change, they need another look, with `make campaigns` and `REAL=1`.
+
+**The playable part:**
+- `Campaign` holds the front, your draft and the save. `FrontScreen` runs the week, and `FrontMap` draws it. The map only gets `Front.view(0)`, and the arrows of a march come from the view before and after it. The report uses `Front.news`, which leaves out what the enemy did out of sight.
+- The land is painted by the same code as a battle, from `data/theatre.json`.
+- Splitting and joining happen in a copy of the front. The enemy plans from the front as it was when the week began, also when it plans last.
+- The task of each battle is fixed at the march. Before, the result of one battle could open a way back and change the task of another that had already begun.
+- A battle gets its scenario and its own save file. The campaign takes the result as soon as the last turn is decided, before the battle save goes away. So leaving at any moment repeats a turn at most.
+- `AutoBattle` fights the battles you don't lead on a worker thread, after yours. After leaving, it starts over with the same result.
+
+**Measured:** the same 100 campaigns with real battles, on new seeds, before and after fixing the tasks: side 0 won 46 and 45, and 42 and 44 were decided by week 3. In both, 13% of the battles were worse than 2 to 1, and the side ahead after week 3 won 95. So the trial still passes. Of the 100, 34 ended at a railhead, 52 because one side had too few units and 14 by the count. This counts a railhead only when it was held long enough, which the numbers above don't. In four campaigns on a computer the slowest of 20 battles by the computer took 1.5 seconds, and a plan for a week 0.15. The tablet has not been measured. It made plans faster than that computer before (ADR-020).
+
+**Left out:** the enemy doesn't split or join its columns, though the rules allow it. You can't watch the computer's battles.
 
 ## ADR-044: The signal
 
@@ -539,6 +590,41 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 **Left out:** leaving a gun on purpose, and spiking it.
 
 **Consequences:** code can't assume that a unit has the type it started with. Playback keeps the type per frame. Everything that lists unit types for sale has to skip those without a cost.
+
+## ADR-047: Choose your force
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** issue 108 asks for a mode in which both sides choose their units after seeing the map, the weather and the enemy's commander. The enemy takes one of three lists. The player knows the three, not which one.
+
+**Decision:**
+- Free choice, not three ready-made forces. That would take away the bet on the ground and the man, which is what this mode is about. Favourites under a name save the work of choosing again.
+- A map has this mode when its data has `force`: the player's starting area, and good places per type for both sides. So the same map can be in more than one mode, and the menu now remembers the chosen mode. Limits, the price of the anti-tank gun and the lists are in `data/forces.json`. The anti-tank gun has no `cost` in the unit data, because that would put it on sale in supply battles.
+- `Force.battle` turns a chosen force and a seed into a battle. The save has the force beside the seed and the orders, so it stays version 6 and replays exactly.
+- The battle's data, which every view shares, holds the three lists without places, and of the player only the most units there can be. Ids and numbers of units are shuffled, as in a supply battle. So neither a view nor "1st Tanks" tells which list it is.
+- Plus puts a unit on a good place, and dragging moves it, so placing is a choice and not a chore.
+- The lists belong to a commander who defends, because the enemy defends on both maps.
+- The enemy marches up. With both sides at 100 supplies and the enemy dug in where it stands in the ordinary battle, the attacker won only 73 of 990 automatic games. Fewer supplies for the enemy would break the rule that both have the same. So most of its units start behind the villages.
+
+**Measured:** 1,980 automatic games on both maps in all conditions, with every list on both sides. The player's side won 506 of 990 on Halden and 478 of 990 on Ostrel.
+
+| List | Won, of all | As the player | As the enemy |
+| --- | --- | --- | --- |
+| Varrick 1: 3 tanks, 3 rifles | 59.9% of 404 | 65% | 54% |
+| Varrick 2: 3 tanks, machine gun, 2 rifles | 52% of 464 | 57% | 48% |
+| Varrick 3: tank, 2 machine guns, 5 rifles | 58% of 452 | 57% | 59% |
+| Oslin 1: mortar, anti-tank gun, 2 machine guns, 4 rifles | 44% of 496 | 43% | 46% |
+| Oslin 2: 2 anti-tank guns, 3 machine guns, 3 rifles | 43% of 420 | 31% | 56% |
+| Oslin 3: tank, mortar, 2 machine guns, 3 rifles | 53% of 404 | 60% | 45% |
+| Threll 1: 2 mortars, 2 machine guns, 3 rifles | 47% of 424 | 62% | 30% |
+| Threll 2: tank, 2 anti-tank guns, machine gun, scouts, 3 rifles | 38% of 428 | 13% | 64% |
+| Threll 3: 2 tanks, mortar, machine gun, 2 rifles | 55% of 468 | 60% | 51% |
+
+So no list wins more than 60% over both sides, but the first is as close as can be, and 404 games leave about 5% either way. On one side alone some do win more: anti-tank guns are good for a defender and nearly useless for an attacker. That is a choice for the player to make, so the price stays 14. On one map the difference is larger: Threll 1 won 78% as the attacker on Halden. Choosing a plan took 182 ms at worst per battle on average, against 282 in the ordinary battles on these maps on the same kind of machine.
+
+**Left out:** other maps, lists for an enemy that attacks, keeping where units stand in a favourite, and an enemy that chooses its list by the weather.
+
+**Consequences:** a map gets this mode by adding `force` to its data, and lists have to be balanced again when a price or a unit changes: `ARGS="--force=0" make balance` sums up per list. A list for an attacker needs places of its own.
 
 ## ADR-050: The long fuse
 
