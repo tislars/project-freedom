@@ -28,7 +28,7 @@ func _init() -> void:
 		var cut := 0  # Units that were cut off, counted once each time.
 		var bags := 0
 		var signals := [0, 0]
-		var surprised := [0, 0]  # Turns in which something unexpected happened before beat 4.
+		var surprised := [0, 0]  # Stops that were possible: something unexpected happened, and the stopwatch wasn't used yet.
 		var guns := [0, 0, 0]  # Left behind, manned, and manned by the other side.
 		var shots := PackedInt32Array()  # Volleys and barrages, turn by turn.
 		while b.winner < 0:
@@ -57,7 +57,7 @@ func _init() -> void:
 				again.merge(Stopwatch.answer(b, side, foreseen[side], b.commander if side == 1 else {}))
 				halfway = maxi(halfway, Time.get_ticks_msec() - t)
 				time += Time.get_ticks_msec() - t
-				surprised[side] += int(not Stopwatch.surprises(b, side, foreseen[side]).is_empty())
+				surprised[side] += int(b.stops[side] > 0 and not Stopwatch.surprises(b, side, foreseen[side]).is_empty())
 			b.redirect(again)
 			b.play(Battle.BEATS)
 			for e in b.events:
