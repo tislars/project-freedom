@@ -8,13 +8,21 @@ func test_only_what_the_player_knows_makes_a_sound() -> void:
 		var mine := put(b, 0, "rifles", 1, 5)
 		var mg := put(b, 1, "mg", 4, 5)
 		var mortar := put(b, 1, "mortar", 7, 5)
-		var frame := {mine.id: {"side": 0, "kind": mine.kind, "seen": true, "hex": mine.hex}, mg.id: {"side": 1, "kind": mg.kind, "seen": seen, "hex": mg.hex}, mortar.id: {"side": 1, "kind": mortar.kind, "seen": seen, "hex": mortar.hex}}
+		var frame := {mine.id: {"side": 0, "seen": true, "hex": mine.hex}, mg.id: {"side": 1, "seen": seen, "hex": mg.hex}, mortar.id: {"side": 1, "seen": seen, "hex": mortar.hex}}
 		same(_heard({"t": "fire", "unit": mg.id}, b, frame), ["mg"] if seen else [], "machine gun, seen: %s" % seen)
 		same(_heard({"t": "state", "unit": mg.id, "state": "Broken"}, b, frame), ["drum"] if seen else [], "breaks, seen: %s" % seen)
 		same(_heard({"t": "destroyed", "unit": mg.id}, b, frame), ["drum"] if seen else [], "destroyed, seen: %s" % seen)
 		same(_heard({"t": "barrage", "unit": mortar.id}, b, frame), ["launch", "shells"] if seen else ["shells"], "mortars, seen: %s" % seen)
 		same(_heard({"t": "fire", "unit": mg.id}, b, {mine.id: frame[mine.id]}), [], "an enemy nobody knows of")
 		same(_heard({"t": "fire", "unit": mine.id}, b, frame), ["rifles"], "our own fire")
+
+
+func test_who_mans_a_gun_later_fired_what_it_had_then() -> void:
+	var b := field()
+	var mine := put(b, 0, "rifles", 1, 5)
+	var frame := {mine.id: {"side": 0, "seen": true, "hex": mine.hex, "kind": UnitType.RIFLES}}
+	b._become(mine, UnitType.MORTAR)
+	same(_heard({"t": "fire", "unit": mine.id}, b, frame), ["rifles"], "rifles that have mortars by the end of the turn")
 
 
 func test_engines_follow_the_hearing_rule() -> void:
@@ -36,13 +44,6 @@ func test_engines_follow_the_hearing_rule() -> void:
 			same(_heard(e, b, now), ["tank"] if b.known[0].has(tank.id) else [], "%s, %d hexes away" % [weather, c - 1])
 			now[tank.id] = {"side": 1, "seen": false, "hex": tank.hex + 1}
 			same(_heard(e, b, now), [], "an old contact somewhere else")
-
-
-func test_a_unit_that_mans_a_gun_later_fired_its_own_weapon() -> void:
-	var b := field()
-	var u := put(b, 0, "atgun", 3, 5)
-	var frame := {u.id: {"side": 0, "seen": true, "hex": u.hex, "kind": UnitType.RIFLES}}
-	same(_heard({"t": "fire", "unit": u.id, "from": u.hex}, b, frame), ["rifles"], "what it had when it fired")
 
 
 func test_every_unit_and_sound_has_its_files() -> void:

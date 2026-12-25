@@ -90,11 +90,6 @@ func reach(clock: float) -> void:
 		make(_due.pop_front()[1])
 
 
-## Leaves out the sounds before this second.
-func skip(clock: float) -> void:
-	_due = _due.filter(func(d: Array) -> bool: return d[0] >= clock)
-
-
 func pause(on: bool) -> void:
 	for key: String in ACTION:
 		_players[key].stream_paused = on
@@ -124,8 +119,10 @@ static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionar
 	var seen := func(frame: Dictionary) -> bool: return u.side == 0 or (frame.has(u.id) and frame[u.id].seen)
 	match e.t:
 		"fire":
-			# Whoever mans a gun later in the turn fired with what it had then.
-			return [WEAPON[UnitType.all[now.get(u.id, was.get(u.id, {"kind": u.kind})).kind].id]] if seen.call(now) else []
+			# After this beat it can have another gun, or none.
+			var frame := was if was.has(u.id) and was[u.id].seen else now
+			var kind: int = frame.get(u.id, {}).get("kind", u.kind)
+			return [WEAPON[UnitType.all[kind].id]] if seen.call(now) else []
 		"lane":
 			return ["mg"] if seen.call(now) else []
 		"barrage", "smoke":
@@ -134,8 +131,6 @@ static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionar
 			return ["launch", fall] if seen.call(now) else [fall]
 		"signal":
 			return ["launch"]
-		"radio":
-			return ["radio"]
 		"stormed", "repelled":
 			return ["rifles", "drum"] if e.t == "stormed" else ["rifles"]
 		"state":
@@ -143,7 +138,7 @@ static func heard(e: Dictionary, battle: Battle, was: Dictionary, now: Dictionar
 		"surrender":
 			return ["drum"] if seen.call(now) else []
 		"destroyed":
-			if not seen.call(was):
+			if not seen.call(was) and not e.get("seen", false):
 				return []
 			return ["cannon", "drum"] if u.type.vehicle else ["drum"]
 		"move":

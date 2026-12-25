@@ -268,3 +268,24 @@ func test_the_screen_knows_what_is_left_of_an_order() -> void:
 	same(screen.order_of(b.units[2]).type, Order.HOLD, "shells that landed are over")
 	same(screen.order_of(b.units[3]).start, 5, "a later start stays")
 	screen.free()
+
+
+func test_a_surprise_goes_on_after_a_stop_but_not_with_new_orders() -> void:
+	var b := field({Vector2i(8, 5): "v"})
+	var gun := put(b, 1, "mg", 8, 5, 3)
+	gun.dug_in = true
+	put(b, 0, "rifles", 11, 5, 3)
+	b.look()
+	var storm := Order.along(way(b, [Vector2i(10, 5), Vector2i(9, 5), Vector2i(8, 5)]), Order.ASSAULT)
+	b.begin({1: storm})
+	b.play(Battle.STOP)
+	var again := b.copy()
+	var left := b.units[1].hex
+	yes(left != b.map.at(8, 5), "still on its way")
+	b.play(Battle.BEATS)
+	var surprised := func(x: Battle) -> bool: return x.events.any(func(e: Dictionary) -> bool: return e.t == "stormed" and e.surprise)
+	yes(surprised.call(b), "it goes on as it would have")
+	var rest := Order.along(again.units[1].rest_of_path(), Order.ASSAULT)
+	again.redirect({1: rest})
+	again.play(Battle.BEATS)
+	yes(not surprised.call(again), "the radio gave it away")

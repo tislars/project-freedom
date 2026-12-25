@@ -37,7 +37,7 @@ func add(battle: Battle, played: int, frames: Array[Dictionary], events: Array[D
 					marks.append(mark.merged({"kind": "house", "house": near[(played * 7 + e.to) % near.size()]}))
 			"move", "destroyed":
 				var u := battle.unit(e.unit)
-				var seen: bool = u.side == 0 or [e.beat - 1, e.beat].any(func(i: int) -> bool: return frames[i].has(u.id) and frames[i][u.id].seen)
+				var seen: bool = u.side == 0 or e.get("seen", false) or [e.beat - 1, e.beat].any(func(i: int) -> bool: return frames[i].has(u.id) and frames[i][u.id].seen)
 				if e.t == "move":
 					seen = u.side == 0 or [e.beat - 1, e.beat].all(func(i: int) -> bool: return frames[i].has(u.id) and frames[i][u.id].seen)
 				if u.type.vehicle and seen:

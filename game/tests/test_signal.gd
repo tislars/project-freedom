@@ -122,7 +122,7 @@ func test_an_area_out_of_sight_gives_no_signal() -> void:
 	put(b, 0, "rifles", 2, 5)
 	put(b, 0, "mortar", 3, 6)
 	put(b, 1, "rifles", 10, 5)
-	put(b, 0, "rifles", 10, 8)  # Sees it, but it isn't the one who gives the signal.
+	put(b, 0, "rifles", 10, 8, 2)  # Sees it, but it isn't the one who gives the signal.
 	b.resolve({1: Order.shell(b.map.at(8, 5), 1).on_signal(0, Order.ENTERED, b.map.at(8, 5)), 2: Order.along(way(b, [Vector2i(9, 5)]))})
 	same(b.units[2].hex, b.map.at(9, 5), "it is in the area")
 	yes(b.can_see(b.units[3], b.units[2]), "and seen by a friend")
