@@ -9,6 +9,7 @@ var after: Battle
 var outcomes: Dictionary = {}  ## Unit id to a short text, for units to which something happens.
 var reasons: Dictionary = {}  ## Unit id to a sentence: what happens to it, and why.
 var lines: PackedStringArray = []
+var trouble: Dictionary = {}  ## The worst that happens to each unit of this side, as Stopwatch.trouble tells it.
 var unsure: bool = false  ## Unidentified or old contacts could change this.
 
 
@@ -21,7 +22,17 @@ static func make(battle: Battle, side: int, orders: Dictionary, assumed: Diction
 	for e in f.after.units:
 		if e.side != side and (battle.known[side][e.id].kind < 0 or not battle.known[side][e.id].seen):
 			f.unsure = true
-	f.after.resolve(_with_enemy(f.after, side, orders, assumed, read))
+	var all := _with_enemy(f.after, side, orders, assumed, read)
+	f.after.after_beat = func() -> void: Stopwatch.worst(f.trouble, Stopwatch.trouble(f.after, side))
+	if f.after.stopped():
+		for e in f.after.units:
+			if e.side != side and all.has(e.id):
+				f.after.give(e, all[e.id])
+		f.after.redirect(orders)
+		f.after.play(Battle.BEATS)
+	else:
+		f.after.resolve(all)
+	f.after.after_beat = Callable()
 	f._tell(side)
 	# Whether or not the enemy called something in, which this side can't know.
 	if battle.data.has("supplies") and battle.turn < battle.last_turn():
@@ -307,7 +318,7 @@ func _can_still_come(side: int, hexes: PackedInt32Array) -> Unit:
 			continue
 		var cost: PackedInt32Array = before.map.flood(e.hex, e.type.foot)[0]
 		for z in hexes:
-			if cost[z] <= (e.type.speed + 1) * Battle.BEATS and cost[z] < best and after.unit_at(z, side) == null:
+			if cost[z] <= (e.type.speed + 1) * (Battle.BEATS - (Battle.STOP if before.stopped() else 0)) and cost[z] < best and after.unit_at(z, side) == null:
 				best = cost[z]
 				found = e
 	return found
