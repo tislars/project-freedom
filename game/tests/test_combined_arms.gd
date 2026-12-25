@@ -373,14 +373,14 @@ func test_a_ride_replays_from_the_save() -> void:
 # --- The enemy ---
 
 
-func test_the_enemy_rides_when_it_clearly_helps() -> void:
+func test_the_enemy_rides_in_an_attack() -> void:
 	var b := field(_road(5), {"attacker": 1, "places": [{"name": "Halden", "hexes": [[2, 5]]}]})
 	put(b, 1, "tank", 14, 5)
 	var rifles := put(b, 1, "rifles", 15, 5)
 	put(b, 0, "mortar", 1, 11)
 	b.look()
 	var ai := AI.new()
-	b.turn = 8
+	b.turn = 5
 	var orders := ai.plan(b.view(1), 1, 0)
 	same((orders[rifles.id] as Order).type, Order.RIDE, "with the plan " + ai.name)
 
