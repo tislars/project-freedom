@@ -675,11 +675,25 @@ So no list wins more than 60% over both sides. On one side alone some do: mortar
 - In fog, planes can fly from turn 4, when it has lifted.
 - The enemy asks for a plane after it chose its plan. It plays that plan once more against each guess, takes at most three lines that hit most, and keeps the best if it is worth enough. When it hears a plane, it puts the worst line from that edge into one of its three guesses, or two for a careful commander, and that one likes the new plan "Scatter": the best plan, but whoever stands in the open on the feared line goes into cover. So there is one extra draft plan, only on those turns.
 
-**Measured:** automatic games on Halden, Brannock and Veldon, against the same games without planes. The player's side won 319 of 648, against 336 without: no difference that chance can't explain. It was 103 against 118 on the first 216 seeds and 216 against 218 on the next 432. Before the enemy got a blind side and a fear of lost units (ADR-040), the player's side won slightly more with planes: 420 against 386 of 756 on six maps. The two sides together flew 3.6 of their 4 flights per battle. A plane hit 0.81 enemies on average, and a friend once in 48 flights.
+**Measured:** 720 automatic games on all nine maps, half in summer and half in winter, against the same games without planes. The player's side won 415 of them, and 415 without.
 
-**The enemy seldom scatters:** 14 times in the 1,117 times it heard a plane. Why has not been looked into.
+| Map | With planes, of 80 | Without |
+| --- | --- | --- |
+| Halden | 57 | 53 |
+| Brannock | 34 | 29 |
+| Veldon | 55 | 53 |
+| Kestrel | 50 | 53 |
+| Orrin | 50 | 48 |
+| Corvane | 37 | 46 |
+| Ostrel | 46 | 44 |
+| Sorrel | 48 | 43 |
+| Tessel | 38 | 46 |
 
-Choosing a plan takes 4 or 5% more played turns (3 battles on each map). The faster of two runs took 130 ms per plan against 124 on Halden, 146 against 151 on Brannock and 284 against 281 on Veldon. Two runs of the same version differed by up to 47 ms.
+Chance can explain each of these differences; Corvane's is the largest. In fog, where planes come from turn 4, it was 175 of 360 against 170, and with chosen forces (ADR-047) 87 of 160 against 83 in summer and winter. In rain nothing changes. The two sides together flew 3.9 of their 4 flights per battle. A plane hit 0.87 enemies on average, and a friend once in 51 flights. Survivors (ADR-055) came in after these games.
+
+**Who scatters:** Maj. Oslin after 13% of the planes he heard (56 of 442), Capt. Threll after 3% (15 of 459) and Col. Varrick never. That doesn't cost Oslin games: the player beat him 132 times in 234 with planes and 136 times without. At first everyone in the open ran for cover and the rest of the plan was dropped, which lost to every other plan and happened after 1% of the planes. Now only who would be caught does.
+
+Choosing a plan takes 3 to 5% more played turns (3 battles on each map). The faster of two runs took 129 ms per plan against 123 on Halden, 146 against 143 on Brannock and 272 against 257 on Veldon.
 
 **Left out:** planes that scout or shoot at each other, guns against planes, a sound of their own (it is the engine of the scouts, played deeper), and a place in How to play, because the bar explains it when you draw a line.
 
@@ -795,3 +809,31 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 **Left out:** trust that carries over to the next battle. The issue says that a liar who is caught isn't believed next time, but with one satchel per battle that needs a memory between battles, which free battles don't have. The campaign could keep it.
 
 **Consequences:** with command points (issue 98) the limit of one per battle becomes a price of 1. `Satchel.problem` is the place for that. A second satchel in a battle also makes the lost trust count within the battle.
+
+## ADR-055: Survivors
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** a unit at strength zero was simply gone. With issue 111 its survivors lie on that hex for two turns, for whoever ends a turn there. In the long front the lost unit can live on.
+
+**Decision:**
+- `Battle.wounded` holds what lies where, by the id of the lost unit, so several can lie on one hex. `Battle.wounded_seen` is what each side knows. `Battle._remember()` keeps it, as with empty guns, and the enemy's are dropped as soon as their hex is out of sight. In the code *survivors* already meant the units that are left after a battle, hence the other word.
+- Picking up is no order. It happens at the end of the turn, before the recovery, so a unit pinned at that moment has to wait a turn. Whoever mans a gun on the same hex does both.
+- *Surrounded* in the issue is *cut off* of ADR-039. Who is destroyed while cut off, or surrenders, falls into enemy hands at once. If the enemy didn't see that loss, it gets no prisoners either: they would give away a loss that ADR-040 keeps secret.
+- You always know where your own were left. But if the enemy takes them out of your sight, you aren't told, because that would give away an enemy (ADR-006).
+- Prisoners tell where the two nearest enemies are that you have no trace of. That is a contact without a type (`Sighting.told`). The view takes it for rifles, whatever it is, and the forecast says that unclear contacts could change the result.
+- A unit that was picked up goes into `Front.away`, like reserves and prisoners. It comes to the railhead at the end of the next week, at strength 3, so it misses that week's battle. It counts for the limit of the railway and for the end of the campaign. The report tells you only about your own: the enemy's unit counts as lost for you until you meet it again.
+- An older campaign can go on, so the version of its save stays.
+- The commanders differ by one value in `commanders.json`: fetch, leave or wait. It is added to whichever plan they play, as with empty guns, so there is no new plan and no new codeword.
+
+**Measured:** against main with the blind side, on the same seeds.
+- 810 battles, 90 per map: the player won 430 instead of 406 (53% and 50%, with a margin of about 2.5 points on the difference). Per map, main and new: Brannock 37 and 34, Corvane 41 and 43, Halden 49 and 49, Kestrel 53 and 62, Orrin 46 and 48, Ostrel 49 and 51, Sorrel 47 and 47, Tessel 40 and 47, Veldon 44 and 49.
+- 810 battles on other seeds, with the stopwatch and choosing your force: 432 instead of 422. Together that is 862 instead of 828 of 1620, 53% and 51%, with a margin of about 1.8 points. Halden, Corvane and Orrin fell there and Kestrel rose by only 3 of 90, so no single map stands out. Per weather, main and new of 324: summer 175 and 187, rain 163 and 170, fog 152 and 138, night 151 and 160, winter 187 and 207.
+- Per battle the player's side picks up its own 0.58 times and takes prisoners 0.91 times, the enemy 0.26 and 0.67 times. Another 0.70 of the player's units and 0.62 of the enemy's are cut off when they are destroyed. Something is picked up in 88% of the battles.
+- Oslin fetches his own 0.41 times per battle, Varrick 0.22 and Threll 0.17: they also pick up what happens to lie where they end.
+- 100 campaigns with real battles: side 0 won 44 instead of 41, 48 instead of 45 were decided by week 3, and who was ahead after week 3 won 88 both times. Only 48 units lived on, about one in two campaigns. Letting the computer walk 12 beats instead of 9 for its survivors didn't change that (tried before the blind side).
+- Thinking time per turn, 9 battles per map, taken in turns with main: -2% on Halden and Orrin, +7% on Veldon.
+
+**Left out:** carrying, a hospital, survivors who are still lying there when the battle ends (they are lost), and any effect of fire on them.
+
+**Consequences:** each new way to destroy a unit must call `_leave_survivors`. `Front.survivors` gives strength 0 for a unit that was picked up, so a name in that list doesn't always mean a unit that can fight.

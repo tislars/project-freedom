@@ -75,6 +75,16 @@ func test_it_hits_friends_and_empty_guns_and_breaks_crews() -> void:
 	yes(not b.guns.has(b.map.at(7, 5)), "an empty gun is destroyed")
 
 
+func test_a_strike_that_destroys_a_unit_leaves_survivors() -> void:
+	var b := field()
+	put(b, 0, "rifles", 1, 1)
+	var foe := put(b, 1, "rifles", 9, 5)
+	_call(b, 0, 9, 5, 0)
+	foe.strength = 1
+	b.resolve({})
+	yes(not foe.alive and b.wounded.has(foe.id), "as after any other loss")
+
+
 ## The example of issue 100: the machine gun holds the column where the plane comes.
 func test_a_machine_gun_keeps_the_column_there() -> void:
 	var lost := []
