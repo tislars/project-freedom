@@ -1,6 +1,6 @@
 # Plan
 
-The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-063). Each phase answers one question, and ends with a gate: a test Lars does on the tablet. The next phase starts only when the gate is passed. Issues are written one phase ahead, not further, with labels `revamp A` to `revamp F`.
+The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). Each phase answers one question, and ends with a gate: a test Lars does on the tablet. Issues are written one phase ahead, not further, with labels `revamp A` to `revamp F`.
 
 | Phase | Question | Result |
 | --- | --- | --- |
@@ -11,9 +11,9 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-063). Each phase
 | **E First campaign** | Do you care who comes home? | Six missions, wounds, veterans, replacements |
 | **F The rest** | Does it last? | Four more missions, smoke, weather, polish |
 
-**This is the current phase: A, with the rules and the speed test of B beside it.**
+**All phases are being built now, one after the other.** Lars asked for the whole revamp without waiting at each gate. The gates stay his: they are open until he has played, and what he finds goes first.
 
-**The art style** is chosen in a session of its own ([#157](https://github.com/tislars/project-freedom/issues/157)). Until then the first playable uses plain shapes. Phase C needs the choice.
+**The art style** is chosen: a field sketch, in watercolour by day and in chalk at night (ADR-064, [#157](https://github.com/tislars/project-freedom/issues/157)). The first playable may still use plain shapes. Phase C needs the style.
 
 ## Gates
 
@@ -40,14 +40,14 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-063). Each phase
 
 ```
 Clean-up     long front → choose your force → one list of battles ─┐
-Speed        a level in 3D on the tablet ──────────────────────────┤
+Speed        a drawn level on the tablet ─────────────────────────┤
 Rules        move and fire ────────────────────────────────────────┴→ screen → actions → LARS TRIES IT ─┐
                     └→ sight, noise, hiding → guards ───────────────────────────────────────────────────┴→ stealth on screen → trial → gate B
 ```
 
 The first touch is after the actions: *The village fight*, four of yours against four of theirs, without patrols or alarm. If one turn of that isn't fun, stealth won't save it.
 
-The speed test comes before the screen. If the tablet can't draw a village with walking soldiers at a steady 30 frames per second, we choose fewer details, or pictures made beforehand, before anything is built on it.
+The level is drawn beforehand (ADR-064), so the tablet only shows pictures. The speed test checks that this holds 30 frames per second.
 
 ## Risks
 

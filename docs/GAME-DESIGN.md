@@ -17,7 +17,7 @@ Tap a soldier, move him, choose what it does and to whom, and see it happen at o
 | Mission | One level, larger than the screen, and one job. 15 to 25 minutes, no turn limit. Aim: 6 to 10 turns for each way |
 | Campaign | One. 7 or 8 missions, with the same task force. Can be stopped at any moment |
 | Setting | A fictional war with the technology of the 1920s to 1950s |
-| Look | Real 3D soldiers that walk, seen from a tilted camera. **The art style is open:** Lars chooses it from examples ([#157](https://github.com/tislars/project-freedom/issues/157)) |
+| Look | A field sketch: pen and watercolour [by day](mockups/style-day.webp), chalk on dark paper [at night](mockups/style-night.webp). Soldiers that walk, seen from a tilted camera. Red is only the enemy, blue is only yours (ADR-064) |
 
 | Game | What we take | What we leave out |
 | --- | --- | --- |
@@ -170,6 +170,8 @@ A group looks to its front. Walls of houses block the view, doors and windows le
 
 *In cover* means that something of light or heavy cover stands between you, right next to you, or that you are in crops or bushes. *Still* means: not moved and not attacked since the start of the enemy's last turn. During the alarm all red is dark.
 
+*Later, after the first playable:* **light.** On a night mission it is easier to see you in lamplight than in the dark. **Lars** agreed to the idea. How much it counts is written here when it is built.
+
 ### What they hear
 
 | Noise | Reach | For example |
@@ -266,7 +268,7 @@ Each is a test on the data.
 5. The two of the reserve stand and walk at least 4 hexes apart, so one burst doesn't pin both. Neighbours are a puzzle we place on purpose.
 6. A script that only waits and takes loners does worse than all three ways.
 7. At most one scout of yours, until tested.
-8. Everything you can walk to can be reached, and every house has a door. No place that matters is hidden from both camera views.
+8. Everything you can walk to can be reached, and every house has a door. No place that matters is hidden from the camera, except inside a house, where the roof opens.
 
 The first full mission is [Halden bridge](missions/halden.md).
 
@@ -329,7 +331,7 @@ Chosen for him, to judge in the first playable:
 1. A unit that has moved may wait with its action. Or must it finish first?
 2. Everything takes a second tap. Safe, or slow?
 3. Sneaking is half as far as walking. Careful, or dull?
-4. One unit is one person, and the camera is tilted. Lars liked the sample that has both, but wasn't asked separately.
+4. One unit is one person. Lars liked the sample that has it, but wasn't asked separately.
 5. No overwatch for your units.
 6. *Slip away* instead of walking back. (First full mission.)
 
@@ -343,4 +345,4 @@ Chosen for him, to judge in the first playable:
 
 **Not coming back without a new decision:** building bases, production, research, card decks, online play, faked reports, disguises, rewards for playing unseen.
 
-*Weather, night and smoke* return when missions need them. What we keep of the pictures depends on the art style.
+*Weather, night and smoke* return when missions need them. None of the old pictures fit the new art style.
