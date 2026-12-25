@@ -515,3 +515,27 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 **Left out:** two orders for one unit ("if he comes this way, go there, otherwise stay"), an ambush or a turn that waits for a signal, and an enemy that signals from the end of a path or an area.
 
 **Consequences:** the check on the limit is in `Battle._signal_problem()` and the payment in `Battle._signal()`, one place each, for the shared command points of issue 98. Automatic games can't say whether a person will use it every turn. That is what to look at in three battles: if you do, it is too cheap.
+
+## ADR-046: Leave the gun
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** storming a machine gun only took it away. With issue 95, machine guns, mortars and anti-tank guns are things on the map, which both sides can turn on each other.
+
+**Decision:**
+- A unit can change its type during a battle. It keeps its id, name and strength. After the battle its name counts, so in the long front rifles that manned a gun are rifles again, and a crew has its gun back.
+- A crew survives without its gun, as a type of its own in `units.json`: no price, never in a starting force, and it can hold a place but not take one.
+- An empty gun is no unit. `Battle.guns` holds what lies where, and `Battle.gun_seen` what each side saw last. The view gives a side only its own memory. `Battle._remember()` does the remembering, for anything that lies on a hex.
+- Manning is an order of a full turn. Only a storm on a crew can end in manning during the same turn, chosen beforehand.
+- A barrage destroys the empty guns on all seven hexes it hits.
+- The enemy adds manning to whichever plan it plays, except for units that storm. So there is no new plan, and no new codeword.
+
+**Measured:** the wish was about one gun changing hands per battle. **Automatic games don't reach it: 50 times in 189 games, about once in four.** Per game that is 0.18 on Halden, 0.07 on Kestrel, 0.31 on Orrin (45 games each, all conditions), 0.33 on Corvane and 0.59 on Ostrel (27 each, three conditions). Crews leave 1.4 to 4.6 guns per game, but a barrage often destroys them, units nearby are pinned or storming, or the battle ends first.
+
+Other rules hardly help. On the first three maps it is 0.19. When the enemy prefers rifles over tanks for storming a gun it was 0.20, and 0.21 when a barrage also only destroys the gun on its middle hex. Letting a unit man any gun at the end of the turn in which it arrives gave 0.25, against 0.20 in the same 81 games. In an earlier version, a longer way to a gun and guns that last four turns made no clear difference either. So the rules of the issue stayed.
+
+The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 30 on Kestrel (29), 18 on Orrin (20), 12 of 27 on Corvane (11) and 17 on Ostrel (17). Thinking time on Halden and Orrin did not change (16 games each).
+
+**Left out:** leaving a gun on purpose, and spiking it.
+
+**Consequences:** code can't assume that a unit has the type it started with. Playback keeps the type per frame. Everything that lists unit types for sale has to skip those without a cost.
