@@ -1,5 +1,6 @@
 extends SceneTree
-## Twins: the same battle with and without a belief about each place, from turn `at`.
+## Twins: the same battle with and without papers about each place that the enemy found on the turn before `at`.
+## seen=1: the player saw the unit that went, at least three hexes from where it was without them.
 func _plan(b: Battle, g: int, last: Array) -> Dictionary:
 	var orders := {}
 	for side in 2:
@@ -54,18 +55,24 @@ func _init() -> void:
 					if r >= 0 and sent < 0:
 						sent = r
 						left[0] = b.unit(r).hex
-					var was: int = b.unit(sent).hex if sent >= 0 else -1
-					b.after_beat = func() -> void:
-						if sent >= 0 and b.known[0].has(sent) and b.known[0][sent].seen and b.unit(sent).hex != was:
-							seen[0] = true
-					b.resolve(orders)
+					var there := []  # Where that unit is on each beat without the papers.
+					a.after_beat = func() -> void: there.append(a.unit(sent).hex if sent >= 0 else -1)
 					if a.winner < 0:
 						a.resolve(_plan(a, g, last_a))
+					var beat := [0]
+					# Seen by the player, three hexes or more from where it would have been.
+					b.after_beat = func() -> void:
+						if sent >= 0 and beat[0] < there.size() and b.known[0].has(sent) and b.known[0][sent].seen and b.map.gap(b.unit(sent).hex, there[beat[0]]) >= 3:
+							seen[0] = true
+						beat[0] += 1
+					b.resolve(orders)
 					if sent >= 0:
 						if near(b, p, 3).has(sent): arrived = true
 						if near(a, p, 3).has(sent): twin_too = true
 						if a.unit(sent) != null: moved = maxi(moved, a.map.gap(a.unit(sent).hex, b.unit(sent).hex))
 					if b.satchels[0].caught and caught < 0: caught = b.turn - 1
+				a.after_beat = Callable()
+				b.after_beat = Callable()
 				while a.winner < 0: a.resolve(_plan(a, g, last_a))
 				while b.winner < 0: b.resolve(_plan(b, g, last_b))
 				print("TRY %s %s g=%d at=%d place=%d sent=%s arrived=%d twin=%d apart=%d seen=%d caught=%d winA=%d winB=%d" % [opt.map, opt.weather, g, at, p, b.unit(sent).type.id if sent >= 0 else "none", int(arrived), int(twin_too), moved, int(seen[0]), caught, a.winner, b.winner])
