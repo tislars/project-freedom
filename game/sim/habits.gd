@@ -1,65 +1,41 @@
 class_name Habits
 extends RefCounted
-## Probe.
+## What the enemy's troops see of how you fight in one battle: at most one mark per line of his file (HisFile).
+## Call see() after every beat. It judges what they see at that moment, and later sightings change nothing.
 
-var raw := {"storm": 0, "lead3": "-", "lead4": "-", "lead5": "-", "leadmove": "-", "fire": "-", "shell": 0, "smoke": 0, "most": [], "move": []}
-var _best := 0
-var _bestm := 0
+const EARLY := 2  ## Whoever is close by the end of this turn came early.
+const CLOSE := 3
+const APART := 3  ## Units further apart than this are in two groups.
+
+var marks: Dictionary = {}  ## Line to mark. A line without a mark: they didn't see it.
+var _most: int = 0  ## The most units they saw at once.
 
 
 func see(b: Battle) -> void:
-	var book := b.known[1]
-	var seen := func(id: int) -> bool: return book.has(id) and book[id].seen
-	for e in b.events:
-		if e.beat != b.beat:
-			continue
-		if e.t in ["stormed", "repelled"] and b.unit(e.unit).side == 0 and seen.call(e.unit) and raw.storm == 0:
-			raw.storm = b.turn
-		if e.t in ["barrage", "smoke"] and b.unit(e.unit).side == 0 and raw[{"barrage": "shell", "smoke": "smoke"}[e.t]] == 0:
-			raw[{"barrage": "shell", "smoke": "smoke"}[e.t]] = b.turn
-		if e.t == "fire" and b.unit(e.unit).side == 0 and raw.fire == "-" and seen.call(e.unit):
-			raw.fire = b.unit(e.unit).type.id
-			raw.tf = b.turn
-	var hexes := PackedInt32Array()
-	var moving := PackedInt32Array()
+	var seen: Array[Unit] = []
 	for u in b.units:
-		if u.side == 1 or not u.alive or not seen.call(u.id) or u.kind == UnitType.SCOUTS or u.broken:
-			continue
-		hexes.append(u.hex)
-		if u.moved or u.order.type == Order.ASSAULT:
-			moving.append(u.hex)
-		if u.moved:
-			if raw.leadmove == "-":
-				raw.leadmove = u.type.id
-			var d := 99
-			for e in b.units:
-				if e.side == 1 and e.alive:
-					d = mini(d, b.map.gap(u.hex, e.hex))
-			for n in [3, 4, 5]:
-				if d <= n and raw["lead%d" % n] == "-":
-					raw["lead%d" % n] = u.type.id
-					raw["t%d" % n] = b.turn
-	if hexes.size() > _best:
-		_best = hexes.size()
-		raw.most = [b.turn, [2, 3, 4].map(func(l: int) -> Array: return _groups(b, hexes, l))]
-	if moving.size() > _bestm:
-		_bestm = moving.size()
-		raw.move = [b.turn, [2, 3, 4].map(func(l: int) -> Array: return _groups(b, moving, l))]
+		var s: Sighting = b.known[1].get(u.id)
+		if u.side == 0 and u.alive and not u.broken and u.kind != UnitType.SCOUTS and s != null and s.seen:
+			seen.append(u)
+	if seen.size() > _most:
+		_most = seen.size()
+		if _most > 1:
+			marks.groups = "one" if _together(b, seen) else "two"
+	if marks.has("pace"):
+		return
+	for u in seen:
+		if u.moved and b.units.any(func(e: Unit) -> bool: return e.side == 1 and e.alive and b.map.gap(u.hex, e.hex) <= CLOSE):
+			marks.pace = "early" if b.turn <= EARLY else "late"
+			marks.lead = "infantry" if u.type.foot else "tanks"
+			return
 
 
-func _groups(b: Battle, hexes: PackedInt32Array, link: int) -> Array:
-	var left := Array(hexes)
-	var sizes := []
-	while not left.is_empty():
-		var group := [left.pop_back()]
-		var i := 0
-		while i < group.size():
-			for h: int in left.duplicate():
-				if b.map.gap(h, group[i]) <= link:
-					left.erase(h)
-					group.append(h)
-			i += 1
-		sizes.append(group.size())
-	sizes.sort()
-	sizes.reverse()
-	return sizes
+func _together(b: Battle, list: Array[Unit]) -> bool:
+	var group: Array[Unit] = [list[0]]
+	var i := 0
+	while i < group.size():
+		for u in list:
+			if not u in group and b.map.gap(u.hex, group[i].hex) <= APART:
+				group.append(u)
+		i += 1
+	return group.size() == list.size()

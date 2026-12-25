@@ -48,6 +48,7 @@ var _far_creep: bool  ## The storm of a creep comes after the turns it looks ahe
 var _ghost: Unit  ## The most dangerous lost enemy, where it would hurt most. null without one.
 var _ghost_order: Order
 var _ghost_from: int  ## Where that enemy was last.
+var _expects: Dictionary  ## What the enemy commander is sure of about the player: line of his file to mark (HisFile).
 var _aims: PackedInt32Array  ## The hexes this side goes for or stays close to.
 
 
@@ -57,6 +58,7 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 	_v = view
 	_leader = leader
 	_side = side
+	_expects = _v.data.get("expects", {}) if side == 1 else {}
 	last_plan = last_plan.get_slice(", ", 0)
 	_friends = []
 	_foes = []
@@ -161,7 +163,7 @@ func _fear_the_lost(drafts: Array, guesses: Array[Dictionary], results: Array[Pa
 			best = scores[i]
 			top = i
 	var base: Array = drafts[top]
-	for more: Array in [[GUARD, _rear_guard(base[1]), 0], [SCOUT, _look_for_lost(), LOOK]]:
+	for more: Array in [[GUARD, _rear_guard(base[1]), LOOK if _expects.get("groups", "") == "two" else 0], [SCOUT, _look_for_lost(), LOOK]]:
 		if (more[1] as Dictionary).is_empty():
 			continue
 		var orders: Dictionary = (base[1] as Dictionary).merged(more[1], true)
@@ -175,7 +177,7 @@ func _fear_the_lost(drafts: Array, guesses: Array[Dictionary], results: Array[Pa
 ## back of our troops, or else as close as it can be to what the battle is about.
 func _find_ghost() -> void:
 	_ghost = null
-	if _v.most_enemies(_side) <= _foes.size():
+	if _expects.get("groups", "") == "one" or _v.most_enemies(_side) <= _foes.size():
 		return
 	var worst: Sighting = null
 	var worth := 0
@@ -326,17 +328,32 @@ func _guesses() -> Array[Dictionary]:
 	var stay := {}
 	var on := {}
 	var come := {}
+	# Whoever is sure which kind comes first takes the others to follow later.
+	var first: String = _expects.get("lead", "")
+	var only := first != "" and _foes.any(func(e: Unit) -> bool: return e.type.foot == (first == "infantry"))
 	for e in _foes:
 		stay[e.id] = e.order if e.order.type == Order.LANE else Order.hold()
 		on[e.id] = carry_on(_v, e)
-		var way := _come(e)
+		var way := _come(e) if not only or e.type.foot == (first == "infantry") else PackedInt32Array()
 		come[e.id] = Order.along(way) if e.type.barrage == 0 and not way.is_empty() else Order.hold()
 	if _v.pool[_side] >= 0:
 		_v.suppose(1 - _side, UnitType.TANK)
 		come[Battle.buyer(1 - _side)] = Order.buy(PackedInt32Array([UnitType.TANK]))
 	if come.is_empty():
 		return [stay]
+	if not _expected_now():
+		return [stay, on]
 	return [stay, on, come]
+
+
+## Could they come now? Whoever is sure that they come early or late doesn't count on it at another time.
+func _expected_now() -> bool:
+	match _expects.get("pace", ""):
+		"early":
+			return _v.turn <= _v.last_turn() / 2
+		"late":
+			return _v.turn > Habits.EARLY
+	return true
 
 
 ## The way of this enemy to the nearest place or exit.
@@ -416,6 +433,7 @@ func _drafts() -> Array:
 		for p in _v.places.size():
 			if _v.owners[p] == _side:
 				_keep_garrison(d[1], _v.places[p], guards)
+		_keep_post(d[1])
 	if list[0][0] == "Hold":
 		var idle := _lay_lanes(list[0][1], true)
 		if not idle.is_empty():
@@ -424,6 +442,17 @@ func _drafts() -> Array:
 		if not lanes.is_empty():
 			list.append(["Hold", lanes])
 	return list
+
+
+## The unit that he prepared for what his file says stays where it is ready, unless it storms.
+func _keep_post(orders: Dictionary) -> void:
+	var post: Dictionary = _v.data.get("post", {}) if _side == 1 else {}
+	if post.is_empty() or _v.turn > int(post.until):
+		return
+	for u in _friends:
+		if u.name == post.name and not u.broken and (orders.get(u.id, u.order) as Order).type != Order.ASSAULT:
+			var h := _v.map.at(int(post.hex[0]), int(post.hex[1]))
+			orders[u.id] = _go(u, h, _facing_from(h), true)
 
 
 ## Is this place ours? One we took doesn't count while a known enemy stands in it and can still fight.

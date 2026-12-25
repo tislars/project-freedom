@@ -88,6 +88,7 @@ var _supplies: Button  ## How many you have left. Opens the panel to call in uni
 var _shop: PanelContainer  ## That panel, while it is the open menu.
 var _shop_text: Label
 var _shop_rows: Dictionary = {}  ## Kind of unit to its [price, minus, count, plus].
+var habits := Habits.new()  ## What the enemy's troops saw of how you fight.
 var _codebook := Codebook.new()
 var _listened: Array[bool] = []  ## Per turn played: whether someone could overhear the enemy's word.
 var _strip: Button  ## The word on the radio. Opens the codebook.
@@ -131,6 +132,7 @@ func _run(all: Dictionary) -> void:
 	board.depots = [battle.cache_seen[0].keys()]
 	board.empties = [battle.gun_seen[0].duplicate()]
 	battle.after_beat = func() -> void:
+		habits.see(battle)
 		_frames.append(_snapshot())
 		board.smokes.append(battle.smoke.duplicate())
 		board.sights.append(battle.in_sight(0))

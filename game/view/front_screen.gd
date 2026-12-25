@@ -166,8 +166,11 @@ func _lead() -> void:
 	_show_controls(false)
 	battle = BattleScreen.new()
 	battle.save_path = Campaign.BATTLE
-	battle.scenario = f.scenario(r)
-	battle.ended.connect(func(b: Battle) -> void: campaign.settle(r, b.winner, Front.survivors(b)))
+	battle.scenario = campaign.scenario(r)
+	var habits := battle.habits
+	battle.ended.connect(func(b: Battle) -> void:
+		campaign.settle(r, b.winner, Front.survivors(b))
+		campaign.write_down(habits.marks))
 	battle.closed.connect(_back_from_battle)
 	add_child(battle)
 	var saved := BattleScreen.saved_game(Campaign.BATTLE)
@@ -490,7 +493,7 @@ func _show_plan(f: Front) -> void:
 
 
 func _show_battle(f: Front) -> void:
-	var s := f.scenario(_region)
+	var s := campaign.scenario(_region)
 	_name.text = "Battle at " + f.region_name(_region)
 	_info.text = "%d of yours, %d enemies" % [f.units_in(_region, 0), f.units_in(_region, 1)]
 	_what.text = s.brief
