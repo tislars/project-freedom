@@ -116,6 +116,7 @@ func _refresh() -> void:
 	for i in force.size():
 		board.tokens[i] = {"side": 0, "kind": UnitType.index(force[i][0]), "hex": _battle.map.at(int(force[i][1]), int(force[i][2])), "facing": 0,
 			"strength": 10, "suppression": 0, "state": "Steady", "dug": false, "seen": true}
+	board.entries = [{"hexes": PackedInt32Array(_area.keys()), "side": 0, "text": "Your starting area" if force.is_empty() else ""}]
 	board.arrows = []
 	board.queue_redraw()
 
@@ -238,7 +239,6 @@ func _build() -> void:
 	board.names = scenario.places.map(func(p: Dictionary) -> String: return p.name)
 	board.owners = _battle.owners
 	board.size = field.size
-	board.entries = [{"hexes": PackedInt32Array(_area.keys()), "side": 0, "text": "Your starting area"}]
 	board.tapped.connect(_on_tapped)
 	board.drawn.connect(_on_drawn)
 	board.slid.connect(func(from: Vector2, to: Vector2, done: bool) -> void:
