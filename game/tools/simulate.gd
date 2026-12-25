@@ -20,6 +20,7 @@ func _init() -> void:
 		var took := [0, 0]
 		var plans := ["", ""]
 		var worst := 0
+		var halfway := 0  # The longest thinking in a stopped turn, in ms.
 		var turns := 0
 		var time := 0
 		var storms := 0
@@ -27,6 +28,7 @@ func _init() -> void:
 		var cut := 0  # Units that were cut off, counted once each time.
 		var bags := 0
 		var signals := [0, 0]
+		var surprised := [0, 0]  # Turns in which something unexpected happened before beat 4.
 		var shots := PackedInt32Array()  # Volleys and barrages, turn by turn.
 		while b.winner < 0:
 			var orders := {}
@@ -45,7 +47,18 @@ func _init() -> void:
 					if b.turn == 1:
 						first[side] = bought[side]
 				plans[side] += ai.name + "; "
-			b.resolve(orders)
+			var foreseen := range(2).map(func(side: int) -> Dictionary: return Stopwatch.foresee(b, side, orders))
+			b.begin(orders)
+			b.play(Battle.STOP)
+			var again := {}
+			for side in 2:
+				var t := Time.get_ticks_msec()
+				again.merge(Stopwatch.answer(b, side, foreseen[side], b.commander if side == 1 else {}))
+				halfway = maxi(halfway, Time.get_ticks_msec() - t)
+				time += Time.get_ticks_msec() - t
+				surprised[side] += int(not Stopwatch.surprises(b, side, foreseen[side]).is_empty())
+			b.redirect(again)
+			b.play(Battle.BEATS)
 			for e in b.events:
 				if e.t == "cache":
 					took[b.unit(e.unit).side] += 1
@@ -64,8 +77,8 @@ func _init() -> void:
 			if u.alive:
 				left[u.side] += 1
 				strength[u.side] += u.strength
-		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d bridges=%d signals=%d-%d shots=%s" % [
-			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, b.bridges.size(), signals[0], signals[1], ",".join(Array(shots).map(str))])
+		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d bridges=%d signals=%d-%d stops=%d-%d surprised=%d-%d slowest_stop=%dms shots=%s" % [
+			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, b.bridges.size(), signals[0], signals[1], 1 - b.stops[0], 1 - b.stops[1], surprised[0], surprised[1], halfway, ",".join(Array(shots).map(str))])
 		if data.has("supplies"):
 			print("  buy=%s/%s bought=%d-%d first=%d-%d caches=%d-%d left=%d-%d" % ([opt.buy0, opt.buy1] + bought + first + took + Array(b.pool)))
 		if opt.show != "":

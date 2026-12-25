@@ -30,6 +30,7 @@ var sprung: bool = false  ## The ambush has been triggered.
 var fired: bool = false  ## Fired this turn, so it can be seen in cover.
 var moved: bool = false  ## Entered a hex on this beat.
 var arrived: bool = false  ## Reached the end of its path this turn.
+var stopped: bool = false  ## An enemy ended its move this turn, before the end of its path.
 var heading: int = -1  ## The way it last moved this turn, -1 if it stood still.
 
 
@@ -74,5 +75,6 @@ func copy() -> Unit:
 	u.fired = fired
 	u.moved = moved
 	u.arrived = arrived
+	u.stopped = stopped
 	u.heading = heading
 	return u

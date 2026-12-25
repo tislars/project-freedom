@@ -111,6 +111,18 @@ static func _orders_from(turn: Dictionary) -> Dictionary:
 	return all
 
 
+## New orders halfway a turn, as the save has them. A list, because the first one counts as the first.
+static func pairs(again: Dictionary) -> Array:
+	return again.keys().map(func(id: int) -> Array: return [id, (again[id] as Order).to_dict()])
+
+
+static func from_pairs(list: Array) -> Dictionary:
+	var again := {}
+	for p: Array in list:
+		again[int(p[0])] = Order.from_dict(p[1])
+	return again
+
+
 ## Plays one turn by the rules, and keeps what the player saw of it.
 func _run(all: Dictionary) -> void:
 	var played := battle.turn

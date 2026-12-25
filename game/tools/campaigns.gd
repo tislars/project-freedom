@@ -67,7 +67,13 @@ func _fight(f: Front, r: int, g: int, roll: int) -> void:
 				var ai := AI.new()
 				orders.merge(ai.plan(b.view(side), side, g * 7 + side, last[side], b.commander if side == 1 else {}))
 				last[side] = ai.name
-			b.resolve(orders)
+			var foreseen := range(2).map(func(side: int) -> Dictionary: return Stopwatch.foresee(b, side, orders))
+			b.begin(orders)
+			b.play(Battle.STOP)
+			var again := Stopwatch.answer(b, 0, foreseen[0])
+			again.merge(Stopwatch.answer(b, 1, foreseen[1], b.commander))
+			b.redirect(again)
+			b.play(Battle.BEATS)
 		turns = b.turn - 1
 		end = {"won": b.winner, "left": Front.survivors(b)}
 	var kept := [0, 0]
