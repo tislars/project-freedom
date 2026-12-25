@@ -553,7 +553,7 @@ func _man(u: Unit) -> void:
 func _leave_survivors(u: Unit) -> void:
 	if u.cut > 0:
 		_prisoners.append([1 - u.side, u.hex])
-		_say("captured", {"unit": u.id, "hex": u.hex})
+		_say("captured", {"unit": u.id, "hex": u.hex, "side": u.side})
 		return
 	wounded[u.id] = {"hex": u.hex, "side": u.side, "kind": u.kind, "name": u.name, "until": turn + LIE_TURNS}
 	wounded_seen[u.side][u.id] = wounded[u.id].merged({"seen": turn})

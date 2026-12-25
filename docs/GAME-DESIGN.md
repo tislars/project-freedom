@@ -110,7 +110,7 @@ Any order can start on a later beat. Timing connects the plan: the mortars land 
 
 ### Fire
 
-- Every unit has 10 **strength**. At 0 it is destroyed, for good.
+- Every unit has 10 **strength**. At 0 it is destroyed. Its survivors can still be picked up, see *Survivors*.
 - Volleys are fired on beats 2, 4 and 6 by units that did not change hex on that beat.
 - A unit fires only at what it can see, in range, within its front: the three hex sides it faces.
 - **Damage = attack − protection**, never below 0. Protection is the cover of the terrain plus digging in. Vehicles use their armour instead.
@@ -193,6 +193,19 @@ Machine guns, mortars and anti-tank guns are things on the map, apart from their
 - Both sides remember an empty gun as they last saw it, like a supply cache. Your own you always remember.
 - The enemy sends the nearest unit that can man a gun it knows of, unless one of yours is closer, and it mans the guns it storms.
 
+### Survivors
+
+A unit that is shot to zero isn't simply gone. Its survivors lie on that hex for two more turns.
+
+- **An unbroken, unpinned unit that ends its turn there picks them up,** whatever its type. It needs no order, and nobody carries them anywhere.
+- **Your own** give that unit 2 strength, up to 10. In the campaign the lost unit lives on, see section 7.
+- **The enemy's** talk. You learn where the two nearest enemies are that you have no trace of, as contacts, but not what they are.
+- **A unit that is destroyed while it is cut off, or that surrenders, falls into enemy hands at once.** The enemy then hears the same, without going there.
+- You see the enemy's survivors only while you see their hex. Your own stay on your map. If the enemy takes them out of your sight, you notice only when you see the hex.
+- They block nothing, and fire does nothing to them. When an empty gun lies on the same hex, whoever mans it also picks them up at the end of that turn.
+- Units that flee over the edge or leave over an exit have no survivors.
+- The computer sends the unit that can be there first, within a turn and a half, unless an enemy it knows of is closer. The enemy commanders differ: Oslin does the same, Varrick leaves them where they are, and Threll lays an ambush right next to them.
+
 ### Reinforcements
 
 Some battles bring more units while they last. They are there at the start of a known turn, in a marked entry area, facing the objective and ready for orders.
@@ -248,7 +261,7 @@ You always know the terrain, the objective and who holds each location. Enemy un
 | Level | What you see | How you get it |
 | --- | --- | --- |
 | Unknown | Nothing | – |
-| Contact | "Something is here" | Vehicles heard within 8 hexes, or a unit seen earlier |
+| Contact | "Something is here" | Vehicles heard within 8 hexes, a unit seen earlier, or one that prisoners told about |
 | Identified | Type, strength, facing | A unit of yours can see it |
 | Read | Also its order and direction, but not its destination | Scouts watching it |
 
@@ -345,7 +358,7 @@ The enemy plans before you do, and sees only the regions next to its own. Whoeve
 - The units have the strength they arrived with. Who stood in the region defends. In a region that nobody holds, the larger side has to take it.
 - A column that comes over a second road comes in on turn 4, from that side of the map.
 - A side with less than half the units of the other gets another task: **delay**, or **break out** when it attacks or has no way back. Whoever breaks out saves its units and leaves the region.
-- A destroyed unit is lost for good. A unit that left the map, or came too late, is not.
+- A destroyed unit is lost for good, unless its own side picks up the survivors during that battle. Then it comes back to the railhead with its name and strength 3, but misses the next week. It counts for the limit of ten units. A unit that left the map, or came too late, is not lost.
 - A battle can't be played again. You can leave it and continue later.
 
 ### Supply, prisoners and new units
@@ -380,6 +393,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It combines.** It can pin a unit and storm it in the same turn, on a fixed beat or on a signal, whichever holds up best, and its engineers build a bridge where that saves a long way around.
 - **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires where units of yours that it knows of will probably walk, but never where its own troops are or will pass. If it knows of nobody who may come, it stays in ambush. Its soldiers walk around a lane it has seen.
 - **It cuts off, and gets out.** When one unit can close the way home of two or more enemies within two turns, it considers *Close the bag*: that unit goes there and the others keep the enemy busy. When its own units are cut off, it considers *Reopen the way*.
+- **It minds survivors, each commander in his own way.** Maj. Oslin fetches them, Col. Varrick leaves them, and Capt. Threll waits next to them for whoever comes.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
 - **It minds the charge.** Maj. Oslin keeps his tanks and scouts away from a bridge that can have it, until his soldiers have pulled it out or half of the battle is over. The others just drive.
 - **It can be understood.** After a battle you can study it turn by turn, with every unit and the enemy's plan visible. You should be able to say "I could have seen that".
