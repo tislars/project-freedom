@@ -238,6 +238,7 @@ func _build() -> void:
 	board.places = _battle.places
 	board.names = scenario.places.map(func(p: Dictionary) -> String: return p.name)
 	board.owners = _battle.owners
+	board.marks = BattleScreen._marks(_battle)
 	board.size = field.size
 	board.tapped.connect(_on_tapped)
 	board.drawn.connect(_on_drawn)

@@ -606,21 +606,21 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 - The lists belong to a commander who defends, because the enemy defends on both maps.
 - The enemy marches up. With both sides at 100 supplies and the enemy dug in where it stands in the ordinary battle, the attacker won only 73 of 990 automatic games. Fewer supplies for the enemy would break the rule that both have the same. So most of its units start behind the villages.
 
-**Measured:** 1,980 automatic games on both maps in all conditions, with every list on both sides. The player's side won 506 of 990 on Halden and 478 of 990 on Ostrel.
+**Measured:** 1,980 automatic games on both maps in all conditions, with every list on both sides. The player's side won 510 of 990 on Halden and 463 of 990 on Ostrel.
 
 | List | Won, of all | As the player | As the enemy |
 | --- | --- | --- | --- |
-| Varrick 1: 3 tanks, 3 rifles | 59.9% of 404 | 65% | 54% |
-| Varrick 2: 3 tanks, machine gun, 2 rifles | 52% of 464 | 57% | 48% |
-| Varrick 3: tank, 2 machine guns, 5 rifles | 58% of 452 | 57% | 59% |
-| Oslin 1: mortar, anti-tank gun, 2 machine guns, 4 rifles | 44% of 496 | 43% | 46% |
-| Oslin 2: 2 anti-tank guns, 3 machine guns, 3 rifles | 43% of 420 | 31% | 56% |
-| Oslin 3: tank, mortar, 2 machine guns, 3 rifles | 53% of 404 | 60% | 45% |
-| Threll 1: 2 mortars, 2 machine guns, 3 rifles | 47% of 424 | 62% | 30% |
-| Threll 2: tank, 2 anti-tank guns, machine gun, scouts, 3 rifles | 38% of 428 | 13% | 64% |
-| Threll 3: 2 tanks, mortar, machine gun, 2 rifles | 55% of 468 | 60% | 51% |
+| Varrick 1: 3 tanks, scouts, 2 rifles | 57% of 404 | 49% | 67% |
+| Varrick 2: 3 tanks, machine gun, 2 rifles | 52% of 464 | 62% | 42% |
+| Varrick 3: tank, 2 machine guns, 5 rifles | 55% of 452 | 51% | 59% |
+| Oslin 1: mortar, anti-tank gun, 2 machine guns, 4 rifles | 45% of 496 | 44% | 46% |
+| Oslin 2: 2 anti-tank guns, 3 machine guns, 3 rifles | 46% of 420 | 36% | 56% |
+| Oslin 3: tank, mortar, 2 machine guns, 3 rifles | 53% of 404 | 64% | 41% |
+| Threll 1: 2 mortars, 2 machine guns, 3 rifles | 49% of 424 | 64% | 32% |
+| Threll 2: tank, 2 anti-tank guns, machine gun, scouts, 3 rifles | 39% of 428 | 14% | 67% |
+| Threll 3: 2 tanks, mortar, machine gun, 2 rifles | 54% of 468 | 58% | 51% |
 
-So no list wins more than 60% over both sides, but the first is as close as can be, and 404 games leave about 5% either way. On one side alone some do win more: anti-tank guns are good for a defender and nearly useless for an attacker. That is a choice for the player to make, so the price stays 14. On one map the difference is larger: Threll 1 won 78% as the attacker on Halden. Choosing a plan took 182 ms at worst per battle on average, against 282 in the ordinary battles on these maps on the same kind of machine.
+So no list wins more than 60% over both sides. On one side alone some do: mortars are good for the attacker, and anti-tank guns are good for the defender and nearly useless for the attacker. On one map the difference is larger still: Varrick 1 won 81% as the enemy on Ostrel, and Threll 1 won 75% as the player on Halden. Reading that is the bet this mode is about, so the prices stay as they are. Varrick 1 had three rifles and no scouts at first, and won 59.9% of 404 games before the telegram came to these maps.
 
 **Left out:** other maps, lists for an enemy that attacks, keeping where units stand in a favourite, and an enemy that chooses its list by the weather.
 

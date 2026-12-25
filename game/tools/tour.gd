@@ -2090,8 +2090,12 @@ func _force() -> void:
 	await wait(0.6)
 	await shot("20-ostrel")
 	await press(f._start)
-	await ready_to_plan(main._screen)
-	main._screen.closed.emit()
+	b = main._screen
+	await ready_to_plan(b)
+	b._on_menu()
+	await shot("20-ostrel-menu")
+	check(b._menu.get_global_rect().position.y >= 0 and b._menu.get_global_rect().end.y <= 1068, "the menu with the lists fits on the screen: %s" % b._menu.get_global_rect())
+	b.closed.emit()
 	await process_frame
 	await press(main._rows[1])
 	await press(button(main, "Choose your units"))

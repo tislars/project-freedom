@@ -2082,6 +2082,8 @@ func _on_menu() -> void:
 		return
 	var slowest: int = thinking.max() if not thinking.is_empty() else 0
 	var box := _open_menu(battle.data.name, "%s\n%s%s\n\nThe battle is saved after every order.\nThe enemy's longest thinking time: %d ms.\n%s" % [battle.data.brief, _conditions_text(), _leader_text() + _lists_text(), slowest, pace.text()])
+	if not force.is_empty():
+		box.custom_minimum_size.x = 760  # Otherwise the lists make it higher than the screen.
 	_menu_button(box, "Back to the battle", func() -> void: pass)
 	_menu_button(box, "Turn the forecast %s" % ("off" if show_forecast else "on"), func() -> void:
 		show_forecast = not show_forecast
