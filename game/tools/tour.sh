@@ -1,7 +1,7 @@
 #!/bin/sh
 # Plays scripted battles and the menu on the real screen under virtual displays, at the same time. Pictures go to out/tour-*.png.
 # PARTS="menu large" plays only those.
-PARTS=${PARTS:-battle conditions menu large front}
+PARTS=${PARTS:-battle conditions menu large telegram front papers}
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p ../out && rm -f ../out/tour*
 part() {

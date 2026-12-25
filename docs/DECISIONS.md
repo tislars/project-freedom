@@ -612,3 +612,35 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 **Left out:** engineers who place charges, and engineers of the AI who repair the bridge: no map with a charge has engineers. The screen for a player who attacks a bridge with a charge, because no map has that.
 
 **Consequences:** setting the clock for next turn is never better than waiting a turn and setting it then, with more knowledge. The rule allows both, as the issue asks. If you never use the second half of the bar, the clock should need at least six beats. On *Delay at Tessel* the exit is on the far side of the river, so a blast behind tanks doesn't cut them off there. That needs a map where the enemy has to stay.
+
+## ADR-051: A battle that turns
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** you know the objective from turn 1 and it never changes, so the last turns are often a formality. A telegram gives a battle a second act, and breaking off gives a battle you are losing an end that is worth playing (issue 106).
+
+**Decision, the telegram:**
+- It is data: a battle has `telegram` with the turn, three prizes with their hex, and an entry area per side. Only *Take Halden* and *The Ostrel road* have one.
+- The seed picks the real one, with dice of its own. The battle keeps it sealed in `_sealed`, and `Battle.view()` leaves that out. At the start of turn 4 it becomes `prize`, which both sides know. A test plays three turns with each of the three as the real one, and fails when any plan, forecast, event or mark on the map differs.
+- One hex, and the first unbroken unit on it at the end of a turn. Who got it is public, like who holds a place.
+- New units come through `coming`, so they are there at the end of the same turn, and wait for room beyond ten.
+- The radio post makes a contact of every enemy that moves, without its kind. The AI and the forecast take such a contact for rifles, and engine noise for tanks as before.
+- The enemy sends the unit that can be there first, by the rule for caches. "Prize" in `commanders.json` changes that: Varrick always goes, Oslin only when no enemy in sight has the hex under fire. Nobody gambles on it before turn 4.
+
+**Decision, breaking off:**
+- It is an order of a side, under `Battle.quitter(side)` in the orders of a turn, from the first turn after half of them. So the save and studying work as before.
+- Half of the units at that moment, rounded up, have to get out over their own edge. The battle ends once they are out, or can't be any more. The last turn stays the last turn, so waiting too long costs you the way out.
+- `winner` stays the other side. `withdrawn` says next to it that the loser got out in good order. `Front.survivors()` already counts who left the map.
+- Only a person does this. The enemy never breaks off, but it no longer waits when you do.
+- The button is in the menu of the battle, with a question before it, because it can't be undone after Execute.
+
+**Measured** in automatic games, in all conditions:
+- **With the first prizes, going was never worth it on Halden:** a player that always went won 188 of 390, one that never went 228. New rifles with strength 5 were the worst prize (43 against 76 of 125). So that prize became a stranded tank, and the spots moved closer.
+- **With the prizes as they are now, neither always nor never is clearly right.** Halden: always 202 of 390, never 217. Ostrel: always 113 of 195, never 102. Both differences are about as large as chance. The tank on Halden is still the weakest prize (always 53 of 125, never 65).
+- The balance stayed level. The player's side won 92 of 195 on Halden (93 without this change) and 110 of 195 on Ostrel (115).
+- Breaking off, 45 games each, with a player that hurries home at once: on Halden 22 withdrew in good order from turn 5, 7 from turn 6 and 2 from turn 7. On Ostrel 39 from turn 7 and 34 from turn 9. On *Delay at Tessel* none did from turn 6, because the attackers come through that same edge.
+- Thinking takes no longer than before (4 games on each map, on one machine).
+
+**Left out:** an enemy that breaks off, a page in How to play, question marks on the map pictures of the menu, and the telegram in battles of the campaign.
+
+**Consequences:** the campaign treats a withdrawal as a lost battle whose survivors live. If it should cost less than that, it has to read `withdrawn`. A new prize needs a kind that `_claim()` knows. Lars has to judge whether a turn 4 that depends on the seed feels open or like a dice roll.
