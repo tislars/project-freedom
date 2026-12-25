@@ -301,7 +301,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 
 func move_now(s: Squad, hex: int) -> void:
 	var plan := Plans.move(self, s, hex)
-	_walk(s, plan.path, plan.pace)
+	Deeds.walk(self, s, plan.path, plan.pace)
 	_settle()
 	if s.side == Squad.OURS and not s.is_out():
 		_noise(int(SquadType.data.moving[s.pace].noise), s.hex, s)
@@ -310,13 +310,13 @@ func move_now(s: Squad, hex: int) -> void:
 
 ## An enemy goes along a path that it worked out itself.
 func walk_now(s: Squad, path: PackedInt32Array) -> void:
-	_walk(s, path, "walk")
+	Deeds.walk(self, s, path, "walk")
 	_settle()
 
 
 func act_now(s: Squad, action: String, target: int) -> void:
 	# Whether it may is decided by what its side knows, what it does by what is true.
-	_do(s, action, target, Plans.of(self, s, action, target, s.hex, false))
+	Deeds.do(self, s, action, target, Plans.of(self, s, action, target, s.hex, false))
 	var noise := SquadType.number(action, "noise")
 	if s.side == Squad.OURS and noise > 0:
 		_noise(noise, target if action == "distract" else s.hex, s)
@@ -505,178 +505,6 @@ func _noise(noise: int, at: int, by: Squad) -> void:
 			_know(other.group, at)
 		else:
 			_suspect(other.group, at)
-
-
-## Whoever attacks gives itself away.
-func _attack(s: Squad) -> void:
-	s.attacked = true
-	if s.side == Squad.THEIRS:
-		_look_at(s)
-		for g: Group in groups.values():
-			if g != s.group:
-				_know(g, s.hex)
-	_expose(s)
-
-
-## Goes along a path step by step. A fire lane, a bullet or an enemy you didn't know can end it before the end.
-func _walk(s: Squad, path: PackedInt32Array, pace: String) -> void:
-	s.pace = pace
-	s.moved = true
-	var told := 0
-	for i in range(1, path.size()):
-		if soldiers.any(func(other: Squad) -> bool: return other.hex == path[i] and not other.is_out()):
-			_say_move(s, path.slice(told, i))  # Someone it didn't know of stands there.
-			return
-		var was_seen := s.spotted
-		s.hex = path[i]
-		s.steps += 1
-		if not s.pinned:
-			s.facing = level.direction(path[i - 1], path[i])
-		if s.side == Squad.THEIRS and not is_open:
-			if not _is_in_view(s):
-				if was_seen:
-					_say_move(s, path.slice(told, i))
-				told = i
-			elif not was_seen:
-				told = i
-			_follow(s)
-			var knew := [s.group.mark, s.group.knows.size()]
-			_sense(s, false)
-			if knew != [s.group.mark, s.group.knows.size()] or (s.group.mark != "?" and _noticed.has(s.group)):
-				_say_move(s, path.slice(told, i + 1))  # It stops at what it finds.
-				return
-		var news := s.side == Squad.OURS and not is_open and _come_upon(s, path.slice(told, i + 1))
-		if news:
-			told = i
-		var lanes := _lanes_at(s)
-		var watchers := Plans.watchers_at(self, s, s.hex, s.is_low(), _watchers_of(s))
-		if not lanes.is_empty() or not watchers.is_empty():
-			_say_move(s, path.slice(told, i + 1))
-			told = i
-		for gunner in lanes:
-			_fire_lane(gunner, s)
-		for w: Dictionary in watchers:
-			if not s.is_out():
-				_shoot(soldiers[w.id], s, w)
-		if s.is_out() or not lanes.is_empty():
-			return
-		if news and _stops:
-			s.moved = i == path.size() - 1
-			return
-	_say_move(s, path.slice(told))
-
-
-## One of yours takes a step: who comes into view, and who sees him. True when something of it was told, after the path so far.
-func _come_upon(s: Squad, path: PackedInt32Array) -> bool:
-	_stops = false
-	var before := _events
-	_events = []
-	for other in soldiers:
-		if other.side == Squad.THEIRS and not other.is_out():
-			if _look_at(other):
-				_stops = true
-	for other in soldiers:
-		if other.side == Squad.THEIRS and not other.is_out():
-			_perceive(other, s)
-	var news := _events
-	_events = before
-	if news.is_empty():
-		return false
-	_say_move(s, path)
-	_events.append_array(news)
-	return true
-
-
-func _say_move(s: Squad, path: PackedInt32Array) -> void:
-	if path.size() < 2:
-		return
-	_say({"kind": "move", "id": s.id, "path": path, "pace": s.pace if s.pace != "" else "walk", "facing": s.facing})
-
-
-## The gunners whose fire lane someone is in.
-func _lanes_at(s: Squad) -> Array[Squad]:
-	return soldiers.filter(func(gunner: Squad) -> bool: return gunner.side != s.side and s.hex in gunner.lane)
-
-
-## Who waits for someone like this, and knows him.
-func _watchers_of(s: Squad) -> Array[Squad]:
-	return soldiers.filter(func(other: Squad) -> bool: return other.watching and other.side != s.side and knows(other, s))
-
-
-func _fire_lane(gunner: Squad, s: Squad) -> void:
-	_attack(gunner)
-	_say({"kind": "lane_fires", "id": gunner.id, "target": s.id, "from": gunner.hex, "at": s.hex})
-	_attacked(s, gunner)
-	_pin(s)
-	_noise(SquadType.number("lane", "noise_fired"), gunner.hex, gunner)
-
-
-func _do(s: Squad, action: String, target: int, plan: Dictionary) -> void:
-	s.acted = true
-	match action:
-		"shoot":
-			_shoot(s, soldiers[target], plan)
-		"suppress":
-			_attack(s)
-			_aim(s, soldiers[target].hex)
-			_say({"kind": "suppress", "id": s.id, "target": target, "from": s.hex, "at": soldiers[target].hex, "facing": s.facing})
-			for other in Plans.burst(self, s, soldiers[target].hex):
-				_pin(other)
-				_attacked(other, s)
-		"storm":
-			var other := soldiers[target]
-			var way := PackedInt32Array([s.hex, other.hex])
-			_attack(s)
-			_aim(s, other.hex)
-			_say({"kind": "storm", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing})
-			_hurt(other, SquadType.number("storm", "damage"))
-			_attacked(other, s)
-			if other.is_out():
-				s.hex = other.hex
-				_say_move(s, way)
-		"grenades":
-			_attack(s)
-			s.uses.grenades -= 1
-			_aim(s, target)
-			_say({"kind": "grenade", "id": s.id, "from": s.hex, "at": target, "facing": s.facing, "left": s.uses.grenades})
-			for other in Plans.blast(self, target, SquadType.number("grenades", "blast")):
-				_hurt(other, SquadType.number("grenades", "damage"))
-				if other.side != s.side:
-					_attacked(other, s)
-		"takedown":
-			var other := soldiers[target]
-			_aim(s, other.hex)
-			_say({"kind": "takedown", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing})
-			_hurt(other, SquadType.number("takedown", "damage"))
-			_attacked(other, s)
-		"distract":
-			_aim(s, target)
-			_say({"kind": "stone", "id": s.id, "from": s.hex, "at": target, "facing": s.facing})
-		"lane":
-			s.lane = Plans.lane_hexes(self, target)
-			_aim(s, s.lane[0])
-			_say({"kind": "lane", "id": s.id, "hexes": s.lane, "facing": s.facing})
-
-
-## Always two numbers, so that what comes later doesn't depend on whether this one hit.
-func _shoot(s: Squad, target: Squad, plan: Dictionary) -> void:
-	var hit := _draw(100) < int(plan.chance)
-	var damage := s.type.damage_min + _draw(s.type.damage_max - s.type.damage_min + 1)
-	damage = mini(damage, target.strength) if hit else 0
-	_attack(s)
-	var watched := 1 if s.watching else 0
-	s.watching = false
-	_aim(s, target.hex)
-	_say({"kind": "shot", "id": s.id, "target": target.id, "from": s.hex, "at": target.hex, "facing": s.facing, "watch": watched,
-			"chance": plan.chance, "why": plan.why, "hit": 1 if hit else 0, "damage": damage, "strength": target.strength - damage})
-	target.strength -= damage
-	if target.is_out():
-		_fall(target)
-		return
-	if plan.get("pins", false):
-		_pin(target)
-	_attacked(target, s)
-	_aim(target, s.hex, true)
 
 
 ## Looks at a hex, unless it is pinned.
