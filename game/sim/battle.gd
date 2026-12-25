@@ -15,6 +15,8 @@ const SIGNALS := 2  ## Per side in a battle.
 const MOST_WAITING := 2  ## Units per side that can wait for a signal at once.
 const GUN_TURNS := 3  ## After this many more turns an empty gun is junk.
 const GUESSED := -9  ## The id of a unit that the enemy may call in.
+const GHOST := -10  ## The id of a lost enemy, where the AI fears it could be.
+const WARY := 3  ## No surprise from this close to a contact.
 const PRIZE := 300  ## Plus the side: the id of the unit that the prize of the telegram brings.
 
 var map: BattleMap
@@ -57,10 +59,13 @@ var satchels: Array[Satchel] = [null, null]  ## The papers that each side wrote.
 var trust := PackedInt32Array([0, 0])  ## Per side, 0 to 4: how readily it believes papers. In a view, only its own.
 var smoke: Dictionary = {}  ## Hex to the last turn there is smoke on it. Both sides see it.
 var known: Array[Dictionary] = [{}, {}]  ## Per side: unit id to Sighting.
+var lost: Array[Dictionary] = [{}, {}]  ## Per side: unit id to the last Sighting of an enemy that is no longer a contact. Never changed after that.
+var fallen := PackedInt32Array([0, 0])  ## Per side: how many enemies it saw destroyed or fleeing the field.
 var watching: bool = true  ## Whether to keep track of what the sides know.
 var events: Array[Dictionary] = []
 var beat: int = 0
 var after_beat: Callable  ## Called after every beat, for the playback.
+var _unnoticed := {}  ## The ids of the units that storm this turn, and that the other side knew nothing of at its start.
 var _on: PackedInt32Array  ## Index of the unit on each hex, -1 if empty.
 
 
@@ -248,6 +253,8 @@ func copy() -> Battle:
 	b.satchels.assign(satchels.map(func(s: Satchel) -> Satchel: return s.copy() if s != null else null))
 	b.trust = trust.duplicate()
 	b.smoke = smoke.duplicate()
+	b.lost = [lost[0].duplicate(), lost[1].duplicate()]
+	b.fallen = fallen.duplicate()
 	b.watching = watching
 	for u in units:
 		b.units.append(u.copy())
@@ -407,6 +414,8 @@ func give(u: Unit, o: Order) -> void:
 	u.step = 0
 	if o.facing >= 0 and not o.moves():
 		u.facing = o.facing
+	elif o.shells() and o.target != u.hex:
+		u.facing = map.toward(u.hex, o.target)
 
 
 # --- Supplies ---
@@ -655,6 +664,7 @@ func resolve(orders: Dictionary) -> void:
 		_buy(side, orders.get(buyer(side)))
 		Satchel.write(self, side, orders.get(satcheler(side)))
 		_break_off(side, orders.get(quitter(side)))
+	var noticed := [_contacts(0), _contacts(1)] if _storms(orders) else []
 	if charge != null:
 		_set_charge(orders.get(fuser(1 - attacker())))
 	var stood := {}
@@ -667,6 +677,7 @@ func resolve(orders: Dictionary) -> void:
 		u.arrived = false
 		u.heading = -1
 		stood[u.id] = u.hex
+	_find_unnoticed(noticed)
 	for b in range(1, BEATS + 1):
 		beat = b
 		_move()
@@ -682,6 +693,36 @@ func resolve(orders: Dictionary) -> void:
 		if after_beat.is_valid():
 			after_beat.call()
 	_finish(stood)
+
+
+## Will a foot unit storm this turn? Only then does it matter who has noticed whom.
+func _storms(orders: Dictionary) -> bool:
+	return units.any(func(u: Unit) -> bool: return u.alive and u.type.foot and (orders.get(u.id, u.order) as Order).type == Order.ASSAULT)
+
+
+## The hexes where this side has a contact of any age. A view only knows that of its own side. Of the other
+## side it knows what the enemies in the view can see and hear now.
+func _contacts(side: int) -> PackedInt32Array:
+	var hexes := PackedInt32Array()
+	if viewer < 0:
+		for id: int in known[side]:
+			hexes.append((known[side][id] as Sighting).hex)
+		return hexes
+	for e in units:
+		if e.side == side or not e.alive or e.id == GHOST:
+			continue
+		if side == viewer or units.any(func(u: Unit) -> bool: return u.side == side and u.alive and (can_see(u, e) or _hears(u, e))):
+			hexes.append(e.hex)
+	return hexes
+
+
+func _find_unnoticed(noticed: Array) -> void:
+	_unnoticed = {}
+	if noticed.is_empty():
+		return
+	for u in units:
+		if u.alive and u.type.foot and u.order.type == Order.ASSAULT and not Array(noticed[1 - u.side]).any(func(h: int) -> bool: return map.gap(h, u.hex) <= WARY):
+			_unnoticed[u.id] = true
 
 
 ## After beats 1 to 5: whoever sees what a friend waits for fires a signal, and the friend starts on the next beat.
@@ -765,9 +806,8 @@ func _step() -> bool:
 			to = _fall_back(u)
 			if to == -2:
 				if u.points >= 6:
-					u.alive = false
 					_on[u.hex] = -1
-					_say("left", {"unit": u.id, "hex": u.hex})
+					_fall(u, "left", _is_seen(u))
 				continue
 		elif u.walking() and not u.pinned() and beat >= u.order.start:
 			to = u.order.path[u.step]
@@ -855,7 +895,8 @@ func _enter(i: int, to: int) -> void:
 			u.order = Order.man()
 
 
-## Ends a unit's move. It turns to its chosen target if that is in range, else to the nearest enemy it can see.
+## Ends a unit's move. It turns to its chosen target if that is in range, else to the nearest enemy that its side
+## sees and that it can see itself from here.
 func _stop(u: Unit) -> void:
 	u.order = Order.hold()
 	u.step = 0
@@ -868,7 +909,7 @@ func _stop(u: Unit) -> void:
 		var d := map.gap(u.hex, e.hex)
 		if e.id == u.aim and d <= u.type.range_max:
 			d = -1
-		if d < best and can_see(u, e):
+		if d < best and _could_see(u, e) and units.any(func(f: Unit) -> bool: return f.side == u.side and f.alive and can_see(f, e)):
 			best = d
 			face = map.toward(u.hex, e.hex)
 	u.facing = face
@@ -905,11 +946,13 @@ func _assault(i: int) -> void:
 	if e.side == u.side:
 		return
 	var dir := map.toward(u.hex, to)
+	var behind := u.type.foot and not map.in_front(to, e.facing, u.hex)
+	var surprise := behind and not u.fired and _unnoticed.has(u.id) and not e.pinned() and not e.broken
 	u.facing = dir
 	u.fired = true
-	if not e.pinned() and not e.broken:
-		_say("repelled", {"unit": u.id, "target": e.id, "hex": to})
-		_hurt(u, ASSAULT_LOSS, i)
+	if not e.pinned() and not e.broken and not surprise:
+		_say("repelled", {"unit": u.id, "target": e.id, "hex": to, "noticed": behind})
+		_hurt(u, ASSAULT_LOSS, i, true)
 		if u.alive:
 			_stop(u)
 			u.facing = dir
@@ -920,8 +963,8 @@ func _assault(i: int) -> void:
 		if h >= 0 and _on[h] < 0 and map.step_cost(to, h, e.type.foot) > 0:
 			back = h
 			break
-	_say("stormed", {"unit": u.id, "target": e.id, "hex": to, "back": back})
-	_hurt(e, ASSAULT_LOSS if back >= 0 else Unit.MAX_STRENGTH, j)
+	_say("stormed", {"unit": u.id, "target": e.id, "hex": to, "back": back, "surprise": surprise})
+	_hurt(e, ASSAULT_LOSS if back >= 0 else Unit.MAX_STRENGTH, j, true)
 	_on[to] = -1
 	if e.alive:
 		_leave_gun(e)
@@ -937,14 +980,28 @@ func _assault(i: int) -> void:
 	_enter(i, to)
 
 
-func _hurt(u: Unit, damage: int, index: int) -> void:
+func _hurt(u: Unit, damage: int, index: int, seen: bool) -> void:
 	u.strength = maxi(0, u.strength - damage)
 	if u.strength == 0:
-		u.alive = false
 		if _on[u.hex] == index:
 			_on[u.hex] = -1
-		_say("destroyed", {"unit": u.id, "hex": u.hex})
+		_fall(u, "destroyed", seen)
 		_leave_gun(u)
+
+
+## Takes a unit off the map. Only an enemy that saw it at that moment knows. For others it stays an old contact.
+func _fall(u: Unit, what: String, seen: bool) -> void:
+	u.alive = false
+	_say(what, {"unit": u.id, "hex": u.hex, "seen": seen})
+	if seen:
+		known[1 - u.side].erase(u.id)
+		lost[1 - u.side].erase(u.id)
+		fallen[1 - u.side] += 1
+
+
+## Does the other side see this unit now? Only of use to whoever keeps track of what the sides know.
+func _is_seen(u: Unit) -> bool:
+	return watching and units.any(func(f: Unit) -> bool: return f.side != u.side and f.alive and can_see(f, u))
 
 
 # --- Fire ---
@@ -960,8 +1017,25 @@ func sight(u: Unit, hidden: bool, fired: bool = false) -> int:
 	return far
 
 
+## Outside its front a unit only notices what is close, unless it stands on a hill or the other has fired.
 func can_see_hex(u: Unit, h: int, hidden: bool, fired: bool = false) -> bool:
-	return map.gap(u.hex, h) <= sight(u, hidden, fired) and map.clear(u.hex, h, smoke)
+	var far := sight(u, hidden, fired)
+	if not fired and _blind_to(u, h):
+		far = mini(far, u.type.blind_cover if hidden else u.type.blind)
+	return map.gap(u.hex, h) <= far and map.clear(u.hex, h, smoke)
+
+
+func _blind_to(u: Unit, h: int) -> bool:
+	return map.hill[u.hex] == 0 and not map.in_front(u.hex, u.facing, h)
+
+
+## Would this unit see that enemy if it turned to it?
+func _could_see(u: Unit, e: Unit) -> bool:
+	return map.gap(u.hex, e.hex) <= sight(u, _hides(e.hex) and not e.fired, e.fired) and map.clear(u.hex, e.hex, smoke)
+
+
+func _hears(u: Unit, e: Unit) -> bool:
+	return e.type.engine and e.moved and map.gap(u.hex, e.hex) <= conditions.hearing
 
 
 func can_see(u: Unit, e: Unit) -> bool:
@@ -1115,6 +1189,11 @@ func _land_shells(hits: Array) -> void:
 			front[id] = front.get(id, 0) + h[2]
 		else:
 			other[id] = other.get(id, 0) + h[2]
+	# Units that fall at the same moment still see each other.
+	var seen := {}
+	for u in units:
+		if damage.has(u.id) and damage[u.id] >= u.strength:
+			seen[u.id] = _is_seen(u)
 	for i in units.size():
 		var u := units[i]
 		if not damage.has(u.id):
@@ -1131,7 +1210,7 @@ func _land_shells(hits: Array) -> void:
 			u.order = Order.hold()
 			u.step = 0
 			u.points = 0
-		_hurt(u, damage[u.id], i)
+		_hurt(u, damage[u.id], i, seen.get(u.id, false))
 		if u.alive and u.state_name() != was:
 			_say("state", {"unit": u.id, "hex": u.hex, "state": u.state_name()})
 		if u.alive and u.broken:
@@ -1216,6 +1295,7 @@ func _finish(stood: Dictionary) -> void:
 
 ## Which units are cut off now. A broken one that already was surrenders, but not on the last turn.
 func _check_ways_home(shut: Array[PackedByteArray]) -> void:
+	var gave_up: Array[Unit] = []
 	for side in 2:
 		var found := WayHome.cut_off(self, side, shut[side])
 		for u in units:
@@ -1224,9 +1304,11 @@ func _check_ways_home(shut: Array[PackedByteArray]) -> void:
 			u.shut = found.get(u.id, -1)
 			u.cut = u.cut + 1 if found.has(u.id) else 0
 			if u.cut >= 2 and u.broken and turn < last_turn():
-				u.alive = false
-				u.strength = 0
-				_say("surrender", {"unit": u.id, "hex": u.hex})
+				gave_up.append(u)
+	var seen := gave_up.map(_is_seen)
+	for i in gave_up.size():
+		gave_up[i].strength = 0
+		_fall(gave_up[i], "surrender", seen[i])
 
 
 ## What this side can tell about the enemies it knows of. shut: where its own units close their way.
@@ -1321,7 +1403,7 @@ func look() -> void:
 						if can_see(u, e):
 							seen = true
 							break
-						if e.type.engine and e.moved and map.gap(u.hex, e.hex) <= conditions.hearing:
+						if _hears(u, e):
 							heard = true
 			if seen or heard or told:
 				var s: Sighting = book.get(e.id)
@@ -1330,6 +1412,7 @@ func look() -> void:
 					s.id = e.id
 					s.told = true
 					book[e.id] = s
+				lost[side].erase(e.id)
 				s.told = s.told and not heard
 				s.seen = seen
 				s.hex = e.hex
@@ -1347,8 +1430,9 @@ func look() -> void:
 			elif book.has(e.id):
 				var s: Sighting = book[e.id]
 				s.seen = false
-				if turn - s.turn > MEMORY or _looks_at(side, s.hex) or (not e.alive and not e.out and _looks_at(side, e.hex)):
+				if turn - s.turn > MEMORY or _looks_at(side, s.hex):
 					book.erase(e.id)
+					lost[side][e.id] = s
 		for h: int in cache_seen[side].keys():
 			if _looks_at(side, h):
 				if h in caches:
@@ -1368,12 +1452,13 @@ func _remember(side: int, book: Dictionary, there: Dictionary) -> void:
 			book[h] = there[h].merged({"seen": turn}, true)
 
 
-## Per hex, 1 where this side would see a quiet enemy. It follows only from its own units and the ground.
-func in_sight(side: int) -> PackedByteArray:
+## Per hex, 1 where this side, or only one unit of it, would see a quiet enemy. It follows only from its own units and
+## the ground.
+func in_sight(side: int, only: Unit = null) -> PackedByteArray:
 	var all := PackedByteArray()
 	all.resize(map.count)
 	for u in units:
-		if u.side != side or not u.alive:
+		if u.side != side or not u.alive or (only != null and u != only):
 			continue
 		var open := sight(u, false)
 		var cover := sight(u, true)
@@ -1383,7 +1468,13 @@ func in_sight(side: int) -> PackedByteArray:
 		var row := u.hex / map.width
 		for r in range(maxi(0, row - far), mini(map.height, row + far + 1)):
 			for h in range(r * map.width + maxi(0, column - far), r * map.width + mini(map.width, column + far + 1)):
-				if all[h] == 0 and map.gap(u.hex, h) <= (cover if _hides(h) else open) and map.clear(u.hex, h, smoke):
+				if all[h] == 1:
+					continue
+				var hidden := _hides(h)
+				var reach := cover if hidden else open
+				if _blind_to(u, h):
+					reach = mini(reach, u.type.blind_cover if hidden else u.type.blind)
+				if map.gap(u.hex, h) <= reach and map.clear(u.hex, h, smoke):
 					all[h] = 1
 	return all
 
@@ -1393,6 +1484,34 @@ func _looks_at(side: int, h: int) -> bool:
 		if u.side == side and u.alive and can_see_hex(u, h, _hides(h)):
 			return true
 	return false
+
+
+## Where this enemy can be by now if it went as fast as it can: not where this side would see it.
+func whereabouts(side: int, s: Sighting) -> PackedInt32Array:
+	var type := UnitType.all[s.kind if s.kind >= 0 else UnitType.SCOUTS]
+	var cost := map.flood(s.hex, type.foot)[0]
+	var sight_now := in_sight(side)
+	var hexes := PackedInt32Array()
+	for h in map.count:
+		if cost[h] <= (type.speed + 1) * BEATS * (turn - s.turn) and sight_now[h] == 0:
+			hexes.append(h)
+	return hexes
+
+
+## The most enemies that this side can still meet on the map. It follows from the map's data, which has the same
+## for every start, the number that got out, who got the prize of the telegram, and what it saw fall. So it tells
+## nothing about this battle.
+func most_enemies(side: int) -> int:
+	if data.has("supplies"):
+		return MOST_UNITS
+	var largest := func(groups: Array) -> int: return groups.map(func(g: Array) -> int: return g.size()).max()
+	var n: int = largest.call(data.get("enemy" if side == 0 else "player", [[]]))
+	for r: Dictionary in data.get("reinforcements", []):
+		if int(r.side) != side and int(r.turn) <= turn:
+			n += largest.call(r.units)
+	if prize_side == 1 - side and data.telegram.prizes[prize].has("unit"):
+		n += 1
+	return mini(n - fallen[side] - (out if side != attacker() else 0), MOST_UNITS)
 
 
 ## The battle as one side believes it is: its own units and the enemies it knows of. The AI and the
@@ -1423,6 +1542,8 @@ func view(side: int) -> Battle:
 	b.viewer = side
 	b.satchels = Satchel.seen_by(self, side)
 	b.trust[side] = trust[side]
+	b.lost[side] = lost[side].duplicate()
+	b.fallen[side] = fallen[side]
 	b.smoke = smoke.duplicate()
 	b.watching = false
 	for u in units:

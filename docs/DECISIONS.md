@@ -432,6 +432,41 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 **Consequences:** many units that are cut off are destroyed or pushed back before they can surrender, or fall back through a hex that is only watched. If you want more surrenders, let a broken unit that is cut off stay where it is.
 
+## ADR-040: The blind side, and fear of what is out of sight
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** units saw as far behind them as in front, so walking around an enemy gave nothing but a better shot. And the enemy forgot a unit after three turns, so an opponent with a blind side would be easy to fool (issues 91 and 92).
+
+**Decision:**
+- How far a unit sees outside its front is `blind` and `blind_cover` in the unit data. One place decides whether a hex is on its blind side, for units, for contacts and for the grey ground on the map.
+- A unit that arrives turns to an enemy that its side sees, not only to one that it sees itself. Otherwise it would end next to its target with its back to it.
+- Who can be surprised follows from the contacts of the other side at the start of the turn. The battle looks them up only when a foot unit storms, and keeps them for that turn. A view knows only its own contacts, and of the other side what the enemies in it can see and hear now. So the forecast can promise a surprise that fails, and says so.
+- A contact that disappears moves to `lost`, per side, and stays there until the unit is found again. A unit that falls, flees or surrenders is judged at that moment: if the other side sees it, its contact disappears and it is counted in `fallen`. If not, it stays an old contact like any other, and the playback says nothing about it. The event carries this as `seen`.
+- `most_enemies` uses only the map's data, the turn, the number that got out, who got the prize of the telegram and `fallen`. In a supply battle it is always 10.
+- The AI puts the most dangerous lost enemy where it would do most harm within its reach: at someone's back, or else close to the objective. Only the plans that can still win are tested against it, and it can only lower their score, so the others need no test. The best plan then also gets a version with a rear guard and one with a scout that looks. Those keep the name of the plan, so they have the same codeword.
+- *Creep* is the best other plan, in which one foot unit goes its own way: a storm from behind within four turns, started so late that no known enemy sees the unit when the last turn begins.
+- Mortars turn to what they shell from the start of the turn.
+
+**Measured:** 360 automatic games on five maps, in summer and rain, with the same starts on main (with cut off) and with this change. The totals differ by less than chance does.
+
+| Player's side won, of 72 | Main | With this |
+| --- | --- | --- |
+| Halden | 28 | 34 |
+| Kestrel | 52 | 51 |
+| Orrin | 38 | 33 |
+| Ostrel | 41 | 42 |
+| Sorrel | 32 | 40 |
+| **All 360** | **191** | **200** |
+
+A plan takes 17 to 20% longer: 133 ms against 111 on Halden, 149 against 128 on Kestrel and 176 against 151 on Orrin (4 games per run, two runs each, in turns). Per game, both sides together, the AI set 0.8 rear guards and sent a scout to look 0.6 times.
+
+**What doesn't work yet:** the enemy hardly ever surprises anyone. In these 360 games the AI chose to creep up 285 times, and 3 storms were a surprise, all by the player's side. Before cut off it was 7 in 180, one of them by the enemy. The storm itself works, but a creep of more than one turn is mostly noticed on the way or dropped for a better plan. These didn't help enough, in 120 to 180 games each before cut off: a higher value for the plan (6 surprises against 8), a distance of 2 or 1 instead of 3 (13 and 9 games with a surprise against 7), and letting the unit carry on whatever the others do (9 against 7). So for now a surprise is mostly something for the player.
+
+Once guns could be left behind, the same 360 games gave 200 wins with this and 202 on main, and 2 surprises, again none by the enemy.
+
+**Left out:** an enemy that shows a unit on purpose, and a stain around contacts that already left the map.
+
 ## ADR-041: Fire lanes
 
 **Status:** Proposed, to be judged by Lars on the tablet

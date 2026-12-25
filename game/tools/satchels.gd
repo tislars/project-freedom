@@ -50,7 +50,7 @@ func _init() -> void:
 					# The same question to the same view: which unit goes because of the papers?
 					var ai := AI.new()
 					ai.plan(b.view(1), 1, g * 7 + 1, "", b.commander)
-					var picked: Array = ai._reserve().keys()
+					var picked: Array = ai._sent.keys()
 					var r: int = picked[0] if not picked.is_empty() and (orders[picked[0]] as Order).moves() else -1
 					if r >= 0 and sent < 0:
 						sent = r

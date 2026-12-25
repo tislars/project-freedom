@@ -124,7 +124,32 @@ func test_no_reserve_leaves_a_place_empty_or_an_enemy_alone() -> void:
 	put(b, 0, "tank", 9, 1)
 	b.look()
 	ai.plan(b.view(1), 1, 5)
-	same(ai._reserve(), {}, "an enemy is close")
+	same(ai._sent, {}, "an enemy is close")
+
+
+## Whatever plan it chooses, in real battles too.
+func test_the_reserve_goes_in_every_plan() -> void:
+	var went := 0
+	for g in 4:
+		var b := Battle.create(Battle.load_data("veldon"), g)
+		var last := ["", ""]
+		for t in 3:
+			for side in 2:
+				var s := Satchel.new()
+				s.place = g % 3
+				s.found = b.turn - 1 if b.turn > 1 else 0
+				b.satchels[1 - side] = s
+				b.trust[side] = 3
+			var orders := {}
+			for side in 2:
+				var ai := AI.new()
+				orders.merge(ai.plan(b.view(side), side, g, last[side]))
+				last[side] = ai.name
+				for id: int in ai._sent:
+					went += 1
+					same(orders[id].to_dict(), ai._sent[id].to_dict(), "%s, turn %d" % [ai.name, b.turn])
+			b.resolve(orders)
+	yes(went > 5, "it happens: %d" % went)
 
 
 func test_nobody_learns_too_much() -> void:
