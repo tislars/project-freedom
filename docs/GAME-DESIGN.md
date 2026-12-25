@@ -199,7 +199,7 @@ In some battles both sides call in units themselves. These battles have 14 turns
 | Side objective | Prize |
 | --- | --- |
 | Depot | A rifles unit in your marked entry area, at the end of that turn |
-| Lost patrol | Rifles with strength 5 join you next to that spot, at the end of that turn |
+| Stranded tank | Tanks with strength 5 join you next to that spot, at the end of that turn |
 | Radio post | For the next two turns, every enemy that moves becomes a contact. You learn where it is, not what it is |
 
 New units follow the rules for reinforcements, so with 10 units on the map they wait for room.
