@@ -17,7 +17,7 @@ Tap a soldier, move him, choose what it does and to whom, and see it happen at o
 | Mission | One level, larger than the screen, and one job. 15 to 25 minutes, no turn limit. Aim: 6 to 10 turns for each way |
 | Campaign | One. 7 or 8 missions, with the same task force. Can be stopped at any moment |
 | Setting | A fictional war with the technology of the 1920s to 1950s |
-| Look | Real 3D soldiers that walk, seen from a tilted camera. **The art style is open:** Lars chooses it from examples ([#157](https://github.com/tislars/project-freedom/issues/157)) |
+| Look | A field sketch: pen and watercolour [by day](mockups/style-day.webp), chalk on dark paper [at night](mockups/style-night.webp). Soldiers that walk, seen from a tilted camera. Red is only the enemy, blue is only yours (ADR-064) |
 
 | Game | What we take | What we leave out |
 | --- | --- | --- |
@@ -343,4 +343,4 @@ Chosen for him, to judge in the first playable:
 
 **Not coming back without a new decision:** building bases, production, research, card decks, online play, faked reports, disguises, rewards for playing unseen.
 
-*Weather, night and smoke* return when missions need them. What we keep of the pictures depends on the art style.
+*Weather, night and smoke* return when missions need them. None of the old pictures fit the new art style.

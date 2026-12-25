@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Four field sketches</title>
-<meta name="claude:search" content="A viewer that shows one village from a turn-based stealth game as an ink field sketch in four versions: pen on paper, pen with watercolour, printed staff map and chalk at night. You switch versions, drag and zoom, and watch a guard and a soldier walk. Full-screen, with paper-coloured controls.">
+<html lang="en"><head><meta charset="utf-8"><title>Field sketch, day and night</title>
+<meta name="claude:search" content="A viewer that shows one village from a turn-based stealth game as a field sketch: pen and watercolour by day, chalk on dark paper at night, and a sheet of soldier poses for both. You switch pictures, drag and zoom, and watch a guard and a soldier walk. Full-screen, with paper-coloured controls.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&display=swap">
 <style>
@@ -22,7 +22,7 @@ button:focus-visible{outline:3px solid #b8541c;outline-offset:1px}
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:560px){#styles{grid-template-columns:repeat(2,minmax(0,1fr))}.row>button{flex:1}}
 </style></head><body>
-<h1>One village as a field sketch, in four versions</h1>
+<h1>One village as a field sketch, by day and at night</h1>
 <main><canvas id="c" aria-label="The village scene. Drag to look around, pinch or scroll to zoom."></canvas><div id="wait" role="status">Loading</div></main>
 <footer><p id="say"></p><div class="row"><div id="styles"></div>
 <button id="red" aria-pressed="true">Patrol’s sight</button><button id="grey" aria-pressed="false">In grey</button><button id="whole">Whole picture</button></div></footer>
@@ -30,10 +30,10 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 {
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d');
 const STY = [
-  ['sketch', '1 Pen', 'Your sketch, made calmer. Hatching only where there is shade, heavy lines round things, and paper everywhere else.'],
-  ['wash', '2 Pen and watercolour', 'The same pen, with thin washes of olive, ochre and slate from the old painted map. You see at once what is grass, road and roof.'],
-  ['map', '3 Printed staff map', 'Flat map tints, printed dots for shade, height lines, and the hexes you play on already in the paper.'],
-  ['night', '4 Chalk at night', 'The sketch turned round: light lines on dark paper, with lamplight in clear steps. It could also be the night version of 1, 2 or 3.']];
+  ['wash', 'Day', 'Pen and watercolour. Grass, road, roof, door and window each have their own colour. Only the enemy is red, only yours are blue.'],
+  ['night', 'Night', 'Chalk on dark paper. Lamps are lit and their light stops at walls. The light is for show: hiding from it is not a rule of the game yet.'],
+  ['sheet-wash', 'Soldiers by day', 'Yours: standing, walking, sneaking, kneeling, shooting, down. Theirs: standing, walking, aiming, kneeling, shooting, down.'],
+  ['sheet-night', 'Soldiers at night', 'The same soldiers in chalk.']];
 const W = 2560, H = 1600, K = W / 48, YAW = -35 * Math.PI / 180, PIT = 50 * Math.PI / 180, SP = 288, SH = 1067 / 4;
 const cy = Math.cos(YAW), sy = Math.sin(YAW), cp = Math.cos(PIT), sp = Math.sin(PIT);
 const at = (x, y, z = 0) => [W / 2 + K * (x * cy - y * sy), H / 2 - K * ((x * sy + y * cy) * sp + z * cp)];
@@ -44,7 +44,7 @@ let cur = 0, red = true, view = null, dpr = 1, vw = 1, vh = 1, touched = false;
 const packs = {};
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 let ground = null;
-const pack = s => packs[s] ??= Promise.all([load(`img/${s}.webp`), load(`img/${s}-walk.webp`), ground ? 0 : load('img/ground.png')]).then(([bg, men, gr]) => {
+const pack = s => packs[s] ??= Promise.all([load(`img/${s}.webp`), s.startsWith('sheet') ? null : load(`img/${s}-walk.webp`), ground ? 0 : load('img/ground.png')]).then(([bg, men, gr]) => {
   if (gr && !ground) { const c = document.createElement('canvas'); c.width = 1280; c.height = 800; const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(gr, 0, 0); ground = q.getImageData(0, 0, 1280, 800).data; }
   packs[s].ready = { bg, men };
 });
@@ -83,8 +83,9 @@ function draw(now) {
   const p = packs[STY[cur][0]]?.ready; $('wait').hidden = !!p; if (!p || !view) return;
   const t = still ? 2 : now / 1000, a = patrol(t), b = corin(t + 1);
   g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingQuality = 'high'; g.setTransform(view.s, 0, 0, view.s, view.x, view.y); g.drawImage(p.bg, 0, 0, W, H);
+  if (!p.men) return;
   const dark = STY[cur][0] === 'night';
-  if (red) cone(a, dark ? '#d94a38' : '#c8392a'); ring(b, dark ? '#4f95dc' : '#2a6db5'); man(p.men, b, 2); man(p.men, a, 0);
+  if (red) cone(a, dark ? '#d0402f' : '#d64a36'); ring(b, dark ? '#74b3ef' : '#24528f'); man(p.men, b, 2); man(p.men, a, 0);
 }
 function choose(i) { cur = i; [...$('styles').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('say').textContent = STY[i][2]; pack(STY[i][0]).catch(() => { $('wait').textContent = 'This picture did not load. Reload the page.'; }); }
 $('styles').innerHTML = STY.map((s, i) => `<button id="s${i + 1}">${s[1]}</button>`).join('');

@@ -118,7 +118,7 @@ The result is already known and saved. The picture tells it: **aim, shot, hit, m
 
 ## 7. The screen
 
-A sketch of where things are. The level itself looks like [the sample](mockups/README.md), in an art style still to be chosen.
+A sketch of where things are. The level itself looks like [the field sketch](mockups/style-day.webp).
 
 ```
 ================================================================================================

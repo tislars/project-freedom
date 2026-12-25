@@ -12,3 +12,12 @@ def cone(pos, gd, solid, half=36):
         for b in solid: hit |= (X > b[0]) & (X < b[2]) & (Y > b[1]) & (Y < b[3])
         table.append(t[hit][0] if hit.any() else 99)
     lim = np.interp(an, A, table); ok = (np.abs(an) < half) & (d < np.minimum(R, lim)) & (d > .7); f = d / R; return np.where(ok, np.where(f < .5, .41 - .12 * f, .30 - .16 * f), 0)
+
+def seen(pos, x, y, solid):
+    """Lamplight stops at walls."""
+    dx, dy = pos[..., 0] - x, pos[..., 1] - y; A = np.linspace(-math.pi, math.pi, 721); lim = []
+    for a in A:
+        t = np.arange(.1, 5.4, .05); X, Y = x + np.cos(a) * t, y + np.sin(a) * t; hit = np.zeros(len(t), bool)
+        for b in solid: hit |= (X > b[0]) & (X < b[2]) & (Y > b[1]) & (Y < b[3])
+        lim.append(t[hit][0] if hit.any() else 99)
+    return np.hypot(dx, dy) < np.interp(np.arctan2(dy, dx), A, lim)

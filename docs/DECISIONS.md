@@ -1107,7 +1107,7 @@ All were won, except the second against five: 73%. Its commander walks in one by
 
 ## ADR-063: Life size: play inside the village
 
-**Status:** Accepted for the scale, panning and walking soldiers. Proposed for the numbers and for how it is drawn. The art style is open. Replaces ADR-004, ADR-010 and ADR-013, and the choice for 2D in ADR-009
+**Status:** Accepted for the scale, panning and walking soldiers. Proposed for the numbers. The art style is in ADR-064, which also proposes to draw the level beforehand instead of in 3D. Replaces ADR-004, ADR-010 and ADR-013, and the choice for 2D in ADR-009
 
 **Context:** on the old maps a village is one hex of 100 metres, and a unit is a piece on a round base. Lars wants to play inside the village or the field, with soldiers that walk, and doesn't mind panning. He tried [a sample in the browser](mockups/README.md) and it was what he expected, except for its art style.
 
@@ -1116,10 +1116,31 @@ All were won, except the second against five: 73%. Its commander walks in one by
 - A level is about 65 × 45 metres, larger than the screen. One finger pans, two fingers zoom.
 - Cover is a thing between you and the shooter, such as a wall or a hedge, and no longer a kind of terrain. So the side of a unit is simply where its cover isn't.
 - Soldiers, houses and ground are real 3D in Godot, still with the Compatibility renderer, seen from a tilted camera and optionally from straight above. The rules stay flat and in whole numbers.
-- The art style is chosen by Lars from examples, in a session of its own. Until then: plain shapes.
+- The art style is in ADR-064. Until it is built: plain shapes.
 
 **What stays:** act and see at once, hit chances, hiding, noise, missing reports, the alarm and the campaign.
 
 **Not proven:** the sample ran in a browser, not in Godot, and nobody could shoot. The speed on the tablet is measured before the screen is built. The new speeds, ranges, sight and noise are a conversion at a desk. The trial of ADR-059 had no positions, so its results say nothing about getting into place.
 
 **Consequences:** new levels instead of the ten hex maps, so Halden is designed again. The painted ground, the miniatures and `Board` aren't used by the new game. Making levels and models becomes the largest part of the work. A tank is as large as a street, so it becomes rare. If the tablet is too slow, soldiers can still be rendered beforehand to pictures, as before.
+
+## ADR-064: The look is a field sketch, watercolour by day and chalk at night
+
+**Status:** Accepted for the style, chosen by Lars. Proposed for how it is made, until #158 has measured it on the tablet
+
+**Context:** Lars liked the scale and the walking soldiers of the sample, but not its art style. He brought an ink sketch with a style guide, saw it in [four versions](mockups/README.md), and chose pen and watercolour, with chalk for night missions.
+
+**Decision:**
+- [The village by day](mockups/style-day.webp) and [at night](mockups/style-night.webp) are the pictures that all later work is held against.
+- **Red is only the enemy and danger, blue is only yours.** Nothing else gets these colours, so roofs are brown. They also differ in light: by day yours are the darker ones, at night the lighter ones.
+- Sight is red dots: large where a guard sees you, small where he only notices something. They stop at walls.
+- Simple shapes and no faces. Doors are brown, windows are dark, or yellow when lit.
+- Day and night are the same level and the same soldiers, drawn by another setting of one script.
+
+**Proposed way to make it:** the camera is fixed, without perspective, 50° down and 35° round. So a level can be drawn beforehand in Blender: colour, lines, hatching and shadows become one picture, and soldiers become small sheets of frames. The tablet draws only pictures and dots.
+
+**Not decided:**
+- The view from straight above needs its own set of pictures. It could also go.
+- Lamplight at night is only for show. Whether light makes you easier to see is a rule, and belongs in the design.
+
+**Consequences:** the camera can't turn. Roofs that open and walls that are blown up need a second picture of that part. What stands in front of a soldier must be a separate layer, or he walks over it. Making a level means placing simple shapes, not painting. A soldier needs frames for each pose in each direction, so the number of poses costs memory. The old painted map, miniatures and map pictures aren't used by the new game.

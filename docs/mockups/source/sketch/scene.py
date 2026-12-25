@@ -8,8 +8,8 @@ from soldier import soldier, walk
 
 OUT = sys.argv[1]; SCALE = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0; WALK = os.environ.get('WALK')
 YAW, PITCH = math.radians(-35), math.radians(50); SUN = V((-.62, -.30, .80)).normalized()
-CLASSES = ['none', 'paper', 'road', 'water', 'wall', 'roof', 'roof2', 'wood', 'stone', 'leaf', 'corn', 'floor', 'dark', 'canvas', 'blue', 'blue_dark', 'red', 'red_dark', 'white', 'ink', 'bank']
-ROUND = ('leaf', 'blue', 'blue_dark', 'red', 'red_dark', 'white', 'ink')
+CLASSES = ['none', 'paper', 'road', 'water', 'wall', 'roof', 'roof2', 'wood', 'stone', 'leaf', 'corn', 'floor', 'dark', 'canvas', 'blue', 'blue_dark', 'red', 'red_dark', 'white', 'ink', 'bank', 'door', 'window', 'flash', 'lamp']
+ROUND = ('leaf', 'lamp', 'flash', 'blue', 'blue_dark', 'red', 'red_dark', 'white', 'ink')
 
 def W(px, py):
     """From a place in the sketch (1920 x 1200) to the ground."""
@@ -21,7 +21,7 @@ def box(x0, y0, x1, y1, z0, z1, mat): m.box(((x0 + x1) / 2, (y0 + y1) / 2, (z0 +
 def flat(pts, z, mat): m.add([(x, y, z) for x, y in pts], [tuple(range(len(pts)))], mat, .5)
 SOLID = []
 
-def opening(x, y, z, w, h, side, mat='dark'):
+def opening(x, y, z, w, h, side, mat='window'):
     if side == 's': m.box((x, y - .02, z), (w, .10, h), mat)
     else: m.box((x + .02, y, z), (.10, w, h), mat)
 def window(x, y, z, side):
@@ -45,7 +45,7 @@ def house(p, w, d, h=3.3, rise=3.0, ridge='x', roof='roof', wins=(.17, .82), doo
         top = lambda f: (xm + 1.0, y0 + d * f, h + rise - 1.0 * k)
     if ridge == 'x':
         for f in wins: window(x0 + w * f, y0, 1.95, 's')
-        if door: opening(x0 + w * door, y0, 1.1, 1.25, 2.2, 's', 'wood_dark'); m.box((x0 + w * door, y0 - .3, .08), (1.7, .6, .16), 'stone')
+        if door: opening(x0 + w * door, y0, 1.1, 1.25, 2.2, 's', 'door'); m.box((x0 + w * door, y0 - .3, .08), (1.7, .6, .16), 'stone')
         window(x1, y0 + d * .30, 1.95, 'e'); window(x1, y0 + d * .72, 1.95, 'e')
     else:
         window(x0 + w * .3, y0, 1.95, 's'); 
@@ -57,7 +57,7 @@ def church():
     for f in (.15, .38, .61, .84): opening(p.x, p.y + d * f, 2.7, .8, 2.4, 'e')
     t = W(743, 375); s = 4.2; H = 7.6; box(t.x, t.y, t.x + s, t.y + s, 0, H, 'wall'); SOLID.append((t.x, t.y, t.x + s, t.y + s)); c = (t.x + s / 2, t.y + s / 2); q = s / 2 + .45
     m.add([(c[0] - q, c[1] - q, H), (c[0] + q, c[1] - q, H), (c[0] + q, c[1] + q, H), (c[0] - q, c[1] + q, H), (c[0], c[1], H + 4.2)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)], 'roof')
-    opening(c[0], t.y, 1.35, 1.5, 2.7, 's', 'wood_dark'); opening(c[0], t.y, 5.6, .9, 1.4, 's'); opening(t.x + s, c[1], 5.6, .9, 1.4, 'e')
+    opening(c[0], t.y, 1.35, 1.5, 2.7, 's', 'door'); opening(c[0], t.y, 5.6, .9, 1.4, 's'); opening(t.x + s, c[1], 5.6, .9, 1.4, 'e')
 
 def open_house():
     p = W(1225, 605); w, d, t, h = 9.8, 7.4, .34, 1.9; x0, y0 = p.x, p.y; x1, y1 = x0 + w, y0 + d
@@ -83,7 +83,7 @@ def m_ball(c, r, q):
     from shapes import ico
     vs, fs = ico(3); m.add([V((v.x, v.y, v.z * .95)) * r * (1 + .035 * math.sin(7 * v.x + 5 * v.y + c[0])) + V(c) for v in vs], fs, 'leaf', q)
 
-def lamp(px, py): p = W(px, py); m.tube(p, p + V((0, 0, 3.7)), .11, .09, 'ink', 6); m.loft([(p + V((0, 0, z)), V((1, 0, 0)), V((0, 1, 0)), q, q) for q, z in ((.16, 3.6), (.40, 3.95), (.40, 4.05), (.12, 4.35))], 'ink', 6)
+def lamp(px, py): p = W(px, py); m.tube(p, p + V((0, 0, 3.7)), .11, .09, 'ink', 6); m.loft([(p + V((0, 0, z)), V((1, 0, 0)), V((0, 1, 0)), q, q) for q, z in ((.16, 3.6), (.40, 3.95), (.40, 4.05), (.12, 4.35))], 'lamp', 6)
 def crate(px, py, s, z=0, yaw=.3): p = W(px, py); m.box((p.x, p.y, z + s / 2), (s, s, s), 'wood', Matrix.Rotation(yaw, 3, 'Z'))
 
 def lorry(px, py):
@@ -113,12 +113,22 @@ GUARDS = [(915, 512, 60, 'stand', 6), (1228, 272, 152, 'stand', 9), (1190, 728, 
 MEN = [(690, 672, -160, 'stand'), (1000, 757, -72, 'kneel'), (1475, 668, 20, 'stand'), (175, 945, -72, 'prone')]
 PATH = [(690, 672), (775, 668), (850, 692), (905, 735), (935, 765)]
 
+def Vector_flash(a): return V((math.cos(a), .35, math.sin(a))).normalized() * .30
+
 def person(px, side, pose, yaw, at=None, name='p'):
-    s = soldier(side, 'stand' if pose == 'prone' else pose, name, 'smg' if side == 'mine' else 'rifle')
-    kinds = list(s.m); keep = {'my_coat': 'blue', 'my_cap': 'blue_dark', 'my_band': 'blue_dark', 'skin': 'white', 'his_coat': 'red', 'his_helmet': 'red_dark', 'his_collar': 'red', 'my_strap': 'blue_dark', 'my_vest': 'blue', 'my_pack': 'blue_dark', 'his_pack': 'red_dark', 'my_roll': 'blue_dark'}
+    s = soldier(side, 'stand' if pose in ('prone', 'down') else 'aim' if pose == 'shoot' else pose, name, 'smg' if side == 'mine' else 'rifle')
+    kinds = list(s.m); keep = {'my_coat': 'blue', 'my_cap': 'blue_dark', 'my_band': 'blue_dark', 'skin': 'white', 'his_coat': 'red', 'his_helmet': 'red_dark', 'his_collar': 'red', 'my_strap': 'blue_dark', 'my_vest': 'blue', 'my_pack': 'blue_dark', 'his_pack': 'ink', 'my_roll': 'blue_dark'}
     s.m = [keep.get(q, 'ink') for q in s.m]; s.m = [('blue_dark' if side == 'mine' else 'red_dark') if q == 'ink' and k in ('my_trousers', 'his_trousers') else q for q, k in zip(s.m, kinds)]; s.v = [tuple(V((p[0] * 1.35, p[1] * 1.3, p[2])) * 1.35) for p in s.v]
+    # The head a quarter larger: it is what you look at.
+    top = {i for f, k in zip(s.f, kinds) if k in ('my_cap', 'his_helmet') for i in f}; hc = sum((V(s.v[i]) for i in top), V()) / len(top)
+    s.v = [tuple(hc + (V(p) - hc) * 1.25 + V((0, 0, .05))) if (V(p) - hc).length < .36 else p for p in s.v]
+    if pose == 'shoot':
+        tip = V(max((s.v[i] for f, q in zip(s.f, s.m) if q == 'ink' for i in f), key=lambda p: p[1]))
+        for k in range(5): a = 2 * math.pi * k / 5; e = Vector_flash(a); s.add([tip + V((0, .02, 0)), tip + e * .5 + V((.05, .1, 0)), tip + e * 1.0 + V((0, .22, 0)), tip + e * .5 + V((-.05, .1, .05))], [(0, 1, 2, 3), (3, 2, 1, 0)], 'flash', .5)
+        s.add([tip + V(q) for q in ((-.07, 0, 0), (.07, 0, 0), (0, .62, 0), (0, 0, .09), (0, 0, -.07))], [(0, 1, 2), (0, 2, 3), (1, 3, 2), (0, 2, 4), (1, 4, 2)], 'flash', .5)
     base = {'blue': .11, 'red': .13, 'ink': .17, 'white': .19, 'blue_dark': .23, 'red_dark': .29}
     if pose == 'prone': r = Matrix.Rotation(-math.pi / 2, 4, 'X'); s.v = [tuple(r @ V(p) + V((0, -1.2, .45))) for p in s.v]
+    if pose == 'down': r = Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Rotation(.25, 4, 'Y'); s.v = [tuple(r @ V(p) + V((0, 1.2, .42))) for p in s.v]
     s.place(at if at is not None else W(*px), math.radians(yaw)); return s
 
 def village():
@@ -172,6 +182,11 @@ if __name__ == '__main__':
         flat([(-90, -90), (90, -90), (90, 90), (-90, 90)], 0, 'none')
         for j, (side, sneak, yaw) in enumerate((('theirs', 0, 0), ('theirs', 0, 180), ('mine', 1, 90), ('mine', 1, -90))):
             for k in range(12): parts.append(person(None, side, walk(k / 12, bool(sneak)), yaw, R * (k - 5.5) * cw + U * (1.5 - j) * ch))
+    elif os.environ.get('SHEET'):
+        R, U = V((math.cos(YAW), -math.sin(YAW), 0)), V((math.sin(YAW), math.cos(YAW), 0)) / math.sin(PITCH); cam.ortho_scale = 21
+        flat([(-90, -90), (90, -90), (90, 90), (-90, 90)], 0, 'road')
+        for j, (side, poses) in enumerate((('mine', ('stand', walk(.05), walk(.1, True), 'kneel', 'shoot', 'down')), ('theirs', ('stand', walk(.05), 'aim', 'kneel', 'shoot', 'down')))):
+            for k, q in enumerate(poses): parts.append(person(None, side, q, -100 if q != 'down' else -60, R * ((k - 2.5) * 3.35 - .35) + U * (2.3 - 5.7 * j)))
     else:
         village()
         moving = os.environ.get('MOVING')
@@ -179,11 +194,11 @@ if __name__ == '__main__':
             if not (moving and i == 3): parts.append(person((x, y), 'theirs', pose, a))
         for i, (x, y, a, pose) in enumerate(MEN):
             if not (moving and i == 0): parts.append(person((x, y), 'mine', pose, a))
-    ink = {'red_thing': 'red', 'wood_dark': 'dark', 'plank': 'floor', 'ripple': 'water'}
+    ink = {'red_thing': 'red', 'plank': 'floor', 'ripple': 'water'}
     mt, t, e = material(); allm = [m] + parts; VV, FF, info, o = [], [], [], 0
     for q in allm:
         VV += q.v; FF += [[o + i for i in f] for f in q.f]; o += len(q.v)
-        info += [(CLASSES.index(ink.get(a, a)) + (.5 if a in ('plank', 'ripple') else .25 if a == 'wood_dark' else 0), r, float(a in ROUND)) for a, r in zip(q.m, q.r)]
+        info += [(CLASSES.index(ink.get(a, a)) + (.5 if a in ('plank', 'ripple') else 0), r, float(a in ROUND)) for a, r in zip(q.m, q.r)]
     me = bpy.data.meshes.new('all'); me.from_pydata(VV, [], FF); me.materials.append(mt); at = me.attributes.new('info', 'FLOAT_VECTOR', 'FACE'); at.data.foreach_set('vector', np.array(info, 'f').ravel())
     smooth = np.array([i[2] == 1 and CLASSES[int(i[0])] == 'leaf' for i in info]); me.polygons.foreach_set('use_smooth', smooth); ob = bpy.data.objects.new('all', me); sc.collection.objects.link(ob); print('TRIANGLES', sum(len(f) - 2 for f in FF))
     sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.use_denoising = False; cy.use_adaptive_sampling = False; cy.pixel_filter_type = 'BOX'; cy.filter_width = .01; cy.max_bounces = 0

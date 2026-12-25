@@ -13,7 +13,7 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-063). Each phase
 
 **This is the current phase: A, with the rules and the speed test of B beside it.**
 
-**The art style** is chosen in a session of its own ([#157](https://github.com/tislars/project-freedom/issues/157)). Until then the first playable uses plain shapes. Phase C needs the choice.
+**The art style** is chosen: a field sketch, in watercolour by day and in chalk at night (ADR-064, [#157](https://github.com/tislars/project-freedom/issues/157)). The first playable may still use plain shapes. Phase C needs the style.
 
 ## Gates
 

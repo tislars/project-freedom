@@ -2,12 +2,13 @@
 import sys, math, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-import json
+import json, os
 src, STY, OUT = sys.argv[1:4]; SPR = len(sys.argv) > 4
 z = np.load(src); info, pos, nor, sun = z['info'], z['pos'], z['nor'], z['sun'][..., 0]; H, WW = sun.shape
-S = (WW / 3840) if not SPR else float(sys.argv[4]) / 1; C = ['none', 'paper', 'road', 'water', 'wall', 'roof', 'roof2', 'wood', 'stone', 'leaf', 'corn', 'floor', 'dark', 'canvas', 'blue', 'blue_dark', 'red', 'red_dark', 'white', 'ink', 'bank']
+S = (WW / 3840) if not SPR else float(sys.argv[4]) / 1
+SHEET = bool(os.environ.get('SHEET')); S *= 48 / 21 if SHEET else 1; C = ['none', 'paper', 'road', 'water', 'wall', 'roof', 'roof2', 'wood', 'stone', 'leaf', 'corn', 'floor', 'dark', 'canvas', 'blue', 'blue_dark', 'red', 'red_dark', 'white', 'ink', 'bank', 'door', 'window', 'flash', 'lamp']
 hx = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], 'f') / 255
-base = dict(paper='#EFE6D2', road='#F8F2E4', water='#C3D0CF', wall='#F4EDDC', roof='#DDCDB2', roof2='#CDBD9F', wood='#D8C9AB', stone='#E9DFC9', leaf='#D9D4B4', corn='#DCCB9E', floor='#F1E8D3', dark='#2A2724', canvas='#D3C8AE', blue='#2A6DB5', blue_dark='#1C4F88', red='#C8392A', red_dark='#962619', white='#F8F2E4', ink='#2A2724', bank='#E4D9C0', none='#EFE6D2')
+base = dict(paper='#EFE6D2', road='#F8F2E4', water='#C3D0CF', wall='#F4EDDC', roof='#DDCDB2', roof2='#CDBD9F', wood='#D8C9AB', stone='#E9DFC9', leaf='#D9D4B4', corn='#DCCB9E', floor='#F1E8D3', dark='#2A2724', canvas='#D3C8AE', blue='#2A6DB5', blue_dark='#1C4F88', red='#C8392A', red_dark='#962619', white='#F8F2E4', ink='#2A2724', bank='#E4D9C0', none='#EFE6D2', door='#93663A', window='#39424A', flash='#F6D27A', lamp='#2A2724')
 STYLES = {
     # 1: Lars's sketch, calmer: hatching only where it is dark, heavy outlines round things
     'sketch': dict(ink='#2A2724', line=(2.7, 5.6), hatch=(13, 2.6), cross=True, side=False, wash=.10, grain=.022, col={}),
@@ -16,8 +17,10 @@ STYLES = {
     # 3: printed staff map: tints, dots for shade, height lines and the hexes of the game
     'map': dict(ink='#3a332b', line=(2.4, 5.0), hatch=None, cross=False, side=False, wash=.0, grain=.014, map=True, col=dict(paper='#E3DDBF', road='#F6EFD9', water='#B4C6C4', wall='#F3EBD5', roof='#CDB391', roof2='#B7A88C', wood='#D2BD92', stone='#DDD2B7', leaf='#B4BC8C', corn='#E0CE95', floor='#EADDBF', canvas='#BDB694', bank='#D2C5A1')),
     # 4: chalk on dark paper, for the night
-    'night': dict(ink='#D8CDB4', line=(2.4, 4.8), hatch=(13, 2.2), cross=True, side=False, wash=.10, grain=.03, night=True, col=dict(paper='#35322d', road='#4a453d', water='#2a3336', wall='#5b5549', roof='#403b34', roof2='#38342e', wood='#4a443a', stone='#524c41', leaf='#3a3a2f', corn='#4d4634', floor='#5a5344', dark='#171512', canvas='#443f36', bank='#48433a', white='#d8cdb4', none='#35322d', ink='#171512', blue='#4f95dc', blue_dark='#2f6bab', red='#d94a38', red_dark='#a32e22')),
+    'night': dict(ink='#D8CDB4', line=(2.4, 4.8), hatch=(13, 2.2), cross=True, side=False, wash=.10, grain=.03, night=True, col=dict(paper='#35322d', road='#4a453d', water='#2a3336', wall='#5b5549', roof='#403b34', roof2='#38342e', wood='#4a443a', stone='#524c41', leaf='#3a3a2f', corn='#4d4634', floor='#5a5344', dark='#171512', canvas='#443f36', bank='#48433a', door='#7a5a38', window='#1c1f22', flash='#F6D27A', lamp='#F6D27A', white='#d8cdb4', none='#35322d', ink='#171512', blue='#4f95dc', blue_dark='#2f6bab', red='#d94a38', red_dark='#a32e22')),
 }
+for q in ('wash',): STYLES[q]['col'].update(blue='#24528F', blue_dark='#183B69', red='#D64A36', red_dark='#A93122')
+STYLES['night']['col'].update(blue='#74B3EF', blue_dark='#4A8CCB', red='#D0402F', red_dark='#9C2A1E')
 P = STYLES[STY]; pal = {**base, **P['col']}; night = P.get('night')
 g = np.random.default_rng(11)
 def noise(sig, seed): f = max(1, int(sig / 3)); q = nd.gaussian_filter(np.random.default_rng(seed).normal(size=(H // f + 8, WW // f + 8)), sig / f); q = nd.zoom(q / q.std(), f, order=1)[:H, :WW]; return q
@@ -43,12 +46,17 @@ def pen(mask, w, seed):
 lw, hw = P['line']; k = .80 if SPR else 1; fig = nd.minimum_filter((rnd & ~is_('leaf')).astype('u1'), 5) > 0      # inside a figure only a thin line
 line = np.maximum(pen(edge & ~fig, lw * k, 5), np.maximum(pen(edge & fig, lw * .30, 5) * .7, pen(heavy & ~fig, hw * k, 6)))
 soft = is_('road', 'paper') & ~heavy; quiet = nd.minimum_filter(ground.astype('u1'), 3) > 0; line = np.where(quiet, line * .55, line)
+line = np.where(nd.binary_dilation(is_('flash'), iterations=max(1, int(3 * S))), 0, line)
 if SPR: line = np.where(nd.minimum_filter((cl == 0).astype('u1'), 3) > 0, 0, line)
 
 # colour
 col = np.zeros((H, WW, 3), 'f')
 for i, n in enumerate(C): col[cl == i] = hx(pal[n])
-col[(cl == C.index('dark')) & (fr > .1)] = hx('#4a4038' if not night else '#221e1a')
+if STY in ('wash', 'night'):
+    # every roof, tree and crate its own mix of paint
+    v = np.sin(info[..., 1] * 977); own = is_('roof', 'roof2', 'leaf', 'corn', 'wood', 'stone', 'canvas'); k = (.085 if STY == 'wash' else .10) * v * own
+    col = np.clip(col * (1 + k[..., None] * np.array([1.25, 1, .55], 'f')), 0, 1)
+if night: col[is_('window') & (np.sin(info[..., 1] * 5531) > .35)] = hx('#F0C163')
 col[(cl == C.index('floor')) & (fr > .4)] *= .45 if not night else .6
 if (cl == C.index('water')).any(): col[(cl == C.index('water')) & (fr > .4)] = hx('#5f6f70' if not night else '#8a958f')
 lit = (sun > .02); nl = np.where(rnd, sun, sun); up = nor[..., 2]
@@ -65,15 +73,16 @@ if P['wash']:
     else: col *= (1 + b * .6)[..., None]
 if night:
     glow = np.zeros((H, WW), 'f')
-    if not SPR:
-        for x, y in json.load(open('lamps.json')): q = np.hypot(pos_w[..., 0] - x, pos_w[..., 1] - y); glow = np.maximum(glow, (q < 5.2) * .5 + (q < 2.9) * .5)
+    if not SPR and not SHEET:
+        from cones import seen
+        for x, y in json.load(open('lamps.json')): q = np.hypot(pos_w[..., 0] - x, pos_w[..., 1] - y); q = np.where(seen(pos_w, x, y, z['solid']), q, 99); glow = np.maximum(glow, (q < 5.2) * .5 + (q < 2.9) * .5)
     glow *= ~person & (pos_w[..., 2] < 2.4) & (up > .9); col = col * (1 + .55 * glow[..., None]) + hx('#6b5a30') * (.22 * glow[..., None]); col = np.where(((shade > .5) & ~person & ~is_('dark'))[..., None], col * .72, col)
 
 # hatching
 a = col; inkc = hx(P['ink'])
 def hatch(sp, w, ang, seed):
     u = (X * math.cos(ang) + Y * math.sin(ang) + noise(50 * S, seed) * 1.6 * S) / (sp * S); d = np.abs(u - np.round(u)) * sp * S; return np.clip(w * S / 2 * (1 + .30 * noise(18 * S, seed + 1)) - d + .5, 0, 1)
-no = person | is_('dark', 'ink', 'white') & (cl != C.index('white'))
+no = person | is_('dark', 'ink', 'white', 'window', 'flash', 'lamp') & (cl != C.index('white'))
 if P['hatch']:
     sp, w = P['hatch']; A, B = math.radians(57), math.radians(-33); h1 = hatch(sp, w, A, 20); h2 = hatch(sp, w, B, 22)
     t = shade * h1
@@ -95,7 +104,7 @@ if P.get('map'):
         hexl = np.clip(1.3 * S - (sec - best) * 80 * S * .5 + .3, 0, 1) * is_('road', 'paper', 'floor') * .22; a = a * (1 - hexl[..., None]) + inkc * hexl[..., None]
 
 # their sight: red dots that shrink with distance; large where he sees you, small where he only notices
-if not SPR:
+if not SPR and not SHEET:
     from cones import cone
     for gd in json.load(open('guards.json')):
         if gd[4] <= 0 or gd[5]: continue
@@ -104,7 +113,8 @@ if not SPR:
         a = a * (1 - d[..., None]) + hx(pal['red']) * d[..., None]
 a = a * (1 - line[..., None] * (.94 if not night else .88)) + inkc * line[..., None] * (.94 if not night else .88)
 if night and not SPR: pass
-if not SPR:
+if SHEET: gr = nd.gaussian_filter(g.normal(size=(H, WW)), 1.2); a = a * (1 + .02 * (gr / gr.std())[..., None])
+elif not SPR:
     # yours: a ring, and the path that is being shown
     from cones import to_px
     for i, (x, y, on) in enumerate(json.load(open('men.json'))):
