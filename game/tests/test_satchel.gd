@@ -91,7 +91,7 @@ func test_the_main_force_elsewhere_gives_the_lie_away() -> void:
 			b.satchels[0].place = place
 			for i in many:
 				put(b, 0, "rifles", 9 + i, 3)
-			put(b, 1, "rifles", 10, 1)
+			put(b, 1, "rifles", 14, 2)
 			b.resolve({})
 			var caught := place == 1 and many == 4
 			same([b.satchels[0].caught, b.trust[1]], [caught, 1 if caught else 3], "%d units, place %d" % [many, place])
