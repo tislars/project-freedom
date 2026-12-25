@@ -532,7 +532,7 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 - `careful` in `data/commanders.json` makes the vehicles of Maj. Oslin wait for his soldiers at a bridge that can have the charge.
 - While you set the clock, the map shows where everyone would be on that beat. The bar has twelve beats, and you slide along them.
 
-**Measured:** MEASURED
+**Measured:** 495 automatic games on *Delay at Tessel* in all conditions, per way to use the charge. The defender won 219 (44%) when it never went off, 250 (51%) always early, on turn 1, beat 6, so nobody crosses that bridge easily, 250 (51%) always late, on turn 4, beat 4, and 242 (49%) when the AI chose. Without this change it won 206 (42%). The chance error of a difference is about 3 points. So early and late are worth the same, and neither always wins. The choice of the AI is no better than a fixed moment. An earlier run of 90 games seemed to say that it was, but more games didn't confirm it. With the caution of Maj. Oslin the defender won 91 of 165 against him, without it 100, which is within the chance error too. When the AI chose, the charge went off in 289 games and was pulled out in 117. The AI of the attacker takes no extra time worth mentioning: TIME.
 
 **Left out:** engineers who place charges, and engineers of the AI who repair the bridge: no map with a charge has engineers. The screen for a player who attacks a bridge with a charge, because no map has that.
 
