@@ -900,6 +900,35 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 
 **Consequences:** each new way to destroy a unit must call `_leave_survivors`. `Front.survivors` gives strength 0 for a unit that was picked up, so a name in that list doesn't always mean a unit that can fight.
 
+## ADR-056: Veterans
+
+**Status:** Proposed, to be judged by Lars on the tablet. Step 1 of issue 110: the skills of rifles and machine guns, and the campaign. Scouts and tanks follow.
+
+**Context:** a unit that survives the campaign was only a unit with less strength. With issue 110 it learns something new to do, never a higher number.
+
+**Decision:**
+- Paths and skills are data in `skills.json`: name, unit type, first or second, one sentence for the screen. What a skill does is in `Battle`. `Unit.can()` is the only question the rules ask, and it checks the type too, so a crew without its gun can't use what it learned.
+- A unit of the campaign is now [type, name, strength, battles, path]. An older campaign gets 0 battles and no path, so the version of its save stays.
+- Every battle in its region counts, also one that the computer fought or that the unit came too late for. Otherwise the player would lead a battle only to train someone.
+- **The 1st Rifles and 1st Machine gun of each side start with three battles.** Five weeks are short: with everyone at zero, 22 of 3734 unit-battles (100 campaigns settled by the odds) were fought by a unit with four battles behind it. The numbers two and four of the issue stay, the choice comes in week 1, and the second skill after one battle more.
+- The enemy commander chooses by `paths` in `commanders.json`. His skills are in a `Sighting`, so they are known once a unit is identified. The view of the campaign leaves out the battles and paths of the other side.
+- New orders: `SWING` (18) and `RELIEVE` (19). Follow through is a storm with one more hex, and Long lane a fire lane with one more. The other skills need no order.
+- Prisoners tell the order as it was given, without a signal, and the forecast plays it.
+- An empty trench is known only to its own side. The enemy ruins it by moving in, without being told.
+
+**Tried first,** as the issue asks: each skill has a test with a situation on a small map in which the plan with the skill is clearly better than without. All eight passed, so none was dropped. Whether they are fun is for a person to say.
+
+**Measured,** all against main on the same seeds:
+- 810 battles without veterans, 90 on each of the nine maps: the same game for game.
+- 270 battles with two rifles units and a machine gun with both skills on each side, main and new: Halden 46 and 42 of 90, Ostrel 60 and 59, Tessel 45 and 49. Together 151 and 150.
+- 100 campaigns with real battles: side 0 won 50 instead of 56, within the chance error. 37 instead of 38 were decided by week 3, and who was ahead after week 3 won 84 both times. A unit with a skill fought in 353 of 601 battles, one with two skills in 203, and in 98 of the 100 campaigns.
+- Thinking time per turn, taken in turns with main on Halden, Orrin and Veldon: about 2% more without veterans, 4% with.
+- Uses by the computer in those 270 battles, both sides together: Long lane 59, Swing round 34, Prisoners 30, Relieve 29, Ride along 16, Leave the trench 8, Follow through 5, Last out 0.
+
+**Left out:** the computer doesn't use what prisoners tell, because it plans at the same time as you. It hardly ever falls back, so Last out is for the player. The marks aren't on the columns of the campaign map.
+
+**Consequences:** a new skill needs a line in `skills.json`, its rule in `Battle` and a test in which it matters. New state of the enemy's veterans has to go through `Sighting`.
+
 ## ADR-057: His file on you
 
 **Status:** Proposed, to be judged by Lars on the tablet
