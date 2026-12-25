@@ -447,7 +447,7 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 - When the AI holds, a gun without a known enemy in range lays a lane where the enemies it knows of will probably walk. If there are none, it stays in ambush. Other guns get a lane in one extra draft of *Hold*. Lanes stay off hexes where its own soldiers and scouts are or will pass.
 - For units without armour, a hex in a known enemy lane costs the AI 12 more movement points.
 
-**Measured:** AI against AI, on the same fresh seeds with and without lanes, both with *Cut off* and before *Leave the gun*.
+**Measured:** AI against AI, on the same fresh seeds with and without lanes, both with *Cut off* and before *Leave the gun* and the long fuse.
 
 | Defender won | Without lanes | With lanes |
 | --- | --- | --- |
@@ -467,7 +467,7 @@ The limit in the issue was 10 points more for the defender, so the lane stays th
 | No lanes on the first turn, or never instead of an ambush | 156 of 300, both |
 | Only where a known enemy may come (chosen) | 133 of 300 |
 
-So the attacker did not become timid. In the 200 games that were compared, all 28 that went from a win to a loss opened with *Hold*. In the seven looked at in detail, both guns laid a lane on the first turn instead of waiting in ambush. Why that helps the defender is not known. Those 200 games had only four pairs of opening plans, so one opening weighs heavily in the result.
+So the attacker did not become timid. The enemy thinks 8% longer per turn on Halden and 1% shorter on Kestrel (80 games each). In the 200 games that were compared, all 28 that went from a win to a loss opened with *Hold*. In the seven looked at in detail, both guns laid a lane on the first turn instead of waiting in ambush. Why that helps the defender is not known. Those 200 games had only four pairs of opening plans, so one opening weighs heavily in the result.
 
 **Consequences:** the enemy lays lanes in few battles: 25 of 324, over nine maps in summer and fog. More of them needs a better sense of where you may come, without giving up the ambush. The AI only uses lanes while holding, not to cover an attack. A person may place them better than the AI does.
 
@@ -578,3 +578,25 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 **Left out:** leaving a gun on purpose, and spiking it.
 
 **Consequences:** code can't assume that a unit has the type it started with. Playback keeps the type per frame. Everything that lists unit types for sale has to skip those without a cost.
+
+## ADR-050: The long fuse
+
+**Status:** Proposed, to be judged by Lars on the tablet
+
+**Context:** one charge under a bridge, and a clock that can't be stopped once it runs (issue 101). It is tried on *Delay at Tessel* only.
+
+**Decision:**
+- A map with `charge` in its data has one, and lists the bridges it can be under. `Charge` holds where it is, its clock and what the attacker has looked at.
+- Choosing the bridge and setting the clock are one order of a side, under a key of its own (`Battle.fuser`), as with buying (ADR-036). So the save, the draft, the forecast and the study view need no new format. Its start is the beat, 1 to 12, or 0 for not yet. Until the defender chooses, the charge is under the first bridge.
+- The attacker's view says that there is a charge, and where only after one of its units on foot stood next to it. It never says that a clock runs. The defender's view doesn't say that it was found.
+- The blast counts at the same moment as the fire of its beat, so before anyone can pull the charge out on that beat.
+- The wreck makes a new map, as a new bridge does. Vehicles and soldiers no longer reach the same places then, so a tank behind a wreck can be cut off while soldiers beside it aren't.
+- As a defender the AI plays its plan against its guesses and counts who stands on and around the bridge on each of twelve beats. It sets the clock for the best beat of this turn, if that is good enough and next turn isn't better. It takes what it can get when the charge would be pulled out this turn.
+- `careful` in `data/commanders.json` makes the vehicles of Maj. Oslin wait for his soldiers at a bridge that can have the charge.
+- While you set the clock, the map shows where everyone would be on that beat. The bar has twelve beats, and you slide along them.
+
+**Measured:** 495 automatic games on *Delay at Tessel* in all conditions, per way to use the charge. The defender won 219 (44%) when it never went off, 250 (51%) always early, on turn 1, beat 6, 250 (51%) always late, on turn 4, beat 4, and 242 (49%) when the AI chose. Without this change it won 206 (42%). The chance error of a difference is about 3 points. So early and late are worth the same, and neither always wins. The choice of the AI is no better than a fixed moment. An earlier run of 90 games seemed to say that it was, but more games didn't confirm it. With the caution of Maj. Oslin the defender won 91 of 165 against him, without it 100, which is within the chance error too. When the AI chose, the charge went off in 289 games and was pulled out in 117. Thinking takes the same time as before (9 games each on one machine). All games were played before *Leave the gun* (ADR-046) came in.
+
+**Left out:** engineers who place charges, and engineers of the AI who repair the bridge: no map with a charge has engineers. The screen for a player who attacks a bridge with a charge, because no map has that.
+
+**Consequences:** setting the clock for next turn is never better than waiting a turn and setting it then, with more knowledge. The rule allows both, as the issue asks. If you never use the second half of the bar, the clock should need at least six beats. On *Delay at Tessel* the exit is on the far side of the river, so a blast behind tanks doesn't cut them off there. That needs a map where the enemy has to stay.

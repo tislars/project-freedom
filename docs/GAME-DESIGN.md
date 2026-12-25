@@ -60,6 +60,7 @@ The map is about 24 × 16 hexes, each roughly 100 metres. The map of a large bat
 | Village | 2 | normal | half speed | yes |
 | Hill | 1 | half speed | half speed | yes, and sees over lower ground |
 | River | – | only at bridges and fords | only at bridges and fords | no |
+| Wrecked bridge | 0 | half speed | not at all | no |
 
 ### Conditions
 
@@ -215,6 +216,17 @@ In some battles both sides call in units themselves. These battles have 14 turns
 - A cache taken out of your sight stays on your map as you last saw it, until you see its hex. The map says how long ago that was.
 - A side with nothing on the map and nothing on its way has lost, even with supplies left.
 
+### The charge
+
+In *Delay at Tessel* the defender has one charge under one of the bridges.
+
+- **The defender chooses the bridge in secret,** while planning turn 1. The attacker knows that there is a charge, not where.
+- **Once, while planning, the defender sets the beat it goes off,** this turn or the next. That is final.
+- Everyone on the bridge loses 6 strength and breaks. Units on the six hexes around it get 6 suppression. Friends too. It counts at the same moment as the fire on that beat.
+- **What is left is a wreck.** Units on foot cross it at half speed, vehicles don't, and a vehicle on its way stops in front of it. An empty gun on the bridge is lost. Engineers repair it in one turn, like building a bridge.
+- **A foot unit of the attacker next to the bridge at the end of a beat finds the charge.** After two beats in a row on the bridge, without being pinned, it pulls the charge out. Marching over it takes that long too. Next to the other bridge it learns that there is nothing there. The defender isn't told who found it, only that it was pulled out.
+- Scouts and tanks don't look for it.
+
 ### Example: taking a village
 
 Enemy rifles are dug in in a village and face west. Their protection is 2 + 1 = 3.
@@ -354,6 +366,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires where units of yours that it knows of will probably walk, but never where its own troops are or will pass. If it knows of nobody who may come, it stays in ambush. Its soldiers walk around a lane it has seen.
 - **It cuts off, and gets out.** When one unit can close the way home of two or more enemies within two turns, it considers *Close the bag*: that unit goes there and the others keep the enemy busy. When its own units are cut off, it considers *Reopen the way*.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
+- **It minds the charge.** Maj. Oslin keeps his tanks and scouts away from a bridge that can have it, until his soldiers have pulled it out or half of the battle is over. The others just drive.
 - **It can be understood.** After a battle you can study it turn by turn, with every unit and the enemy's plan visible. You should be able to say "I could have seen that".
 
 ## 9. Look, sound and controls
@@ -381,6 +394,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Find your way on a large map | It opens at your troops, and one finger moves it. *Whole map* shows all of it; from there *Your troops*, or a double tap on a place, goes back in. Only a drag from the selected unit gives an order. Hold the arrow near the edge of the screen, and the map moves along |
 | Read the codebook | Tap the strip of paper with the word on the radio, then a word to pencil in what you think it means. This pauses a turn that plays |
 | Call in units, in a supply battle | Tap the button with your supplies, then plus or minus at a kind of unit. You can take it back until you execute |
+| Set the charge | Tap the bridge, or *Charge* at the top. On turn 1, tap the bridge you want. Then slide along the twelve beats of this turn and the next: the map shows where everyone would be, as far as you know |
 | Execute | Hold the button briefly, so it never happens by accident |
 
 **Watching a turn on a large map.** The view goes once to where you see something happen, as close as fits, and stays there. Move the map and it stays where you put it. Otherwise it goes back to where you were planning.

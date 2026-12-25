@@ -1,6 +1,6 @@
 {
   "id": "tessel", "name": "Delay at Tessel",
-  "brief": "A strong enemy column wants to pass to the west. Don't let three of its units get out over the western edge within 10 turns. Scouts don't count. The river has two bridges.",
+  "brief": "A strong enemy column wants to pass to the west. Don't let three of its units get out over the western edge within 10 turns. Scouts don't count. The river has two bridges, and you have one charge to blow one up.",
   "turns": 10, "attacker": 1,
   "rows": [
     "ffff...f..~.ffff....ffff",
@@ -20,6 +20,7 @@
     "ffffffff~..fffff..ffffff",
     "fff....~..fff.....ffffff"
   ],
+  "charge": [["north bridge", 9, 3], ["south bridge", 8, 10]],
   "places": [],
   "need": 3,
   "exits": [[0, 5], [0, 6], [0, 7], [0, 8], [0, 9], [0, 10]],
