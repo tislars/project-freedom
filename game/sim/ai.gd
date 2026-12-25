@@ -224,7 +224,8 @@ static func carry_on(b: Battle, u: Unit, dir: int = -1) -> Order:
 
 func _drafts() -> Array:
 	var list: Array = []
-	if not _must_attack():
+	# An enemy that broke off is on its way out, so waiting would let it go.
+	if not _must_attack() and (_v.leaver != 1 - _side or _foes.all(func(e: Unit) -> bool: return e.kind == UnitType.SCOUTS)):
 		list.append(["Hold", _hold_plan()])
 		if _likes("Trap") > 0:
 			list.append(["Trap", _trap_plan()])
@@ -626,18 +627,23 @@ func _bridge() -> Dictionary:
 	return orders
 
 
-## Sends the unit that can be there first to each cache, unless that takes too long or a known enemy is closer.
+## Sends the unit that can be there first to each cache and to the prize of the telegram, unless that takes too long or a
+## known enemy is closer. For that prize some commanders always go, and others only out of the enemy's fire.
 func _fetch() -> Dictionary:
 	var orders := {}
-	for h in _v.caches:
-		var best := FETCH
+	var prize := _v.prize_open()
+	for h in _v.caches + (PackedInt32Array([prize]) if prize >= 0 else PackedInt32Array()):
+		var how: String = _leader.get("prize", "") if h == prize else ""
+		if how == "safe" and _danger[h] > 0:
+			continue
+		var best := FETCH if how != "always" else Battle.BEATS * (_v.last_turn() - _v.turn + 1)
 		var who: Unit = null
 		for u in _friends:
 			var time: int = _floods[u.id][0][h] / u.type.speed
 			if not u.broken and u.type.barrage == 0 and not orders.has(u.id) and time < best:
 				best = time
 				who = u
-		if who != null and not _foes.any(func(e: Unit) -> bool: return not e.broken and _v.map.gap(e.hex, h) * 6 / e.type.speed < best):
+		if who != null and (how == "always" or not _foes.any(func(e: Unit) -> bool: return not e.broken and _v.map.gap(e.hex, h) * 6 / e.type.speed < best)):
 			orders[who.id] = _go(who, h, -1, false)
 	return orders
 

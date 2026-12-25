@@ -221,9 +221,26 @@ In some battles both sides call in units themselves. These battles have 14 turns
 *Take Halden* and *The Ostrel road* can also be played with units that both sides choose themselves.
 
 - **You choose after you have seen the map, the weather and who commands the enemy.** You know the three lists of units this commander chooses from, but not which one it is. The enemy chooses at the same time and doesn't know what you bring, only that it is at most 9 units.
-- **Each side has 100 supplies, for 6 to 9 units.** Prices are those of a supply battle, and 14 for the anti-tank gun. What you don't spend is lost, and nothing comes in later.
+- **Each side has 100 supplies, for 6 to 9 units.** Prices are those of a supply battle, and 14 for the anti-tank gun. What you don't spend is lost, and nothing comes in later except the prize of the telegram.
 - **You place your units yourself,** anywhere in your marked starting area. Most of the enemy's units are still marching up: at the start they are up to three turns away from what the battle is about, and only a few may hold it already. An equal force that has dug in there first can hardly be beaten.
 - You can keep a force under a name and bring it again, on any map. Only the units are kept, not where they stand.
+
+### The telegram
+
+*Take Halden* and *The Ostrel road* have three possible side objectives. Both sides see them on the map from the start, as question marks. **At the start of turn 4 a telegram tells both sides which one is real.**
+
+- The seed of the battle decides it. Before turn 4 nothing in the game gives it away, not to the enemy either.
+- The first side with an unbroken unit on that spot at the end of a turn, from turn 4, gets the prize. There is one prize per battle.
+- Both sides know who got it, as they know who holds a place.
+- You can win without it, and every prize costs troops that you need for the real objective.
+
+| Side objective | Prize |
+| --- | --- |
+| Depot | A rifles unit in your marked entry area, at the end of that turn |
+| Stranded tank | Tanks with strength 5 join you next to that spot, at the end of that turn |
+| Radio post | For the next two turns, every enemy that moves becomes a contact. You learn where it is, not what it is |
+
+New units follow the rules for reinforcements, so with 10 units on the map they wait for room.
 
 ### The charge
 
@@ -257,7 +274,7 @@ You always know the terrain, the objective and who holds each location. Enemy un
 | Level | What you see | How you get it |
 | --- | --- | --- |
 | Unknown | Nothing | – |
-| Contact | "Something is here" | Vehicles heard within 8 hexes, or a unit seen earlier |
+| Contact | "Something is here" | Vehicles heard within 8 hexes, a unit seen earlier, or one that moves while you have the radio post |
 | Identified | Type, strength, facing | A unit of yours can see it |
 | Read | Also its order and direction, but not its destination | Scouts watching it |
 
@@ -320,6 +337,8 @@ You take a location when only your side has unbroken units in it at the end of a
 **Several locations.** A battle can have more than one, and says how many the attacker needs: all of them, unless it says otherwise. In a Take battle the attacker must hold that many together, at the end of the same two turns in a row. In a Hold battle the attacker wins if that many are its own after the last turn. In every other case the defender wins, also when each side holds one, so a battle never ends in a draw. *The Ostrel road* has two villages, and asks whether you split your force or take them one after the other. *The Veldon crossings*, a large battle, has three villages far apart, and any two are enough: threaten one and strike at another.
 
 **Exits.** Break through and Delay are one rule from two sides. An unbroken unit of the attacker on a marked exit hex at the end of a turn leaves the map and counts. Scouts don't leave and don't count, or they would simply race through. The attacker wins as soon as enough units are out, otherwise the defender wins after the last turn, or when the attacker has nobody left and nobody on the way. If nobody is left of the defender, the attacker wins. A unit that got out is not lost. The defender can stand on an exit and doesn't leave. *The Sorrel gap* is a breakthrough past either side of a wooded ridge, *Delay at Tessel* a defence of two bridges with few troops.
+
+**Breaking off.** From halfway, turn 5 of 8 or turn 7 of 12, a side can call off the battle for good. From then on it can't win, whatever it holds. If half of the units it has at that moment, rounded up, get out over its own edge, it has **withdrawn in good order**: the enemy wins, but it is less than a defeat. A unit gets out when it is on the edge at the end of a turn and not broken, and scouts count too. The battle ends as soon as enough are out, when that can't happen any more, or after the last turn. Both sides know that a side broke off. The enemy never does, but it stops waiting and comes after you.
 
 Units can leave the map over your own edge to survive. Losing a battle with your veterans alive can be better than winning it without them.
 
@@ -390,6 +409,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires where units of yours that it knows of will probably walk, but never where its own troops are or will pass. If it knows of nobody who may come, it stays in ambush. Its soldiers walk around a lane it has seen.
 - **It cuts off, and gets out.** When one unit can close the way home of two or more enemies within two turns, it considers *Close the bag*: that unit goes there and the others keep the enemy busy. When its own units are cut off, it considers *Reopen the way*.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
+- **It weighs the prize of the telegram** like a cache, and sends one unit. Col. Varrick always goes for it. Maj. Oslin only goes when no enemy in sight has that spot under fire.
 - **It minds the charge.** Maj. Oslin keeps his tanks and scouts away from a bridge that can have it, until his soldiers have pulled it out or half of the battle is over. The others just drive.
 - **It can be understood.** After a battle you can study it turn by turn, with every unit and the enemy's plan visible. You should be able to say "I could have seen that".
 
@@ -419,6 +439,8 @@ This decides whether the game works. The computer must feel like someone with a 
 | Read the codebook | Tap the strip of paper with the word on the radio, then a word to pencil in what you think it means. This pauses a turn that plays |
 | Call in units, in a supply battle | Tap the button with your supplies, then plus or minus at a kind of unit. You can take it back until you execute |
 | Choose your units before a battle | Plus or minus at a kind of unit. Drag a unit to where it starts, or tap it and then the place. On top of another unit, they change places |
+| Ask about a side objective | Tap its question mark |
+| Break off the battle | *Menu*, then *Break off the battle*. You can take it back until you execute |
 | Set the charge | Tap the bridge, or *Charge* at the top. On turn 1, tap the bridge you want. Then slide along the twelve beats of this turn and the next: the map shows where everyone would be, as far as you know |
 | Execute | Hold the button briefly, so it never happens by accident |
 
