@@ -511,6 +511,7 @@ func _threat(foes: Array[Unit]) -> PackedInt32Array:
 ## get off before it comes in front of a known enemy. Gives only the orders that change.
 func _ride(orders: Dictionary) -> Dictionary:
 	var rides := {}
+	var seen := _v.in_sight(_side)
 	for tank in _friends:
 		var o: Order = orders.get(tank.id, tank.order)
 		if not tank.type.vehicle or not o.moves() or o.type == Order.ASSAULT or o.path.is_empty():
@@ -526,7 +527,7 @@ func _ride(orders: Dictionary) -> Dictionary:
 			var to := way.path[-1]
 			var walked := _v.map.gap(_v.ahead(u, way, false)[-1], to)
 			for beat in range(2, Battle.BEATS + 1):
-				if _danger[places[beat - 1]] > 0:
+				if _danger[places[beat - 1]] > 0 or seen[places[beat - 1]] == 0:
 					break
 				var gain := walked - maxi(0, _v.map.gap(places[beat - 1], to) - 1)
 				if gain > best:
