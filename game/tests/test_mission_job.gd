@@ -1,0 +1,215 @@
+extends TestSuite
+## The jobs of a mission, leaving, and what becomes of everyone (design, section 8).
+
+
+## A place in the middle, an edge in the west, and a wall in the east with an enemy behind it who sees nobody.
+static func fresh(win: Dictionary, parts: Dictionary = {}) -> Mission:
+	var data := {"name": "Test", "cols": 24, "rows": 14, "lines": [{"kind": "wall", "points": [[2920, 0], [2920, 1967]]}],
+			"places": [{"id": "spot", "hexes": [[10, 5], [11, 5]]}], "edges": [{"id": "west", "hexes": [[0, 4], [0, 5], [0, 6]]}, {"id": "north", "hexes": [[8, 0]]}]}
+	data.merge(parts, true)
+	var m := Mission.on(Level.from_data(data), 1)
+	m.win = win
+	return m
+
+
+static func ours(m: Mission, type: String, c: int, r: int, called: String = "") -> Squad:
+	return m.add(Squad.OURS, type, m.level.at(c, r), 0, called)
+
+
+static func theirs(m: Mission, c: int = 22, r: int = 12, facing: int = 0) -> Squad:
+	return m.add(Squad.THEIRS, "enemy_rifleman", m.level.at(c, r), facing)
+
+
+static func kinds(events: Array[Dictionary]) -> Array:
+	return events.map(func(e: Dictionary) -> String: return e.kind)
+
+
+static func one(events: Array[Dictionary], kind: String) -> Dictionary:
+	for e in events:
+		if e.kind == kind:
+			return e
+	return {}
+
+
+func through_json(m: Mission) -> void:
+	var back := Mission.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())), m.level)
+	same(JSON.stringify(back.to_dict().job), JSON.stringify(m.to_dict().job), "the job goes through JSON")
+	same(str(back.objective()), str(m.objective()), "and what is asked of you")
+
+
+func test_take_is_standing_there_until_your_next_turn() -> void:
+	var m := fresh({"kind": "take", "place": "spot"})
+	var s := ours(m, "rifleman", 6, 5)
+	theirs(m)
+	m.move(s.id, m.level.at(10, 5))
+	same([m.over, m.objective().state], ["", ""], "getting there isn't enough")
+	var events := m.end_turn()
+	same([m.over, m.job.state, events[-1].kind, m.turn], ["won", "done", "end", 1], "after the enemy's turn it is")
+	same(events[-1].soldiers, [{"id": s.id, "fate": "home"}] as Array[Dictionary], "home")
+
+
+func test_take_fails_when_he_falls_there() -> void:
+	var m := fresh({"kind": "take", "place": "spot"})
+	var s := ours(m, "rifleman", 10, 5)
+	ours(m, "rifleman", 0, 0)
+	for i in 5:
+		theirs(m, 14, 3 + i, 3)
+	s.strength = 1
+	m.look_round()
+	m._sense(m.soldiers[2])
+	for e in m._enemies():
+		m._know(e.group, s.hex, s)
+		e.group.found = 0
+	m.end_turn()
+	same([s.is_down(), m.over], [true, ""], "he is down")
+
+
+func test_take_and_get_out() -> void:
+	var m := fresh({"kind": "take", "place": "spot", "get_out": true})
+	var s := ours(m, "rifleman", 10, 5)
+	theirs(m)
+	m.end_turn()
+	same([m.over, m.objective().state, s.fate], ["", "done", ""], "done, but still there")
+	through_json(m)
+	var events := m.end_turn()
+	same([one(events, "home").how, s.fate, m.over], ["slip", "home", "won"], "hidden, so he slips away")
+
+
+func test_who_is_seen_doesnt_slip_away() -> void:
+	var m := fresh({"kind": "take", "place": "spot", "get_out": true})
+	var s := ours(m, "rifleman", 10, 5)
+	var other := ours(m, "rifleman", 3, 12)
+	var guard := theirs(m, 14, 5, 3)
+	guard.pinned = Squad.PINNED
+	m.end_turn()
+	guard.pinned = Squad.PINNED
+	m.end_turn()
+	same([s.exposed, s.fate, other.fate, m.over], [true, "", "home", ""], "he is seen, the other isn't")
+	s.hex = m.level.at(1, 5)
+	m.move(s.id, m.level.at(0, 5))
+	yes("leave" in m.actions(s.id).map(func(a: Dictionary) -> String: return a.action), "the bar offers it on the edge")
+	same(kinds(m.act(s.id, "leave", s.hex)), ["home", "end"], "but he can walk off")
+	same(m.over, "won", "and everyone is home")
+
+
+func test_leaving_without_the_job_is_failing() -> void:
+	var m := fresh({"kind": "take", "place": "spot"})
+	var a := ours(m, "rifleman", 0, 5)
+	var b := ours(m, "rifleman", 2, 5)
+	theirs(m)
+	same(m.preview(b.id, "leave", b.hex).problem, "Not here", "only over the edge")
+	same(m.preview(b.id, "leave", b.hex, m.level.at(0, 4)).problem, "", "he could go there and leave")
+	m.act(a.id, "leave", a.hex)
+	same([m.over, a.is_out(), a.fate, a in m.known(Squad.OURS)], ["", true, "home", false], "one is gone")
+	m._hurt(b, 20)
+	m._check_end()
+	same([m.over, b.fate], ["lost", "lost"], "who is down when it ends stays behind")
+
+
+func test_an_engineer_places_it_in_one_turn_and_others_in_two() -> void:
+	for type: String in ["engineer", "rifleman"]:
+		var m := fresh({"kind": "blow_up", "place": "spot"})
+		var s := ours(m, type, 9, 5)
+		var other := ours(m, "scout", 1, 1)
+		theirs(m)
+		var turns := 1 if type == "engineer" else 2
+		same(m.preview(other.id, "work", 0).problem, "Not near", "only next to it")
+		for t in turns:
+			same(m.preview(s.id, "work", s.hex).turns, turns - t, "%s: turns of work" % type)
+			same(kinds(m.act(s.id, "work", s.hex)), ["work"], "silent")
+			same(m.objective().ready, 0, "not ready yet")
+			through_json(m)
+			m.end_turn()
+		same([m.objective().ready, m.objective().state], [1, ""], "%s: it lies there" % type)
+		same([s.uses.get("charge", 2), m.charges.size()], [2, 1], "none of his own")
+		yes("work" not in m.actions(s.id).map(func(a: Dictionary) -> String: return a.action), "nothing left to work on")
+		s.hex = m.level.at(9, 9)
+		same(m.preview(other.id, "set_off", m.charges[0].hex).problem, "", "anyone can set it off, from anywhere")
+		var events := m.act(other.id, "set_off", m.charges[0].hex)
+		same([one(events, "blast").job, one(events, "job").state, m.over], [1, "done", ""], "done, now get out")
+		events = m.end_turn()
+		same([m.over, kinds(events).count("home")], ["won", 2], "home")
+
+
+func test_who_walks_away_starts_again() -> void:
+	var m := fresh({"kind": "blow_up", "place": "spot"})
+	var s := ours(m, "engineer", 9, 5)
+	theirs(m)
+	m.act(s.id, "work", s.hex)
+	s.hex = m.level.at(8, 5)
+	m.end_turn()
+	same([m.objective().ready, m.job.work.size()], [0, 0], "he didn't hold there")
+
+
+func test_a_bridge_that_goes_takes_who_is_on_it() -> void:
+	var m := fresh({"kind": "blow_up", "place": "spot"}, {"cols": 24, "ground": [{"kind": "water", "points": [[1500, 0], [2000, 0], [2000, 1967], [1500, 1967]]}, {"kind": "bridge", "points": [[1500, 700], [2000, 700], [2000, 850], [1500, 850]]}]})
+	var s := ours(m, "engineer", 9, 5)
+	var on_it := ours(m, "rifleman", 10, 5)
+	var guard := theirs(m, 11, 5, 0)
+	var near := theirs(m, 13, 5, 0)
+	guard.strength = 50
+	near.strength = 50
+	m.charges.append({"hex": m.level.at(10, 5), "turn": 0, "job": 1})
+	yes(m.level.is_next(s.hex, on_it.hex), "a bridge")
+	m.look_round()
+	same(m.preview(s.id, "set_off", m.level.at(10, 5)).hits.map(func(h: Dictionary) -> Array: return [h.id, h.max]), [[0, 8], [1, 10], [2, 50], [3, 4]], "the preview tells")
+	m.act(s.id, "set_off", m.level.at(10, 5))
+	same([on_it.fate, on_it.is_down(), guard.is_out(), near.strength], ["lost", false, true, 46], "in the river")
+	same([m.level.can_stand(m.level.at(10, 5)), m.level.ground[m.level.at(11, 5)], m.reach(s.id).hexes.size()], [false, "water", 0], "and the bridge is gone")
+	var level := m.level
+	yes(not Reach.find(level, s.hex, 99, 0, PackedByteArray(range(level.count).map(func(_h: int) -> int: return 0))).has(near.hex), "nobody comes over")
+
+
+func test_free() -> void:
+	var m := fresh({"kind": "free", "place": "spot", "soldiers": [{"name": "Lena", "type": "rifleman", "hex": [10, 5], "facing": 3}]})
+	var s := ours(m, "rifleman", 10, 5)
+	theirs(m)
+	same(m.objective().held.map(func(h: Dictionary) -> String: return h.name), ["Lena"], "she sits there")
+	var events := m.end_turn()
+	var lena := m.soldiers[-1]
+	same([one(events, "freed").name, lena.side, m.level.distance(lena.hex, s.hex), m.over], ["Lena", Squad.OURS, 1, ""], "she is yours, and has to get out")
+	yes(m.reach(lena.id).hexes.size() > 0 and m.objective().held.is_empty(), "she can go at once")
+	through_json(m)
+	m._hurt(lena, 20)
+	m._hurt(s, 1)
+	lena.fallen = true
+	m._lose(lena)
+	m._check_end()
+	same([m.objective().state, m.over], ["failed", ""], "lost, so the job has failed")
+	s.hex = m.level.at(0, 5)
+	m.act(s.id, "leave", s.hex)
+	same(m.over, "lost", "whoever else gets home")
+
+
+func test_break_out() -> void:
+	var m := fresh({"kind": "break_out", "edge": "west", "count": 2})
+	for i in 4:
+		ours(m, "rifleman", 0 if i < 3 else 8, [4, 5, 6, 0][i])
+	theirs(m, 12, 0, 3)
+	same([m.objective().count, m.objective().over], [2, 0], "two of four")
+	m.act(3, "leave", m.soldiers[3].hex)
+	same([m.objective().over, m.objective().state], [0, ""], "another edge doesn't count")
+	m.act(0, "leave", m.soldiers[0].hex)
+	m.act(1, "leave", m.soldiers[1].hex)
+	same([m.objective().over, m.objective().state, m.over], [2, "done", ""], "enough, but one is still there")
+	m.act(2, "leave", m.soldiers[2].hex)
+	same(m.over, "won", "all out")
+
+
+func test_break_out_that_cant_succeed() -> void:
+	var m := fresh({"kind": "break_out", "edge": "west", "count": 2})
+	ours(m, "rifleman", 0, 4)
+	ours(m, "rifleman", 9, 9)
+	theirs(m)
+	m.soldiers[1].fallen = true
+	m._hurt(m.soldiers[1], 20)
+	m._check_end()
+	same([m.objective().state, m.over], ["failed", ""], "one is not enough")
+	m.act(0, "leave", m.soldiers[0].hex)
+	same(m.over, "lost", "so it is lost, but he is home")
+	same(m.soldiers[0].fate, "home", "he is")
+
+
+func test_a_wounded_soldier_can_start_at_half_strength() -> void:
+	var m := Mission.from_data({"name": "Test", "soldiers": [{"name": "Corin", "type": "scout", "hex": [1, 1], "facing": 0, "strength": 4}, {"name": "Vale", "type": "rifleman", "hex": [1, 2], "facing": 0}], "enemies": []}, 1, fresh({}).level)
+	same(m.soldiers.map(func(s: Squad) -> int: return s.strength), [4, 10], "as its data says, otherwise full")

@@ -135,3 +135,4 @@ static func set_off(m: Mission, s: Squad, target: int) -> void:
 		m.change({"kind": "blast", "x": m.level.centre(hex).x, "y": m.level.centre(hex).y})
 	if it.job == 1:
 		m.change({"kind": "gone", "hexes": Array(hexes)})
+		m.job.set_state(m, "done")

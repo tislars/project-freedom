@@ -10,7 +10,9 @@ var level_id: String
 var level: Level
 var soldiers: Array[Squad] = []
 var groups: Dictionary = {}  ## Of the enemy: name -> Group
-var win: Dictionary = {}  ## What wins it, from its data, such as {"kind": "all_out"}. Empty: nothing does.
+var win: Dictionary = {}  ## What has to be done, from its data, see Job. Empty: nothing, and it never ends.
+var job := Job.new()  ## How far that is.
+var exits: PackedStringArray = []  ## The edges where yours can leave. Empty: all of the level.
 var is_open: bool = false  ## Everyone knows everyone from the start: "open" in its data. Nobody can hide.
 var charges: Array[Dictionary] = []  ## That lie somewhere, see Works.
 var opening: Array[Dictionary] = []  ## What is being opened: {"hexes", "turn"}, the two hexes it lies between and when it is open.
@@ -30,15 +32,21 @@ var _events: Array[Dictionary] = []  ## What has happened in the action that is 
 
 ## Starts a mission from data/missions/.
 static func start(mission_id: String, with_seed: int) -> Mission:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/%s.json" % mission_id))
-	var m := on(Level.named(data.level), with_seed)
+	var m := from_data(JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/%s.json" % mission_id)), with_seed)
 	m.id = mission_id
+	return m
+
+
+## `on_level` is only for a level that has no file.
+static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) -> Mission:
+	var m := on(on_level if on_level else Level.named(data.level), with_seed)
 	m.name = data.name
-	m.level_id = data.level
+	m.level_id = data.get("level", "")
 	m.win = data.get("win", {})
 	m.is_open = data.get("open", false)
+	m.exits = PackedStringArray(data.get("exits", []))
 	for d: Dictionary in data.soldiers:
-		m.add(Squad.OURS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.name)
+		m.add(Squad.OURS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.name).strength = int(d.get("strength", SquadType.all[d.type].strength))
 	for d: Dictionary in data.enemies:
 		var s := m.add(Squad.THEIRS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.get("name", ""), d.get("group", ""))
 		for stop: Array in d.get("route", []):
@@ -113,6 +121,23 @@ func down() -> Array[Dictionary]:
 		if s.is_down():
 			list.append({"id": s.id, "hex": s.hex, "turns": mini(s.down_till - turn + 1, SquadType.number("rescue", "turns"))})
 	return list
+
+
+## What has to be done and how far it is: "kind", "state" ("", "done" or "failed"), "hexes" it is about, "get_out" 1 if everyone has to leave after it, "exits" where they can, and for each kind its own:
+## "count" and "over" for break_out, "ready" 1 when the big charge lies there, and "held", who can be freed: {"name", "type", "hex", "facing"}.
+func objective() -> Dictionary:
+	var about := {"kind": win.get("kind", ""), "state": job.state, "hexes": Job.hexes(self), "get_out": 1 if Job.gets_out(self) else 0, "exits": Job.exits(self)}
+	match about.kind:
+		"break_out":
+			about.count = int(win.count)
+			about.over = soldiers.filter(func(s: Squad) -> bool: return s.fate == "home" and s.hex in about.hexes).size()
+		"blow_up":
+			about.ready = 1 if charges.any(func(c: Dictionary) -> bool: return c.job == 1) else 0
+		"free":
+			about.held = []
+			for d: Dictionary in win.soldiers if job.freed.is_empty() else []:
+				about.held.append({"name": d.name, "type": d.type, "hex": level.at(int(d.hex[0]), int(d.hex[1])), "facing": int(d.get("facing", 0))})
+	return about
 
 
 ## Whether one of yours is hidden, as far as you can know.
@@ -254,6 +279,10 @@ func end_turn() -> Array[Dictionary]:
 		return []
 	_events = []
 	_end_side()
+	_check_end()
+	if over != "":
+		return _events
+	var stood := Job.holders(self)
 	_start_side(Squad.THEIRS)
 	_in_red = {}
 	for s in _enemies():
@@ -274,6 +303,9 @@ func end_turn() -> Array[Dictionary]:
 					g.knows.erase(s.id)
 				_say({"kind": "hidden", "id": s.id})
 		_end_side()
+		job.after_enemy(self, stood)
+		_check_end()
+	if over == "":
 		turn += 1
 		_start_side(Squad.OURS)
 		Works.finish_openings(self)
@@ -286,7 +318,7 @@ func end_turn() -> Array[Dictionary]:
 
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
-	return {"version": 1, "id": id, "name": name, "level": level_id, "win": win, "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
+	return {"version": 1, "id": id, "name": name, "level": level_id, "win": win.duplicate(true), "job": job.to_dict(), "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
 			"charges": charges.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
@@ -299,6 +331,8 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.name = d.name
 	m.level_id = d.level
 	m.win = d.win
+	m.job = Job.from_dict(d.job)
+	m.exits = PackedStringArray(d.exits)
 	m.is_open = d.open
 	m.over = d.over
 	m.turn = int(d.turn)
@@ -394,6 +428,19 @@ func calm(g: Group) -> void:
 
 func look_at(s: Squad, hex: int) -> void:
 	_aim(s, hex, true)
+
+
+## The nearest hex where nobody is, for someone who comes in.
+func free_hex(near: int) -> int:
+	var taken := soldiers.filter(func(s: Squad) -> bool: return s.is_there()).map(func(s: Squad) -> int: return s.hex)
+	if near not in taken:
+		return near
+	var nobody := PackedByteArray()
+	nobody.resize(level.count)
+	for hex in Reach.find(level, near, level.count, 0, nobody).hexes:
+		if hex not in taken:
+			return hex
+	return near
 
 
 func watch(s: Squad) -> void:
@@ -648,17 +695,10 @@ func _end_side() -> void:
 
 
 func _check_end() -> void:
-	if over != "":
-		return
-	var standing := func(of_side: int) -> bool: return soldiers.any(func(s: Squad) -> bool: return s.side == of_side and not s.is_out())
-	match win.get("kind", ""):
-		"all_out":
-			if not standing.call(Squad.THEIRS):
-				over = "won"
-	if not win.is_empty() and over == "" and not standing.call(Squad.OURS):
-		over = "lost"
-	if over != "":
-		_finish()
+	if over == "":
+		over = job.check(self)
+		if over != "":
+			_finish()
 
 
 ## Who still stands is home, and who is down is lost.

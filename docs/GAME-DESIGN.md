@@ -262,9 +262,10 @@ In this order: is the alarm still on · calls · reports · reinforcements arriv
 | **Free** | As *Take*. The unit held there is then yours, and has to get out too |
 | **Break out** | Get a number of units over the marked edge |
 
-- **Anyone on foot can do the job.** Engineers place the big charge in one action, others need two turns. It doesn't use up their own charges.
-- **Slip away.** Once the job is done, every unit that is hidden at the end of the enemy's turn is home. The others break contact first, or walk off the map.
-- **Leaving is always possible** over a marked edge, for the rest of the mission. If everyone leaves and the job isn't done, the mission has failed.
+- **Anyone on foot can do the job.** Engineers place the big charge in one action, others need two turns. It doesn't use up their own charges. Two turns means the same person, on the same hex. A bridge that goes takes everyone on it along.
+- **Slip away.** Once the job is done, every unit that is hidden at the end of the next turn of the enemy is home. The others break contact first, or walk off the map.
+- Leaving is an action, on a hex of the edge.
+- **Leaving is always possible** over a marked edge, for the rest of the mission. If everyone leaves and the job isn't done, the mission has failed. So it has when nobody comes home, or when so many are lost that the job is no longer possible. The others can then still walk off.
 - **Who stays behind is lost.** So the last question is often: go back for Corin, or not?
 
 ### Rules for a mission map

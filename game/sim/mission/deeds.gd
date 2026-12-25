@@ -57,6 +57,10 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			Works.start_opening(m, s, target)
 		"set_off":
 			Works.set_off(m, s, target)
+		"work":
+			m.job.do_work(m, s)
+		"leave":
+			Job.leave(m, s, "edge")
 		"distract":
 			m._aim(s, target)
 			m._say({"kind": "stone", "id": s.id, "from": s.hex, "at": target, "facing": s.facing})
