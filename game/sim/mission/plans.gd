@@ -6,17 +6,17 @@ extends RefCounted
 ## A plan: {"problem", "tip", "stage", "chance", "why", "min", "max", "hits"}. `problem` is "" when it can be done, otherwise two words, and `tip` says what would help.
 ## `hits` is everyone it touches that the side knows of: {"id", "min", "max", "pins"}. `stage` is how far it came, to choose the best reason for the bar.
 
-const BUILT: Array[String] = ["shoot", "suppress", "storm", "grenades", "lane", "takedown", "distract"]
+const BUILT: Array[String] = ["shoot", "suppress", "storm", "grenades", "lane", "takedown", "distract", "rescue"]
 const ON_GROUND: Array[String] = ["grenades", "lane", "distract"]
 const ATTACKS: Array[String] = ["shoot", "suppress", "storm", "grenades"]  ## What gives you away.
-const NAMES := {"shoot": "Shoot", "suppress": "Suppress", "storm": "Storm", "grenades": "Grenades", "lane": "Fire lane", "takedown": "Takedown", "distract": "Distract"}
+const NAMES := {"shoot": "Shoot", "suppress": "Suppress", "storm": "Storm", "grenades": "Grenades", "lane": "Fire lane", "takedown": "Takedown", "distract": "Distract", "rescue": "Rescue"}
 
 
 static func why_no_action(m: Mission, s: Squad) -> String:
 	if m.over != "":
 		return "It's over"
 	if s.is_out():
-		return "Is out"
+		return "Is down" if s.is_down() else "Is out"
 	if s.side != m.side:
 		return "Not now"
 	return "Has acted" if s.acted else ""
@@ -150,9 +150,11 @@ static func of(m: Mission, s: Squad, action: String, target: int, from: int, kno
 		return _lane(m, s, plan, target, from)
 	if action == "distract":
 		return _distract(m, s, plan, target, from)
-	for other in m.foes(s):
+	for other in whom(m, s, action):
 		if other.id == target:
 			match action:
+				"rescue":
+					return _rescue(m, s, plan, other, from)
 				"shoot":
 					plan = shot(m, s, from, other, other.hex, other.is_low(), other.pinned != Squad.FREE)
 					if plan.problem == "" and _hides(m, s, from, known_only):
@@ -165,6 +167,11 @@ static func of(m: Mission, s: Squad, action: String, target: int, from: int, kno
 				"takedown":
 					return _takedown(m, s, plan, other, from)
 	return _no(plan, 1, "No target", _tip(m, s, action, "No target"))
+
+
+## The soldiers an action could be for: your enemies, or friends who are down.
+static func whom(m: Mission, s: Squad, action: String) -> Array[Squad]:
+	return m.soldiers.filter(func(other: Squad) -> bool: return other.side == s.side and other.is_down()) if action == "rescue" else m.foes(s)
 
 
 ## A shot of one soldier at another, from where they would stand, whoever's turn it is.
@@ -255,6 +262,14 @@ static func _takedown(m: Mission, s: Squad, plan: Dictionary, other: Squad, from
 	return plan
 
 
+static func _rescue(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: int) -> Dictionary:
+	if not m.level.is_next(from, other.hex):
+		return _no(plan, 3, "Not near", "%s must come next to %s, with nothing in between." % [s.name, other.name])
+	plan.chance = 100
+	plan.why = "always"
+	return plan
+
+
 static func _distract(m: Mission, s: Squad, plan: Dictionary, target: int, from: int) -> Dictionary:
 	if not m.level.can_stand(target) or target == from:
 		return _no(plan, 1, "No room", "A stone must land where someone can stand.")
@@ -339,7 +354,7 @@ static func places(m: Mission, s: Squad, action: String, from: int, one: bool = 
 static func bar(m: Mission, s: Squad, from: int) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for action in s.type.actions:
-		if action not in BUILT or (m.is_open and action in ["takedown", "distract"]):
+		if action not in BUILT or (m.is_open and action in ["takedown", "distract"]) or (action == "rescue" and whom(m, s, action).is_empty()):
 			continue
 		var best := {"problem": "No target", "tip": _tip(m, s, action, "No target"), "stage": -1}
 		if action in ON_GROUND:
@@ -349,7 +364,7 @@ static func bar(m: Mission, s: Squad, from: int) -> Array[Dictionary]:
 			elif not places(m, s, action, from, true).is_empty():
 				best = {"problem": "", "tip": ""}
 		else:
-			for target: int in [-1] + m.foes(s).map(func(other: Squad) -> int: return other.id):
+			for target: int in [-1] + whom(m, s, action).map(func(other: Squad) -> int: return other.id):
 				var plan := of(m, s, action, target, from)
 				if plan.problem == "":
 					best = plan
@@ -419,6 +434,8 @@ static func _tip(m: Mission, s: Squad, action: String, problem: String) -> Strin
 	match problem:
 		"It's over":
 			return "The mission has ended."
+		"Is down":
+			return "%s needs a friend next to him." % s.name
 		"Is out":
 			return "%s is out of the fight." % s.name
 		"Not now":
@@ -436,6 +453,8 @@ static func _tip(m: Mission, s: Squad, action: String, problem: String) -> Strin
 		"Not hidden":
 			return "A takedown only works unseen. %s must get out of their sight first." % s.name
 		"No target":
+			if action == "rescue":
+				return "Nobody is down."
 			if action == "distract":
 				return "Nobody you know of would hear a stone from here."
 			if action == "grenades":

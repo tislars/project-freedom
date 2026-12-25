@@ -10,7 +10,7 @@
   "actions": {
     "shoot": {"noise": 3},
     "distract": {"range": 8, "noise": 2},
-    "rescue": {"range": 1, "strength": 3, "noise": 0},
+    "rescue": {"range": 1, "strength": 3, "turns": 2, "noise": 0},
     "storm": {"range": 1, "damage": 6, "noise": 2},
     "grenades": {"uses": 2, "range": 6, "blast": 1, "damage": 3, "noise": 3},
     "suppress": {"blast": 2, "noise": 3},

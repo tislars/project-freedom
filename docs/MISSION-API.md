@@ -11,7 +11,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | Class | What it is |
 | --- | --- |
 | `Mission` | The whole state: `soldiers`, `turn`, `side` (whose turn), `over` ("", "won", "lost"), `level`. The only class that changes anything |
-| `Squad` | One soldier: `id`, `side` (`OURS` 0, `THEIRS` 1), `name`, `type`, `hex`, `facing`, `strength`, `pinned` (not 0: pinned), `watching`, `lane` (hexes), `moved`, `acted`, `is_out()`. Yours: `exposed`. Theirs: `group` |
+| `Squad` | One soldier: `id`, `side` (`OURS` 0, `THEIRS` 1), `name`, `type`, `hex`, `facing`, `strength`, `pinned` (not 0: pinned), `watching`, `lane` (hexes), `moved`, `acted`, `is_out()`. Yours: `exposed`, `is_down()`, `fallen` (was down once), `fate` ("", "home" or "lost"). Theirs: `group` |
 | `Group` | One enemy, or two who walk together: `mark` ("", "?" or "!") and `place`, where that was |
 | `SquadType` | Fixed values from `data/squads.json`: `strength`, `speed`, `reach`, `actions` |
 | `Level` | The place, never changes: `centre(hex)` in cm, `hex_at(point)`, `can_stand`, `distance`, `clear(a, b)` for sight, `cover(target, from)`, `house[hex]` (-1 outside) and `houses` (ids), `ground`, `places`, `edges` |
@@ -22,13 +22,14 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | Call | Gives |
 | --- | --- |
 | `reach(id)` | `Reach`, empty when he can't move now. 2 hexes when pinned |
-| `targets(id, from = -1, action = "shoot")` | A tag for each enemy your side knows: `id`, and a plan (below) |
-| `actions(id, from = -1)` | The bar: `action, name, problem, tip, left` (-1: no limit). With `problem` "" it has at least one target |
+| `targets(id, from = -1, action = "shoot")` | A tag for each enemy your side knows: `id`, and a plan (below). For `"rescue"`: for each friend who is down |
+| `actions(id, from = -1)` | The bar: `action, name, problem, tip, left` (-1: no limit). With `problem` "" it has at least one target. *Rescue* is only in it while someone is down |
 | `places(id, action, from = -1)` | For actions on the ground: the targets that make sense. `"grenades"`: hexes where it hits an enemy you know. `"distract"`: hexes where one hears the stone. `"lane"`: each lane that can lie there |
 | `lane_target(hex, direction)` | The target of a lane that starts on a hex. `Plans.lane_hexes(m, target)` gives its 6 hexes |
 | `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats, hidden, noise, hears, eyes`. For `"move"` the target is the hex |
 | `known(side)` | Who that side knows of and is still in the fight. **Draw only these enemies** |
 | `remembered()` | Enemies you saw before and don't see now: `id, hex, facing, turn` of the last time |
+| `down()` | Yours who lie there and can be rescued: `id, hex, turns` that are left, with this one. He is `is_out()`, but his hex is taken |
 | `is_hidden(id)` | Whether one of yours is hidden, as far as you can know |
 | `red(id)` | The red of an enemy you know: `dark` (sees you in the open) and `light` (notices you), lists of hexes. Changes when it turns, moves or gets a **!** |
 | `ghosts()` | Where each enemy you know will be after its next turn if nothing disturbs it: `id, path, hex, facing` |
@@ -46,7 +47,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 
 ## Do: returns a list of events
 
-`move(id, hex)`, `turn_to(id, facing)`, `act(id, action, target)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm` and `takedown` is a soldier, of `grenades` and `distract` a hex, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
+`move(id, hex)`, `turn_to(id, facing)`, `act(id, action, target)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm`, `takedown` and `rescue` is a soldier, of `grenades` and `distract` a hex, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
 
 | `kind` | Fields |
 | --- | --- |
@@ -61,13 +62,15 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `hurt` | `id`, `at`, `damage`, `strength` |
 | `pinned`, `free` | `id`. Down, and up again |
 | `watch` | `id`, `facing`. An enemy that waits for who moves in its front |
-| `out` | `id`, `at`. He falls |
+| `out` | `id`, `at`. He falls. One of yours: he is gone for good |
+| `down` | `id`, `at`, `turns` you have to rescue him. One of yours, for the first time |
+| `rescued` | `id`, `target`, `from`, `at`, `facing`, `strength` he is back with. He can act next turn |
 | `spotted`, `lost` | `id`, `at`. An enemy comes into view (`facing`, `new` 1 for the first time), or goes out of it |
 | `exposed`, `hidden` | `id`, one of yours. They know of him, and no longer |
 | `noise` | `level`, `at`, `reach`. Yours only |
 | `mark` | `id`, `mark`, `at`. One for each soldier of the group. "" when it gives up looking |
 | `side` | `side`, `turn`. That side's turn begins |
-| `end` | `won` 1 or 0. After this nothing can be done |
+| `end` | `won` 1 or 0, `soldiers`: what became of each of yours, `id, fate` "home", "wounded" (home, but was down) or "lost". After this nothing can be done |
 
 New rules add new kinds, so skip a kind you don't know.
 

@@ -103,6 +103,15 @@ func remembered() -> Array[Dictionary]:
 	return list
 
 
+## Yours who are down and can still be rescued: {"id", "hex", "turns"}, how many of your turns are left with this one.
+func down() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	for s in soldiers:
+		if s.is_down():
+			list.append({"id": s.id, "hex": s.hex, "turns": mini(s.down_till - turn + 1, SquadType.number("rescue", "turns"))})
+	return list
+
+
 ## Whether one of yours is hidden, as far as you can know.
 func is_hidden(soldier: int) -> bool:
 	var s := soldiers[soldier]
@@ -157,6 +166,9 @@ func reach(soldier: int) -> Reach:
 			taken[other.hex] = 1
 	for other in foes(s):
 		taken[other.hex] = 1
+	for other in soldiers:
+		if other.is_down():
+			taken[other.hex] = 1
 	var far := 0
 	var quiet := s.type.sneak() - s.steps
 	if Plans.why_no_move(self, s) == "":
@@ -170,11 +182,11 @@ func preview(soldier: int, action: String, target: int, from: int = -1) -> Dicti
 	return Plans.preview(self, soldiers[soldier], action, target, from)
 
 
-## Every enemy its side knows, with what the action would do from a hex. For the tags on the enemies.
+## Every enemy its side knows, or for "rescue" every friend who is down, with what the action would do from a hex. For the tags on the enemies.
 func targets(soldier: int, from: int = -1, action: String = "shoot") -> Array[Dictionary]:
 	var s := soldiers[soldier]
 	var list: Array[Dictionary] = []
-	for other in foes(s):
+	for other in Plans.whom(self, s, action):
 		var plan := Plans.of(self, s, action, other.id, from if from >= 0 else s.hex)
 		plan.id = other.id
 		plan.erase("stage")
@@ -555,9 +567,22 @@ func _fall(s: Squad) -> void:
 	s.pinned = Squad.FREE
 	s.watching = false
 	s.lane = PackedInt32Array()
-	_say({"kind": "out", "id": s.id, "at": s.hex})
 	if s.side == Squad.THEIRS:
+		_say({"kind": "out", "id": s.id, "at": s.hex})
 		_miss(s)
+	elif s.fallen:
+		_lose(s)
+	else:
+		s.fallen = true
+		s.down_till = turn + SquadType.number("rescue", "turns")
+		_say({"kind": "down", "id": s.id, "at": s.hex, "turns": SquadType.number("rescue", "turns")})
+
+
+## One of yours is gone for good.
+func _lose(s: Squad) -> void:
+	s.down_till = 0
+	s.fate = "lost"
+	_say({"kind": "out", "id": s.id, "at": s.hex})
 
 
 func _enemies() -> Array[Squad]:
@@ -577,9 +602,11 @@ func _start_side(next_side: int) -> void:
 	_say({"kind": "side", "side": side, "turn": turn})
 
 
-## Whoever began the turn pinned gets up at its end.
+## Whoever began the turn pinned gets up at its end. Whoever is down for too long is lost.
 func _end_side() -> void:
 	for s in soldiers:
+		if side == Squad.OURS and s.is_down() and turn >= s.down_till:
+			_lose(s)
 		if s.side == side and s.pinned == Squad.LAST_TURN:
 			s.pinned = Squad.FREE
 			_say({"kind": "free", "id": s.id})
@@ -596,4 +623,17 @@ func _check_end() -> void:
 	if not win.is_empty() and over == "" and not standing.call(Squad.OURS):
 		over = "lost"
 	if over != "":
-		_say({"kind": "end", "won": 1 if over == "won" else 0})
+		_finish()
+
+
+## Who still stands is home, and who is down is lost.
+func _finish() -> void:
+	var list: Array[Dictionary] = []
+	for s in soldiers:
+		if s.side == Squad.OURS:
+			if s.is_down():
+				_lose(s)
+			elif s.fate == "":
+				s.fate = "lost" if s.is_out() else "home"
+			list.append({"id": s.id, "fate": "wounded" if s.fate == "home" and s.fallen else s.fate})
+	_say({"kind": "end", "won": 1 if over == "won" else 0, "soldiers": list})

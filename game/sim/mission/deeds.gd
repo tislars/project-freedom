@@ -41,6 +41,16 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			m._say({"kind": "takedown", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing})
 			m._hurt(other, SquadType.number("takedown", "damage"))
 			m._attacked(other, s)
+		"rescue":
+			var other := m.soldiers[target]
+			m._aim(s, other.hex)
+			other.strength = SquadType.number("rescue", "strength")
+			other.down_till = 0
+			other.moved = true
+			other.acted = true
+			m._say({"kind": "rescued", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing, "strength": other.strength})
+			for enemy in m._enemies():
+				m._perceive(enemy, other)
 		"distract":
 			m._aim(s, target)
 			m._say({"kind": "stone", "id": s.id, "from": s.hex, "at": target, "facing": s.facing})
@@ -96,7 +106,7 @@ static func walk(m: Mission, s: Squad, path: PackedInt32Array, pace: String) -> 
 	s.moved = true
 	var told := 0
 	for i in range(1, path.size()):
-		if m.soldiers.any(func(other: Squad) -> bool: return other.hex == path[i] and not other.is_out()):
+		if m.soldiers.any(func(other: Squad) -> bool: return other.hex == path[i] and other.is_there()):
 			say_move(m, s, path.slice(told, i))  # Someone it didn't know of stands there.
 			return
 		var was_seen := s.spotted

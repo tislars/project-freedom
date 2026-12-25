@@ -308,7 +308,7 @@ func test_losing() -> void:
 	var events: Array[Dictionary] = []
 	while m.over == "":
 		events = m.end_turn()
-	same([m.over, events[-1]], ["lost", {"kind": "end", "won": 0}], "all of yours are out")
+	same([m.over, events[-1]], ["lost", {"kind": "end", "won": 0, "soldiers": [{"id": s.id, "fate": "lost"}] as Array[Dictionary]}], "all of yours are out")
 
 
 func test_the_new_state_goes_through_json() -> void:

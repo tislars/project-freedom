@@ -23,7 +23,7 @@ static func act(m: Mission, s: Squad) -> void:
 static func next_step(m: Mission, s: Squad, known_only: bool = false) -> Dictionary:
 	var friends := {}
 	for other in m.soldiers:
-		if other.side == s.side and other != s and not other.is_out() and (other.spotted or not known_only):
+		if other.is_down() or (other.side == s.side and other != s and not other.is_out() and (other.spotted or not known_only)):
 			friends[other.hex] = true
 	var stay := {"path": PackedInt32Array([s.hex]), "facing": s.facing, "step": s.step, "errand": s.errand}
 	if m.is_open or s.group.mark == "!" or s.pinned:

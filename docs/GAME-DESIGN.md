@@ -106,7 +106,7 @@ Never below 5 or above 100. So: at someone behind a low wall 45%, from his side 
 
 ### Down
 
-- One of your units at 0 strength is **down** for two of your turns. Nobody shoots at it.
+- One of your units at 0 strength is **down** for two of your turns. Nobody shoots at it, and nobody can walk over it.
 - A friend next to it can **rescue** it: it is back with 3 strength and can act next turn.
 - **Too late means gone for good. So does going down twice in one mission,** and being down when the mission ends.
 - An enemy at 0 is out, and leaves a body.
