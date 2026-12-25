@@ -585,7 +585,7 @@ func _on_timer() -> void:
 		_save()
 	board.selected = -1
 	_refresh()
-	_said.text = "You don't have the command points for the stopwatch" if not Stopwatch.ready(battle, 0) else ("Stopwatch on: the turn stops after beat 3 if a new enemy appears within 5 hexes, or a unit of yours is pinned, broken, stopped or lost against the forecast. Then you can go on, or pay %d command point and give two units new orders" % Command.price("stopwatch") if _armed else "Stopwatch off: the turn plays to its end")
+	_said.text = "You don't have the command points for the stopwatch" if not Stopwatch.ready(battle, 0) else ("Stopwatch on: the turn stops after beat 3 if a new enemy appears within 5 hexes, or a unit of yours is pinned, broken, stopped or lost against the forecast. Then you can go on, or pay %d command points and give two units new orders" % Command.price("stopwatch") if _armed else "Stopwatch off: the turn plays to its end")
 
 
 ## Passes the light of this moment to the ground, and the time to the traces.

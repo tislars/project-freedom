@@ -113,11 +113,11 @@ Any order can start on a later beat. Timing connects the plan: the mortars land 
 
 ### The stopwatch
 
-For a command point you can stop a turn halfway, when things go wrong, and give two units new orders.
+For 2 command points you can stop a turn halfway, when things go wrong, and give two units new orders.
 
 - While planning you turn it on. It stays on until you use it or turn it off, and it costs nothing as long as you don't use it. It turns off when you can't pay for it any more.
 - The turn then stops after beat 3, but only for something you couldn't have foreseen: a new enemy within 5 hexes of one of your units, or a unit of yours that is pinned, broken, stopped by an enemy, or lost, when the forecast didn't say so for any beat of this turn. Otherwise the turn plays on.
-- You can go on, which is free. Or you change the orders of one or two units that aren't broken, from beat 4. That costs the point.
+- You can go on, which is free. Or you change the orders of one or two units that aren't broken, from beat 4. That costs the points.
 - The first of them becomes a contact for the enemy, wherever it is: it is heard on the radio.
 - A new order replaces the old one completely, also when that one waited for a signal. It can wait for a signal itself. If the unit that should give a signal gets another path, the signal comes at the end of the new one.
 - Mortars that have fired this turn can't fire again. A bridge and manning a gun take a whole turn, so they can't start halfway. A storm ordered then is never a surprise. Nobody climbs on a tank halfway. Riders can choose a later beat to get off, and whoever already got off gets no new orders.
@@ -131,12 +131,12 @@ Everything special comes out of one small budget. Both sides start a battle with
 | --- | --- | --- |
 | Papers in a satchel | 1 | The turn starts |
 | A signal | 1 | The light goes up |
-| New orders in a stopped turn | 1 | You give them, after beat 3 |
+| New orders in a stopped turn | 2 | You give them, after beat 3 |
 | A plane | 2 | The turn ends, and it comes |
 
 - **There is no other limit per battle.** You can fire three signals, or write papers three times. Limits within a turn stay, such as two units that wait or one plane.
 - **What happens first is paid first,** in the order of the table and then of the beats. Of two signals on the same beat, a fixed order of the units decides, and the forecast shows who goes. This is the same for both sides.
-- **You may plan more than you can pay,** for example two signals with one point left, so that whichever comes first goes up. The screen then warns you. A plane that can't be paid at the end of the turn doesn't come, and only its own side is told. A unit whose signal can't be paid stays, holds and doesn't fire, as when no signal comes. New orders that wait for a signal themselves need two points.
+- **You may plan more than you can pay,** for example two signals with one point left, so that whichever comes first goes up. The screen then warns you. A plane that can't be paid at the end of the turn doesn't come, and only its own side is told. A unit whose signal can't be paid stays, holds and doesn't fire, as when no signal comes. New orders that wait for a signal themselves need three points.
 - **You never see what the enemy has left,** and he doesn't know it of you. You can count the lights you saw, the orders you heard on the radio, the planes and the papers you found. Papers that nobody has found show nowhere.
 - Orders of ordinary units never cost anything. What a specialist does and the skills of veterans don't either.
 

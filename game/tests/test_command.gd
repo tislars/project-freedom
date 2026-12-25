@@ -28,7 +28,7 @@ func test_points_at_the_start() -> void:
 		var data := Battle.load_data(id)
 		var points := 4 if id in ["ostrel", "brannock"] else 3
 		same(Battle.create(data, 0).command, PackedInt32Array([points, points]), "%s, %d turns" % [id, int(data.get("turns", 8))])
-	same(["signal", "stopwatch", "satchel", "flight"].map(Command.price), [1, 1, 1, 2], "prices")
+	same(["signal", "stopwatch", "satchel", "flight"].map(Command.price), [1, 2, 1, 2], "prices")
 
 
 ## Three signals in a battle are fine now, and a fourth isn't.
@@ -88,12 +88,15 @@ func test_papers_are_paid_before_the_first_signal() -> void:
 
 func test_new_orders_halfway_are_paid_before_later_signals() -> void:
 	var b := _wait()
-	b.command[0] = 1
+	b.command[0] = 2
 	b.begin({0: Order.along(way(b, [Vector2i(3, 1)]), Order.MOVE, 4), 1: _go(b, 1).on_signal(0, Order.ARRIVED)})
 	b.play(Battle.STOP)
 	same(Command.cost(b, 0, {}), 1, "the signal can still come")
-	same(Command.cost(b, 0, {3: _go(b, 3)}), 2, "with new orders it may cost two")
-	yes(b.problem(b.units[2], _go(b, 2).on_signal(0, Order.ARRIVED)) != "", "new orders that wait need two points")
+	same(Command.cost(b, 0, {3: _go(b, 3)}), 3, "with new orders it may cost three")
+	yes(b.problem(b.units[2], _go(b, 2).on_signal(0, Order.ARRIVED)) != "", "new orders that wait need three points")
+	b.command[0] = 3
+	same(b.problem(b.units[2], _go(b, 2).on_signal(0, Order.ARRIVED)), "", "and three are enough")
+	b.command[0] = 2
 	b.redirect({3: _go(b, 3)})
 	b.play(Battle.BEATS)
 	same([b.units[3].hex % 16, _beats(b, "signal"), b.command[0]], [3, [], 0], "the new orders are paid, the signal isn't")
@@ -117,6 +120,19 @@ func test_a_plane_is_paid_last() -> void:
 		same([b.command[0], b.flights[0].is_empty(), b.view(1).engines(1) == ""], [1 if signals else 0, signals, signals], "the signal came first" if signals else "it comes")
 
 
+## Three points don't pay for new orders and a plane in the same turn.
+func test_new_orders_can_cost_you_the_plane() -> void:
+	var b := _wait()
+	b.begin({Battle.flyer(0): Order.flight(b.map.at(8, 5), 0)})
+	b.play(Battle.STOP)
+	same(Command.cost(b, 0, {3: _go(b, 3)}), 4, "both together")
+	var f := Forecast.make(b, 0, {3: _go(b, 3)}, {}, {})
+	yes("No command points left for your plane: it won't come" in f.lines, "the forecast says so: %s" % f.lines)
+	b.redirect({3: _go(b, 3)})
+	b.play(Battle.BEATS)
+	same([b.command[0], b.flights[0]], [1, {}], "the new orders came first")
+
+
 func test_what_a_plan_may_cost() -> void:
 	var b := _wait(PLACES)
 	var orders := {1: _go(b, 1)}
@@ -124,7 +140,7 @@ func test_what_a_plan_may_cost() -> void:
 	orders[1] = orders[1].on_signal(0, Order.ARRIVED)
 	orders[2] = _go(b, 2).on_signal(0, Order.ARRIVED)
 	same(Command.cost(b, 0, orders), 1, "one light for two units")
-	same(Command.cost(b, 0, orders, true), 2, "and the stopwatch")
+	same(Command.cost(b, 0, orders, true), 3, "and the stopwatch")
 	same(Command.cost(b, 1, orders), 0, "the other side pays nothing")
 
 

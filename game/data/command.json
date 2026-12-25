@@ -2,5 +2,5 @@
   "points": 3,
   "points_long": 4,
   "long": 12,
-  "prices": {"signal": 1, "stopwatch": 1, "satchel": 1, "flight": 2}
+  "prices": {"signal": 1, "stopwatch": 2, "satchel": 1, "flight": 2}
 }

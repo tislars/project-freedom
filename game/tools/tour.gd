@@ -1099,7 +1099,7 @@ func _stopwatch() -> void:
 	b.orders = BattleScreen.from_pairs(saved.half.again)
 	b._refresh()
 	await execute(b)
-	check(b._state == "watch" and b.battle.command[0] == 2 and b.history.size() == 1 and b.board.beat() >= 3, "the turn goes on from beat 3")
+	check(b._state == "watch" and b.battle.command[0] == 1 and b.history.size() == 1 and b.board.beat() >= 3, "the turn goes on from beat 3")
 	check(b._story.any(func(e: Dictionary) -> bool: return e.t == "radio" and e.unit == tank.id), "the radio is heard")
 	check(not b._undo.visible and b._pause.visible and b._skip.visible, "with the usual buttons")
 	b.board.running = false
@@ -1111,9 +1111,9 @@ func _stopwatch() -> void:
 	b.board.clock = 99
 	await ready_to_plan(b)
 	check(not b._armed and b._timer.visible and b._replay.visible and not b._undo.visible, "and it is off again")
-	b.battle.command[0] = 0
+	b.battle.command[0] = 1
 	await press(b._timer)
-	check(not b._armed and b._said.text.begins_with("You don't have the command points"), "a tap says that no points are left")
+	check(not b._armed and b._said.text.begins_with("You don't have the command points"), "a tap says that one point is not enough")
 	await shot("16-used")
 	await _stopped_and_left()
 
@@ -1479,12 +1479,10 @@ func _planes() -> void:
 	check(b.orders[key].target == b.battle.map.at(15, 8), "a tap on the line does too")
 	check(b._pins.get_global_rect().position.x >= b._air.get_global_rect().end.x and b._info.text.contains("Costs 2 of your 3 points"), "with its price")
 	await shot("20-line")
-	b.battle.command[0] = 2
 	b._armed = true
 	b._refresh()
-	check(b._said.text.begins_with("This plan can cost 3 command points, and you have 2"), "a warning when it can cost too much: " + b._said.text)
+	check(b._said.text.begins_with("This plan can cost 4 command points, and you have 3"), "a warning when it can cost too much: " + b._said.text)
 	await shot("23-plane-too-much")
-	b.battle.command[0] = 3
 	b._armed = false
 	b._refresh()
 	check(Order.from_dict(BattleScreen.saved_game().draft[str(key)]).target == b.battle.map.at(15, 8), "it is in the save")
@@ -1749,10 +1747,10 @@ func _satchel() -> void:
 	b._refresh()
 	check(b._pins.visible and b._said.text.begins_with("Can cost 1 of your 4 command points"), "it says what the plan can cost: " + b._said.text)
 	await shot("23-points")
-	b.battle.command[0] = 1
+	b.battle.command[0] = 2
 	await press(b._timer)
 	b._refresh()
-	check(b._said.text.begins_with("This plan can cost 2 command points, and you have 1"), "and warns when that is too much: " + b._said.text)
+	check(b._said.text.begins_with("This plan can cost 3 command points, and you have 2"), "and warns when that is too much: " + b._said.text)
 	await shot("23-too-much")
 	await press(b._timer)
 	b.battle.command[0] = 4
