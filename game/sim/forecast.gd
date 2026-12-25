@@ -9,7 +9,7 @@ var after: Battle
 var outcomes: Dictionary = {}  ## Unit id to a short text, for units to which something happens.
 var reasons: Dictionary = {}  ## Unit id to a sentence: what happens to it, and why.
 var lines: PackedStringArray = []
-var halfway: Dictionary = {}  ## What Stopwatch.trouble finds after beat 3.
+var trouble: Dictionary = {}  ## The worst that happens to each unit of this side, as Stopwatch.trouble tells it.
 var unsure: bool = false  ## Unidentified or old contacts could change this.
 
 
@@ -33,16 +33,16 @@ static func make(battle: Battle, side: int, orders: Dictionary, assumed: Diction
 			all[e.id] = AI.carry_on(f.after, e, dir) if dir >= 0 else Order.hold()
 		else:
 			all[e.id] = AI.carry_on(f.after, e)
+	f.after.after_beat = func() -> void: Stopwatch.worst(f.trouble, Stopwatch.trouble(f.after, side))
 	if f.after.halfway():
 		for e in f.after.units:
 			if e.side != side:
 				f.after.give(e, all[e.id])
 		f.after.redirect(orders)
+		f.after.play(Battle.BEATS)
 	else:
-		f.after.begin(all)
-		f.after.play(Battle.STOP)
-		f.halfway = Stopwatch.trouble(f.after, side)
-	f.after.play(Battle.BEATS)
+		f.after.resolve(all)
+	f.after.after_beat = Callable()
 	f._tell(side)
 	# Whether or not the enemy called something in, which this side can't know.
 	if battle.data.has("supplies") and battle.turn < battle.last_turn():

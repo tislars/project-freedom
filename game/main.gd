@@ -330,7 +330,7 @@ func _choose(id: String) -> void:
 ## Starts a battle, but asks first when that would give up a saved one in which something was done.
 func play(id: String) -> void:
 	var saved := BattleScreen.saved_game()
-	if saved.is_empty() or (saved.turns.is_empty() and saved.draft.is_empty()):
+	if saved.is_empty() or (saved.turns.is_empty() and saved.draft.is_empty() and not saved.has("half")):
 		open(id, _seed(id))
 		return
 	_ask = ColorRect.new()

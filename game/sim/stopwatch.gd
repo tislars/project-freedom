@@ -18,7 +18,14 @@ static func trouble(b: Battle, side: int) -> Dictionary:
 	return found
 
 
-## What this side didn't expect: {unit, hex, text}. foreseen: the trouble that its forecast had told of.
+## Keeps the worst of both for each unit, in the first.
+static func worst(all: Dictionary, more: Dictionary) -> void:
+	for id: int in more:
+		if WORSE.find(more[id]) > WORSE.find(all.get(id, "")):
+			all[id] = more[id]
+
+
+## What this side didn't expect: {unit, hex, text}. foreseen: the trouble that its forecast had told of, on any beat.
 static func surprises(b: Battle, side: int, foreseen: Dictionary) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for id: int in b.known[side]:
@@ -42,4 +49,4 @@ static func answer(b: Battle, side: int, foreseen: Dictionary, leader: Dictionar
 
 ## The trouble that this side's own forecast tells of, with these orders of its own.
 static func foresee(b: Battle, side: int, orders: Dictionary) -> Dictionary:
-	return Forecast.make(b, side, orders, {}, {}).halfway if b.stops[side] > 0 else {}
+	return Forecast.make(b, side, orders, {}, {}).trouble if b.stops[side] > 0 else {}

@@ -18,6 +18,8 @@ const LANDS := 0.25
 const APART := 0.26  ## Between volleys at the same target.
 const SHELLING := 1.2
 const SIGNAL := 1.3  ## A light goes up.
+const RADIO := 1.0  ## Someone is heard on the radio, halfway the turn.
+const SLOWING := 1.2  ## The last seconds before a turn that stops halfway.
 const LEAVING := 1.4  ## Units go out over an exit.
 const SHUT := 2  ## Hexes around the middle of where the way home is closed.
 const PAUSE := 0.55  ## After an important moment.
@@ -62,6 +64,8 @@ var frames: Array[Dictionary] = []
 var story: Array[Dictionary] = []
 var clock: float = -1.0
 var running: bool = false
+var halting: bool = false  ## The playback slows down at its end, because the turn stops there.
+var surprises: Array[Dictionary] = []  ## {hex, text}: what the player didn't expect in a stopped turn.
 var _beats: Array[Dictionary] = []  ## When things happen in each beat, in seconds. See _schedule.
 var _press: int = -1
 var _press_at: Vector2
@@ -332,6 +336,11 @@ func _schedule(n: int) -> Dictionary:
 			e.length = SIGNAL
 	if b.events.any(func(e: Dictionary) -> bool: return e.t == "signal"):
 		t = maxf(t, b.settled) + SIGNAL
+	for e: Dictionary in b.events:
+		if e.t == "radio":
+			e.start = maxf(t, b.settled)
+	if b.events.any(func(e: Dictionary) -> bool: return e.t == "radio"):
+		t = maxf(t, b.settled) + RADIO
 	# Units leave the map after everything else, at the end of the turn.
 	for e: Dictionary in b.events:
 		if (e.t in ["out", "surrender"] and now.has(e.unit) and now[e.unit].seen) or e.has("token"):
@@ -360,6 +369,11 @@ func length() -> float:
 	return lead + (_beats[-1].from + _beats[-1].length * _beats[-1].pace if not _beats.is_empty() else 0.0)
 
 
+## The second at which everything in this beat has landed.
+func after_moves(n: int) -> float:
+	return lead + _beats[n - 1].from + _beats[n - 1].settled * _beats[n - 1].pace
+
+
 ## The beat that is playing.
 func beat() -> int:
 	var n := 1
@@ -384,7 +398,7 @@ func part() -> float:
 func _process(delta: float) -> void:
 	_grid.visible = planning
 	if clock >= 0 and running:
-		clock += delta
+		clock += delta * (clampf((length() - clock) / SLOWING, 0.25, 1.0) if halting else 1.0)
 		queue_redraw()
 	if large and _down and _dragging:
 		_pull(delta)
@@ -467,6 +481,10 @@ func _draw() -> void:
 			draw_dashed_line(at(s.line[i - 1]), at(s.line[i]), Color(0, 0, 0, 0.45), 5.0, 10.0, true, true)
 			draw_dashed_line(at(s.line[i - 1]), at(s.line[i]), Look.FLARE, 2.5, 10.0, true, true)
 		Look.flare(self, at(s.line[1]) + Vector2(25, -25), 1.0)
+	for s in surprises:
+		draw_circle(at(s.hex), 44, Color(0, 0, 0, 0.4), false, 5.0, true)
+		draw_circle(at(s.hex), 44, Color("fff6d8"), false, 2.5, true)
+		lights.append([at(s.hex), 110.0, Color("fff6d8")])
 	for a in aims:
 		_aim(at(a.from), at(a.to), 1.0 if a.strong else 0.4)
 	if turning and tokens.has(selected):
@@ -487,6 +505,8 @@ func _draw() -> void:
 			_label(at(tokens[id].hex), [Vector2(0, -36)], word, Color("f3ecd6") if good else Color("8d8468"), Look.INK, 16)
 	for id in ids:
 		_state(at(tokens[id].hex), tokens[id])
+	for s in surprises:
+		_label(at(s.hex), [Vector2(0, 56), Vector2(0, -56), Vector2(70, 0), Vector2(-70, 0)], s.text, Color("fff6d8"), Look.INK, 17)
 	for n in notes:
 		var home := Vector2(0, 38 if n.get("below", true) else -38)
 		# A label may shift a little, but never so far that it seems to belong to another unit.
@@ -898,6 +918,8 @@ func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, 
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Surrenders", Look.FOE if frames[-1][e.unit].side == 1 else Look.MINE, paper, 17)
 		"signal":
 			_label(at(e.hex), [Vector2(0, 42), Vector2(0, -52)], "Signal" if e.side == 0 else "Enemy signal", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
+		"radio":
+			_label(at(e.hex), [Vector2(0, 42), Vector2(0, -52)], "New orders" if e.side == 0 else "Enemy gives new orders", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
 		"cache":
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "You take the supplies" if e.side == 0 else "Enemy takes the supplies", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
 		"arrive":

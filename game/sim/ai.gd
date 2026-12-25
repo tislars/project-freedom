@@ -17,7 +17,7 @@ const GIVES_UP := 8  ## How much sooner it goes for an enemy that is cut off.
 const TRIES := 4  ## Places it looks at to close the way home of the enemy.
 const BAG := "Close the bag"
 const REOPEN := "Reopen the way"
-const WORTH := 12  ## What new orders halfway must gain, because a side can do that only once.
+const WORTH := 20  ## What new orders halfway must gain, because a side can do that only once.
 const NEAREST := 3  ## Units it then considers, besides mortars.
 const MARGIN := 6  ## Plans this close to the best are as good; the seed picks one.
 

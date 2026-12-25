@@ -803,6 +803,7 @@ func _tour() -> void:
 	check(Array(b.battle.zone).all(func(z: int) -> bool: return not panel.grow(33).has_point(b.board.get_global_transform() * b.board.at(z))), "the objective is in view behind the result")
 	await shot("7-end")
 	await _signals()
+	await _stopwatch()
 	await _two_places()
 	await _reinforcements()
 	await _cut_off()
@@ -878,6 +879,117 @@ func _signals() -> void:
 	await ready_to_plan(b)
 	check(b.board.tokens.has(foes[0].id) and b._what.text.contains("the enemy fired a signal"), "and it is on your map: " + b._what.text)
 	await shot("15-enemy-after")
+
+
+## An anti-tank gun shows itself in a wood: the turn stops, is left and continued, and two units get new orders.
+func _stopwatch() -> void:
+	main.open("halden", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var mine := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 0)
+	var foes := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1)
+	var tank := mine.filter(func(u: Unit) -> bool: return u.kind == UnitType.TANK)[0] as Unit
+	var mortar := mine.filter(func(u: Unit) -> bool: return u.type.barrage > 0)[0] as Unit
+	for i in foes.size():
+		foes[i].hex = b.battle.map.at(22, 2 + i)
+	for i in mine.size():
+		mine[i].hex = b.battle.map.at(1 + i % 3, 4 + i)
+	tank.hex = b.battle.map.at(6, 12)
+	mortar.hex = b.battle.map.at(5, 13)
+	foes[0].kind = UnitType.index("atgun")
+	foes[0].type = UnitType.all[foes[0].kind]
+	foes[0].hex = b.battle.map.at(11, 12)
+	b.battle.known = [{}, {}]
+	b.battle.look()
+	b.enemy_orders = {}
+	b._refresh()
+	check(not b.board.tokens.has(foes[0].id), "nobody knows of the gun")
+	check(b._timer.visible and b._timer.size.x >= Look.TOUCH and b._timer.size.y >= Look.TOUCH, "the stopwatch is large enough for a finger")
+	await press(b._timer)
+	check(b._armed and b._said.text.begins_with("Stopwatch on"), "a tap turns it on, and says what it does")
+	await shot("16-armed")
+	await drag(b, range(6, 11).map(func(c: int) -> Vector2i: return Vector2i(c, 12)))
+	await execute(b)
+	check(b._state == "watch" and b.battle.halfway() and b.history.is_empty(), "the turn has only been played to beat 3")
+	check(b.board.frames.size() == 4, "and nothing after that is on the screen")
+	b.board.clock = b.board.length() - 0.3
+	await wait(2.0)
+	check(b._state == "stop" and b._go_on.is_visible_in_tree() and b._redirect.is_visible_in_tree() and not b._pause.visible, "it stops, with two choices")
+	check(b._watch_label.text.contains("anti-tank gun") and b.board.surprises.size() > 0, "and says why: " + b._watch_label.text)
+	check(b.get_global_rect().encloses(b._watch.get_global_rect()), "the choices fit on the screen")
+	await shot("16-stopped")
+	await press(b._redirect)
+	check(b._state == "plan" and b.board.planning and not b._undo.visible, "new orders")
+	await tap(at(b, tank.hex % 24, 12))
+	check(b._beat_buttons[2].disabled and not b._beat_buttons[3].disabled, "the first three beats have passed")
+	await drag(b, [Vector2i(tank.hex % 24, 12), Vector2i(tank.hex % 24 - 1, 12)])
+	check(b.orders.has(tank.id) and b.orders[tank.id].start == 4, "the tanks go back from beat 4")
+	await press(b._order_buttons[Order.FALL_BACK])
+	await shot("16-fall-back")
+	await tap(at(b, 5, 13))
+	await press(b._order_buttons[Order.BARRAGE])
+	await tap(at(b, 11, 12))
+	check(b.orders.size() == 2 and b.orders[mortar.id].start == 4, "the mortar shells the gun on beat 4")
+	var third := mine.filter(func(u: Unit) -> bool: return u != tank and u != mortar)[0] as Unit
+	var c := Vector2i(third.hex % 24, third.hex / 24)
+	await drag(b, [c, c + Vector2i(1, 0)])
+	check(b.orders.size() == 2 and b._said.text.begins_with("Only two units"), "a third unit is refused")
+	b.board.selected = -1
+	b._refresh()
+	check(b._undo.visible and b._what.text.contains(tank.name), "it says who the enemy will hear: " + b._what.text)
+	await shot("16-new-orders")
+	# Leaving and coming back finds the same stopped turn. The gun was put there by hand, so only the save is compared.
+	var saved := BattleScreen.saved_game()
+	check(saved.has("half") and BattleScreen.from_pairs(saved.half.again).keys() == [tank.id, mortar.id], "the stopped turn is in the save, with the first one first")
+	await press(b._undo)
+	check(b.orders.is_empty(), "both can be taken back")
+	b.orders = BattleScreen.from_pairs(saved.half.again)
+	b._refresh()
+	await execute(b)
+	check(b._state == "watch" and b.battle.stops[0] == 0 and b.history.size() == 1 and b.board.beat() >= 3, "the turn goes on from beat 3")
+	check(b._story.any(func(e: Dictionary) -> bool: return e.t == "radio" and e.unit == tank.id), "the radio is heard")
+	b.board.running = false
+	var radio: Dictionary = b._story.filter(func(e: Dictionary) -> bool: return e.t == "radio")[0]
+	b.board.clock = Sound.when(b.board, radio) + 0.3
+	b.board.queue_redraw()
+	await shot("16-radio")
+	b.board.running = true
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(not b._armed and b._timer.visible and b._replay.visible and not b._undo.visible, "and it is used")
+	await press(b._timer)
+	check(not b._armed and b._said.text.begins_with("You have used"), "a tap says so")
+	await shot("16-used")
+	await _stopped_and_left()
+
+
+## A real battle that is left in a stopped turn, and continued.
+func _stopped_and_left() -> void:
+	main.open("halden", 0)
+	var b: BattleScreen = main._screen
+	for i in 6:
+		await ready_to_plan(b)
+		b._armed = true
+		b.orders = AI.new().plan(b.battle.view(0), 0, 1)
+		b._execute()
+		if b.battle.halfway():
+			break
+		b.board.clock = 99
+	check(b.battle.halfway(), "something unexpected happened on turn %d" % b.battle.turn)
+	b.board.clock = 99
+	while b._state != "stop":
+		await wait(0.1)
+	var before := [b.battle.turn, b._snapshot(), b._why, b.enemy_plan]
+	main.home()
+	await wait(0.2)
+	main._continue()
+	b = main._screen
+	await wait(0.2)
+	check(b._state == "stop" and [b.battle.turn, b._snapshot(), b._why, b.enemy_plan] == before, "the battle goes on in the same stopped turn")
+	await press(b._go_on)
+	check(b.battle.stops[0] == 1 and b._armed, "going on is free")
+	b.board.clock = 99
+	await ready_to_plan(b)
 
 
 func _shot_of_signal(b: BattleScreen, name: String) -> void:

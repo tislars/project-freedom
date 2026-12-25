@@ -62,10 +62,10 @@ func test_what_the_forecast_said_is_not_unexpected() -> void:
 
 func test_a_unit_that_is_stopped_is_unexpected() -> void:
 	var b := field()
-	put(b, 0, "tank", 3, 5)
-	put(b, 1, "tank", 7, 5)
+	put(b, 0, "scouts", 3, 5)
+	put(b, 1, "scouts", 8, 5)
 	b.look()
-	var why := _halfway(b, {0: Order.along(way(b, [Vector2i(4, 5), Vector2i(5, 5), Vector2i(6, 5)])), 1: Order.along(way(b, [Vector2i(6, 5), Vector2i(5, 5), Vector2i(4, 5)]))})
+	var why := _halfway(b, {0: Order.along(way(b, [Vector2i(4, 5), Vector2i(5, 5), Vector2i(6, 5)])), 1: Order.along(way(b, [Vector2i(7, 5), Vector2i(6, 5), Vector2i(5, 5)]))})
 	yes(b.units[0].stopped and why.any(func(s: Dictionary) -> bool: return s.text == "Stopped"), "both wanted the same hex: %s" % [why])
 
 
@@ -231,21 +231,21 @@ func test_a_stopped_turn_replays() -> void:
 	yes(stopped > 0, "a side stopped a turn")
 
 
-func test_the_computer_pulls_a_unit_back() -> void:
-	var b := field({Vector2i(8, 5): "f", Vector2i(8, 6): "f"})
-	put(b, 0, "rifles", 4, 5)
-	put(b, 1, "mg", 8, 5)
-	put(b, 1, "mg", 8, 6)
+func test_the_computer_answers_a_surprise() -> void:
+	var b := field({Vector2i(8, 5): "f", Vector2i(4, 4): "f"})
+	put(b, 0, "tank", 4, 5)
+	put(b, 1, "atgun", 8, 5)
 	b.look()
-	yes(b.known[0].is_empty(), "nobody knows of the guns")
+	yes(b.known[0].is_empty(), "nobody knows of the gun")
 	var orders := {0: Order.along(way(b, range(5, 8).map(func(c: int) -> Vector2i: return Vector2i(c, 5))))}
 	var foreseen := Stopwatch.foresee(b, 0, orders)
 	b.begin(orders)
 	b.play(Battle.STOP)
+	b.units[0].suppression = 0
 	var on := b.copy()
 	on.play(Battle.BEATS)
 	var again := Stopwatch.answer(b, 0, foreseen)
-	yes(again.has(0), "new orders for the rifles: %s" % [again.keys()])
+	yes(again.has(0), "new orders for the tanks: %s" % [again.keys()])
 	b.redirect(again)
 	b.play(Battle.BEATS)
 	yes(b.units[0].strength > on.units[0].strength, "they lose less: %d instead of %d left" % [b.units[0].strength, on.units[0].strength])
