@@ -1,13 +1,14 @@
 extends SceneTree
 ## Plays battles between two AIs and prints one line per battle. -- --map=halden --weather=rain --from=0 --games=6
 ## --fuse=2.4 sets the charge for turn 2, beat 4, whatever the AI wants, and --fuse=never leaves it. --bridge=0 is the first.
+## --satchel=1 lets side 0 write papers as Capt. Threll does.
 ## In a supply battle --buy0=... and --buy1=... let a side call in units in a fixed way instead of by the AI's choice.
 
 const MIX: Array[String] = ["tank", "rifles", "mg", "rifles"]
 
 
 func _init() -> void:
-	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "buy0": "", "buy1": "", "fuse": "", "bridge": ""}
+	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "buy0": "", "buy1": "", "fuse": "", "bridge": "", "satchel": ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		opt[kv[0]] = kv[1] if kv.size() > 1 else "1"
@@ -42,6 +43,10 @@ func _init() -> void:
 				time += Time.get_ticks_msec() - t
 				turns += ai.thought
 				last[side] = ai.name
+				if side == 0 and opt.satchel != "":
+					var papers := Satchel.draft(b.view(0), 0, g)
+					if papers != null:
+						orders[Battle.satcheler(0)] = papers
 				if opt["buy%d" % side] != "":
 					orders[Battle.buyer(side)] = Order.buy(_fixed(opt["buy%d" % side], b, side, bought[side]))
 				if orders.has(Battle.buyer(side)):
@@ -82,6 +87,10 @@ func _init() -> void:
 				strength[u.side] += u.strength
 		print("%s %s %d %s winner=%d turns=%d out=%d units=%d-%d strength=%d-%d slowest_plan=%dms per_turn=%.1fms surrenders=%d-%d cut=%d bags=%d storms=%d bridges=%d signals=%d-%d guns=%d/%d/%d lanes=%d shots=%s" % [
 			opt.map, b.conditions.id, g, (b.commander.name as String).split(" ")[1], b.winner, b.turn - 1, b.out, left[0], left[1], strength[0], strength[1], worst, float(time) / turns, gave_up[0], gave_up[1], cut, bags, storms, b.bridges.size(), signals[0], signals[1], guns[0], guns[1], guns[2], lanes, ",".join(Array(shots).map(str))])
+		for side in 2:
+			var s: Satchel = b.satchels[side]
+			if s != null:
+				print("  papers of %d: place=%d found=%d caught=%s" % [side, s.place, s.found, s.caught])
 		if data.has("charge"):
 			print("  charge: %s,%s" % [["north", "south"][b.charge.bridges.find(b.charge.hex)], charge])
 		if data.has("supplies"):
