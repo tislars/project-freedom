@@ -308,18 +308,6 @@ func test_the_most_enemies_counts_a_prize_of_the_telegram() -> void:
 		same(b.most_enemies(0), most - 2, "ours")
 
 
-## In the campaign both sides know what stands in the region they fight for.
-func test_the_most_enemies_in_the_campaign() -> void:
-	var f := Front.create(Front.load_data(), 3)
-	for r in f.holders.size():
-		for c in f.columns:
-			c.at = r
-		f.fights = PackedInt32Array([r])
-		var b := Battle.create(f.scenario(r), 0)
-		b.turn = b.last_turn()
-		same(b.most_enemies(0), mini(f.view(0).units_in(r, 1), Battle.MOST_UNITS), f.region_name(r))
-
-
 func test_the_most_enemies_never_tells_what_was_bought() -> void:
 	var b := Battle.create(Battle.load_data("corvane"), 0)
 	var most := b.most_enemies(0)

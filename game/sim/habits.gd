@@ -1,6 +1,6 @@
 class_name Habits
 extends RefCounted
-## What the enemy's troops see of how you fight in one battle: at most one mark per line of his file (HisFile).
+## What the enemy's troops see of how you fight in one battle: at most one mark per habit.
 ## Call see() after every beat. It judges what they see at that moment, and later sightings change nothing.
 
 const EARLY := 2  ## Whoever is close by the end of this turn came early.

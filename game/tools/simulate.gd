@@ -7,14 +7,12 @@ extends SceneTree
 ## --vets=1 or 2 gives two rifles units, a machine gun, scouts and tanks of each side that many skills. The enemy's follow from its
 ## commander, and those of side 0 from each commander in turn. How often they were used is printed.
 ## In a supply battle --buy0=... and --buy1=... let a side call in units in a fixed way instead of by the AI's choice.
-## --force=0 plays with chosen forces: the enemy takes a list of its commander, and the player one of all nine lists in
-## turn. Another number shifts who meets whom.
 
 const MIX: Array[String] = ["tank", "rifles", "mg", "rifles"]
 
 
 func _init() -> void:
-	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "prize0": "", "break0": "0", "buy0": "", "buy1": "", "fuse": "", "bridge": "", "helpers": "", "force": "", "satchel": "", "vets": "0"}
+	var opt := {"map": "halden", "from": "0", "games": "6", "show": "", "weather": "summer", "prize0": "", "break0": "0", "buy0": "", "buy1": "", "fuse": "", "bridge": "", "helpers": "", "satchel": "", "vets": "0"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		opt[kv[0]] = kv[1] if kv.size() > 1 else "1"
@@ -23,8 +21,7 @@ func _init() -> void:
 		data.specialists = Array(opt.helpers.split("+")).map(func(id: String) -> Array: return [] if id == "no" else [id])
 	var weather := maxi(0, Battle.choices(data).find(opt.weather)) * 100
 	for g in range(int(opt.from), int(opt.from) + int(opt.games)):
-		var b := Battle.create(data, weather + g) if opt.force == "" else _with_force(data, weather + g, g + g / 9 + weather / 100 + int(opt.force))
-		var forces := [_list(b, 0), _list(b, 1)] if opt.force != "" else []
+		var b := Battle.create(data, weather + g)
 		if opt.vets != "0":
 			_train(b, g, int(opt.vets))
 		var used := {}  # Per side and skill, how often.
@@ -182,8 +179,6 @@ func _init() -> void:
 			print("  specialists:" + acts)
 		if data.has("charge"):
 			print("  charge: %s,%s" % [["north", "south"][b.charge.bridges.find(b.charge.hex)], charge])
-		if not forces.is_empty():
-			print("  force %s %s won=%d" % (forces + [b.winner]))
 		if data.has("supplies"):
 			print("  buy=%s/%s bought=%d-%d first=%d-%d caches=%d-%d left=%d-%d" % ([opt.buy0, opt.buy1] + bought + first + took + Array(b.pool)))
 		if opt.show != "":
@@ -244,32 +239,6 @@ func _count_skills(b: Battle, orders: Dictionary, backs: Array, used: Dictionary
 			add.call(u.side, Skill.TRENCH)
 		if u.alive and b._lies_low(u) and not b.known[1 - u.side].get(u.id, Sighting.new()).seen and b.units.any(func(e: Unit) -> bool: return e.side != u.side and e.alive and b.can_see_hex(e, u.hex, true)):
 			add.call(u.side, Skill.LIE_LOW)
-
-
-## The nine lists of all commanders: name to types.
-func _lists() -> Dictionary:
-	var all := {}
-	for who: String in Force.rules.lists:
-		for i in 3:
-			all["%s-%d" % [who.split(" ")[1], i + 1]] = Force.rules.lists[who][i]
-	return all
-
-
-func _with_force(data: Dictionary, seed_value: int, n: int) -> Battle:
-	return Force.battle(data, seed_value, Force.placed(data, 0, _lists().values()[n % 9]))
-
-
-## The name of the list that this side brought.
-func _list(b: Battle, side: int) -> String:
-	var kinds := b.units.filter(func(u: Unit) -> bool: return u.side == side).map(func(u: Unit) -> int: return u.kind)
-	kinds.sort()
-	var lists := _lists()
-	for name: String in lists:
-		var these: Array = lists[name].map(UnitType.index)
-		these.sort()
-		if these == kinds:
-			return name
-	return "unknown"
 
 
 ## Side 0 breaks off, and everyone hurries to the nearest hex on its edge.

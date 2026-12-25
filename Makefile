@@ -8,7 +8,7 @@ DEBUG_KEYSTORE := -v $(KEYS_VOLUME):/keys:ro \
 	-e GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
 GODOT := $(RUN) godot --headless --path game
 
-.PHONY: help image import test balance campaigns tour sprites maps web apk
+.PHONY: help image import test balance tour sprites maps web apk
 
 help: ## List targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-9s %s\n", $$1, $$2}'
@@ -25,9 +25,6 @@ test: import ## Test the rules, the AI and the maps
 
 balance: import ## Play AI against AI on all maps, in all conditions
 	$(DOCKER) -e MAPS -e WEATHER -e GAMES -e FROM $(IMAGE) game/tools/balance.sh
-
-campaigns: import ## Play campaigns of the long front, computer against computer. REAL=1 for real battles
-	$(DOCKER) -e REAL -e GAMES -e FROM -e TAG $(IMAGE) game/tools/campaigns.sh
 
 tour: import ## Play the real screen with touches, pictures in out/tour-*.png
 	$(DOCKER) -e PARTS $(IMAGE) game/tools/tour.sh

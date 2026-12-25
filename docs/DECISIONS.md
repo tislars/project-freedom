@@ -529,7 +529,7 @@ So the attacker did not become timid. The enemy thinks 8% longer per turn on Hal
 
 ## ADR-043: The long front replaces the run
 
-**Status:** Proposed, to be judged by Lars on the tablet. It replaces the run of seven battles in ADR-005 and the save per run in ADR-012
+**Status:** Replaced by ADR-058. Was: proposed
 
 **Context:** issue 109 proposes a campaign of six regions and five weeks, and asks for 100 automatic campaigns before anything is drawn. It has to change if more than half of the battles are worse than 2 against 1, or if most campaigns are decided by week 3.
 
@@ -665,7 +665,7 @@ The balance stayed level: the player's side won 22 of 45 on Halden (24 before), 
 
 ## ADR-047: Choose your force
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Replaced by ADR-058. Was: proposed
 
 **Context:** issue 108 asks for a mode in which both sides choose their units after seeing the map, the weather and the enemy's commander. The enemy takes one of three lists. The player knows the three, not which one.
 
@@ -990,7 +990,7 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 
 ## ADR-057: His file on you
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Replaced by ADR-058. Was: proposed
 
 **Context:** the enemy commander follows you through the campaign and writes down your habits. You can read that, so you can also write in it (issue 112). The issue asks to only keep the file first, and to choose other lines if none reaches four of five in five battles.
 
