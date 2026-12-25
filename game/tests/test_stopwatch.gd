@@ -33,7 +33,7 @@ func test_a_new_enemy_close_by_is_unexpected() -> void:
 	yes(b.known[0].is_empty(), "nobody knows of the gun")
 	var why := _halfway(b, _drive(b))
 	yes(why.any(func(s: Dictionary) -> bool: return s.text == "New" and s.unit == 3), "the gun shows itself: %s" % [why])
-	yes(b.halfway(), "the turn waits after beat 3")
+	yes(b.stopped(), "the turn waits after beat 3")
 
 
 func test_a_new_enemy_far_away_is_not() -> void:
@@ -186,7 +186,7 @@ func test_a_view_halfway_keeps_its_secrets() -> void:
 	b.begin({1: Order.along(way(b, [Vector2i(13, 5), Vector2i(12, 5)]))})
 	b.play(Battle.STOP)
 	var v := b.view(0)
-	yes(v.halfway() and v.unit(1) != null, "half a turn, with an enemy that showed itself")
+	yes(v.stopped() and v.unit(1) != null, "half a turn, with an enemy that showed itself")
 	same(v._stood[1], v.unit(1).hex, "it isn't told where that enemy started")
 	same(v._knew[1], {}, "nor what the enemy knew")
 	yes(not v.unit(1).walking(), "nor its orders")

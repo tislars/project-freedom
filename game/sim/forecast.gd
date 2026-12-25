@@ -24,7 +24,7 @@ static func make(battle: Battle, side: int, orders: Dictionary, assumed: Diction
 			f.unsure = true
 	var all := _with_enemy(f.after, side, orders, assumed, read)
 	f.after.after_beat = func() -> void: Stopwatch.worst(f.trouble, Stopwatch.trouble(f.after, side))
-	if f.after.halfway():
+	if f.after.stopped():
 		for e in f.after.units:
 			if e.side != side and all.has(e.id):
 				f.after.give(e, all[e.id])
@@ -77,7 +77,7 @@ static func _list(names: PackedStringArray) -> String:
 
 ## Without its number, which would tell how many there are.
 static func _enemy_name(u: Unit) -> String:
-	return u.name.to_lower() if u.name == "Engine noise" else u.type.name.to_lower()
+	return u.name.to_lower() if u.name in ["Engine noise", "Unknown unit"] else u.type.name.to_lower()
 
 
 ## Where this unit is when the shells land on this beat.
@@ -242,6 +242,9 @@ func _tell(side: int) -> void:
 				lines.append("%s%s: %s" % ["" if mine else "Enemy ", u.name if mine else _enemy_name(u), (text[u.id] as String).to_lower()])
 	if before.data.has("supplies"):
 		_tell_arrivals(side)
+	if after.leaver == side:
+		lines.insert(0, _tell_retreat())
+		return
 	if after.out > before.out:
 		_tell_out(side)
 		return
@@ -278,6 +281,13 @@ func _tell_arrivals(side: int) -> void:
 		lines.insert(0, ", ".join(said))
 
 
+## For the side that broke off.
+func _tell_retreat() -> String:
+	if after.winner < 0:
+		return "%d more of your units must get out over your edge" % after.to_save
+	return "You withdraw in good order" if after.withdrawn else "You lose, because too few of your units get out"
+
+
 func _tell_out(side: int) -> void:
 	var n := after.out - before.out
 	var hexes := PackedInt32Array(after.units.filter(func(u: Unit) -> bool: return u.out).map(func(u: Unit) -> int: return u.hex))
@@ -301,7 +311,7 @@ func _can_still_come(side: int, hexes: PackedInt32Array) -> Unit:
 			continue
 		var cost: PackedInt32Array = before.map.flood(e.hex, e.type.foot)[0]
 		for z in hexes:
-			if cost[z] <= (e.type.speed + 1) * (Battle.BEATS - (Battle.STOP if before.halfway() else 0)) and cost[z] < best and after.unit_at(z, side) == null:
+			if cost[z] <= (e.type.speed + 1) * (Battle.BEATS - (Battle.STOP if before.stopped() else 0)) and cost[z] < best and after.unit_at(z, side) == null:
 				best = cost[z]
 				found = e
 	return found

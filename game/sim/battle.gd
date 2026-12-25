@@ -17,6 +17,7 @@ const STOP := 3  ## The beat after which a side can stop the turn and give new o
 const REDIRECTED := 2  ## Units that get new orders then.
 const GUN_TURNS := 3  ## After this many more turns an empty gun is junk.
 const GUESSED := -9  ## The id of a unit that the enemy may call in.
+const PRIZE := 300  ## Plus the side: the id of the unit that the prize of the telegram brings.
 
 var map: BattleMap
 var data: Dictionary
@@ -42,6 +43,13 @@ var _lights := PackedInt32Array()  ## The ids of the units that fired a signal o
 var stops := PackedInt32Array([1, 1])  ## Left per side. Both sides know, because both hear the radio of who uses it.
 var _stood: Dictionary = {}  ## Unit id to its hex when this turn began. In a view, of an enemy only where it was known.
 var _knew: Array[Dictionary] = [{}, {}]  ## Per side: the contacts it had when this turn began, unit id to hex.
+var prize: int = -1  ## Which of the objectives in the telegram is real. -1 until the telegram comes, and without one.
+var prize_side: int = -1  ## Who got it. Both sides know, like who holds a place.
+var _sealed: int = -1  ## The same as prize, but before the telegram. Only in the battle itself, never in a view.
+var reports := PackedInt32Array([0, 0])  ## Per side the last turn on which the radio post reports the enemies that move.
+var leaver: int = -1  ## The side that broke off the battle. It can't win any more.
+var to_save: int = 0  ## How many of its units still have to get out over its own edge.
+var withdrawn: bool = false  ## The battle is over, and the loser got them out: more than a defeat.
 var turn: int = 1
 var owner: int:  ## Who has what the battle is about: the attacker with all the places it needs, else the defender.
 	get:
@@ -111,6 +119,10 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 			b.coming.append(group)
 	if scenario.has("supplies"):
 		b._stock(seed_value)
+	if scenario.has("telegram"):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value + 5000  # Not the dice of the codewords.
+		b._sealed = rng.randi_range(0, (scenario.telegram.prizes as Array).size() - 1)
 	b.coming.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.turn * 2 + x.side < y.turn * 2 + y.side)
 	b.look()
 	return b
@@ -231,6 +243,9 @@ func copy() -> Battle:
 	b.beat = beat
 	b._stood = _stood
 	b._knew = _knew.duplicate()
+	_copy_course(b)
+	b._sealed = _sealed
+	b.withdrawn = withdrawn
 	b.turn = turn
 	b.held = held
 	b.viewer = viewer
@@ -245,6 +260,15 @@ func copy() -> Battle:
 			for id: int in known[side]:
 				b.known[side][id] = (known[side][id] as Sighting).copy()
 	return b
+
+
+## What both sides know of the telegram and of breaking off.
+func _copy_course(b: Battle) -> void:
+	b.prize = prize
+	b.prize_side = prize_side
+	b.reports = reports.duplicate()
+	b.leaver = leaver
+	b.to_save = to_save
 
 
 func unit(id: int) -> Unit:
@@ -317,14 +341,14 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 		return "This unit is gone"
 	if u.broken:
 		return "Broken units do not listen to orders"
-	if halfway() and orders.size() >= REDIRECTED and not orders.has(u.id):
+	if stopped() and orders.size() >= REDIRECTED and not orders.has(u.id):
 		return "Only two units can get new orders now"
 	if o.start < 1 or (o.start > BEATS) != o.waits():
 		return "There is no such beat"
 	if o.shells():
 		if u.type.barrage == 0:
 			return "Only mortars can do that"
-		if halfway() and u.fired:
+		if stopped() and u.fired:
 			return "These mortars have fired this turn already"
 		if o.target < 0 or o.target >= map.count:
 			return "There is no such place"
@@ -340,7 +364,7 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 	if o.type == Order.BRIDGE:
 		if not u.type.builds:
 			return "Only engineers can do that"
-		if halfway():
+		if stopped():
 			return "A bridge takes a whole turn"
 		if o.target < 0 or o.target >= map.count or map.gap(u.hex, o.target) != 1 or not map.kinds[o.target] in ["~", "w"]:
 			return "A bridge needs a river right next to this unit"
@@ -349,7 +373,7 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 			return "Only rifles, engineers or a crew without a gun can do that"
 		if not guns.has(u.hex):
 			return "There is no empty gun here"
-		if halfway():
+		if stopped():
 			return "Manning a gun takes a whole turn"
 	if o.moves():
 		var from := u.hex
@@ -399,13 +423,13 @@ func give(u: Unit, o: Order) -> void:
 
 
 ## Is the turn stopped after beat 3, so that units can get new orders?
-func halfway() -> bool:
+func stopped() -> bool:
 	return beat == STOP
 
 
 ## The same order, but never on a beat that has passed. One that waits for a signal keeps waiting.
 func timely(o: Order) -> Order:
-	return o.on_beat(STOP + 1) if halfway() and o.start <= STOP else o
+	return o.on_beat(STOP + 1) if stopped() and o.start <= STOP else o
 
 
 ## New orders halfway the turn, for at most two units of each side: unit id to Order. This uses the stopwatch of that
@@ -437,9 +461,9 @@ static func buyer(side: int) -> int:
 	return -1 - side
 
 
-## Where the units that this side calls in arrive: {from, area}.
+## Where the units that this side calls in, or gets from a depot, arrive: {from, area}.
 func entry(side: int) -> Dictionary:
-	var e: Dictionary = data.supplies.entries[side]
+	var e: Dictionary = data["supplies" if data.has("supplies") else "telegram"].entries[side]
 	return {"from": e.from, "area": PackedInt32Array(e.area.map(func(a: Array) -> int: return map.at(int(a[0]), int(a[1]))))}
 
 
@@ -485,6 +509,76 @@ func _collect() -> void:
 		if pool[u.side] >= 0:
 			pool[u.side] += int(data.supplies.cache)
 		_say("cache", {"unit": u.id, "hex": h})
+
+
+# --- The telegram ---
+
+
+func prize_hex(i: int) -> int:
+	var at: Array = data.telegram.prizes[i].hex
+	return map.at(int(at[0]), int(at[1]))
+
+
+## The hex of the real side objective, while nobody has it yet. -1 before the telegram, and without one.
+func prize_open() -> int:
+	return prize_hex(prize) if prize >= 0 and prize_side < 0 else -1
+
+
+## At the end of a turn the prize goes to the unit on its hex, unless that is broken.
+func _claim() -> void:
+	var h := prize_open()
+	var u := unit_at(h) if h >= 0 else null
+	if u == null or u.broken:
+		return
+	var p: Dictionary = data.telegram.prizes[prize]
+	prize_side = u.side
+	_say("prize", {"unit": u.id, "side": u.side, "hex": h})
+	if p.has("turns"):
+		reports[u.side] = turn + int(p.turns)
+		return
+	var new := _make(PRIZE + u.side, u.side, UnitType.index(p.unit))
+	new.strength = int(p.get("strength", Unit.MAX_STRENGTH))
+	var number := 1
+	for x: Unit in units + coming.reduce(func(all: Array, g: Dictionary) -> Array: return all + g.units, []):
+		number += int(x.side == u.side and x.kind == new.kind)
+	_name(new, number)
+	var there := {"from": "the " + p.name, "area": PackedInt32Array(Array(map.near.slice(h * 6, h * 6 + 6)).filter(func(n: int) -> bool: return n >= 0 and map.step_cost(h, n, new.type.foot) > 0))}
+	if p.kind == "depot":
+		there = entry(u.side)
+	coming = coming.duplicate()
+	coming.append(there.merged({"side": u.side, "turn": turn + 1, "units": [new] as Array[Unit]}))
+
+
+# --- Breaking off ---
+
+
+## The key in a turn's orders under which this side breaks off the battle.
+static func quitter(side: int) -> int:
+	return -5 - side
+
+
+## The first turn on which a side can break off.
+func halfway() -> int:
+	return last_turn() / 2 + 1
+
+
+## Half of the units that this side has now.
+func half(side: int) -> int:
+	return (units.filter(func(u: Unit) -> bool: return u.alive and u.side == side).size() + 1) / 2
+
+
+func _break_off(side: int, o: Order) -> void:
+	if o != null and o.type == Order.BREAK_OFF and leaver < 0 and turn >= halfway():
+		leaver = side
+		to_save = half(side)
+
+
+## The end for the side that broke off: enough units are out, or that can't happen any more.
+func _end_retreat() -> void:
+	var left := units.filter(func(u: Unit) -> bool: return u.alive and u.side == leaver).size()
+	if to_save <= 0 or turn >= last_turn() or (left < to_save and viewer != 1 - leaver):
+		winner = 1 - leaver
+		withdrawn = to_save <= 0
 
 
 # --- The charge ---
@@ -605,6 +699,7 @@ func begin(orders: Dictionary) -> void:
 	beat = 0
 	for side in 2:
 		_buy(side, orders.get(buyer(side)))
+		_break_off(side, orders.get(quitter(side)))
 	if charge != null:
 		_set_charge(orders.get(fuser(1 - attacker())))
 	_stood = {}
@@ -1148,10 +1243,13 @@ func _finish(stood: Dictionary) -> void:
 			owners[p] = side
 			_say("objective", {"place": p, "side": side})
 	held = held + 1 if enough >= need() else 0
+	_claim()
 	_leave()
 	var shut: Array[PackedByteArray] = [WayHome.closed(self, 0, rushing), WayHome.closed(self, 1, rushing)]
 	_check_ways_home(shut)
-	if not exits.is_empty() and (out >= need() or gone(attacker())):
+	if leaver >= 0:
+		_end_retreat()
+	elif not exits.is_empty() and (out >= need() or gone(attacker())):
 		winner = attacker() if out >= need() else 1 - attacker()
 	elif gone(0) or gone(1):
 		winner = 1 if gone(0) else 0
@@ -1160,6 +1258,8 @@ func _finish(stood: Dictionary) -> void:
 	elif turn >= last_turn():
 		winner = 1 - attacker() if can_win_early() else owner
 	turn += 1
+	if _sealed >= 0 and turn >= int(data.telegram.turn):
+		prize = _sealed
 	if winner < 0:
 		_arrive()
 	if watching:
@@ -1191,15 +1291,20 @@ func _judge_ways_home(side: int, shut: PackedByteArray) -> void:
 		s.cut = s.cut + 1 if found.has(id) else 0
 
 
-## The attacker's unbroken units on an exit leave the map. Scouts stay, or they would simply race through.
+## The attacker's unbroken units on an exit leave the map. Scouts stay, or they would simply race through. After
+## breaking off, any unbroken unit on its own edge leaves.
 func _leave() -> void:
 	for u in units:
-		if not u.alive or u.broken or u.side != attacker() or u.kind == UnitType.SCOUTS or not u.hex in exits:
+		var home := u.side == leaver and map.edge(leaver, u.hex)
+		if not u.alive or u.broken or not (home or (u.side == attacker() and u.kind != UnitType.SCOUTS and u.hex in exits)):
 			continue
 		u.alive = false
 		u.out = true
-		out += 1
-		_say("out", {"unit": u.id, "hex": u.hex})
+		if home:
+			to_save -= 1
+		else:
+			out += 1
+		_say("out", {"unit": u.id, "hex": u.hex}.merged({"home": true} if home else {}))
 		# Whoever saw it go knows that it is gone. For the others only the number changes.
 		var s: Sighting = known[1 - u.side].get(u.id)
 		if s != null and s.seen:
@@ -1263,6 +1368,7 @@ func look() -> void:
 				continue
 			var seen := e.id in _lights and e.alive
 			var heard := false
+			var told := e.alive and e.moved and turn <= reports[side]
 			if e.alive and not seen:
 				for u in units:
 					if u.side == side and u.alive:
@@ -1271,12 +1377,14 @@ func look() -> void:
 							break
 						if e.type.engine and e.moved and map.gap(u.hex, e.hex) <= conditions.hearing:
 							heard = true
-			if seen or heard:
+			if seen or heard or told:
 				var s: Sighting = book.get(e.id)
 				if s == null:
 					s = Sighting.new()
 					s.id = e.id
+					s.told = true
 					book[e.id] = s
+				s.told = s.told and not heard
 				s.seen = seen
 				s.hex = e.hex
 				s.turn = turn
@@ -1366,6 +1474,7 @@ func view(side: int) -> Battle:
 	b.stops = stops.duplicate()
 	b.beat = beat
 	b._knew[side] = _knew[side]
+	_copy_course(b)
 	b.turn = turn
 	b.held = held
 	b.viewer = side
@@ -1382,9 +1491,9 @@ func view(side: int) -> Battle:
 		var u := Unit.new()
 		u.id = id
 		u.side = 1 - side
-		u.kind = s.kind if s.kind >= 0 else UnitType.TANK
+		u.kind = s.kind if s.kind >= 0 else (UnitType.RIFLES if s.told else UnitType.TANK)
 		u.type = UnitType.all[u.kind]
-		u.name = s.name if s.kind >= 0 else "Engine noise"
+		u.name = s.name if s.kind >= 0 else ("Unknown unit" if s.told else "Engine noise")
 		u.hex = s.hex
 		u.facing = s.facing
 		u.strength = s.strength
