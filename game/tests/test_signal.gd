@@ -32,7 +32,7 @@ func test_the_storm_goes_when_the_enemy_is_pinned() -> void:
 	same(_said(b, "signal")[0].unit, 0, "by the machine gun")
 	same(_beats(b, "stormed"), [6], "and the rifles go on beat 5")
 	same(_said(b, "fire").filter(func(e: Dictionary) -> bool: return e.unit == 1), [], "they never fired")
-	same(b.signals, PackedInt32Array([1, 2]), "one signal used")
+	same(b.command, PackedInt32Array([2, 3]), "one point paid")
 
 
 ## The example of issue 93: the gun is hit first, so the defenders are still steady.
@@ -63,7 +63,7 @@ func test_without_a_signal_they_stay_and_do_not_fire() -> void:
 	same(_said(b, "fire").filter(func(e: Dictionary) -> bool: return e.unit == 1), [], "in silence")
 	same(b.units[1].order.type, Order.HOLD, "and hold afterwards")
 	yes(not b.units[1].dug_in, "ready to go is not dug in")
-	same(b.signals, PackedInt32Array([2, 2]), "it costs nothing")
+	same(b.command, PackedInt32Array([3, 3]), "it costs nothing")
 
 
 func test_a_signaller_that_breaks_gives_none() -> void:
@@ -149,23 +149,8 @@ func test_two_units_wait_at_most() -> void:
 	orders[3] = wait.call(3)
 	b.resolve(orders)
 	same(_beats(b, "signal"), [1], "one light for both")
-	same(b.signals[0], 1, "paid once")
+	same(b.command[0], 2, "paid once")
 	same(b.units.map(func(u: Unit) -> int: return u.hex % 16), [3, 3, 3, 2], "the third stays")
-
-
-func test_two_signals_per_battle() -> void:
-	var b := field()
-	put(b, 0, "scouts", 2, 1)
-	put(b, 0, "rifles", 2, 5)
-	put(b, 0, "rifles", 2, 8)
-	b.signals[0] = 1
-	var orders := {1: Order.along(way(b, [Vector2i(3, 5)])).on_signal(0, Order.ARRIVED)}
-	yes(b.problem(b.units[2], Order.along(way(b, [Vector2i(3, 8)])).on_signal(0, Order.PINNED, 9), orders) != "", "two different signals with one left")
-	same(b.problem(b.units[2], Order.along(way(b, [Vector2i(3, 8)])).on_signal(0, Order.ARRIVED), orders), "", "the same one is fine")
-	b.signals[0] = 0
-	same(b.problem(b.units[1], orders[1]), "You have no signals left in this battle", "none left")
-	b.resolve(orders)
-	same(b.units[1].hex, b.map.at(2, 5), "refused in the battle too")
 
 
 func test_what_can_wait() -> void:
@@ -210,13 +195,13 @@ func test_an_order_keeps_its_signal_in_a_save() -> void:
 
 func test_a_copy_and_a_view_play_the_same() -> void:
 	var b := _village()
-	b.signals[0] = 1
+	b.command[0] = 1
 	for other: Battle in [b.copy(), b.view(0)]:
-		same(other.signals, b.signals, "signals left")
+		same(other.command[0], 1, "points left")
 		other.resolve({1: _storm(b)})
 		same(other.units[1].hex, b.map.at(8, 5), "stormed")
-		same(other.signals[0], 0, "and paid")
-	same(b.signals[0], 1, "the battle itself is untouched")
+		same(other.command[0], 0, "and paid")
+	same(b.command[0], 1, "the battle itself is untouched")
 
 
 func test_the_forecast_tells() -> void:
@@ -244,5 +229,5 @@ func test_the_enemy_tries_its_storm_both_ways() -> void:
 	same(on_signal.size(), 1, "one more plan")
 	var waiting: Array = on_signal[0][1].values().filter(func(o: Order) -> bool: return o.waits())
 	same(waiting.map(func(o: Order) -> Array: return [o.type, o.signaller, o.signal_for, o.signal_at]), [[Order.ASSAULT, 0, Order.PINNED, 2]], "the storm waits for the gun")
-	b.signals[1] = 0
-	yes(not names.call().any(func(d: Array) -> bool: return d[0].ends_with("on a signal")), "not without signals")
+	b.command[1] = 0
+	yes(not names.call().any(func(d: Array) -> bool: return d[0].ends_with("on a signal")), "not without points")

@@ -11,7 +11,6 @@ const ASSAULT_LOSS := 4
 const AMBUSH_BONUS := 2
 const MEMORY := 3  ## Turns before an old contact is forgotten.
 const MOST_UNITS := 10  ## Per side on the map at once.
-const SIGNALS := 2  ## Per side in a battle.
 const MOST_WAITING := 2  ## Units per side that can wait for a signal at once.
 const JOLT := 6  ## Suppression for whoever rides on a tank that is hit.
 const STOP := 3  ## The beat after which a side can stop the turn and give new orders.
@@ -51,13 +50,11 @@ var talkers: Array[Dictionary] = [{}, {}]  ## Per side: id of an enemy that it s
 var _covering := PackedInt32Array()  ## The ids of the units that fire on this beat although they fall back.
 var _prisoners: Array[Array] = []  ## This turn: [the side that has them, where they were taken].
 var _ids: Array[PackedInt32Array] = [[], []]  ## Per side in a supply battle: the ids for its next units. Never changed, only replaced.
-var signals := PackedInt32Array([SIGNALS, SIGNALS])  ## Left per side. Both sides know, because both see each one.
 var flights: Array[Dictionary] = [{}, {}]  ## Per side: its plane that comes this turn, {edge, mark, dir}. In a view the enemy's has only the edge.
 var booked: Array[Dictionary] = [{}, {}]  ## Per side: the plane asked for this turn, until the end of it. Only that side knows.
 var _saw_strike := PackedByteArray([0, 0])  ## Per side: it saw the enemy's plane strike this turn. A view has it only for its own side.
-var air := PackedInt32Array([Flight.MOST, Flight.MOST])  ## Flights left per side. Both sides know, because both hear each one.
+var command := PackedInt32Array([0, 0])  ## Command points left per side, for everything special. In a view -1 for the enemy, whose number is a secret.
 var _lights := PackedInt32Array()  ## The ids of the units that fired a signal on this beat.
-var stops := PackedInt32Array([1, 1])  ## Left per side. Both sides know, because both hear the radio of who uses it.
 var _stood: Dictionary = {}  ## Unit id to its hex when this turn began. In a view, of an enemy only where it was known.
 var _knew: Array[Dictionary] = [{}, {}]  ## Per side: the contacts it had when this turn began, unit id to hex.
 var prize: int = -1  ## Which of the objectives in the telegram is real. -1 until the telegram comes, and without one.
@@ -78,7 +75,8 @@ var charge: Charge  ## Under a bridge, on maps that have one. Else null.
 var specialists: Array[Specialist] = [null, null]  ## Per side. Null without one.
 var fords := PackedInt32Array([-1, -1])  ## Per side the river hex that its foot units can cross this turn.
 var officers := PackedInt32Array([-1, -1])  ## Per side the id of the enemy whose officer it is after this turn.
-var satchels: Array[Satchel] = [null, null]  ## The papers that each side wrote. In a view, what that side knows of them.
+var satchels: Array[Satchel] = [null, null]  ## The last papers that each side wrote. A view has only its own, without what became of them.
+var finds: Array[Satchel] = [null, null]  ## Per side: the last papers of the other side that it found. A view has only its own.
 var trust := PackedInt32Array([0, 0])  ## Per side, 0 to 4: how readily it believes papers. In a view, only its own.
 var smoke: Dictionary = {}  ## Hex to the last turn there is smoke on it. Both sides see it.
 var known: Array[Dictionary] = [{}, {}]  ## Per side: unit id to Sighting.
@@ -120,8 +118,7 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 	b.commander = leaders[posmod(int(scenario.get("commander", seed_value / 3)), leaders.size())]
 	b.trust[1] = int(b.commander.trust)
 	b.mark_places()
-	if scenario.get("enemy_waits", false):
-		b.air.fill(0)
+	b.command.fill(Command.start(b.last_turn()))
 	for side in 2:
 		var number := {}
 		var setups: Array = scenario.player if side == 0 else scenario.enemy
@@ -289,12 +286,10 @@ func copy() -> Battle:
 	b.talkers = [talkers[0].duplicate(), talkers[1].duplicate()]
 	b._prisoners = _prisoners.duplicate()
 	b._ids = _ids.duplicate()
-	b.signals = signals.duplicate()
 	b.flights = flights.duplicate()
 	b.booked = booked.duplicate()
 	b._saw_strike = _saw_strike.duplicate()
-	b.air = air.duplicate()
-	b.stops = stops.duplicate()
+	b.command = command.duplicate()
 	b.beat = beat
 	b._stood = _stood
 	b._knew = _knew.duplicate()
@@ -312,6 +307,7 @@ func copy() -> Battle:
 	b.fords = fords.duplicate()
 	b.officers = officers.duplicate()
 	b.satchels.assign(satchels.map(func(s: Satchel) -> Satchel: return s.copy() if s != null else null))
+	b.finds.assign(finds.map(func(s: Satchel) -> Satchel: return s.copy() if s != null else null))
 	b.trust = trust.duplicate()
 	b.smoke = smoke.duplicate()
 	b.lost = [lost[0].duplicate(), lost[1].duplicate()]
@@ -477,6 +473,11 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 	return _signal_problem(u, o, orders) if o.waits() else ""
 
 
+## Can this side pay for a signal? In a stopped turn the new orders are paid first.
+func can_signal(side: int) -> bool:
+	return command[side] >= Command.price("signal") + (Command.price("stopwatch") if stopped() else 0)
+
+
 func _signal_problem(u: Unit, o: Order, orders: Dictionary) -> String:
 	var s := unit(o.signaller)
 	if not o.moves() and not o.shells():
@@ -485,8 +486,8 @@ func _signal_problem(u: Unit, o: Order, orders: Dictionary) -> String:
 		return "Another of your units has to give the signal"
 	if s.broken:
 		return "A broken unit gives no signal"
-	if signals[u.side] == 0:
-		return "You have no signals left in this battle"
+	if not can_signal(u.side):
+		return "You don't have the command points for a signal"
 	var others: Array[Order] = []
 	for x in units:
 		var theirs: Order = orders.get(x.id, x.order)
@@ -494,8 +495,6 @@ func _signal_problem(u: Unit, o: Order, orders: Dictionary) -> String:
 			others.append(theirs)
 	if others.size() >= MOST_WAITING:
 		return "%d units wait for a signal already" % MOST_WAITING
-	if signals[u.side] == 1 and others.any(func(x: Order) -> bool: return not x.waits_like(o)):
-		return "You have one signal left, and another unit waits for a different one"
 	return ""
 
 
@@ -563,13 +562,13 @@ func timely(o: Order) -> Order:
 	return o.on_beat(STOP + 1) if stopped() and o.start <= STOP else o
 
 
-## New orders halfway the turn, for at most two units of each side: unit id to Order. This uses the stopwatch of that
-## side, and the other side hears the radio of the first one, wherever it is.
+## New orders halfway the turn, for at most two units of each side: unit id to Order. That side pays for its stopwatch,
+## and the other side hears the radio of the first one, wherever it is.
 func redirect(orders: Dictionary) -> void:
 	var count := [0, 0]
 	for id: int in orders:
 		var u := unit(id)
-		if u == null or stops[u.side] == 0 or count[u.side] == REDIRECTED or problem(u, orders[id]) != "":
+		if u == null or command[u.side] < Command.price("stopwatch") or count[u.side] == REDIRECTED or problem(u, orders[id]) != "":
 			continue
 		count[u.side] += 1
 		if count[u.side] == 1:
@@ -580,7 +579,7 @@ func redirect(orders: Dictionary) -> void:
 		u.arrived = false
 	for side in 2:
 		if count[side] > 0:
-			stops[side] -= 1
+			command[side] -= Command.price("stopwatch")
 	if watching and count != [0, 0]:
 		look()
 
@@ -655,8 +654,10 @@ static func flyer(side: int) -> int:
 func grounded(side: int) -> String:
 	if stopped():
 		return "A plane has to be asked for before the turn"
-	if air[side] == 0:
-		return "You have no flights left in this battle"
+	if data.get("enemy_waits", false):
+		return "There are no planes in this battle"
+	if command[side] < Command.price("flight"):
+		return "You don't have the command points for a plane"
 	if turn >= last_turn():
 		return "It would come after the last turn"
 	return "" if conditions.flies(turn + 1) else "No plane flies in rain, in fog or at night"
@@ -1019,7 +1020,6 @@ func begin(orders: Dictionary) -> void:
 	beat = 0
 	for side in 2:
 		_buy(side, orders.get(buyer(side)))
-		Satchel.write(self, side, orders.get(satcheler(side)))
 		_break_off(side, orders.get(quitter(side)))
 	for side in 2:
 		_use_specialist(side, orders)
@@ -1044,6 +1044,8 @@ func begin(orders: Dictionary) -> void:
 		u.heading = -1
 		u.rode = u.on
 		_stood[u.id] = u.hex
+	for side in 2:
+		Satchel.write(self, side, orders.get(satcheler(side)))
 	_find_unnoticed(noticed)
 
 
@@ -1068,10 +1070,21 @@ func play(until: int) -> void:
 			after_beat.call()
 	if until == BEATS:
 		_finish(_stood)
-		flights = booked
-		for side in 2:
-			air[side] -= int(not booked[side].is_empty())
-		booked = [{}, {}]
+		_pay_planes()
+
+
+## A plane asked for this turn is paid now that it comes, or it stays away when signals and new orders took the points.
+func _pay_planes() -> void:
+	for side in 2:
+		if booked[side].is_empty():
+			continue
+		if command[side] < Command.price("flight"):
+			booked[side] = {}
+			_say("no_plane", {"side": side})
+		else:
+			command[side] -= Command.price("flight")
+	flights = booked
+	booked = [{}, {}]
 
 
 ## At the start of a beat: guns swing round, tanks light their smoke pots, and whoever fires on the way gets ready.
@@ -1180,9 +1193,9 @@ func _signal(stood: Dictionary) -> void:
 			continue
 		if not up.any(o.waits_like):
 			var s := unit(o.signaller)
-			if signals[u.side] == 0 or not _gives_signal(s, o, stood):
+			if command[u.side] < Command.price("signal") or not _gives_signal(s, o, stood):
 				continue
-			signals[u.side] -= 1
+			command[u.side] -= Command.price("signal")
 			up.append(o)
 			_lights.append(s.id)
 			_say("signal", {"unit": s.id, "side": s.side, "hex": s.hex})
@@ -1910,7 +1923,7 @@ func _finish(stood: Dictionary) -> void:
 			u.broken = false
 		if u.order.waits():
 			u.order = Order.hold()
-			_say("waited", {"unit": u.id})
+			_say("waited", {"unit": u.id, "broke": command[u.side] < Command.price("signal")})
 		elif u.order.shells():
 			u.order = Order.hold()
 		elif u.walking() and (u.order.type == Order.RUSH or u.order.start > 1 or u.step > 0):
@@ -2236,21 +2249,21 @@ func view(side: int) -> Battle:
 			b.trenches[h] = trenches[h]
 	b.talkers[side] = talkers[side].duplicate()
 	b._ids[side] = _ids[side]
-	b.signals = signals.duplicate()
 	b.flights[side] = flights[side]
 	b.booked[side] = booked[side]
 	b._saw_strike[side] = _saw_strike[side]
 	if not flights[1 - side].is_empty():
 		b.flights[1 - side] = {"edge": flights[1 - side].edge}
-	b.air = air.duplicate()
-	b.stops = stops.duplicate()
+	b.command = PackedInt32Array([-1, -1])
+	b.command[side] = command[side]
 	b.beat = beat
 	b._knew[side] = _knew[side]
 	_copy_course(b)
 	b.turn = turn
 	b.held = held
 	b.viewer = side
-	b.satchels = Satchel.seen_by(self, side)
+	b.satchels[side] = Satchel.as_written(satchels[side])
+	b.finds[side] = Satchel.as_found(finds[side])
 	b.trust[side] = trust[side]
 	b.lost[side] = lost[side].duplicate()
 	b.fallen[side] = fallen[side]

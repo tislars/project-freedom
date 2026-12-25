@@ -82,6 +82,14 @@ static func flare(on: CanvasItem, p: Vector2, size: float) -> void:
 		on.draw_circle(p, (5.5 if ink[1] > 2 else 4.0) * size, ink[0], true, -1, true)
 
 
+## A pin in the map, for a command point. leans: it is about to be used.
+static func pin(on: CanvasItem, p: Vector2, ink: Color, leans: bool) -> void:
+	var v := Vector2(0.5 if leans else 0.0, -1).normalized()
+	on.draw_line(p - v * 12, p + v * 4, INK, 2.5, true)
+	on.draw_circle(p + v * 5, 7.5, INK, true, -1, true)
+	on.draw_circle(p + v * 5, 5.5, ink, true, -1, true)
+
+
 ## The sign of the stopwatch: a watch with one button, stopped halfway.
 static func watch(on: CanvasItem, p: Vector2, ink: Color) -> void:
 	on.draw_line(p + Vector2(0, -19), p + Vector2(0, -12), ink, 5.0)

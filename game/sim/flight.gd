@@ -3,7 +3,6 @@ extends RefCounted
 ## A plane that crosses the map in a straight line along one of the six directions, a turn after it was asked for.
 ## The hex it strikes and its direction say everything else: the line, the edge it comes from and the beat.
 
-const MOST := 2  ## Per side in a battle.
 const SPEED := 4  ## Hexes per beat.
 const SPEED_LARGE := 6  ## The same on a large map.
 const WIDE := 24  ## A map with more columns than this is large.

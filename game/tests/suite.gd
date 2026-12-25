@@ -29,6 +29,7 @@ static func field(changes: Dictionary = {}, more: Dictionary = {}, weather: Stri
 	b.conditions = Conditions.named(weather)
 	b.map = BattleMap.new(rows, b.conditions)
 	b.mark_places()
+	b.command.fill(Command.start(b.last_turn()))
 	return b
 
 

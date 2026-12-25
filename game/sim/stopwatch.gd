@@ -6,6 +6,11 @@ const NEAR := 5  ## How close to its units a new enemy has to be.
 const WORSE: Array[String] = ["", "Stopped", "Pinned", "Broken", "Lost"]
 
 
+## Can this side pay for new orders?
+static func ready(b: Battle, side: int) -> bool:
+	return b.command[side] >= Command.price("stopwatch")
+
+
 ## What has gone wrong with the units of this side in this turn so far, unit id to a word.
 static func trouble(b: Battle, side: int) -> Dictionary:
 	var found := {}
@@ -41,7 +46,7 @@ static func surprises(b: Battle, side: int, foreseen: Dictionary) -> Array[Dicti
 
 ## The new orders that the computer gives for this side in a stopped turn, or none.
 static func answer(b: Battle, side: int, foreseen: Dictionary, leader: Dictionary = {}) -> Dictionary:
-	var why := surprises(b, side, foreseen) if b.stops[side] > 0 else ([] as Array[Dictionary])
+	var why := surprises(b, side, foreseen) if ready(b, side) else ([] as Array[Dictionary])
 	if why.is_empty():
 		return {}
 	return AI.new().stop(b.view(side), side, PackedInt32Array(why.map(func(s: Dictionary) -> int: return s.hex)), leader)
@@ -49,7 +54,7 @@ static func answer(b: Battle, side: int, foreseen: Dictionary, leader: Dictionar
 
 ## The trouble that this side's own forecast tells of, with these orders of its own.
 static func foresee(b: Battle, side: int, orders: Dictionary) -> Dictionary:
-	return Forecast.make(b, side, orders, {}, {}).trouble if b.stops[side] > 0 else {}
+	return Forecast.make(b, side, orders, {}, {}).trouble if ready(b, side) else {}
 
 
 ## Plays a turn between two computers, who can both stop it.

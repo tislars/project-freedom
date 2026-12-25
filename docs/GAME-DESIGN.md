@@ -78,7 +78,7 @@ Each battle has one kind of weather, season and time of day. You can choose it o
 
 1. **Situation.** The game shows what your troops see and hear.
 2. **Planning.** You give orders, without a time limit. The computer has already fixed its own plan, based only on what its troops know.
-3. **Execute.** Both plans run at once, in six **beats**. You can pause and replay, but not change anything, except once per battle with the stopwatch.
+3. **Execute.** Both plans run at once, in six **beats**. You can pause and replay, but not change anything, except with the stopwatch.
 
 Orders can cover several turns, and units keep following them. You only adjust what needs to change.
 
@@ -112,23 +112,40 @@ Any order can start on a later beat. Timing connects the plan: the mortars land 
 - The game checks after beats 1 to 5. The waiting units start on the next beat, and shells land on it.
 - At most two units of a side wait at once, and they don't fire until the signal comes. If it doesn't come this turn, they stay, hold and are not dug in for it.
 - A signal is a light in the sky. Both sides see it, and who fired it, also when that unit was hidden. Nobody sees who waited for it. A broken unit gives none.
-- Each side has two signals per battle. One light is one signal, also when two units wait for it. One that never goes up isn't used.
+- A signal costs a command point (see *Command points*). One light is one signal, also when two units wait for it. One that never goes up is free.
 
 ### The stopwatch
 
-Once per battle you can stop a turn halfway, when things go wrong, and give two units new orders.
+For 2 command points you can stop a turn halfway, when things go wrong, and give two units new orders.
 
-- While planning you turn it on. It stays on until you use it or turn it off, and it costs nothing as long as you don't use it.
+- While planning you turn it on. It stays on until you use it or turn it off, and it costs nothing as long as you don't use it. It turns off when you can't pay for it any more.
 - The turn then stops after beat 3, but only for something you couldn't have foreseen: a new enemy within 5 hexes of one of your units, or a unit of yours that is pinned, broken, stopped by an enemy, or lost, when the forecast didn't say so for any beat of this turn. Otherwise the turn plays on.
-- You can go on, which is free. Or you change the orders of one or two units that aren't broken, from beat 4. That uses the stopwatch.
+- You can go on, which is free. Or you change the orders of one or two units that aren't broken, from beat 4. That costs the points.
 - The first of them becomes a contact for the enemy, wherever it is: it is heard on the radio.
 - A new order replaces the old one completely, also when that one waited for a signal. It can wait for a signal itself. If the unit that should give a signal gets another path, the signal comes at the end of the new one.
 - Mortars that have fired this turn can't fire again. A bridge and manning a gun take a whole turn, so they can't start halfway. A storm ordered then is never a surprise. Nobody climbs on a tank halfway. Riders can choose a later beat to get off, and whoever already got off gets no new orders.
-- The enemy has one too, by the same rules, and decides before you do. When it uses it, you hear its first unit.
+- The enemy can do it too, by the same rules and for the same price, and decides before you do. When it uses it, you hear its first unit.
+
+### Command points
+
+Everything special comes out of one small budget. Both sides start a battle with 3 command points, or 4 in one of 12 turns or more. They never come back.
+
+| What | Costs | Paid when |
+| --- | --- | --- |
+| Papers in a satchel | 1 | The turn starts |
+| A signal | 1 | The light goes up |
+| New orders in a stopped turn | 2 | You give them, after beat 3 |
+| A plane | 2 | The turn ends, and it comes |
+
+- **There is no other limit per battle.** You can fire three signals, or write papers three times. Limits within a turn stay, such as two units that wait or one plane.
+- **What happens first is paid first,** in the order of the table and then of the beats. Of two signals on the same beat, a fixed order of the units decides, and the forecast shows who goes. This is the same for both sides.
+- **You may plan more than you can pay,** for example two signals with one point left, so that whichever comes first goes up. The screen then warns you. A plane that can't be paid at the end of the turn doesn't come, and only its own side is told. A unit whose signal can't be paid stays, holds and doesn't fire, as when no signal comes. New orders that wait for a signal themselves need three points.
+- **You never see what the enemy has left,** and he doesn't know it of you. You can count the lights you saw, the orders you heard on the radio, the planes and the papers you found. Papers that nobody has found show nowhere.
+- Orders of ordinary units never cost anything. What a specialist does and the skills of veterans don't either.
 
 ### Planes
 
-Each side has two flights per battle, at most one per turn, and none in rain, in fog or at night. You draw a straight line across the map, along one of the six directions, and mark one hex on it. **The plane comes next turn.**
+A plane costs 2 command points. A side can ask for one per turn, and none in rain, in fog or at night. You draw a straight line across the map, along one of the six directions, and mark one hex on it. **The plane comes next turn.**
 
 - It enters where the line begins and does 4 hexes per beat, or 6 on a large map. So the way to the marked hex sets the beat.
 - The marked hex and the next two along the line are hit like a barrage: attack 3 on soldiers and 4 on vehicles, minus cover or armour, and 4 suppression. It hits friends and empty guns too.
@@ -351,7 +368,7 @@ Neither unit could have done this alone. If the enemy had hidden a second machin
 
 ### Practice
 
-*First steps* teaches pinning, flanking and storming with three units against one that stays put. It is the only battle where the enemy makes no plan.
+*First steps* teaches pinning, flanking and storming with three units against one that stays put. It is the only battle where the enemy makes no plan. It has no stopwatch and doesn't show your command points, though a signal costs one there too.
 
 ## 5. Information
 
@@ -390,10 +407,11 @@ The practice battle has no codewords, because the enemy makes no plan there.
 
 ### The satchel
 
-On maps with two or more places you can write papers for the enemy to find, once per battle: "The attack comes at Harsk", or "We hold Harsk with everything we have" when you defend. They don't have to be true.
+On maps with two or more places you can write papers for the enemy to find, for a command point: "The attack comes at Harsk", or "We hold Harsk with everything we have" when you defend. They don't have to be true.
 
 - **One of your units carries them.** They are found when an unbroken enemy comes within 1 hex, or when that unit breaks, is stormed or is lost.
 - **What they say counts for 3 turns** after the turn on which they are found.
+- **New papers replace the ones you wrote before.** If the enemy has found those already, he goes by them until they no longer count, or until he finds the new ones. You aren't told which of the two it is.
 - **Each commander has a trust, from 0 to 4:** Col. Varrick 3, Maj. Oslin 2, Capt. Threll 1. With 2 or more he acts: one reserve goes to within 3 hexes of that place and stays there as long as the papers count. A reserve has no known enemy within 2 hexes, and doesn't guard a place alone. Without a reserve that can be there in time, nobody goes.
 - **A lie can be caught.** If he has at least four of your units in sight within 5 hexes of another place, more than at the place in the papers, his trust drops by 2 and he drops the story. Scouts and broken units don't count. The trust is that of one battle.
 - **You never hear that they were found,** or that he believes them. You can see your carrier meet an enemy, and a reserve that leaves. Studying the battle tells it.
@@ -418,7 +436,7 @@ From the side it is always better. Tap an enemy to see the same words at your ow
 
 While planning, you can play your plan forward against what you know. By default, enemy units continue what they appear to be doing. You can also **draw an arrow for an enemy unit** to test an idea: "what if those tanks come through the forest?"
 
-It also warns when a unit gets stuck behind a friend. When you would take the objective, it names the location, and says that this holds only if the enemy does nothing new, and which enemy in sight can still get there. It does the same for units that get out over an exit, yours or the enemy's. It says on which beat a signal comes, or how many units will wait in vain. It also says which units will be cut off, and which will surrender.
+It also warns when a unit gets stuck behind a friend. When you would take the objective, it names the location, and says that this holds only if the enemy does nothing new, and which enemy in sight can still get there. It does the same for units that get out over an exit, yours or the enemy's. It says on which beat a signal comes, or how many units will wait in vain, also when that is because no command points are left. It also says which units will be cut off, and which will surrender.
 
 The forecast is exact if the enemy does what you assumed. For a surprise it looks only at the enemies you know of, and says that it fails if anyone has noticed your unit. It uses only what you know, and it warns when unknown contacts could change the result. This is meant to be the signature feature: thinking ahead as in chess, but with the rules worked out for you.
 
@@ -552,13 +570,13 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It uses backs, and minds its own.** One of its foot units can creep up on an enemy, to storm it from behind within four turns if nobody has noticed it.
 - **It fears what it can't see.** A contact that disappears stays with it as a suspicion: what it was, where, and how far it can have walked since. It tests its best plans against the most dangerous one, at the place within reach where it would hurt most. Then it can set a rear guard, or send a scout to look. So a unit you show and pull back can tie one of its units down. It uses only what its own troops have seen.
 - **It can be fooled.** It acts on papers that its own troops found, by the trust of its commander (see *The satchel*).
-- **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke, ambushes and creeping up. They play by the same rules, but prefer other plans.
+- **It has a character.** You know who commands the enemy. Col. Varrick is aggressive, Maj. Oslin cautious, and Capt. Threll deceptive: smoke, ambushes and creeping up. They play by the same rules, but prefer other plans. Varrick spends his command points early, Oslin saves them, and Threll buys papers before anything else.
 - **It combines.** It can pin a unit and storm it in the same turn, on a fixed beat or on a signal, whichever holds up best, and its engineers build a bridge where that saves a long way around.
 - **It rides.** In an attack, its rifles and engineers climb on a tank beside them when that brings them at least 2 hexes closer this turn and its look ahead says that the plan gets better. They get off before the tank comes in front of an enemy it knows of, and at least 8 hexes from the places it is after, where enemies it hasn't seen may wait. So it only rides on a long approach.
 - **It lays fire lanes.** When it holds, a machine gun without an enemy in range fires where units of yours that it knows of will probably walk, but never where its own troops are or will pass. If it knows of nobody who may come, it stays in ambush. Its soldiers walk around a lane it has seen.
 - **It cuts off, and gets out.** When one unit can close the way home of two or more enemies within two turns, it considers *Close the bag*: that unit goes there and the others keep the enemy busy. When its own units are cut off, it considers *Reopen the way*.
 - **It minds survivors, each commander in his own way.** Maj. Oslin fetches them, Col. Varrick leaves them, and Capt. Threll waits next to them for whoever comes.
-- **It can stop a turn too.** When something unexpected happens to it, it compares going on with new orders for the units close by: turn to it, fall back, attack it or shell it. It only uses its stopwatch when that gains enough.
+- **It can stop a turn too.** When something unexpected happens to it, it compares going on with new orders for the units close by: turn to it, fall back, attack it or shell it. It only pays for that when it gains enough.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
 - **It weighs the prize of the telegram** like a cache, and sends one unit. Col. Varrick always goes for it. Maj. Oslin only goes when no enemy in sight has that spot under fire.
 - **It learns your habits.** In the campaign the commander keeps a file on how you attack, and counts on it (section 7). It holds only what his troops saw, and you can read it.
@@ -591,6 +609,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Set the timing | Slide along the six beats at the bottom |
 | Wait for a signal | Tap the light after beat 6, then the unit that gives it. Then tap an enemy (when it is pinned), a place (when an enemy comes there), or that unit again (at the end of its path) |
 | Stop a turn when things go wrong | Tap the watch at the top to turn it on. When the turn stops, a thin ring of light shows what you didn't foresee. Choose *Go on* or *New orders*. *Take back* undoes the new orders |
+| See what your plan can cost | The pins beside *Execute* are your command points. Those that lean over can be spent this turn, and they turn red when the plan can cost more than you have |
 | Test the enemy's move | Drag from an enemy unit |
 | Look closer | Pinch, then move the map with one finger. While zoomed in, only a drag from the selected unit gives an order. A double tap on the ground, or *Whole map*, goes back. In a normal battle you never need it to play |
 | Find your way on a large map | It opens at your troops, and one finger moves it. *Whole map* shows all of it; from there *Your troops*, or a double tap on a place, goes back in. Only a drag from the selected unit gives an order. Hold the arrow near the edge of the screen, and the map moves along |

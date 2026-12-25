@@ -32,7 +32,7 @@ func _init() -> void:
 				s.there = PackedInt32Array(near(a, p, Satchel.CLOSE))
 				var b := a.copy()
 				b.commander = a.commander
-				b.satchels[0] = s
+				b.finds[1] = s
 				b.trust[1] = 3
 				var last_b := last_a.duplicate()
 				var sent := -1
@@ -70,7 +70,7 @@ func _init() -> void:
 						if near(b, p, 3).has(sent): arrived = true
 						if near(a, p, 3).has(sent): twin_too = true
 						if a.unit(sent) != null: moved = maxi(moved, a.map.gap(a.unit(sent).hex, b.unit(sent).hex))
-					if b.satchels[0].caught and caught < 0: caught = b.turn - 1
+					if b.finds[1].caught and caught < 0: caught = b.turn - 1
 				a.after_beat = Callable()
 				b.after_beat = Callable()
 				while a.winner < 0: a.resolve(_plan(a, g, last_a))
