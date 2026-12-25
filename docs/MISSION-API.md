@@ -86,6 +86,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `alarm` | `state`, `flag`. The lamp changes |
 | `sign` | `signs`: they miss a group |
 | `call`, `report` | `id`, `at`. One you see calls the others, or reports |
+| `flag` | `at`. In the alarm they think you are somewhere else now |
 | `wave` | The reinforcements are there. Those in view follow as `spotted` |
 | `mark` | `id`, `mark`, `at`. One for each soldier of the group. "" when it gives up looking |
 | `side` | `side`, `turn`. That side's turn begins |

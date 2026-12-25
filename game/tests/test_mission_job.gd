@@ -160,6 +160,18 @@ func test_a_bridge_that_goes_takes_who_is_on_it() -> void:
 	yes(not Reach.find(level, s.hex, 99, 0, PackedByteArray(range(level.count).map(func(_h: int) -> int: return 0))).has(near.hex), "nobody comes over")
 
 
+func test_who_is_down_on_the_bridge_is_lost_with_it() -> void:
+	var m := fresh({"kind": "blow_up", "place": "spot"}, {"ground": [{"kind": "bridge", "points": [[1500, 700], [2000, 700], [2000, 850], [1500, 850]]}]})
+	ours(m, "engineer", 1, 5)
+	var corin := ours(m, "scout", 10, 5)
+	theirs(m)
+	m._hurt(corin, 20)
+	m.charges.append({"hex": m.level.at(10, 5), "turn": 0, "job": 1})
+	same(m.preview(0, "set_off", m.level.at(10, 5)).hits.map(func(h: Dictionary) -> int: return h.id), [corin.id], "the preview names him")
+	m.act(0, "set_off", m.level.at(10, 5))
+	same([corin.fate, m.down().size()], ["lost", 0], "gone")
+
+
 func test_free() -> void:
 	var m := fresh({"kind": "free", "place": "spot", "soldiers": [{"name": "Lena", "type": "rifleman", "hex": [10, 5], "facing": 3}]})
 	var s := ours(m, "rifleman", 10, 5)

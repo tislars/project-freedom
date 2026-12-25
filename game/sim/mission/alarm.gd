@@ -64,14 +64,19 @@ func begin(m: Mission) -> void:
 
 
 func _take_calls(m: Mission, callers: Array[Group]) -> void:
+	var was := flag
+	var sees_him := false
 	for g in callers:
 		g.news = false
-		if g.place >= 0:
+		if g.place >= 0 and (not sees_him or not g.knows.is_empty()):  # Who saw someone counts for more than who heard something.
 			flag = g.place
+			sees_him = not g.knows.is_empty()
 		for s in m.soldiers:
-			if s.group == g and not s.is_out():
+			if s.group == g and not s.is_out() and not is_on():
 				m._say({"kind": "call", "id": s.id, "at": s.hex})
 				break
+	if is_on() and flag != was:
+		m._say({"kind": "flag", "at": flag})
 	for g in callers:
 		for other: Group in m.groups.values():
 			other.knows.merge(g.knows)

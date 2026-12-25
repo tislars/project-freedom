@@ -83,9 +83,11 @@ static func _harmed(m: Mission, charge: Dictionary, s: Squad, from: int) -> Arra
 	var list: Array[Dictionary] = []
 	var hexes := hexes_of(m, charge)
 	for who in m.soldiers:
+		var at := from if who == s else who.hex
+		if who.is_down() and charge.job == 1 and at in hexes and m.level.ground[at] == "bridge":
+			list.append({"who": who, "damage": 0})
 		if who.is_out():
 			continue
-		var at := from if who == s else who.hex
 		var damage := 0
 		for hex in hexes:
 			var far := m.level.distance(hex, at)
@@ -128,6 +130,9 @@ static func set_off(m: Mission, s: Squad, target: int) -> void:
 	var hexes := hexes_of(m, it)
 	m._say({"kind": "blast", "id": s.id, "at": target, "hexes": hexes, "job": it.job})
 	for hit in _harmed(m, it, s, s.hex):
+		if hit.who.is_down():
+			m._lose(hit.who)
+			continue
 		if it.job == 1 and hit.who.side == Squad.OURS and hit.who.hex in hexes and m.level.ground[hit.who.hex] == "bridge":
 			hit.who.fallen = true  # Nobody gets him out of the river.
 		m._hurt(hit.who, hit.damage)

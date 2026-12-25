@@ -49,6 +49,22 @@ func test_who_knows_calls_at_the_start_of_the_enemys_turn() -> void:
 	yes(not kinds(events).slice(0, kinds(events).find("alarm")).has("shot"), "before anyone shoots")
 
 
+func test_the_flag_is_where_you_were_seen_last() -> void:
+	var m := fresh({}, false)
+	var s := ours(m, "rifleman", 5, 5)
+	s.strength = 1000
+	var guard := theirs(m, 9, 5)
+	theirs(m, 36, 2, 0)
+	m.look_round()
+	Notice.sense(m, guard)
+	m.end_turn()
+	guard.strength = 1000
+	same(m.lamp().flag, m.level.at(5, 5), "the call")
+	m.move(s.id, m.level.at(6, 8))
+	var events := m.end_turn()
+	same([m.lamp().flag, "flag" in kinds(events), "call" in kinds(events)], [m.level.at(6, 8), true, false], "it goes with you, without calling all over again")
+
+
 func test_taken_out_in_time_he_doesnt_call() -> void:
 	var m := fresh()
 	var s := ours(m, "rifleman", 5, 5)

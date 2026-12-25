@@ -106,6 +106,7 @@ func _free(m: Mission) -> void:
 		var s := m.add(Squad.OURS, d.type, m.free_hex(m.level.at(int(d.hex[0]), int(d.hex[1]))), int(d.get("facing", 0)), d.name)
 		freed.append(s.id)
 		m._say({"kind": "freed", "id": s.id, "at": s.hex, "name": s.name})
+	m.look_round()
 
 
 func set_state(m: Mission, to: String) -> void:
