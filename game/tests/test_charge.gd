@@ -48,12 +48,14 @@ func test_the_blast() -> void:
 
 func test_the_wreck() -> void:
 	var b := _river()
+	b.guns[b.map.at(6, 5)] = {"kind": UnitType.MG, "facing": 0, "side": 0, "until": 9}
 	var tank := put(b, 1, "tank", 10, 5)
 	var rifles := put(b, 1, "rifles", 7, 4)
 	var before := b.copy()
 	b.watching = true
 	b.resolve(_clock(b, 1).merged({tank.id: Order.along(way(b, [Vector2i(9, 5), Vector2i(8, 5), EAST, BRIDGE, WEST]))}))
 	var h := b.map.at(6, 5)
+	yes(b.guns.is_empty(), "an empty gun on the bridge is lost")
 	same([b.map.kinds[h], before.map.kinds[h]], ["w", "b"], "a wreck here, not in earlier copies")
 	same([tank.hex, tank.walking()], [b.map.at(7, 5), false], "a vehicle on its way stops in front of it")
 	yes(b.problem(tank, Order.along(way(b, [BRIDGE]))) != "", "and can't cross it")

@@ -94,6 +94,7 @@ Orders can cover several turns, and units keep following them. You only adjust w
 | Assault | Enter a hex held by the enemy |
 | Barrage | Mortars only: hit a hex and its six neighbours on a chosen beat |
 | Bridge | Engineers only: build a bridge on a river hex next to them. It is ready at the end of the turn, unless they are pinned then. In that case they carry on next turn. They don't fire meanwhile |
+| Man the gun | Rifles, engineers or a crew without a gun, on the hex of an empty gun: take it over. See *Empty guns* |
 | Smoke | Mortars only, instead of a barrage: the same seven hexes fill with smoke until the end of the next turn |
 
 Any order can start on a later beat. Timing connects the plan: the mortars land on beat 2, the infantry moves in on beat 4.
@@ -162,8 +163,22 @@ If two enemies enter the same free hex on the same beat, or try to swap places, 
 | Mortars | 2 | 2-7 | 2, over an area | 1 | – | Breaks dug-in defenders |
 | Anti-tank gun | 1 | 4 | 1 | 5 | – | Closes a road to tanks |
 | Engineers | 3 | 1 | 2 | 3 | – | Builds bridges |
+| Crew without its gun | 3 | 1 | 1 | 0 | – | Holds a place, but takes none. Not for sale, and never there at the start |
 
 Speed is the number of open hexes per turn. A barrage counts cover, but adds 4 suppression and can break a unit. It hits friends too. Apart from smoke, mortars don't fire in any other way. Scouts move like vehicles but have no armour.
+
+### Empty guns
+
+Machine guns, mortars and anti-tank guns are things on the map, apart from their crew.
+
+- **When a crew breaks, is stormed or is destroyed, its gun stays on that hex.** It blocks nothing. Three turns later it is junk.
+- Whoever is left of the crew goes on without it, as in the table above. It keeps its name and strength.
+- **Rifles, engineers or a crew without a gun can man a gun on their hex.** That takes a full turn without moving or firing. If they are pinned at the end of it, it takes a turn longer.
+- **A unit that storms a crew can man its gun at the end of that same turn,** if you chose that beforehand. That also holds when the crew fled earlier in the turn.
+- They then are that gun unit, for better and worse, and keep their own name and strength. A captured gun turns fast troops into a slow gun: right if tanks are coming, wrong if you still need feet in the village.
+- A barrage destroys the empty guns on its seven hexes, also when someone is busy manning one.
+- Both sides remember an empty gun as they last saw it, like a supply cache. Your own you always remember.
+- The enemy sends the nearest unit that can man a gun it knows of, unless one of yours is closer, and it mans the guns it storms.
 
 ### Reinforcements
 
@@ -195,7 +210,7 @@ In *Delay at Tessel* the defender has one charge under one of the bridges.
 - **The defender chooses the bridge in secret,** while planning turn 1. The attacker knows that there is a charge, not where.
 - **Once, while planning, the defender sets the beat it goes off,** this turn or the next. That is final.
 - Everyone on the bridge loses 6 strength and breaks. Units on the six hexes around it get 6 suppression. Friends too. It counts at the same moment as the fire on that beat.
-- **What is left is a wreck.** Units on foot cross it at half speed, vehicles don't, and a vehicle on its way stops in front of it. Engineers repair it in one turn, like building a bridge.
+- **What is left is a wreck.** Units on foot cross it at half speed, vehicles don't, and a vehicle on its way stops in front of it. An empty gun on the bridge is lost. Engineers repair it in one turn, like building a bridge.
 - **A foot unit of the attacker next to the bridge at the end of a beat finds the charge.** After two beats in a row on the bridge, without being pinned, it pulls the charge out. Marching over it takes that long too. Next to the other bridge it learns that there is nothing there. The defender isn't told who found it, only that it was pulled out.
 - Scouts and tanks don't look for it.
 

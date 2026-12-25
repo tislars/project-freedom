@@ -8,6 +8,7 @@ const PATIENCE := 8  ## How much better a new plan must be before the AI drops t
 const WATCH := 4  ## How far from the objective attacking scouts stay.
 const BRIDGE_GAIN := 24  ## The movement points a new bridge must save.
 const FETCH := 15  ## How long a cache may take to reach: a turn is 6.
+const GUN_WAY := 12  ## How long an empty gun may take to reach, in beats.
 const LATE := 2  ## In the last turns new units would come too late.
 const FORCE := {UnitType.RIFLES: 4, UnitType.MG: 2, UnitType.TANK: 2, UnitType.MORTAR: 1}  ## The mix it calls in units for.
 const OUT := 40  ## What it is worth to get a unit out, over keeping it.
@@ -61,6 +62,7 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 		last_plan = ""
 	if last_plan != "" and _friends.any(func(u: Unit) -> bool: return u.walking()):
 		drafts.append([last_plan, _detours()])  # Carry on with the orders already given.
+		_add_crews(drafts[-1][1], _man_guns(_fetch()))
 	var guesses := _guesses()
 	var scores := PackedInt32Array()
 	var best := -(1 << 30)
@@ -237,10 +239,12 @@ func _drafts() -> Array:
 			list.append(extra)
 	var works := _bridge()
 	works.merge(_fetch(), true)
+	var crews := _man_guns(works)
 	for d: Array in list:
 		_keep_way_clear(d[1])
 		_soldiers_first(d[1])
 		d[1].merge(works, true)
+		_add_crews(d[1], crews)
 		var guards: Array[Unit] = []
 		for p in _v.places.size():
 			if _v.owners[p] == _side:
@@ -402,7 +406,7 @@ func _storm_plan(target: Unit) -> Dictionary:
 	if stormer == null:
 		return {}
 	var orders := _flank_plan(target, 1, true)
-	orders[stormer.id] = Order.along(BattleMap.route(_floods[stormer.id][1], target.hex), Order.ASSAULT, Battle.BEATS + 1 - best)
+	orders[stormer.id] = Order.along(BattleMap.route(_floods[stormer.id][1], target.hex), Order.ASSAULT, Battle.BEATS + 1 - best).manning(target.type.gun)
 	return orders
 
 
@@ -560,6 +564,29 @@ func _fetch() -> Dictionary:
 	return orders
 
 
+## Sends the unit that can be there first to each empty gun, in time to man it, unless a known enemy is closer.
+func _man_guns(busy: Dictionary) -> Dictionary:
+	var orders := {}
+	for h: int in _v.guns:
+		var best := mini(GUN_WAY, (_v.guns[h].until - _v.turn) * Battle.BEATS) + 1
+		var who: Unit = null
+		for u in _friends:
+			var time: int = _floods[u.id][0][h] / u.type.speed
+			if u.type.mans and not u.broken and (u.hex == h or not u.pinned()) and not busy.has(u.id) and not orders.has(u.id) and time < best:
+				best = time
+				who = u
+		if who != null and not _foes.any(func(e: Unit) -> bool: return e.type.mans and not e.broken and _v.map.gap(e.hex, h) * 6 / e.type.speed < best):
+			orders[who.id] = Order.man(_facing_from(h)) if who.hex == h else _go(who, h, -1, false)
+	return orders
+
+
+## Whoever storms an enemy in this plan does that first.
+func _add_crews(orders: Dictionary, crews: Dictionary) -> void:
+	for id: int in crews:
+		if (orders.get(id, _v.unit(id).order) as Order).type != Order.ASSAULT:
+			orders[id] = crews[id]
+
+
 ## The kinds of units to call in now: an answer to the tanks it has seen, else what it has least of for a balanced force.
 func _wanted() -> PackedInt32Array:
 	var list := PackedInt32Array()
@@ -629,7 +656,7 @@ func _flank_plan(target: Unit, swing: int, all_out: bool) -> Dictionary:
 				orders[u.id] = _go(u, spot, -1, false)
 				continue
 		if near == 1 and (target.pinned() or target.broken) and not u.pinned() and u.kind != UnitType.SCOUTS:
-			orders[u.id] = Order.along(PackedInt32Array([target.hex]), Order.ASSAULT)
+			orders[u.id] = Order.along(PackedInt32Array([target.hex]), Order.ASSAULT).manning(target.type.gun)
 			continue
 		var pins := u.kind == UnitType.MG or (u.kind == UnitType.RIFLES and pinning == 0)
 		if pins:

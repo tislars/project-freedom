@@ -39,6 +39,7 @@ var charge: Dictionary = {}  ## {hex, text}: the charge of the player that is st
 var sites: PackedInt32Array  ## Where a bridge will be built.
 var entries: Array[Dictionary] = []  ## {hexes, side, text}: where units come in later.
 var caches: Array[Dictionary] = []  ## {hex, seen}: supplies for whoever comes first.
+var guns: Dictionary = {}  ## Hex to the empty gun there: {kind, facing, seen}.
 var plan: Array[Dictionary] = []  ## Arrows to show during the playback: what the enemy wanted.
 var lead: float = 0.0  ## Seconds to look at that plan before the first beat.
 var lights: Array = []  ## Flashes of this moment: [place, radius, colour].
@@ -46,6 +47,7 @@ var sight: PackedByteArray  ## Per hex, 1 where the player sees the ground now. 
 var sights: Array[PackedByteArray] = []  ## The same for every frame of the playback.
 var smokes: Array[Dictionary] = []  ## Smoke for every frame of the playback.
 var depots: Array = []  ## The hexes with a supply cache for every frame of the playback, as far as the player knows.
+var empties: Array = []  ## The same guns for every frame of the playback.
 var way_home := PackedInt32Array()  ## The way back of the selected unit.
 var shut := PackedInt32Array()  ## Around where the way of units of the player is closed.
 var selected: int = -1
@@ -337,11 +339,11 @@ func _schedule(n: int) -> Dictionary:
 		t = maxf(t, b.settled) + SIGNAL
 	# Units leave the map after everything else, at the end of the turn.
 	for e: Dictionary in b.events:
-		if (e.t in ["out", "surrender"] and now.has(e.unit) and now[e.unit].seen) or e.has("token"):
+		if (e.t in ["out", "surrender"] and now.has(e.unit) and now[e.unit].seen) or e.has("token") or e.t == "manned":
 			e.start = maxf(t, b.settled)
 		elif (e.t == "cache" and e.has("side")) or e.t in ["found", "pulled"]:
 			e.start = b.walk
-	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["out", "arrive", "surrender"] and e.has("start")):
+	if b.events.any(func(e: Dictionary) -> bool: return e.t in ["out", "arrive", "surrender", "manned"] and e.has("start")):
 		t = maxf(t, b.settled) + LEAVING
 	elif b.events.any(func(e: Dictionary) -> bool: return e.t in ["cache", "found", "pulled"] and e.has("start")):
 		t = maxf(t, b.walk + LEAVING)
@@ -405,7 +407,7 @@ func action() -> Rect2:
 				hexes[now[id].hex] = true
 				hexes[was.get(id, now[id]).hex] = true
 		for e in story:
-			if e.beat == n and e.t in ["fire", "barrage", "smoke", "signal", "blast"]:
+			if e.beat == n and e.t in ["fire", "barrage", "smoke", "signal", "blast", "manned"]:
 				hexes[e.get("to", e.get("hex", -1))] = true
 				if e.t == "fire" and now.has(e.unit) and now[e.unit].seen:
 					hexes[e.from] = true
@@ -449,6 +451,8 @@ func _draw() -> void:
 	_entries()
 	for c in caches:
 		_crate(at(c.hex), c.seen)
+	for h: int in guns:
+		Miniatures.draw_empty(self, at(h), guns[h].kind, guns[h].facing, 1.0)
 	_flags()
 	_find_name_spots(tokens.values().map(func(t: Dictionary) -> int: return t.hex))
 	_place_names(false)
@@ -487,6 +491,8 @@ func _draw() -> void:
 	_shut_names()
 	for id in ids:
 		_sign(at(tokens[id].hex), tokens[id])
+		if guns.has(tokens[id].hex):
+			_gun_below(at(tokens[id].hex), guns[tokens[id].hex].kind)
 	for id in ids:
 		var word: String = tokens[id].get("word", "")
 		if word != "":
@@ -580,6 +586,12 @@ func _is_wrecked() -> bool:
 		if clock >= 0 and e.t == "blast":
 			return beat() > e.beat or (beat() == e.beat and moment() > e.start + 0.15)
 	return true
+
+
+## A mark on a unit that covers an empty gun.
+func _gun_below(p: Vector2, kind: int) -> void:
+	draw_circle(p + Vector2(-25, 22), 14, Color("1b1813"), true, -1, true)
+	draw_texture_rect(Look.icons[kind], Rect2(p + Vector2(-37, 10), Vector2(24, 24)), false)
 
 
 func _entry_names() -> void:
@@ -801,6 +813,19 @@ func _draw_playback() -> void:
 		for h: int in depots[number - 1]:
 			if h in depots[number] or t < plays.walk:
 				_crate(at(h), sights.is_empty() or sights[number - 1][h] == 1)
+	var manned := {}  # Unit to how far it is with its gun, 0 to 1.
+	for e: Dictionary in plays.events:
+		if e.t == "manned" and t > e.start:
+			manned[e.unit] = smoothstep(0.0, 0.7, (t - e.start) / LEAVING)
+	if not empties.is_empty():
+		var lie: Dictionary = empties[number]
+		for h: int in lie:
+			var crew := was.keys().filter(func(id: int) -> bool: return was[id].hex == h)
+			if (empties[number - 1].has(h) or crew.is_empty() or t >= plays.done.get(crew[0], 0.0)) and not manned.keys().any(func(id: int) -> bool: return now[id].hex == h):
+				Miniatures.draw_empty(self, at(h), lie[h].kind, lie[h].facing, 1.0)
+		for h: int in empties[number - 1]:
+			if not lie.has(h) and t < plays.settled:
+				Miniatures.draw_empty(self, at(h), empties[number - 1][h].kind, empties[number - 1][h].facing, 1.0)
 	_flags()
 	_find_name_spots(_visited)
 	_place_names(false)
@@ -840,6 +865,10 @@ func _draw_playback() -> void:
 		token.pose = _pose(id, token, plays, t)
 		if leaving.has(id):
 			token.pose = "pinned" if token.state == "Broken" else "move"
+		if manned.has(id):
+			_man_gun(spots[id], token, manned[id], plays.events.filter(func(e: Dictionary) -> bool: return e.t == "manned" and e.unit == id)[0].kind)
+			shown[id] = token
+			continue
 		_token(spots[id], token, 1.0 - leaving[id] if leaving.has(id) else (1.0 if was.has(id) else clampf(t * 3, 0.0, 1.0)))
 		if leaving.get(id, 0.0) < 1:
 			shown[id] = token
@@ -861,6 +890,17 @@ func _draw_playback() -> void:
 		_state(spots[id], shown[id])
 
 
+## The men go to the gun, and a base in their colour slides under it.
+func _man_gun(p: Vector2, t: Dictionary, part: float, kind: int) -> void:
+	_token(p, t, 1.0 - part)
+	t.kind = kind
+	if part < 1:
+		_base(p - Vector2(Ground.W * (1 - part), 0), t, part)
+		Miniatures.draw_empty(self, p, kind, t.facing, 1.0)
+	else:
+		_token(p, t, 1.0)
+
+
 ## A unit as it looks at this moment of the beat: each hit counts when it lands.
 func _struck(id: int, was: Dictionary, now: Dictionary, plays: Dictionary, t: float) -> Dictionary:
 	var token := now.duplicate()
@@ -868,7 +908,7 @@ func _struck(id: int, was: Dictionary, now: Dictionary, plays: Dictionary, t: fl
 		return token
 	var done: float = plays.done.get(id, plays.walk)
 	if t < done:
-		for key: String in ["strength", "suppression", "state"]:
+		for key: String in ["strength", "suppression", "state", "kind"]:
 			token[key] = was[key]
 	var hits: Array = plays.hits.get(id, [])
 	var landed := 0.0
@@ -936,6 +976,9 @@ func _draw_words(e: Dictionary, t: float, plays: Dictionary, spots: Dictionary, 
 			_label(at(e.hex), [Vector2(0, -58), Vector2(0, 46)], {"blast": "The bridge is gone", "found": "Finds the charge", "pulled": "The charge is pulled out"}[e.t], Look.AMBER, Look.INK, 17)
 		"cache":
 			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "You take the supplies" if e.side == 0 else "Enemy takes the supplies", Look.MINE if e.side == 0 else Look.FOE, paper, 17)
+		"manned":
+			var foe: bool = frames[-1][e.unit].side == 1
+			_label(at(e.hex), [Vector2(0, -52), Vector2(0, 40)], "Enemy mans the gun" if foe else "Mans the gun", Look.FOE if foe else Look.MINE, paper, 17)
 		"arrive":
 			_label(at(e.hex), [Vector2(0, -38), Vector2(0, 40)], "New", Look.MINE if e.token.side == 0 else Look.FOE, paper, 15)
 		"destroyed", "left":
