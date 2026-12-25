@@ -343,11 +343,11 @@ func test_in_a_campaign_they_live_on() -> void:
 	same(Front.survivors(b)[0].get(lost.name), 0, "the battle passes them on")
 	var f := _campaign()
 	_fight(f, [0])
-	same([f.week, f.column(0).units.size(), f.away.map(func(c: Dictionary) -> Array: return c.units)], [2, 2, [[["rifles", "3rd Rifles", 3]]]], "away in week 2")
+	same([f.week, f.column(0).units.size(), f.away.map(func(c: Dictionary) -> Array: return c.units)], [2, 2, [[["rifles", "3rd Rifles", 3, 1, ""]]]], "away in week 2")
 	var saved := Front.from_dict(f.data, JSON.parse_string(JSON.stringify(f.to_dict())))
 	same(saved.to_dict(), f.to_dict(), "the save has it")
 	f.march({})
-	same([f.week, f.away.size(), f.columns_in(3, 0).reduce(func(all: Array, c: Dictionary) -> Array: return all + c.units, []).filter(func(u: Array) -> bool: return u[1] == "3rd Rifles")], [3, 0, [["rifles", "3rd Rifles", 3]]], "back at the railhead for week 3, at strength 3")
+	same([f.week, f.away.size(), f.columns_in(3, 0).reduce(func(all: Array, c: Dictionary) -> Array: return all + c.units, []).filter(func(u: Array) -> bool: return u[1] == "3rd Rifles")], [3, 0, [["rifles", "3rd Rifles", 3, 1, ""]]], "back at the railhead for week 3, at strength 3")
 
 
 func test_they_count_for_the_limit_on_units() -> void:

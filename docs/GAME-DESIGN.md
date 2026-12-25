@@ -98,6 +98,8 @@ Orders can cover several turns, and units keep following them. You only adjust w
 | Fire lane | Machine guns only: fire at three connected hexes in front, within range, instead of at enemies. It stays until another order |
 | Man the gun | Rifles, engineers or a crew without a gun, on the hex of an empty gun: take it over. See *Empty guns* |
 | Smoke | Mortars only, instead of a barrage: the same seven hexes fill with smoke until the end of the next turn |
+| Swing round | Veteran machine guns only: hold, and turn to a new front at the start of a beat you choose. See *Veterans* in section 7 |
+| Relieve | Veteran machine guns only: swap places with a friend on foot next to it. See *Veterans* in section 7 |
 
 Any order can start on a later beat. Timing connects the plan: the mortars land on beat 2, the infantry moves in on beat 4.
 
@@ -478,6 +480,27 @@ The enemy plans before you do, and sees only the regions next to its own. Whoeve
 - A beaten column goes back to a region of its own side without an enemy in it. Without such a way back it is captured. It returns after two weeks, at half strength, and the second time it doesn't.
 - The railway brings one unit a week to the railhead, up to ten in all, while it is linked to it.
 
+### Veterans
+
+A unit that survives learns something new to *do*, never a higher number. After two battles it chooses one of two paths and gets the first skill. After four it gets the second. For now only rifles and machine guns learn.
+
+| Unit | Path | First | Second |
+| --- | --- | --- | --- |
+| Rifles | Raiders | **Follow through.** After a storm they walk on, one hex past the enemy. The stormed unit makes way to the side if it can | **Prisoners.** After a storm you see the whole order of that enemy next turn, as long as you know where it is and it isn't broken |
+| Rifles | Diggers | **Leave the trench.** When they leave a place where they were dug in, the next unit on foot of your side that comes there is dug in at once, until the end of the next turn | **Last out.** When they fall back, they still fire on beat 6 |
+| Machine gun | Watchmen | **Swing round.** It turns to a new front on a beat you choose, also when it is pinned | **Long lane.** A fire lane of four hexes |
+| Machine gun | Carriers | **Relieve.** It swaps places with a friend on foot next to it, also a pinned one, and takes over the trench and the front | **Ride along.** It can ride on tanks |
+
+- **Every battle in its region counts for a unit,** also one that the computer fought, or that it came too late for.
+- The 1st Rifles and the 1st Machine gun of both sides have three battles behind them when the campaign starts. They choose in week 1, and get their second skill after one more battle.
+- You can change your choice until you execute the week. After that it is for good. A lost unit whose survivors were picked up keeps what it knows.
+- A gun crew that loses its gun loses the use of its skills, until it mans the same kind of gun again.
+- Swing round, Relieve and Long lane also work in a turn stopped by the stopwatch. Climbing on a tank doesn't.
+- **The enemy has veterans by the same rules.** Varrick trains raiders and carriers, Oslin diggers and watchmen, Threll raiders and watchmen. You see the mark, and what they can do, only once that unit is identified. He knows as little about yours.
+- An enemy that moves into an empty trench ruins it, and nobody sees the trenches of the other side.
+
+*Example.* 2nd Rifles are diggers. They leave a wood, a machine gun walks in, and it is dug in at once.
+
 ### His file on you
 
 The enemy commander writes down how you fight, and you can always read all of it. So you can also write in it: teach him something false in a battle that you have already won, and use it in the last one.
@@ -506,7 +529,7 @@ The game saves after every order, march and battle. A campaign has one save, and
 
 ### Ideas for later
 
-None of this is built. Units could earn **abilities** that give new possibilities instead of higher numbers. Doctrines, one rule change for your whole force, could create a playstyle. Examples: units that are only identified within 2 hexes, or that fall back in good order. Whatever you unlock from campaign to campaign **adds variety, never strength**.
+None of this is built. Scouts and tanks could learn something too, see *Veterans*. Doctrines, one rule change for your whole force, could create a playstyle. Examples: units that are only identified within 2 hexes, or that fall back in good order. Whatever you unlock from campaign to campaign **adds variety, never strength**.
 
 ## 8. The opponent
 
@@ -553,7 +576,8 @@ This decides whether the game works. The computer must feel like someone with a 
 | See what an enemy sees, or how far an old contact can be | Tap it with no unit of yours selected, or twice if yours could fire at it |
 | See the way home | Tap your unit: a thin pencil line shows it, around the enemies you know of. A unit that is cut off has a broken ring, and a hatched area shows roughly where its way is closed |
 | See what will happen, and why | Tap a unit that has a forecast |
-| Lay a fire lane | Tap a machine gun, then *Fire lane*, and drag over three of the lit hexes |
+| Lay a fire lane | Tap a machine gun, then *Fire lane*, and drag over three of the lit hexes, or four for a veteran who can |
+| Use what a veteran learned | Its stripes show how much it knows, and the bar says what. Drag raiders through an enemy, and one hex on. Drag a carrier onto the friend next to it, or tap *Relieve*. Tap *Swing round*, then an arrow and a beat |
 | Set the timing | Slide along the six beats at the bottom |
 | Wait for a signal | Tap the light after beat 6, then the unit that gives it. Then tap an enemy (when it is pinned), a place (when an enemy comes there), or that unit again (at the end of its path) |
 | Stop a turn when things go wrong | Tap the watch at the top to turn it on. When the turn stops, a thin ring of light shows what you didn't foresee. Choose *Go on* or *New orders*. *Take back* undoes the new orders |
@@ -579,6 +603,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Send a column | Drag it to a region. If it can't go there, the bar says why |
 | Take an order back | Drag the column back, or tap it and *Stay here* |
 | Split or join columns | Tap a column and its units, then *New column* or *Join a column* |
+| Choose what a unit learns | Tap its column and then the unit. The bar explains both paths, each with its own button |
 | Ask | Tap a region or an enemy column |
 | Execute the week | Hold the button |
 | Read his file on you | Tap *His file on you* |

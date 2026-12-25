@@ -19,7 +19,9 @@ func _init() -> void:
 		rng.seed = g
 		var leads := PackedStringArray()
 		var slowest := 0
+		var other: Dictionary = commanders[g % commanders.size()]  # Whose taste for skills side 0 has.
 		while f.winner < 0:
+			f.follow(0, other)
 			var week := f.week
 			# Whoever holds the radio post plans last, because it hears where a column goes.
 			var orders := {}
@@ -47,10 +49,13 @@ func _fight(f: Front, r: int, g: int, roll: int) -> void:
 	var n := [f.units_in(r, 0), f.units_in(r, 1)]
 	var power := [0, 0]
 	var had := [0, 0]
+	var vets := []
 	for c in f.columns_in(r, 0) + f.columns_in(r, 1):
 		for u: Array in c.units:
 			power[c.side] += UnitType.all[UnitType.index(u[0])].worth * int(u[2])
 			had[c.side] += int(u[2])
+			vets.append("%d%s" % [u[3], "" if u[4] == "" else "*"])
+	print("vets %s" % ",".join(vets))
 	var about := f.task(r)
 	var comes := f.attacker(r)
 	var late := f.groups(r, 0).size() + f.groups(r, 1).size() - 2

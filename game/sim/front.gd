@@ -3,7 +3,8 @@ extends RefCounted
 ## The campaign: six regions, two armies in columns, one march a week. Give both sides' orders to march(), fight
 ## each battle in `fights`, and hand its result to settle(). After the last one the week ends by itself.
 ##
-## A column is {id, side, at, from, road, units, caught, fate}. A unit is [type, name, strength].
+## A column is {id, side, at, from, road, units, caught, fate}. A unit is [type, name, strength, battles,
+## path]: how many it has been in, and what it learns from them (see Skill), "" for nothing yet.
 ## Everything is in whole numbers and in a fixed order, so the same orders and battles always give the same campaign.
 
 const STOOD := -1  ## The road of a column that was in its region already.
@@ -38,12 +39,13 @@ static func create(setup: Dictionary, seed_number: int) -> Front:
 		f.holders.append(int(r.holder))
 	for side in 2:
 		for c: Dictionary in setup.columns[side]:
-			var units: Array = c.units.map(func(u: Array) -> Array: return [u[0], u[1], Unit.MAX_STRENGTH])
+			var units: Array = c.units.map(func(u: Array) -> Array: return [u[0], u[1], Unit.MAX_STRENGTH, int(u[2]) if u.size() > 2 else 0, ""])
 			f._add(side, int(c.at), units)
 			if c.has("week"):
 				var late: Dictionary = f.columns.pop_back()
 				late.back = int(c.week) - 1
 				f.away.append(late)
+	f._teach()
 	f._count()
 	return f
 
@@ -88,6 +90,10 @@ static func from_dict(setup: Dictionary, saved: Dictionary) -> Front:
 	f.fights = PackedInt32Array(d.fights)
 	f.about = d.about
 	f.events.assign(d.events)
+	for c: Dictionary in f.columns + f.away:
+		for u: Array in c.units:
+			if u.size() == 3:  # Saved before units learned anything.
+				u.append_array([0, ""])
 	f._count()
 	return f
 
@@ -381,7 +387,7 @@ func scenario(r: int) -> Dictionary:
 		var late: Array = line.slice(spots.size())
 		line = line.slice(0, spots.size())
 		line.sort_custom(func(x: Array, y: Array) -> bool: return _rank(x) < _rank(y))
-		d["player" if side == 0 else "enemy"] = [range(line.size()).map(func(i: int) -> Array: return [line[i][0], spots[i][0], spots[i][1], line[i][1], line[i][2]])]
+		d["player" if side == 0 else "enemy"] = [range(line.size()).map(func(i: int) -> Array: return [line[i][0], spots[i][0], spots[i][1]] + line[i].slice(1))]
 		if not late.is_empty():
 			parts.append([links(r)[0], late])
 		for p in parts.slice(1):
@@ -429,6 +435,9 @@ func settle(r: int, won: int, left: Array[Dictionary]) -> void:
 	for c in columns.duplicate():
 		if c.at != r:
 			continue
+		if viewer < 0:
+			for u: Array in c.units:
+				u[3] += 1
 		_send_back(c, c.units.filter(func(u: Array) -> bool: return left[c.side].get(u[1], -1) == 0))
 		c.units = c.units.filter(func(u: Array) -> bool: return left[c.side].get(u[1], 0) > 0)
 		for u: Array in c.units:
@@ -482,6 +491,8 @@ func _finish() -> void:
 		winner = 0 if ahead() == 0 else 1
 	else:
 		week += 1
+	if viewer < 0:
+		_teach()
 
 
 ## Who holds more, then who has more units, then more strength. -1 when all are equal, and then the enemy wins.
@@ -585,7 +596,7 @@ func _supply(side: int) -> void:
 	var have := (columns + away).reduce(func(n: int, c: Dictionary) -> int: return n + ((c.units as Array).size() if c.side == side else 0), 0) as int
 	if not prize("railway") in safe or have >= int(data.most) or recruited[side] >= (data.recruits as Array).size():
 		return
-	var new: Array = [data.recruits[recruited[side]][0], data.recruits[recruited[side]][1], Unit.MAX_STRENGTH]
+	var new: Array = [data.recruits[recruited[side]][0], data.recruits[recruited[side]][1], Unit.MAX_STRENGTH, 0, ""]
 	recruited[side] += 1
 	_say("recruit", {"side": side, "name": new[1], "region": railhead(side)})
 	for c in columns_in(railhead(side), side):
@@ -605,6 +616,34 @@ func _join_remnants() -> void:
 				other.units.append_array(c.units)
 				columns.erase(c)
 				break
+
+
+# --- Veterans ---
+
+
+## Who leads the enemy.
+func leader() -> Dictionary:
+	var all: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
+	return all[posmod(seed_value / 3, all.size())]
+
+
+## The units of this side that have been in enough battles to choose a path, but haven't yet.
+func ready_to_learn(side: int) -> Array[Array]:
+	var found: Array[Array] = []
+	for c in columns + away:
+		if c.side == side:
+			found.append_array(c.units.filter(func(u: Array) -> bool: return u[4] == "" and u[3] >= int(Skill.rules.first) and not Skill.paths(u[0]).is_empty()))
+	return found
+
+
+## Every unit of this side that is ready takes the path of this commander for its type.
+func follow(side: int, commander: Dictionary) -> void:
+	for u in ready_to_learn(side):
+		u[4] = commander.paths[u[0]]
+
+
+func _teach() -> void:
+	follow(1, leader())
 
 
 # --- What each side knows ---
@@ -629,7 +668,7 @@ func view(side: int) -> Front:
 	f.columns = f.columns.filter(func(c: Dictionary) -> bool: return c.side == side or c.at in sight)
 	for c in f.columns:
 		if c.side != side:
-			c.merge({"from": c.at, "road": STOOD, "caught": 0}, true)
+			c.merge({"from": c.at, "road": STOOD, "caught": 0, "units": c.units.map(func(u: Array) -> Array: return u.slice(0, 3))}, true)
 	f.away = f.away.filter(func(p: Dictionary) -> bool: return p.side == side)
 	f.recruited[1 - side] = 0
 	return f

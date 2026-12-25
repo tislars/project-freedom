@@ -831,7 +831,7 @@ static func stored(path: String) -> Dictionary:
 
 
 func _token_of(u: Unit) -> Dictionary:
-	return {"side": u.side, "kind": u.kind, "hex": u.hex, "facing": u.facing, "strength": u.strength, "suppression": u.suppression, "state": u.state_name(), "dug": u.dug_in, "cut": u.cut > 0, "seen": true, "on": u.on}
+	return {"side": u.side, "kind": u.kind, "hex": u.hex, "facing": u.facing, "strength": u.strength, "suppression": u.suppression, "state": u.state_name(), "dug": u.dug_in, "cut": u.cut > 0, "seen": true, "on": u.on, "skills": u.able()}
 
 
 ## Survivors on the map, with the number of turns in which they can still be picked up.
@@ -857,7 +857,7 @@ func _snapshot(given: Dictionary = orders) -> Dictionary:
 	for id: int in battle.known[0]:
 		var s: Sighting = battle.known[0][id]
 		var state := "Broken" if s.broken else ("Pinned" if s.suppression >= Unit.PINNED else "Steady")
-		all[id] = {"side": 1, "kind": s.kind, "hex": s.hex, "facing": s.facing, "strength": s.strength, "suppression": s.suppression, "state": state, "dug": s.dug_in, "cut": s.cut > 0, "seen": s.seen, "turn": s.turn, "told": s.told, "prisoners": s.prisoners, "on": battle.tank_of(0, id)}
+		all[id] = {"side": 1, "kind": s.kind, "hex": s.hex, "facing": s.facing, "strength": s.strength, "suppression": s.suppression, "state": state, "dug": s.dug_in, "cut": s.cut > 0, "seen": s.seen, "turn": s.turn, "told": s.told, "prisoners": s.prisoners, "on": battle.tank_of(0, id), "skills": s.skills}
 	var theirs := battle.specialists[1]
 	if theirs != null and theirs.shown and all.has(theirs.unit) and all[theirs.unit].seen:
 		all[theirs.unit].merge({"aide": theirs.who, "aide_done": theirs.used})
@@ -911,6 +911,9 @@ func _tell(expected: Array[Dictionary]) -> String:
 				said.append(who + (" took prisoners" if ours else " picked up survivors"))
 		elif e.t == "captured":
 			said.append("survivors of %s fell into enemy hands" % battle.unit(e.unit).name if e.side == 0 else "you took prisoners")
+	for id: int in battle.talkers[0]:
+		if battle.talkers[0][id] == battle.turn - 1 and battle.known[0].has(id) and not battle.unit(id).broken:
+			said.append("men of the enemy %s talk: tap it to see its order" % battle.unit(id).type.name.to_lower())
 	var told := battle.known[0].values().filter(func(s: Sighting) -> bool: return s.prisoners and s.turn == battle.turn).size()
 	if told > 0:
 		said.append("prisoners told where %d enem%s" % [told, "y is" if told == 1 else "ies are"])
@@ -1490,6 +1493,7 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 		aiming = ""
 		match wish:
 			"smoke": give(u, Order.shell(h, 1, Order.SMOKE))
+			"relieve": give(u, Order.relieve(h))
 			"bridge": give(u, Order.bridge(h))
 			_: give(u, _shells_at(h))
 		return
@@ -1500,7 +1504,7 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 		if v.length() > 24 and v.length() < (46 if board.token_at(h) >= 0 and h != u.hex else 72):
 			var o := order_of(u)
 			var d := posmod(roundi(-v.angle() / (PI / 3)), 6)
-			give(u, Order.ambush(o.reach, d) if o.type == Order.AMBUSH else Order.man(d) if o.type == Order.MAN else Order.hold(d))
+			give(u, Order.ambush(o.reach, d) if o.type == Order.AMBUSH else Order.man(d) if o.type == Order.MAN else Order.swing(d, o.start) if o.type == Order.SWING else Order.hold(d))
 			return
 	var id := board.token_at(h)
 	if u != null and id < 0 and order_of(u).type == Order.RIDE and _choose_way_off(u, h):
@@ -1523,6 +1527,8 @@ func _on_tapped(h: int, offset: Vector2) -> void:
 	_refresh()
 	if id < 0:
 		_what.text = _ground_text(h)
+		if h in board.trenches:
+			_what.text = "Your empty trench, until the end of turn %d. Your next unit on foot here is dug in at once" % battle.trenches[h].until
 		var men := battle.wounded_seen[0].values().filter(func(m: Dictionary) -> bool: return m.hex == h)
 		if not men.is_empty():
 			_said.text = _what.text
@@ -1559,6 +1565,13 @@ func _tank_beside(u: Unit) -> int:
 		if battle.problem(u, Order.ride(x.id), orders) == "":
 			return x.id
 	return -1
+
+
+## Where the friends are that this unit can swap places with.
+func _relievable(u: Unit) -> PackedInt32Array:
+	if not u.can(Skill.RELIEVE):
+		return PackedInt32Array()
+	return PackedInt32Array(Array(battle.map.near.slice(u.hex * 6, u.hex * 6 + 6)).filter(func(h: int) -> bool: return h >= 0 and battle.problem(u, Order.relieve(h), orders) == ""))
 
 
 func _on_laid(path: PackedInt32Array) -> void:
@@ -1640,10 +1653,22 @@ func _on_drawn(from: int, path: PackedInt32Array, done: bool) -> void:
 			orders[id] = Order.ride(end)
 			_refresh(false)
 		return
+	if mine != null and end >= 0 and board.tokens[end].side == 0 and battle.problem(mine, Order.relieve(way[-1]), orders) == "":
+		if done:
+			give(mine, Order.relieve(way[-1]))
+		else:
+			orders[id] = Order.relieve(way[-1])
+			_refresh(false)
+		return
 	var storms: bool = end >= 0 and board.tokens[end].side != board.tokens[id].side
 	if mine != null and mine.type.vehicle:
 		# Tanks can roll on over an enemy on foot, so their path may go on behind it.
 		storms = storms or Array(way).any(func(h: int) -> bool: return _on_foot(board.token_at(h)))
+	if mine != null and mine.can(Skill.FOLLOW):
+		var first := Array(way).find_custom(func(h: int) -> bool: return board.token_at(h) >= 0 and board.tokens[board.token_at(h)].side == 1)
+		if first >= 0:
+			storms = true
+			way = way.slice(0, first + 2)
 	var kind := Order.ASSAULT if storms else Order.MOVE
 	var beat := 1
 	if mine != null and order_of(mine).moves():
@@ -1736,6 +1761,16 @@ func _on_order(kind: int) -> void:
 		Order.LANE:
 			aiming = "fire lane"
 			_refresh()
+		Order.SWING:
+			if now.type != Order.SWING:
+				give(u, Order.swing(u.facing if now.facing < 0 else now.facing, Battle.STOP + 1))
+		Order.RELIEVE:
+			var friends := _relievable(u)
+			if friends.size() == 1:
+				give(u, Order.relieve(friends[0]))
+			elif not now.type == Order.RELIEVE:
+				aiming = "relieve"
+				_refresh()
 		Order.MAN:
 			give(u, now.manning(not now.mans) if now.moves() else Order.man(u.facing if now.facing < 0 else now.facing))
 
@@ -1748,7 +1783,7 @@ func _on_beat(n: int) -> void:
 	if now.type == Order.AMBUSH:
 		if n <= u.type.range_max:
 			give(u, Order.ambush(n, now.facing if now.facing >= 0 else u.facing))
-	elif now.shells() or now.type == Order.RIDE:
+	elif now.shells() or now.type in [Order.RIDE, Order.SWING]:
 		give(u, now.on_beat(n))
 	elif now.moves():
 		give(u, Order.along(now.path, now.type, n).manning(now.mans))
@@ -2003,6 +2038,8 @@ func _refresh(full: bool = true) -> void:
 	board.shells = []
 	board.lanes = []
 	board.laning = aiming == "fire lane"
+	board.longest = FireLane.most(_chosen()) if _chosen() != null else FireLane.LENGTH
+	board.trenches = PackedInt32Array(battle.trenches.keys().filter(func(h: int) -> bool: return battle.trenches[h].side == 0 and board.token_at(h) < 0))
 	board.acting = aiming == "specialist"
 	board.signals = []
 	board.sites = []
@@ -2076,6 +2113,8 @@ func _refresh(full: bool = true) -> void:
 			board.tokens[u.id].facing = o.facing
 		elif o.facing >= 0:
 			board.tokens[u.id].facing = o.facing
+			if o.type == Order.SWING:
+				board.notes.append({"hex": u.hex, "text": "Turns, beat %d" % o.start})
 		if o.waits() and battle.unit(o.signaller).alive:
 			board.signals.append(_signal_line(u, o))
 		elif aiming == "signal" and _signaller >= 0 and u.id == board.selected:
@@ -2099,6 +2138,12 @@ func _refresh(full: bool = true) -> void:
 		var way := PackedInt32Array([board.tokens[id].hex])
 		way.append_array(assumed[id].path)
 		board.arrows.append({"path": way, "colour": Color("d9513f"), "width": 10.0, "dashed": true})
+	for id: int in read:
+		var o: Order = read[id].get("order")
+		if o != null and board.tokens.has(id) and not assumed.has(id) and _state == "plan" and (o.shells() or (o.moves() and not o.path.is_empty())):
+			var way := PackedInt32Array([board.tokens[id].hex])
+			way.append_array(PackedInt32Array([o.target]) if o.shells() else o.path)
+			board.arrows.append({"path": way, "colour": Look.AMBER if o.type == Order.ASSAULT or o.shells() else Color("d9513f"), "width": 7.0, "dashed": o.shells()})
 	for id: int in board.tokens:
 		var t: Dictionary = board.tokens[id]
 		if t.side == 1 and not t.seen:
@@ -2195,6 +2240,8 @@ func _show_bar() -> void:
 				useful = [Order.ASSAULT, Order.HOLD]
 				if _storms_gun(u, o):
 					useful.append(Order.MAN)
+			elif o.type == Order.RELIEVE:
+				useful = [Order.RELIEVE, Order.HOLD]
 			else:
 				useful = [Order.MOVE, Order.RUSH, Order.HOLD]
 				if o.type == Order.FALL_BACK or _leads_away(u, o.path):
@@ -2207,6 +2254,10 @@ func _show_bar() -> void:
 				useful = [Order.HOLD, Order.AMBUSH, Order.BRIDGE]
 			if u.type.lane > 0:
 				useful = [Order.HOLD, Order.AMBUSH, Order.LANE]
+			if u.can(Skill.SWING):
+				useful.append(Order.SWING)
+			if not _relievable(u).is_empty():
+				useful.append(Order.RELIEVE)
 			if u.type.mans and battle.guns.has(u.hex) and not battle.stopped():
 				useful.append(Order.MAN)
 			if u.on >= 0:
@@ -2238,7 +2289,7 @@ func _show_bar() -> void:
 		_name.text = u.name
 		_info.text = "%s%s%s. Strength %d of 10\nRange %d, protection %d in front" % [u.state_name(), ", dug in" if u.dug_in else "", ", cut off" if u.cut > 0 else "", u.strength, u.type.range_max, battle._shelter(u)]
 		_what.text = _order_text(u, o)
-		_said.text = ("" if u.type.name in u.name else "Now: %s. " % u.type.name.to_lower()) + u.type.role
+		_said.text = ("" if u.type.name in u.name else "Now: %s. " % u.type.name.to_lower()) + (u.type.role if u.able().is_empty() else Skill.tell(u.able()))
 		if u.cut > 0:
 			_said.text = "Cut off: fire from the front can break it too. If it is broken when a turn ends, and still cut off, it surrenders"
 		else:
@@ -2265,13 +2316,14 @@ func _show_bar() -> void:
 		if aiming != "":
 			_what.text = {
 				"barrage": "Tap where the shells should land. They hit seven hexes, friends too",
-				"fire lane": "Drag over three hexes. Everyone who crosses them or stands there in the open is hit, friends too",
+				"relieve": "Tap the friend to swap places with. It gets the trench and the front of that friend",
+				"fire lane": "Drag over " + ("three or four" if board.longest > FireLane.LENGTH else "three") + " hexes. Everyone who crosses them or stands there in the open is hit, friends too",
 				"smoke": "Tap where the smoke should come. It hides seven hexes until the end of next turn",
 				"bridge": "Tap the river next to this unit. The bridge is ready at the end of the turn, unless they are pinned",
 				"signal": "Tap the unit that gives the signal. Until then %s waits and doesn't fire" % u.name if _signaller < 0 else "When does %s fire the signal? Tap one of these:" % battle.unit(maxi(0, _signaller)).name}[aiming]
 			for h in PackedInt32Array() if aiming == "signal" else _banks(u) if aiming == "bridge" else PackedInt32Array(range(battle.map.count)):
 				var d := battle.map.gap(u.hex, h)
-				if d >= u.type.min_range and d <= u.type.range_max and (aiming != "fire lane" or FireLane.covers(battle.map, u, h)):
+				if d >= u.type.min_range and d <= u.type.range_max and (aiming != "fire lane" or FireLane.covers(battle.map, u, h)) and (aiming != "relieve" or h in _relievable(u)):
 					board.reach[h] = true
 	elif aiming == "charge" and _can_blow():
 		_show_fuse_bar()
@@ -2299,9 +2351,11 @@ func _show_bar() -> void:
 			_what.text = "Your guess. Drag back to the unit to remove it"
 		elif read.has(id):
 			var r: Dictionary = read[id]
-			_what.text = "Your scouts can tell: %s%s" % [Order.NAMES[r.type].to_lower(), " to the " + ["east", "north-east", "north-west", "west", "south-west", "south-east"][r.dir] if r.dir >= 0 else ""]
+			_what.text = "%s tell: %s%s" % ["Its captured men" if r.has("order") else "Your scouts can", Order.NAMES[r.type].to_lower(), " to the " + ["east", "north-east", "north-west", "west", "south-west", "south-east"][r.dir] if r.dir >= 0 else ""]
 		if t.kind >= 0:
 			_said.text = "Cut off: fire from the front can break it. If it is broken when a turn ends, and still cut off, it surrenders" if t.cut else UnitType.all[t.kind].beat
+			if not t.skills.is_empty():
+				_said.text = Skill.tell(t.skills) + ". " + _said.text
 	else:
 		_name.text = "Your orders" if not battle.stopped() else "New orders"
 		var idle := battle.units.filter(func(x: Unit) -> bool: return x.side == 0 and x.alive and not orders.has(x.id) and not x.walking() and not x.broken and x.order.type != Order.LANE).size()
@@ -2394,17 +2448,23 @@ func _order_text(u: Unit, o: Order) -> String:
 		Order.RUSH:
 			return "Moves faster, but doesn't fire at all this turn"
 		Order.FALL_BACK:
+			if u.can(Skill.LAST_OUT):
+				return "Moves slower, keeps its front to the enemy, and still fires on beat 6"
 			return "Moves slower and doesn't fire on the way, but keeps its front to the enemy"
+		Order.SWING:
+			return "Holds, and turns to its new front at the start of beat %d. Tap an arrow to choose that front" % o.start
+		Order.RELIEVE:
+			return "Swaps places with this friend, also when that is pinned, and takes over its trench and its front"
 		Order.SMOKE:
 			return "Smoke blocks the view of both sides, until the end of next turn. It does no harm"
 		Order.ASSAULT:
 			if o.mans and _storms_gun(u, o):
 				return "Storms the enemy and mans its gun, ready at the end of the turn. Only works if that unit is pinned or broken by then"
-			return "Storms the enemy. This only works if that unit is pinned or broken by then" + (". In the open, tanks roll on over broken soldiers" if u.type.vehicle else ", or from behind if nobody has noticed yours")
+			return "Storms the enemy. This only works if that unit is pinned or broken by then" + (". In the open, tanks roll on over broken soldiers" if u.type.vehicle else ". Then they walk on" if u.can(Skill.FOLLOW) and o.path.size() > 1 and board.token_at(o.path[-1]) < 0 else ", or from behind if nobody has noticed yours")
 		Order.RIDE:
 			return "Rides on %s. Tap the ground next to its way to choose where they get off" % battle.unit(o.who).name
 		Order.LANE:
-			return "Fires at these three hexes on beats 2, 4 and 6, and at nothing else, until it gets another order"
+			return "Fires at these %s hexes on beats 2, 4 and 6, and at nothing else, until it gets another order" % ("four" if o.path.size() > FireLane.LENGTH else "three")
 		Order.BRIDGE:
 			return "Builds a bridge. It is ready at the end of the turn, if they are not pinned then"
 		Order.MAN:
@@ -2417,15 +2477,16 @@ func _order_text(u: Unit, o: Order) -> String:
 func _show_beats(u: Unit, o: Order) -> void:
 	var timed := (o.moves() and not o.path.is_empty()) or o.shells()
 	var rides := o.type == Order.RIDE
-	_beats.visible = (timed or rides or o.type == Order.AMBUSH) and aiming == "" and not u.broken
-	_beat_label.text = "Land on\nbeat" if o.shells() else ("Start on\nbeat" if timed else ("Get off on\nbeat" if rides else "Fire within\n(hexes)"))
+	var swings := o.type == Order.SWING
+	_beats.visible = (timed or rides or swings or o.type == Order.AMBUSH) and aiming == "" and not u.broken
+	_beat_label.text = "Land on\nbeat" if o.shells() else ("Start on\nbeat" if timed else ("Get off on\nbeat" if rides else ("Turn on\nbeat" if swings else "Fire within\n(hexes)")))
 	for i in 6:
 		var b := _beat_buttons[i]
-		b.visible = timed or i < u.type.range_max
+		b.visible = timed or swings or i < u.type.range_max
 		if rides:
 			b.visible = i > 0 or u.on >= 0
-		b.disabled = (timed or rides) and battle.stopped() and i < Battle.STOP
-		var on := i + 1 == o.start if timed or rides else i + 1 == o.reach
+		b.disabled = (timed or rides or swings) and battle.stopped() and i < Battle.STOP
+		var on := i + 1 == o.start if timed or rides or swings else i + 1 == o.reach
 		Look.paint(b, on or (o.moves() and i + 1 >= o.start))
 		if timed and o.moves() and i + 1 > o.start:
 			Look.paint(b, true, Look.MINE.lightened(0.25))
@@ -2678,7 +2739,7 @@ func _build_bar() -> void:
 	line.add_theme_constant_override("separation", 6)
 	main.add_child(line)
 	_buttons = line
-	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE, Order.LANE, Order.MAN, Order.RIDE]:
+	for kind: int in [Order.MOVE, Order.RUSH, Order.FALL_BACK, Order.HOLD, Order.AMBUSH, Order.ASSAULT, Order.BARRAGE, Order.SMOKE, Order.BRIDGE, Order.LANE, Order.SWING, Order.MAN, Order.RELIEVE, Order.RIDE]:
 		var b := Look.button(Order.NAMES[kind], 21)
 		b.custom_minimum_size = Vector2(124, 62)
 		b.pressed.connect(_on_order.bind(kind))

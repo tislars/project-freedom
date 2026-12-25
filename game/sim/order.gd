@@ -2,16 +2,16 @@ class_name Order
 extends RefCounted
 ## What a unit is told to do. Never changed after it is given: a new wish is a new order.
 
-enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, RIDE = 12, FUSE = 13, BREAK_OFF = 14, FLIGHT = 15, SATCHEL = 16, SPECIALIST = 17 }
+enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, RIDE = 12, FUSE = 13, BREAK_OFF = 14, FLIGHT = 15, SATCHEL = 16, SPECIALIST = 17, SWING = 18, RELIEVE = 19 }
 
-const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "Fire lane", "Man the gun", "Ride"]
+const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "Fire lane", "Man the gun", "Ride", "", "", "", "", "", "Swing round", "Relieve"]
 
 enum { ARRIVED, PINNED, ENTERED }  ## What a signal is given for.
 
 var type: int = HOLD
 var path := PackedInt32Array()  ## The hexes to enter, without the one the unit is on. For BUY, the kinds of units. For LANE, the hexes to fire at.
 var start: int = 1  ## The beat it starts on. For shells, the beat they land.
-var facing: int = -1  ## For hold and ambush. -1 keeps the current one. For a plane, where it flies to.
+var facing: int = -1  ## For hold and ambush. -1 keeps the current one. For a gun that swings round, its new one. For a plane, where it flies to.
 var target: int = -1  ## The hex shells land on, where the bridge comes, or the first one that a plane strikes.
 var reach: int = 0  ## The distance at which an ambush opens fire.
 var who: int = -1  ## The tank to ride on, or the enemy that a barrage follows if scouts guide it, by unit id.
@@ -83,6 +83,19 @@ static func lane(hexes: PackedInt32Array, face: int) -> Order:
 	return o
 
 
+## Holds, and turns to this side at the start of this beat.
+static func swing(face: int, beat: int) -> Order:
+	var o := hold(face)
+	o.type = SWING
+	o.start = beat
+	return o
+
+
+## Swaps places with the friend on this hex next to it.
+static func relieve(hex: int, beat: int = 1) -> Order:
+	return along(PackedInt32Array([hex]), RELIEVE, beat)
+
+
 ## Takes over the empty gun on its hex.
 static func man(face: int = -1) -> Order:
 	var o := hold(face)
@@ -144,7 +157,7 @@ static func satchel(carrier: int, place: int) -> Order:
 
 
 func moves() -> bool:
-	return type == MOVE or type == RUSH or type == ASSAULT or type == FALL_BACK
+	return type == MOVE or type == RUSH or type == ASSAULT or type == FALL_BACK or type == RELIEVE
 
 
 func shells() -> bool:

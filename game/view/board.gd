@@ -31,7 +31,7 @@ const PAUSE := 0.55  ## After an important moment.
 
 var map: BattleMap
 var look: Dictionary  ## The light and weather of the battle.
-var tokens: Dictionary = {}  ## Id to {side, kind, hex, facing, strength, suppression, state, dug, cut, seen, age, on, rider}.
+var tokens: Dictionary = {}  ## Id to {side, kind, hex, facing, strength, suppression, state, dug, cut, seen, age, on, rider, skills}.
 var arrows: Array[Dictionary] = []  ## {path, colour, width, dashed}
 var ghosts: Array[Dictionary] = []
 var notes: Array[Dictionary] = []  ## {hex, text, foe, below}
@@ -42,6 +42,8 @@ var flights: Array[Dictionary] = []  ## {way, hexes, next}: the line of a plane 
 var lining: bool = false  ## A drag from any hex draws the line of a plane.
 var lanes: Array[Dictionary] = []  ## {from, path, side}: the fire lanes the player knows of.
 var laning: bool = false  ## A finger over the lit hexes lays a fire lane.
+var longest: int = FireLane.LENGTH  ## Of the lane that the finger lays.
+var trenches := PackedInt32Array()  ## The hexes of trenches that units of the player left, ready for others.
 var smoke: Dictionary = {}  ## Hexes with smoke now.
 var bridges: PackedInt32Array  ## Built during the battle.
 var wreck: int = -1  ## The bridge that was blown up.
@@ -252,7 +254,7 @@ func _lay_to(p: Vector2) -> void:
 		var h := Ground.hex_at(from.lerp(p, float(s) / steps), map)
 		if h in _path:
 			_path = _path.slice(0, _path.find(h) + 1)
-		elif reach.has(h) and _path.size() < FireLane.LENGTH and (_path.is_empty() or map.gap(_path[-1], h) == 1):
+		elif reach.has(h) and _path.size() < longest and (_path.is_empty() or map.gap(_path[-1], h) == 1):
 			_path.append(h)
 	queue_redraw()
 
@@ -546,6 +548,8 @@ func _draw() -> void:
 		draw_polyline(_closed(Ground.hex_shape(at(h), 3)), Look.ORDER, 3.0, true)
 	_entries()
 	_side_objectives()
+	for h in trenches:
+		_trench(at(h))
 	for c in caches:
 		_crate(at(c.hex), c.seen)
 	for h: int in guns:
@@ -933,10 +937,27 @@ func _token(p: Vector2, t: Dictionary, alpha: float) -> void:
 	_base(p, t, alpha)
 	_figure(p, t, alpha)
 	_status(p, t, alpha)
+	if not t.get("skills", []).is_empty():
+		_stripes(p + Vector2(24, 20), t.skills.size(), alpha)
 	if t.has("rider"):
 		_passenger(p + Vector2(-23, -21), t, alpha)
 	if t.has("aide"):
 		Portrait.draw(self, p + FACE, FACE_SIZE, t.aide, t.side, alpha * (0.55 if t.get("aide_done", false) else 1.0))
+
+
+## The line of an empty trench.
+func _trench(p: Vector2) -> void:
+	var line := PackedVector2Array(range(7).map(func(i: int) -> Vector2: return p + Vector2(i * 9 - 27, 14 if i % 2 == 0 else 22)))
+	draw_polyline(line, Color(0, 0, 0, 0.5), 7.0, true)
+	draw_polyline(line, Color("e2cf9a"), 3.0, true)
+
+
+## A stripe for each thing that this unit has learned.
+func _stripes(p: Vector2, n: int, alpha: float) -> void:
+	draw_circle(p, 11, Color(0.05, 0.05, 0.045, alpha), true, -1, true)
+	for i in n:
+		var c := p + Vector2(0, (i - (n - 1) / 2.0) * 6 + 1)
+		draw_polyline(PackedVector2Array([c + Vector2(-6, 2), c + Vector2(0, -3), c + Vector2(6, 2)]), Color("e2cf9a", alpha), 2.6, true)
 
 
 ## Who sits on a tank, as a small base on the edge of its own.

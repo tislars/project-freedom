@@ -36,6 +36,7 @@ var heading: int = -1  ## The way it last moved this turn, -1 if it stood still.
 
 var on: int = -1  ## The tank it rides on, by unit id. It is then on the hex of that tank.
 var rode: int = -1  ## The tank it was on this turn. It does nothing else in that turn.
+var skills := PackedStringArray()  ## Learned in the campaign, as ids of Skill. In a view of an enemy, those that were seen.
 
 
 func pinned() -> bool:
@@ -48,6 +49,19 @@ func walking() -> bool:
 
 func rest_of_path() -> PackedInt32Array:
 	return order.path.slice(step) if order.moves() else PackedInt32Array()
+
+
+## Does it have this skill, and is it still the type of unit that can use it?
+func can(skill: String) -> bool:
+	return skill in skills and Skill.kind_of(skill) == kind
+
+
+func able() -> PackedStringArray:
+	return PackedStringArray(Array(skills).filter(can))
+
+
+func rides() -> bool:
+	return type.rides or can(Skill.RIDE_ALONG)
 
 
 func state_name() -> String:
@@ -84,4 +98,5 @@ func copy() -> Unit:
 	u.heading = heading
 	u.on = on
 	u.rode = rode
+	u.skills = skills
 	return u

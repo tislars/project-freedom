@@ -639,6 +639,13 @@ func _tour() -> void:
 		await _satchel()
 		quit()
 		return
+	if "veterans" in OS.get_cmdline_user_args():
+		Weather.set_calm(true)
+		await _veterans()
+		await _full_bar()
+		await _hidden_veterans()
+		quit()
+		return
 	if "telegram" in OS.get_cmdline_user_args():
 		await _telegram()
 		await _radio_post()
@@ -1222,6 +1229,141 @@ func _combined_arms() -> void:
 	await shot("16-overrun")
 	main.open("millbrook", 0)
 	await ready_to_plan(main._screen)
+
+
+## Units that learned something in the campaign: every new order with real touches, and the marks.
+func _veterans() -> void:
+	var b := await _halden()
+	var gun := b.battle.unit(3)
+	gun.skills = PackedStringArray(["swing", "long_lane"])
+	var raiders := b.battle.unit(1)
+	raiders.skills = PackedStringArray(["follow", "prisoners"])
+	raiders.hex = b.battle.map.at(9, 7)
+	var foe: Unit = b.battle.unit(8)
+	foe.hex = b.battle.map.at(10, 7)
+	foe.suppression = 9
+	foe.skills = PackedStringArray(["trench"])
+	for u: Unit in b.battle.units:
+		if u.side == 1 and u != foe:
+			u.hex = b.battle.map.at(21, 2 + u.id - foe.id)
+	b.battle.unit(4).hex = b.battle.map.at(3, 12)
+	b.battle.unit(0).hex = b.battle.map.at(2, 10)
+	var diggers := b.battle.unit(2)
+	diggers.skills = PackedStringArray(["trench"])
+	diggers.dug_in = true
+	b.battle.look()
+	b._refresh()
+	await tap(at(b, 9, 6))
+	check(b._said.text.begins_with("Watchmen: ") and _fits(b._said), "a veteran tells what it can do, and it fits: " + b._said.text)
+	await shot("22-veteran")
+	var swing: Button = b._order_buttons[Order.SWING]
+	check(swing.visible and swing.size.y >= Look.TOUCH and not b._order_buttons[Order.RELIEVE].visible, "its own button, and not that of others")
+	await press(swing)
+	await tap(at(b, 9, 6) + Vector2(-44, 0))
+	await press(b._beat_buttons[1])
+	check(b.orders[3].type == Order.SWING and b.orders[3].facing == 3 and b.orders[3].start == 2, "a button, an arrow and a beat")
+	check(_fits(b._what), "and it says so: " + b._what.text)
+	await shot("22-swing")
+	await press(b._order_buttons[Order.LANE])
+	await drag(b, [Vector2i(12, 6), Vector2i(11, 7), Vector2i(11, 8), Vector2i(10, 8), Vector2i(9, 9)])
+	check(b.orders[3].type == Order.LANE and b.orders[3].path.size() == 4, "a lane of four hexes")
+	await shot("22-long-lane")
+	await press(swing)
+	await tap(at(b, 9, 6) + Vector2(-44, 0))
+	await press(b._beat_buttons[1])
+	await drag(b, [Vector2i(9, 7), Vector2i(10, 7), Vector2i(11, 7), Vector2i(12, 7)])
+	check(b.orders[1].type == Order.ASSAULT and b.orders[1].path.size() == 2, "a storm goes on for one hex, however far you draw")
+	check(b.forecast.after.unit(1).hex == b.battle.map.at(11, 7) and b._what.text.contains("walk on"), "and the forecast has them there")
+	await shot("22-follow")
+	await drag(b, [Vector2i(8, 11), Vector2i(8, 12)])
+	await tap(at(b, 10, 7))
+	check(b._said.text.contains("Diggers: "), "an enemy in sight tells it too: " + b._said.text)
+	await shot("22-enemy")
+	b.enemy_orders = {}
+	await execute(b)
+	await _still(b, 4, 0.5, "22-watch")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(gun.facing == 3 and raiders.hex == b.battle.map.at(11, 7), "the gun turned, and the raiders walked on: %d, %s" % [gun.facing, _cell(b, raiders.hex)])
+	foe.suppression = 0
+	foe.broken = false  # Whoever flees has no order to tell.
+	b.battle.look()
+	b._report = b._tell(b._expected)
+	check(b._report.contains("men of the enemy rifles talk"), "prisoners: " + b._report)
+	b.enemy_orders = {foe.id: Order.along(PackedInt32Array([foe.hex + 1, foe.hex + 2]))}
+	b.read = b.battle.read(0, b.enemy_orders)
+	b._refresh()
+	await tap(at(b, foe.hex % b.battle.map.width, foe.hex / b.battle.map.width))
+	check(b._what.text.begins_with("Its captured men tell: move") and b.board.arrows.any(func(a: Dictionary) -> bool: return a.path[-1] == foe.hex + 2), "its order, with the way it goes: " + b._what.text)
+	await shot("22-prisoners")
+	b.board.selected = -1
+	await tap(at(b, 8, 11))
+	check(b._what.text.begins_with("Your empty trench"), "a tap on the trench: " + b._what.text)
+	await shot("22-trench")
+
+
+## The fullest bar of a machine gun: hold, ambush, lane, relieve, ride, papers and the range of its ambush.
+func _full_bar() -> void:
+	main.open("ostrel", 1)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var mine := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 0)
+	var gun: Unit = mine.filter(func(u: Unit) -> bool: return u.kind == UnitType.MG)[0]
+	var tank: Unit = mine.filter(func(u: Unit) -> bool: return u.kind == UnitType.TANK)[0]
+	var tired: Unit = mine.filter(func(u: Unit) -> bool: return u.kind == UnitType.RIFLES)[0]
+	gun.skills = PackedStringArray(["relieve", "ride_along"])
+	gun.hex = b.battle.map.at(9, 7)
+	for u: Unit in mine:
+		if u != gun and b.battle.map.gap(u.hex, gun.hex) <= 1:
+			u.hex = b.battle.map.at(2 + mine.find(u), 12)
+	tank.hex = b.battle.map.at(8, 7)
+	tired.hex = b.battle.map.at(10, 7)
+	tired.suppression = 9
+	b.battle.look()
+	b._refresh()
+	await tap(at(b, 9, 7))
+	await press(b._order_buttons[Order.AMBUSH])
+	await process_frame
+	var bar := b._bar.get_global_rect()
+	check([Order.HOLD, Order.AMBUSH, Order.LANE, Order.RELIEVE, Order.RIDE].all(func(k: int) -> bool: return b._order_buttons[k].visible) and b._write.visible and b._beats.visible, "five orders, the papers and the distance together")
+	check(b._beat_buttons[2].get_global_rect().end.x <= b._go.get_global_rect().position.x and bar.end.x <= 1582.5, "and they fit: the bar ends at %d of 1582" % bar.end.x)
+	await shot("22-bar")
+	await press(b._order_buttons[Order.RELIEVE])
+	check(b.orders[gun.id].type == Order.RELIEVE, "one friend beside it: Relieve needs no second tap")
+	check(b.forecast.after.unit(gun.id).hex == tired.hex and b.forecast.after.unit(tired.id).hex == gun.hex, "the forecast has them swapped")
+	check(_fits(b._what), b._what.text)
+	await shot("22-relieve")
+	await press(b._order_buttons[Order.HOLD])
+	await drag(b, [Vector2i(9, 7), Vector2i(10, 7)])
+	check(b.orders[gun.id].type == Order.RELIEVE, "a drag onto that friend does the same")
+	b.enemy_orders = {}
+	await execute(b)
+	await _still(b, 3, 0.4, "22-relieving")
+	b.board.clock = 99
+	await ready_to_plan(b)
+
+
+## Twins: only in one of them the units of the enemy that nobody has identified have learned something.
+func _hidden_veterans() -> void:
+	var texts: Array = [[], []]
+	for i in 2:
+		var b := BattleScreen.new()
+		main.add_child(b)
+		b.start("corvane", 200)
+		await ready_to_plan(b)
+		var hidden := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1 and not (b.battle.known[0].has(u.id) and b.battle.known[0][u.id].kind >= 0))
+		check(hidden.size() > 0, "%d enemies that nobody has identified" % hidden.size())
+		b.enemy_orders = {}
+		b.battle.stops[1] = 0
+		if i == 1:
+			for u: Unit in hidden:
+				u.skills = PackedStringArray(["trench", "last_out"] if u.kind == UnitType.RIFLES else ["swing", "long_lane"])
+				u.dug_in = true
+		b._refresh()
+		texts[i].append(_readable(b))
+		b.queue_free()
+	check(texts[0] == texts[1], "nothing on the screen tells of them")
+	await process_frame
 
 
 ## A new battle for Halden in which the enemy stays where it is.
@@ -2232,11 +2374,22 @@ func _front_orders(f: FrontScreen) -> void:
 	await march_drag([map.card(2).get_center(), map.place(4), map.place(3)])
 	check(not c.orders.has(2), "and so does dragging it back")
 	await tap(map.card(0).get_center())
+	check(f._said.text.contains("can choose what to learn") or not f.tip.is_empty() or f._what.text.contains("Drag it"), "the screen says who can learn something")
 	await press(button(f, "1st Rifles"))
 	await shot("15-units")
+	check(_fits(f._what) and _fits(f._said) and f._what.text.begins_with("Raiders: ") and f._said.text.begins_with("Diggers: "), "two paths, each in a line that fits: " + f._what.text)
+	await press(button(f, "Diggers"))
+	check(c.veteran("1st Rifles")[4] == "diggers" and c.front.columns[0].units[0][4] == "", "a tap chooses one")
+	await press(button(f, "Raiders"))
+	check(c.veteran("1st Rifles")[4] == "raiders", "and until the march another")
+	await shot("15-learned")
 	check(_small_buttons(f).is_empty(), "every button is large enough for a finger")
+	await press(button(f, "1st Rifles"))
+	await press(button(f, "1st Mortars"))
 	await press(button(f, "New column"))
 	check(f._said.text == "A column has at least 2 units", "splitting off one unit is refused: " + f._said.text)
+	await press(button(f, "1st Mortars"))
+	await press(button(f, "1st Rifles"))
 	await press(button(f, "Join a column"))
 	check((c.mine.column(2).units as Array).size() == 3 and (c.mine.column(0).units as Array).size() == 2, "but it can join the tanks")
 	check((c.front.column(2).units as Array).size() == 2, "and the enemy's view of the week doesn't know")
@@ -2245,6 +2398,20 @@ func _front_orders(f: FrontScreen) -> void:
 	await press(button(f, "1st Rifles"))
 	await press(button(f, "Join a column"))
 	check((c.mine.column(0).units as Array).size() == 3, "and go back")
+	# The fullest bar: four units, one of them a machine gun that can choose, and an order.
+	var units: Array = c.mine.column(0).units
+	units.append((units[1] as Array).duplicate())
+	units[-1][1] = "9th Machine gun"
+	c.orders[0] = PackedInt32Array([0])
+	await tap(map.card(0).get_center())
+	await press(button(f, "1st Machine gun"))
+	await process_frame
+	var last := f.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.is_visible_in_tree() and x.position.x > 0).reduce(func(m: float, x: Button) -> float: return maxf(m, x.get_global_rect().end.x), 0.0) as float
+	check(button(f, "Watchmen") != null and button(f, "Join a column") != null and last <= 1582.5, "four units and two paths fit in the bar: it ends at %d of 1582" % last)
+	await shot("15-full")
+	units.pop_back()
+	c.orders.erase(0)
+	await tap(map.place(5))
 	var far := map._cards.keys().filter(func(id: int) -> bool: return id >= 100)
 	if not far.is_empty():
 		await tap(map.card(far[0]).get_center())
