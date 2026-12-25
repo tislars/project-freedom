@@ -1049,6 +1049,7 @@ func _stopwatch() -> void:
 	await shot("16-stopped")
 	await press(b._redirect)
 	check(b._state == "plan" and b.board.planning and not b._undo.visible, "new orders")
+	check(b.board.selected < 0 and not b._air.visible, "but no new plane")
 	await tap(at(b, tank.hex % 24, 12))
 	check(b._beat_buttons[2].disabled and not b._beat_buttons[3].disabled, "the first three beats have passed")
 	await drag(b, [Vector2i(tank.hex % 24, 12), Vector2i(tank.hex % 24 - 1, 12)])
