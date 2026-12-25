@@ -37,6 +37,7 @@ var heading: int = -1  ## The way it last moved this turn, -1 if it stood still.
 var on: int = -1  ## The tank it rides on, by unit id. It is then on the hex of that tank.
 var rode: int = -1  ## The tank it was on this turn. It does nothing else in that turn.
 var skills := PackedStringArray()  ## Learned in the campaign, as ids of Skill. In a view of an enemy, those that were seen.
+var smoked: bool = false  ## Has used its smoke pots. Only its own side knows.
 
 
 func pinned() -> bool:
@@ -99,4 +100,5 @@ func copy() -> Unit:
 	u.on = on
 	u.rode = rode
 	u.skills = skills
+	u.smoked = smoked
 	return u

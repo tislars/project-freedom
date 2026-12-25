@@ -26,6 +26,7 @@ const FRONTAL := 10000  ## The same for the hexes in front of its target.
 const HOPE := 8  ## What a creep is worth that has begun, or that only ends after the turns it looks ahead.
 const CREEP_TARGETS := 5
 const CREEP_TURNS := 4
+const DECOY := 3  ## Scouts only make noise further than this from their friends.
 const LANE_FEAR := 12  ## The extra movement points a hex in a known fire lane counts for: two open hexes.
 const BLAST := 20  ## What the charge must do on average over the guesses before the AI sets the clock: a tank on the bridge in two of three.
 const CUT := 12  ## What it is worth that a unit is cut off.
@@ -147,13 +148,15 @@ func plan(view: Battle, side: int, seed_value: int, last_plan: String = "", lead
 			if _weigh(rode) >= _weigh(ends) + RIDE_WORTH:
 				orders = ride
 				ends = rode
-	var swing := _swing(orders, guesses[-1])
-	if not swing.is_empty():
-		swing = orders.merged(swing, true)
-		var swung := _ends(swing, guesses)
-		if _weigh(swung) > _weigh(ends):
-			orders = swing
-			ends = swung
+	for extra: Dictionary in [_swing(orders, guesses[-1]), _hide_in_smoke(orders)]:
+		if extra.is_empty():
+			continue
+		extra = orders.merged(extra, true)
+		var then := _ends(extra, guesses)
+		if _weigh(then) > _weigh(ends):
+			orders = extra
+			ends = then
+	orders.merge(_make_noise(orders), true)
 	var flight := _flight(orders, guesses, Array(ends).reduce(func(sum: int, s: int) -> int: return sum + s, 0))
 	if flight != null:
 		orders[Battle.flyer(_side)] = flight
@@ -744,6 +747,31 @@ func _swing(orders: Dictionary, guess: Dictionary) -> Dictionary:
 	return found
 
 
+## Tanks that still have their smoke pots, and stay in front of an enemy that can hurt them.
+func _hide_in_smoke(orders: Dictionary) -> Dictionary:
+	for u in _friends:
+		if not u.can(Skill.SMOKE_POTS) or u.smoked or u.broken or _sent.has(u.id) or (not u.pinned() and (orders.get(u.id, u.order) as Order).moves()):
+			continue
+		if _foes.any(func(e: Unit) -> bool: return e.type.hard > u.type.armour and not e.broken and _v.map.gap(e.hex, u.hex) <= e.type.range_max and _v.map.clear(e.hex, u.hex, _v.smoke)):
+			return {u.id: Order.pots()}
+	return {}
+
+
+## Scouts that learned it, stay where they are and are out of sight make noise, away from the others and close enough
+## to be heard.
+func _make_noise(orders: Dictionary) -> Dictionary:
+	var watched := PackedByteArray()
+	for u in _friends:
+		if not u.can(Skill.NOISE) or u.broken or (orders.get(u.id, u.order) as Order).type != Order.HOLD:
+			continue
+		if watched.is_empty():
+			watched = _v.in_sight(1 - _side)
+		var alone := _friends.all(func(f: Unit) -> bool: return f == u or _v.map.gap(f.hex, u.hex) > DECOY)
+		if alone and watched[u.hex] == 0 and _foes.any(func(e: Unit) -> bool: return _v.map.gap(e.hex, u.hex) <= _v.conditions.hearing):
+			return {u.id: Order.noise(2, (orders.get(u.id, u.order) as Order).facing)}
+	return {}
+
+
 # --- Stopped halfway ---
 
 
@@ -932,6 +960,8 @@ func _trap_plan() -> Dictionary:
 		var o: Order = orders.get(u.id)
 		if o != null and o.type == Order.HOLD and u.type.barrage == 0 and not u.fired:
 			orders[u.id] = Order.ambush(mini(2, u.type.range_max), o.facing)
+			if u.can(Skill.WAIT_FOR_STEEL) and _foes.any(func(e: Unit) -> bool: return e.type.vehicle):
+				orders[u.id] = Order.wait_for_steel(u.type.range_max, o.facing)
 	return orders
 
 
@@ -958,23 +988,23 @@ func _storm_plan(target: Unit) -> Dictionary:
 	return orders
 
 
-## The same storm by raiders, but early enough to walk on this turn to a hex that is closer to what this side is after.
+## The same storm by raiders or breakers, but early enough to walk on this turn to a hex that is closer to what this side is after.
 ## Empty when others storm, or when there is no such hex.
 func _storm_onward(target: Unit, storm: Dictionary) -> Dictionary:
 	for id: int in storm:
 		var u := _v.unit(id)
 		var o: Order = storm[id]
-		if o.type != Order.ASSAULT or not u.can(Skill.FOLLOW):
+		if o.type != Order.ASSAULT or not (u.can(Skill.FOLLOW) or (u.can(Skill.ROLL_ON) and target.type.foot and not _v.map.kinds[target.hex] in ["f", "v"])):
 			continue
 		var best := _zone_gap(target.hex)
 		var to := -1
 		for h in _v.map.near.slice(target.hex * 6, target.hex * 6 + 6):
-			if h >= 0 and _zone_gap(h) < best and _v.map.step_cost(target.hex, h, true) > 0 and _v.unit_at(h) == null:
+			if h >= 0 and _zone_gap(h) < best and _v.map.step_cost(target.hex, h, u.type.foot) > 0 and _v.unit_at(h) == null:
 				best = _zone_gap(h)
 				to = h
 		if to < 0:
 			return {}
-		var beats := ceili(float(_v.map.step_cost(target.hex, to, true)) / u.type.speed)
+		var beats := ceili(float(_v.map.step_cost(target.hex, to, u.type.foot)) / u.type.speed)
 		return storm.merged({id: Order.along(o.path + PackedInt32Array([to]), Order.ASSAULT, maxi(1, o.start - beats))}, true)
 	return {}
 

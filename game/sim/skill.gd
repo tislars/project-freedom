@@ -10,6 +10,14 @@ const SWING := "swing"
 const LONG_LANE := "long_lane"
 const RELIEVE := "relieve"
 const RIDE_ALONG := "ride_along"
+const LIE_LOW := "lie_low"
+const READ_ON := "read_on"
+const NOISE := "noise"
+const SLIP_AWAY := "slip_away"
+const ROLL_ON := "roll_on"
+const SMOKE_POTS := "smoke_pots"
+const ON_THE_MOVE := "on_the_move"
+const WAIT_FOR_STEEL := "wait_for_steel"
 
 static var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/skills.json"))
 static var _all: Dictionary = _index()  ## Skill id to {name, text, kind, path}.

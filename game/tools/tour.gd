@@ -643,7 +643,10 @@ func _tour() -> void:
 		Weather.set_calm(true)
 		await _veterans()
 		await _full_bar()
+		await _scouts_and_tanks()
 		await _hidden_veterans()
+		await _only_an_engine()
+		await _nobody_there()
 		quit()
 		return
 	if "telegram" in OS.get_cmdline_user_args():
@@ -1343,6 +1346,166 @@ func _full_bar() -> void:
 	await ready_to_plan(b)
 
 
+## What scouts and tanks learn, with real touches.
+func _scouts_and_tanks() -> void:
+	var b := await _halden()
+	var map := b.battle.map
+	var scouts := b.battle.unit(5)
+	var tank := b.battle.unit(6)
+	scouts.skills = PackedStringArray(["noise", "slip_away"])
+	tank.skills = PackedStringArray(["roll_on", "smoke_pots"])
+	var foe := b.battle.unit(8)
+	foe.hex = map.at(8, 7)
+	foe.suppression = 9
+	for u: Unit in b.battle.units:
+		if u.side == 1 and u != foe:
+			u.hex = map.at(21, 2 + u.id - foe.id)
+	b.battle.look()
+	b._refresh()
+	await tap(at(b, 9, 4))
+	check(b._said.text.begins_with("Decoys: ") and _fits(b._said), "decoys: " + b._said.text)
+	await press(b._order_buttons[Order.NOISE])
+	await press(b._beat_buttons[2])
+	await tap(at(b, 9, 4) + Vector2(20, 34))
+	check(b.orders[5].type == Order.NOISE and b.orders[5].start == 3 and b.orders[5].facing == 5, "a button, a beat and an arrow")
+	check(_fits(b._what), b._what.text)
+	await shot("23-noise")
+	await tap(at(b, 6, 7))
+	check(b._said.text.begins_with("Breakers: ") and _fits(b._said) and b._order_buttons[Order.POTS].visible, "breakers: " + b._said.text)
+	await press(b._order_buttons[Order.POTS])
+	check(b.orders[6].type == Order.POTS and _fits(b._what), b._what.text)
+	await shot("23-pots")
+	await execute(b)
+	await _still(b, 2, 0.9, "23-in-smoke")
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.battle.smoke.keys() == [tank.hex], "smoke on one hex")
+	await tap(at(b, 6, 7))
+	check(not b._order_buttons[Order.POTS].visible, "once per battle")
+	foe = b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1 and u.alive and u.kind == UnitType.RIFLES)[0]
+	foe.hex = map.at(8, 7)
+	foe.suppression = 9
+	b.battle.smoke.clear()
+	b.battle.look()
+	b._refresh()
+	await drag(b, [Vector2i(6, 7), Vector2i(7, 7), Vector2i(8, 7), Vector2i(9, 7), Vector2i(10, 7)])
+	check(b.orders[6].type == Order.ASSAULT and b.forecast.after.unit(6).hex == map.at(10, 7), "the forecast has them past the pinned men")
+	check(_fits(b._what), b._what.text)
+	await shot("23-roll-on")
+
+	b = await _halden()
+	map = b.battle.map
+	tank = b.battle.unit(6)
+	tank.skills = PackedStringArray(["on_the_move", "wait_for_steel"])
+	scouts = b.battle.unit(5)
+	scouts.skills = PackedStringArray(["lie_low", "read_on"])
+	scouts.hex = map.at(10, 5)
+	foe = b.battle.unit(8)
+	foe.hex = map.at(12, 7)
+	b.battle.look()
+	b._refresh()
+	await tap(at(b, 6, 7))
+	await press(b._order_buttons[Order.STEEL])
+	await press(b._beat_buttons[1])
+	check(b.orders[6].steel and b.orders[6].reach == 2 and _fits(b._what), "an ambush for vehicles, within 2: " + b._what.text)
+	check(b._beat_buttons[2].get_global_rect().end.x <= b._go.get_global_rect().position.x and b._bar.get_global_rect().end.x <= 1582.5, "and the bar fits")
+	await shot("23-steel")
+	await drag(b, [Vector2i(6, 7), Vector2i(8, 7), Vector2i(11, 7)])
+	check(b._what.text.contains("fires once on the way") and _fits(b._what), b._what.text)
+	await tap(at(b, 10, 5))
+	check(b._what.text.begins_with("Lies low") and _fits(b._what) and _fits(b._said), "shadows: %s | %s" % [b._what.text, b._said.text])
+	await shot("23-lie-low")
+	b.enemy_orders = {8: Order.along(PackedInt32Array([map.at(11, 7), map.at(11, 8), map.at(12, 8)]))}
+	b.read = b.battle.read(0, b.enemy_orders)
+	b._refresh()
+	b.board.selected = -1
+	await tap(at(b, 12, 7))
+	check(b._what.text.begins_with("Your scouts can tell: move") and b.board.arrows.any(func(a: Dictionary) -> bool: return a.path[-1] == map.at(12, 8)), "the whole way of an enemy: " + b._what.text)
+	await shot("23-read-on")
+
+
+## All that the player can see and hear of a turn, as the pictures of the playback, its sounds and what stays behind.
+func _watch_all(b: BattleScreen, name: String) -> Array:
+	b._execute()
+	b.board.running = false
+	var found := [str(b._frames), str(b._sound._due), b.board.length(), b.board.action()]
+	for beat in range(1, Battle.BEATS + 1):
+		var plays: Dictionary = b.board._beats[beat - 1]
+		for part: float in [0.3, 0.8]:
+			b.board.clock = plays.from + plays.length * plays.pace * part
+			b.board.queue_redraw()
+			await process_frame
+			if beat == 1:
+				await create_timer(2.0).timeout  # The mist of before fades in real time.
+			await RenderingServer.frame_post_draw
+			found.append(hash(root.get_texture().get_image().get_data()))
+		if beat == 2:
+			await shot(name)
+	b.board.clock = 99
+	b.board.running = true
+	await ready_to_plan(b)
+	b.enemy_plan = ""
+	b.read = {}
+	b._refresh()
+	var seen := b.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree()).map(func(l: Label) -> String: return l.text)
+	return found + [str(b.board.tokens), str(seen), str(b._traces.marks)]
+
+
+## Compares two turns on the screen, one picture at a time.
+func _same_show(shows: Array, what: String) -> void:
+	var differs := range(shows[0].size()).filter(func(i: int) -> bool: return shows[0][i] != shows[1][i])
+	check(differs.is_empty(), "%s: %d things to see and hear, different: %s" % [what, shows[0].size(), differs])
+
+
+## Twins: in one of them enemy tanks drive to a hex out of sight, in the other scouts on that hex make noise.
+func _only_an_engine() -> void:
+	var shows := []
+	for noise in [false, true]:
+		var b := await _halden()
+		var map := b.battle.map
+		for u in b.battle.units:
+			if u.side == 1:
+				u.hex = map.at(22, 1 + u.id - 8)
+		var foe := b.battle.unit(13)
+		b.battle._become(foe, UnitType.SCOUTS if noise else UnitType.TANK)
+		foe.skills = PackedStringArray(["noise"] if noise else [])
+		foe.hex = map.at(13, 3) if noise else map.at(14, 3)
+		foe.facing = 3
+		b.battle.known[0].clear()
+		b.battle.look()
+		b.battle.stops[1] = 0
+		b.enemy_orders = {13: Order.noise(2) if noise else Order.along(PackedInt32Array([map.at(13, 3)]))}
+		b._refresh()
+		check(not b.battle.known[0].has(13), "nobody knows of it")
+		shows.append(await _watch_all(b, "23-engine-%s" % ("noise" if noise else "tanks")))
+		check(b.battle.known[0].has(13) and b.battle.known[0][13].kind < 0, "only an engine")
+	_same_show(shows, "noise or tanks")
+
+
+## Twins: in one of them enemy scouts lie low in a wood that the player looks into, in the other they are far away.
+func _nobody_there() -> void:
+	var shows := []
+	for there in [true, false]:
+		var b := await _halden()
+		var map := b.battle.map
+		for u in b.battle.units:
+			if u.side == 1:
+				u.hex = map.at(22, 1 + u.id - 8)
+		var foe := b.battle.unit(13)
+		b.battle._become(foe, UnitType.SCOUTS)
+		foe.skills = PackedStringArray(["lie_low"])
+		foe.hex = map.at(10, 4) if there else map.at(22, 14)
+		b.battle.unit(5).hex = map.at(8, 4)
+		b.battle.known[0].clear()
+		b.battle.look()
+		b.battle.stops[1] = 0
+		b.enemy_orders = {13: Order.ambush(1)}
+		b._refresh()
+		check(b.battle.in_sight(0)[map.at(10, 4)] == 1, "the player looks into that wood")
+		shows.append(await _watch_all(b, "23-wood-%s" % ("scouts" if there else "empty")))
+	_same_show(shows, "scouts or nobody")
+
+
 ## Twins: only in one of them the units of the enemy that nobody has identified have learned something.
 func _hidden_veterans() -> void:
 	var texts: Array = [[], []]
@@ -1357,7 +1520,7 @@ func _hidden_veterans() -> void:
 		b.battle.stops[1] = 0
 		if i == 1:
 			for u: Unit in hidden:
-				u.skills = PackedStringArray(["trench", "last_out"] if u.kind == UnitType.RIFLES else ["swing", "long_lane"])
+				u.skills = PackedStringArray({UnitType.RIFLES: ["trench", "last_out"], UnitType.SCOUTS: ["lie_low", "read_on"], UnitType.TANK: ["on_the_move", "wait_for_steel"]}.get(u.kind, ["swing", "long_lane"]))
 				u.dug_in = true
 		b._refresh()
 		texts[i].append(_readable(b))

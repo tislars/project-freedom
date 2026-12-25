@@ -902,7 +902,7 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 
 ## ADR-056: Veterans
 
-**Status:** Proposed, to be judged by Lars on the tablet. Step 1 of issue 110: the skills of rifles and machine guns, and the campaign. Scouts and tanks follow.
+**Status:** Proposed, to be judged by Lars on the tablet. Issue 110. Step 1: the skills of rifles and machine guns, and the campaign. Step 2: scouts and tanks.
 
 **Context:** a unit that survives the campaign was only a unit with less strength. With issue 110 it learns something new to do, never a higher number.
 
@@ -915,8 +915,12 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 - New orders: `SWING` (18) and `RELIEVE` (19). Follow through is a storm with one more hex, and Long lane a fire lane with one more. The other skills need no order.
 - Prisoners tell the order as it was given, without a signal, and the forecast plays it.
 - An empty trench is known only to its own side. The enemy ruins it by moving in, without being told.
+- **Scouts and tanks** add `NOISE` (20), `POTS` (21), and the flag `steel` on an ambush. The other skills need no order.
+- Noise sets `moved` and says a "move" to the hex where the scouts already stand. So hearing, the radio post, the traces, the sound and the playback have one rule for all engines, and there is no second one that can give it away.
+- Lie low is one check in `can_see()`. A contact that can lie low on its hex is only cleared by a unit next to it, whether the scouts are still there or not. Otherwise a contact that stays would tell that they are.
+- Smoke on a single hex is drawn wider than that hex, because the tank would cover it.
 
-**Tried first,** as the issue asks: each skill has a test with a situation on a small map in which the plan with the skill is clearly better than without. All eight passed, so none was dropped. Whether they are fun is for a person to say.
+**Tried first,** as the issue asks: each skill has a test with a situation on a small map in which the plan with the skill is clearly better than without. All eight of step 1 passed, and all eight of step 2, so none was dropped. Whether they are fun is for a person to say.
 
 **Measured,** all against main on the same seeds:
 - 810 battles without veterans, 90 on each of the nine maps: the same game for game.
