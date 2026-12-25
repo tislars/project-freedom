@@ -1,0 +1,20 @@
+# Shoot the patrol in the alley from behind the hedge, and everyone who comes to look.
+mission halden
+seed 6
+set 1
+start south
+turn 1
+  Harker move 18,28
+  Vale move 17,28
+  Brandt move 16,28
+  Corin sneak 19,28
+  Marek towards 16,29
+turn 2
+  Brandt towards 18,29
+  Corin observe Alley
+turn 3
+  Vale shoot best
+  Harker shoot best
+fight 12
+expect won
+expect turns 10

@@ -1,0 +1,21 @@
+# Take the orchard patrol, and shoot the reserve when it comes to look.
+mission halden
+seed 4
+set 0
+start north
+turn 2
+  Corin observe Orchard
+turn 3
+  Corin sneak 13,3 ; takedown Orchard
+  Harker towards 15,1
+  Vale towards 16,0
+  Marek towards 14,1
+  Brandt towards 12,2
+turn 4
+  Vale towards 22,1
+  Harker towards 21,1
+  Marek towards 20,1
+  Brandt towards 17,1
+fight 12
+expect won
+expect turns 10

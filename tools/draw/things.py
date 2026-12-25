@@ -40,12 +40,18 @@ def ground(m, level):
         kind, pts = g['kind'], g['points']; z = -.035 + i * .003; around = [P(on(p)) for p in pts]; xy = [(p.x, p.y) for p in around]
         if kind in ('grass', 'road', 'path', 'yard', 'field', 'water', 'bridge', 'ford'):
             # Roads of one kind have the same number, so no line is drawn where they meet.
-            flat(m, xy, z, {'grass': 'paper', 'bridge': 'wood', 'ford': 'path'}.get(kind, kind), L.GROUND and .11 + .07 * sorted(L.GROUND).index(kind))
+            flat(m, xy, z, {'grass': 'paper', 'bridge': 'wood', 'ford': 'water'}.get(kind, kind), L.GROUND and .11 + .07 * sorted(L.GROUND).index('water' if kind == 'ford' else kind))
         x0, x1, y0, y1 = min(p[0] for p in pts), max(p[0] for p in pts), min(p[1] for p in pts), max(p[1] for p in pts)
         spots = lambda dx, dy: [(x, y) for i in range(int((x1 - x0) / dx) + 1) for j in range(int((y1 - y0) / dy) + 1) for x, y in [(x0 + dx * (i + .5), y0 + dy * (j + .5))] if L.inside((x, y), pts)]
         if kind == 'field':
             for x, y in spots(160, 85):
                 q = P((x, y)); m.box((q.x, q.y, z + .004), (1.62, .10, .004), 'furrow', r=.3)
+        if kind == 'ford':    # shallow: flat stones to walk on, close together
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            for i in range(int((max(xs) - min(xs)) / 75) + 1):
+                for j in range(int((max(ys) - min(ys)) / 85) + 1):
+                    x, y = min(xs) + 40 + 75 * i + rng.uniform(-14, 14), min(ys) + 42 + 85 * j + 38 * (i % 2) + rng.uniform(-14, 14)
+                    if L.inside((x, y), pts) and rng.random() < .8: q = P((x, y)); m.box((q.x, q.y, z + .04), (rng.uniform(.38, .56), rng.uniform(.34, .48), .10), 'bank', jitter=.07)
         if kind == 'water':
             dry = [q['points'] for q in level['ground'][i + 1:] if q['kind'] != 'water']; wet = lambda x, y: L.inside((x, y), pts) and not any(L.inside((x, y), q) for q in dry)
             for x, y in spots(230, 170):

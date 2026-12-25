@@ -1,0 +1,46 @@
+# Behind the orchard hedge, through the inn, and down to the bridge.
+mission halden
+seed 1
+set 1
+start north
+turn 1
+  Corin towards 14,0
+  Harker towards 13,1
+  Vale towards 12,2
+  Marek towards 12,0
+  Brandt towards 11,1
+turn 2
+  Corin towards 17,1 ; takedown Orchard
+  Harker sneak 16,0
+  Vale towards 15,1
+  Marek sneak 15,0
+  Brandt towards 14,0
+turn 3
+  Corin towards 22,1
+  Harker towards 24,0
+  Vale towards 20,1
+  Marek towards 23,1
+  Brandt towards 19,0
+turn 4
+  Corin towards 27,6 ; observe Bridge
+  Harker towards 27,3
+  Marek towards 26,2
+  Vale towards 26,1
+  Brandt towards 23,1
+turn 5
+  Corin sneak 24,10 ; takedown Gun
+  Harker towards 27,8
+  Marek sneak 27,7
+  Brandt towards 26,2
+turn 6
+  Harker towards 27,13 ; storm Bridge
+  Marek towards 28,13 ; work
+  Brandt towards 27,3
+  expect marks 0
+turn 7
+  Corin towards 26,8
+  Harker move 25,8
+  Marek move 27,9 ; set_off
+turn 8
+expect won
+expect losses 0

@@ -1,0 +1,44 @@
+# Along the hedge. The missing sentry pulls the reserve away, through the boathouse to the bank.
+mission halden
+seed 1
+set 0
+start south
+turn 1
+  Corin sneak 17,28
+  Harker sneak 16,29
+  Marek towards 15,29
+  Vale towards 14,29
+  Brandt towards 15,28
+turn 2
+  Corin sneak 19,28 ; takedown Path
+  Harker sneak 19,29
+  Marek sneak 18,29
+turn 3
+  Corin sneak 22,26
+  Harker sneak 21,27
+  Marek towards 21,28
+  Vale towards 20,29
+  Brandt towards 19,29
+turn 4
+  Corin sneak 27,24 ; observe Bank
+  Harker move 26,25
+  Marek move 25,26
+  Vale move 24,25
+  Brandt towards 23,26
+turn 5
+  Corin sneak 27,19 ; takedown Bank
+  Marek towards 27,21
+  Vale towards 27,24
+  Harker towards 27,25
+  Brandt towards 27,26
+turn 6
+  Corin sneak 27,14 ; takedown Bridge
+  Marek towards 28,15 ; work
+  expect marks 0
+turn 7
+  Corin towards 26,11
+  Marek move 27,17 ; set_off
+turn 8
+expect won
+expect losses 0
+expect turns 8

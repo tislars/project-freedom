@@ -1,0 +1,8 @@
+# Straight in from the south wood.
+mission halden
+seed 4
+set 0
+start south
+fight 16
+expect won
+expect turns 10
