@@ -98,6 +98,8 @@ Orders can cover several turns, and units keep following them. You only adjust w
 | Fire lane | Machine guns only: fire at three connected hexes in front, within range, instead of at enemies. It stays until another order |
 | Man the gun | Rifles, engineers or a crew without a gun, on the hex of an empty gun: take it over. See *Empty guns* |
 | Smoke | Mortars only, instead of a barrage: the same seven hexes fill with smoke until the end of the next turn |
+| Swing round | Veteran machine guns only: hold, and turn to a new front at the start of a beat you choose. See *Veterans* in section 7 |
+| Relieve | Veteran machine guns only: swap places with a friend on foot next to it. See *Veterans* in section 7 |
 
 Any order can start on a later beat. Timing connects the plan: the mortars land on beat 2, the infantry moves in on beat 4.
 
@@ -324,6 +326,16 @@ In *Delay at Tessel* the defender has one charge under one of the bridges.
 - **A foot unit of the attacker next to the bridge at the end of a beat finds the charge.** After two beats in a row on the bridge, without being pinned, it pulls the charge out. Marching over it takes that long too. Next to the other bridge it learns that there is nothing there. The defender isn't told who found it, only that it was pulled out.
 - Scouts and tanks don't look for it.
 
+### Specialists
+
+In *Cross the Orrin* one named person can come along with a foot unit. He or she isn't a piece on the map, and does one thing, once per battle.
+
+- **You choose who, and with which unit,** while planning turn 1. After that it is fixed. The choice is part of the save.
+- **Old Pell** knows the river. Until the end of the turn, one river hex next to his unit is a ford for your foot units, at half speed. Nobody digs in there. A unit that is still in the river when the turn ends can walk out, but nobody gets in any more. In winter he stays at home, because the river is frozen.
+- **Ines Tarn** takes the officer. It works if her unit ends the turn next to an enemy foot unit, outside its front, steady, and no other enemy sees it. A unit that fires is seen from further away. That enemy can't get a new order next turn and goes on with the old one. If it fails, she can try again.
+- **When their unit is lost, they are gone too.** They can't do anything while it is broken or rides on a tank.
+- **The enemy has someone as well.** You know who, not with which unit, until you see the act.
+
 ### Example: taking a village
 
 Enemy rifles are dug in in a village and face west. Their protection is 2 + 1 = 3.
@@ -468,6 +480,43 @@ The enemy plans before you do, and sees only the regions next to its own. Whoeve
 - A beaten column goes back to a region of its own side without an enemy in it. Without such a way back it is captured. It returns after two weeks, at half strength, and the second time it doesn't.
 - The railway brings one unit a week to the railhead, up to ten in all, while it is linked to it.
 
+### Veterans
+
+A unit that survives learns something new to *do*, never a higher number. After two battles it chooses one of two paths and gets the first skill. After four it gets the second. For now only rifles and machine guns learn.
+
+| Unit | Path | First | Second |
+| --- | --- | --- | --- |
+| Rifles | Raiders | **Follow through.** After a storm they walk on, one hex past the enemy. The stormed unit makes way to the side if it can | **Prisoners.** After a storm you see the whole order of that enemy next turn, as long as you know where it is and it isn't broken |
+| Rifles | Diggers | **Leave the trench.** When they leave a place where they were dug in, the next unit on foot of your side that comes there is dug in at once, until the end of the next turn | **Last out.** When they fall back, they still fire on beat 6 |
+| Machine gun | Watchmen | **Swing round.** It turns to a new front on a beat you choose, also when it is pinned | **Long lane.** A fire lane of four hexes |
+| Machine gun | Carriers | **Relieve.** It swaps places with a friend on foot next to it, also a pinned one, and takes over the trench and the front | **Ride along.** It can ride on tanks |
+
+- **Every battle in its region counts for a unit,** also one that the computer fought, or that it came too late for.
+- The 1st Rifles and the 1st Machine gun of both sides have three battles behind them when the campaign starts. They choose in week 1, and get their second skill after one more battle.
+- You can change your choice until you execute the week. After that it is for good. A lost unit whose survivors were picked up keeps what it knows.
+- A gun crew that loses its gun loses the use of its skills, until it mans the same kind of gun again.
+- Swing round, Relieve and Long lane also work in a turn stopped by the stopwatch. Climbing on a tank doesn't.
+- **The enemy has veterans by the same rules.** Varrick trains raiders and carriers, Oslin diggers and watchmen, Threll raiders and watchmen. You see the mark, and what they can do, only once that unit is identified. He knows as little about yours.
+- An enemy that moves into an empty trench ruins it, and nobody sees the trenches of the other side.
+
+*Example.* 2nd Rifles are diggers. They leave a wood, a machine gun walks in, and it is dug in at once.
+
+### His file on you
+
+The enemy commander writes down how you fight, and you can always read all of it. So you can also write in it: teach him something false in a battle that you have already won, and use it in the last one.
+
+| Line | Marks | What his troops must see |
+| --- | --- | --- |
+| Comes close | Early or late | The first of your units that moves within 3 hexes of one of his: by turn 2, or later |
+| In front | Tanks or infantry | What that first unit is |
+| Comes in | One group or two | The most of your units that they see at once: whether some are more than 3 hexes from the others |
+
+- A battle that you lead gives at most one stamp per line, and none for what his troops didn't see at that moment. Scouts and broken units don't count. He keeps the last five of each line.
+- Four of five the same is a **conviction**. If he is then wrong twice in a row, he tears out that page.
+- **He counts on it** in the battles where you have to take a place. Who comes close early he doesn't expect later, and the other way around. Of tanks and infantry he expects the usual ones first. Against one group he doesn't fear for his back, and against two he sooner sets a rear guard.
+- **He prepares** for what he is surest of, with one unit that he already has, in a region that he holds. It starts dug in, in front of the others, or on the other way in against two groups. Against someone who comes late it stays behind in reserve. It waits there on the first turn, and after that it takes part in his plans. The briefing says what he counts on, and which unit it is.
+- Each commander has his own file. It goes on in your next campaign against him, because a campaign has too few battles to learn much.
+
 ### The end
 
 - You win by holding Halden at the end of two weeks in a row, and lose if the enemy does that with Brannock. In week 5 once is enough.
@@ -480,7 +529,7 @@ The game saves after every order, march and battle. A campaign has one save, and
 
 ### Ideas for later
 
-None of this is built. Units could earn **abilities** that give new possibilities instead of higher numbers. Doctrines, one rule change for your whole force, could create a playstyle. Examples: units that are only identified within 2 hexes, or that fall back in good order. Whatever you unlock from campaign to campaign **adds variety, never strength**.
+None of this is built. Scouts and tanks could learn something too, see *Veterans*. Doctrines, one rule change for your whole force, could create a playstyle. Examples: units that are only identified within 2 hexes, or that fall back in good order. Whatever you unlock from campaign to campaign **adds variety, never strength**.
 
 ## 8. The opponent
 
@@ -502,6 +551,7 @@ This decides whether the game works. The computer must feel like someone with a 
 - **It can stop a turn too.** When something unexpected happens to it, it compares going on with new orders for the units close by: turn to it, fall back, attack it or shell it. It only uses its stopwatch when that gains enough.
 - **It uses its supplies.** It keeps ten units on the map, and saves the rest to replace losses. It calls in tanks or engineers against tanks it has seen, and otherwise what its force lacks. It sends whoever is quickest to a cache, unless an enemy it sees is closer. It reckons that new tanks can come out of your entry area at any time.
 - **It weighs the prize of the telegram** like a cache, and sends one unit. Col. Varrick always goes for it. Maj. Oslin only goes when no enemy in sight has that spot under fire.
+- **It learns your habits.** In the campaign the commander keeps a file on how you attack, and counts on it (section 7). It holds only what his troops saw, and you can read it.
 - **It minds the charge.** Maj. Oslin keeps his tanks and scouts away from a bridge that can have it, until his soldiers have pulled it out or half of the battle is over. The others just drive.
 - **It can be understood.** After a battle you can study it turn by turn, with every unit and the enemy's plan visible. You should be able to say "I could have seen that".
 
@@ -526,7 +576,8 @@ This decides whether the game works. The computer must feel like someone with a 
 | See what an enemy sees, or how far an old contact can be | Tap it with no unit of yours selected, or twice if yours could fire at it |
 | See the way home | Tap your unit: a thin pencil line shows it, around the enemies you know of. A unit that is cut off has a broken ring, and a hatched area shows roughly where its way is closed |
 | See what will happen, and why | Tap a unit that has a forecast |
-| Lay a fire lane | Tap a machine gun, then *Fire lane*, and drag over three of the lit hexes |
+| Lay a fire lane | Tap a machine gun, then *Fire lane*, and drag over three of the lit hexes, or four for a veteran who can |
+| Use what a veteran learned | Its stripes show how much it knows, and the bar says what. Drag raiders through an enemy, and one hex on. Drag a carrier onto the friend next to it, or tap *Relieve*. Tap *Swing round*, then an arrow and a beat |
 | Set the timing | Slide along the six beats at the bottom |
 | Wait for a signal | Tap the light after beat 6, then the unit that gives it. Then tap an enemy (when it is pinned), a place (when an enemy comes there), or that unit again (at the end of its path) |
 | Stop a turn when things go wrong | Tap the watch at the top to turn it on. When the turn stops, a thin ring of light shows what you didn't foresee. Choose *Go on* or *New orders*. *Take back* undoes the new orders |
@@ -540,6 +591,7 @@ This decides whether the game works. The computer must feel like someone with a 
 | Ask about a side objective | Tap its question mark |
 | Break off the battle | *Menu*, then *Break off the battle*. You can take it back until you execute |
 | Set the charge | Tap the bridge, or *Charge* at the top. On turn 1, tap the bridge you want. Then slide along the twelve beats of this turn and the next: the map shows where everyone would be, as far as you know |
+| Use a specialist | Tap the portrait on the unit, or its button at the top. Every place where the act works lights up: tap one, or tap it again to take it back. On turn 1 you choose there who comes along, and tap the unit to go with |
 | Execute | Hold the button briefly, so it never happens by accident |
 
 **Watching a turn on a large map.** The view goes once to where you see something happen, as close as fits, and stays there. Move the map and it stays where you put it. Otherwise it goes back to where you were planning.
@@ -551,8 +603,10 @@ This decides whether the game works. The computer must feel like someone with a 
 | Send a column | Drag it to a region. If it can't go there, the bar says why |
 | Take an order back | Drag the column back, or tap it and *Stay here* |
 | Split or join columns | Tap a column and its units, then *New column* or *Join a column* |
+| Choose what a unit learns | Tap its column and then the unit. The bar explains both paths, each with its own button |
 | Ask | Tap a region or an enemy column |
 | Execute the week | Hold the button |
+| Read his file on you | Tap *His file on you* |
 | Choose your battle | Tap its region, then *Lead this battle* |
 
 **Start screen.** The first page has Continue, The long front, Battles, How to play and Settings. *Battles* has a row to choose between *Battle*, *Supply battle* and *Choose your force*, a list, and of the chosen battle its picture, objective and conditions. Starting a battle or a campaign asks first if that gives up a saved one. The back button of the tablet goes one page back, and in a battle opens its menu.

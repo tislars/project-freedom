@@ -75,6 +75,9 @@ var held: int = 0  ## Turns in a row the attacker has stood alone in as many pla
 var winner: int = -1
 var viewer: int = -1  ## The side whose view this is, -1 for the battle itself.
 var charge: Charge  ## Under a bridge, on maps that have one. Else null.
+var specialists: Array[Specialist] = [null, null]  ## Per side. Null without one.
+var fords := PackedInt32Array([-1, -1])  ## Per side the river hex that its foot units can cross this turn.
+var officers := PackedInt32Array([-1, -1])  ## Per side the id of the enemy whose officer it is after this turn.
 var satchels: Array[Satchel] = [null, null]  ## The papers that each side wrote. In a view, what that side knows of them.
 var trust := PackedInt32Array([0, 0])  ## Per side, 0 to 4: how readily it believes papers. In a view, only its own.
 var smoke: Dictionary = {}  ## Hex to the last turn there is smoke on it. Both sides see it.
@@ -127,6 +130,8 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 			u.dug_in = side == 1 and scenario.get("enemy_waits", false)
 			_number(u, number)
 			_enrol(u, e.slice(3))
+			if side == 1 and scenario.has("post") and u.name == scenario.post.name:
+				u.dug_in = u.type.foot and not b.conditions.no_digging
 		var ids := 100 * (side + 1)  # Apart from the others, so they don't tell how many units the enemy has.
 		for r: Dictionary in scenario.get("reinforcements", []):
 			if int(r.side) != side:
@@ -150,6 +155,12 @@ static func create(scenario: Dictionary, seed_value: int) -> Battle:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value + 5000  # Not the dice of the codewords.
 		b._sealed = rng.randi_range(0, (scenario.telegram.prizes as Array).size() - 1)
+	for side in 2:
+		var who := Specialist.choices(scenario, side, b.conditions)
+		if not who.is_empty():
+			b.specialists[side] = Specialist.new()
+			b.specialists[side].who = who[0 if side == 0 else posmod(seed_value, who.size())]
+			b.specialists[side].unit = b.units[b.units.find_custom(func(u: Unit) -> bool: return u.side == side and u.type.foot)].id
 	b.coming.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.turn * 2 + x.side < y.turn * 2 + y.side)
 	b.look()
 	return b
@@ -296,6 +307,10 @@ func copy() -> Battle:
 	b.viewer = viewer
 	b.winner = winner
 	b.charge = charge.copy() if charge != null else null
+	for side in 2:
+		b.specialists[side] = specialists[side].copy() if specialists[side] != null else null
+	b.fords = fords.duplicate()
+	b.officers = officers.duplicate()
 	b.satchels.assign(satchels.map(func(s: Satchel) -> Satchel: return s.copy() if s != null else null))
 	b.trust = trust.duplicate()
 	b.smoke = smoke.duplicate()
@@ -391,6 +406,8 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 		return "This unit is gone"
 	if u.broken:
 		return "Broken units do not listen to orders"
+	if leaderless(u):
+		return "Its officer is gone, so it can't get a new order this turn"
 	if stopped() and orders.size() >= REDIRECTED and not orders.has(u.id):
 		return "Only two units can get new orders now"
 	if o.start < 1 or (o.start > BEATS) != o.waits():
@@ -445,7 +462,7 @@ func problem(u: Unit, o: Order, orders: Dictionary = {}) -> String:
 	if o.moves():
 		var from := u.hex
 		for h in o.path:
-			if h < 0 or h >= map.count or map.gap(from, h) != 1 or map.step_cost(from, h, u.type.foot) == 0:
+			if h < 0 or h >= map.count or map.gap(from, h) != 1 or (_cost(u, from, h) == 0 and not (u.type.foot and h == ford(u.side, orders))):
 				return "There is no way through"
 			from = h
 	return _signal_problem(u, o, orders) if o.waits() else ""
@@ -851,6 +868,79 @@ func _man(u: Unit) -> void:
 	u.order = Order.hold()
 
 
+# --- Specialists ---
+
+
+## The key in a turn's orders for the specialist of this side.
+static func helper(side: int) -> int:
+	return -15 - side
+
+
+## The hex for which these orders ask an act of this kind from this side, or -1.
+func _act_on(side: int, orders: Dictionary, act: String) -> int:
+	var o: Order = orders.get(helper(side))
+	if o == null or o.target < 0 or specialists[side] == null:
+		return -1
+	var s := specialists[side].after(self, side, o)
+	return o.target if s.act() == act and s.problem(self, o.target) == "" else -1
+
+
+## The ford that these orders give this side, or -1.
+func ford(side: int, orders: Dictionary) -> int:
+	return _act_on(side, orders, "ford")
+
+
+func _use_specialist(side: int, orders: Dictionary) -> void:
+	fords[side] = ford(side, orders)
+	var e := unit_at(_act_on(side, orders, "officer"), 1 - side)
+	officers[side] = e.id if e != null else -1
+	if specialists[side] == null:
+		return
+	specialists[side] = specialists[side].after(self, side, orders.get(helper(side)))
+	specialists[side].used = specialists[side].used or fords[side] >= 0
+	if fords[side] >= 0:
+		_say("ford", {"side": side, "hex": fords[side]})
+
+
+## The movement points this unit needs for the next hex, or 0 when it can't go there.
+func _cost(u: Unit, from: int, to: int) -> int:
+	return Specialist.FORD_COST if u.type.foot and to == fords[u.side] else map.step_cost(from, to, u.type.foot)
+
+
+## Did this unit lose its officer at the end of last turn?
+func leaderless(u: Unit) -> bool:
+	return specialists[1 - u.side] != null and specialists[1 - u.side].victim == u.id
+
+
+## At the end of a turn, for both sides at the same moment. When it can't be done, it can be tried again later.
+func _take_officers() -> void:
+	var taken := {}
+	for side in 2:
+		var s := specialists[side]
+		if s == null:
+			continue
+		s.victim = -1
+		if officers[side] >= 0 and s.reaches(self, unit(officers[side])):
+			taken[side] = unit(officers[side])
+	for side: int in taken:
+		var s := specialists[side]
+		s.victim = taken[side].id
+		s.used = true
+		s.noticed = true
+		s.shown = _is_seen(unit(s.unit))
+		_say("officer", {"unit": s.victim, "side": side, "hex": taken[side].hex})
+	officers.fill(-1)
+
+
+## Whoever sees the ford knows that he did it, and also with which unit if that is in sight.
+func _notice(side: int) -> void:
+	var s := specialists[1 - side]
+	if s == null or fords[1 - side] < 0:
+		return
+	s.noticed = s.noticed or _looks_at(side, fords[1 - side])
+	s.shown = s.shown or (s.noticed and known[side].has(s.unit) and known[side][s.unit].seen)
+
+
 # --- Survivors ---
 
 
@@ -922,6 +1012,8 @@ func begin(orders: Dictionary) -> void:
 		_buy(side, orders.get(buyer(side)))
 		Satchel.write(self, side, orders.get(satcheler(side)))
 		_break_off(side, orders.get(quitter(side)))
+	for side in 2:
+		_use_specialist(side, orders)
 	_saw_strike = PackedByteArray([0, 0])
 	booked = [_book(0, orders.get(flyer(0))), _book(1, orders.get(flyer(1)))]
 	var noticed := [_contacts(0), _contacts(1)] if _storms(orders) else []
@@ -1112,8 +1204,8 @@ func _step() -> bool:
 		if to < 0:
 			u.points = 0 if u.broken else u.points
 			continue
-		var cost := map.step_cost(u.hex, to, u.type.foot)
-		if cost == 0:  # The bridge is gone.
+		var cost := _cost(u, u.hex, to)
+		if cost == 0:  # The bridge or the ford is gone.
 			_stop(u)
 			continue
 		if u.points >= cost:
@@ -1205,7 +1297,7 @@ func _relieve(i: int) -> void:
 func _enter(i: int, to: int) -> void:
 	var u := units[i]
 	var from := u.hex
-	u.points -= map.step_cost(from, to, u.type.foot)
+	u.points -= _cost(u, from, to)
 	u.heading = map.toward(from, to)
 	if u.broken or u.order.type != Order.FALL_BACK:
 		u.facing = u.heading
@@ -1722,6 +1814,7 @@ func _apply(hits: Array) -> void:
 
 
 func _finish(stood: Dictionary) -> void:
+	_take_officers()
 	var rushing := {}
 	for u in units:
 		if not u.alive:
@@ -1729,7 +1822,7 @@ func _finish(stood: Dictionary) -> void:
 		if u.order.type == Order.RUSH or u.rode >= 0:
 			rushing[u.id] = true
 		var waits := u.order.type == Order.HOLD or u.order.type == Order.AMBUSH
-		if u.type.foot and waits and u.hex == stood[u.id] and u.heading < 0 and not u.broken and not conditions.no_digging:
+		if u.type.foot and waits and u.hex == stood[u.id] and u.heading < 0 and not u.broken and not conditions.no_digging and map.foot_cost[u.hex] > 0:
 			u.dug_in = true
 		if u.order.type == Order.BRIDGE and not u.pinned():
 			if map.kinds[u.order.target] in ["~", "w"]:
@@ -1753,6 +1846,7 @@ func _finish(stood: Dictionary) -> void:
 		elif u.walking() and (u.order.type == Order.RUSH or u.order.start > 1 or u.step > 0):
 			u.order = Order.along(u.rest_of_path(), Order.MOVE if u.order.type == Order.RUSH else u.order.type).manning(u.order.mans)
 			u.step = 0
+	fords.fill(-1)
 	for h: int in smoke.keys():
 		if smoke[h] <= turn:
 			smoke.erase(h)
@@ -1957,6 +2051,7 @@ func look() -> void:
 				else:
 					cache_seen[side].erase(h)
 		_remember(side, gun_seen[side], guns)
+		_notice(side)
 		_remember(side, wounded_seen[side], wounded)
 		for id: int in wounded_seen[side].keys():
 			if wounded_seen[side][id].side != side and not _looks_at(side, wounded_seen[side][id].hex):
@@ -2122,6 +2217,12 @@ func view(side: int) -> Battle:
 		b._find_unnoticed([b._contacts(0), b._contacts(1)])
 	if charge != null:
 		b.charge = _charge_for(side, b)
+	if specialists[side] != null:
+		b.specialists[side] = specialists[side].copy()
+		b.fords[side] = fords[side]
+		b.officers[side] = officers[side]
+	if specialists[1 - side] != null:
+		b.specialists[1 - side] = specialists[1 - side].from_outside()
 	return b
 
 

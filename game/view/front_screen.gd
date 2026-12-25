@@ -26,6 +26,8 @@ var _head: PanelContainer
 var _week: Label
 var _count: Label
 var _leave: Button
+var _open: FilePanel  ## That file, while you read it.
+var _file: Button  ## Opens what the enemy commander has on you.
 var _bar: PanelContainer
 var _name: Label
 var _info: Label
@@ -58,7 +60,9 @@ func _exit_tree() -> void:
 
 ## The Android back button.
 func back() -> void:
-	if battle != null:
+	if is_instance_valid(_open):
+		_open.queue_free()
+	elif battle != null:
 		battle.back()
 	else:
 		closed.emit()
@@ -166,8 +170,11 @@ func _lead() -> void:
 	_show_controls(false)
 	battle = BattleScreen.new()
 	battle.save_path = Campaign.BATTLE
-	battle.scenario = f.scenario(r)
-	battle.ended.connect(func(b: Battle) -> void: campaign.settle(r, b.winner, Front.survivors(b)))
+	battle.scenario = campaign.scenario(r)
+	var habits := battle.habits
+	battle.ended.connect(func(b: Battle) -> void:
+		campaign.settle(r, b.winner, Front.survivors(b))
+		campaign.write_down(habits.marks))
 	battle.closed.connect(_back_from_battle)
 	add_child(battle)
 	var saved := BattleScreen.saved_game(Campaign.BATTLE)
@@ -507,7 +514,7 @@ func _show_plan(f: Front) -> void:
 					campaign.choose(one[1], p.id)
 					_sound.make("pencil")
 					_refresh()), one[4] == p.id)
-	if not _marked.is_empty():
+	if _marked.size() > 1 or (_marked.size() == 1 and not campaign.can_choose(_marked[0])):
 		_button("New column", func() -> void: _regroup(_marked, -1))
 	var others := f.columns_in(c.at, 0).filter(func(x: Dictionary) -> bool: return x.id != c.id)
 	if not others.is_empty():
@@ -517,7 +524,7 @@ func _show_plan(f: Front) -> void:
 			else:
 				_joining = true
 				_refresh())
-	if not path.is_empty():
+	if not path.is_empty() and not (_marked.size() == 1 and campaign.can_choose(_marked[0])):
 		_button("Stay here", func() -> void:
 			campaign.send(c.id, PackedInt32Array())
 			_sound.make("pencil")
@@ -525,7 +532,7 @@ func _show_plan(f: Front) -> void:
 
 
 func _show_battle(f: Front) -> void:
-	var s := f.scenario(_region)
+	var s := campaign.scenario(_region)
 	_name.text = "Battle at " + f.region_name(_region)
 	_info.text = "%d of yours, %d enemies" % [f.units_in(_region, 0), f.units_in(_region, 1)]
 	_what.text = s.brief
@@ -570,7 +577,7 @@ func _open_map() -> void:
 
 
 func _show_controls(on: bool) -> void:
-	for c: Control in [_head, _leave, _bar]:
+	for c: Control in [_head, _leave, _file, _bar]:
 		c.visible = on
 
 
@@ -596,6 +603,18 @@ func _build() -> void:
 		_leave.add_theme_stylebox_override(s, Look.box(Look.PAPER, Look.LINE, 14))
 	_leave.pressed.connect(func() -> void: closed.emit())
 	add_child(_leave)
+	_file = Look.button("His file on you", 20)
+	_file.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+	_file.grow_horizontal = GROW_DIRECTION_BEGIN
+	_file.position += Vector2(-140, 16)
+	_file.custom_minimum_size = Vector2(160, Look.TOUCH)
+	for s: String in ["normal", "hover", "pressed", "disabled"]:
+		_file.add_theme_stylebox_override(s, Look.box(FilePanel.FOLDER, Look.LINE, 14))
+	_file.pressed.connect(func() -> void:
+		_sound.make("paper")
+		_open = FilePanel.new(campaign.file, campaign.commander())
+		add_child(_open))
+	add_child(_file)
 
 	_bar = PanelContainer.new()
 	_bar.add_theme_stylebox_override("panel", Look.box(Look.PAPER, Look.LINE))

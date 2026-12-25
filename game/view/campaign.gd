@@ -5,6 +5,7 @@ extends RefCounted
 
 const SAVE := "user://campaign.json"
 const BATTLE := "user://campaign-battle.json"  ## The battle the player leads, saved like any other.
+const FILES := "user://files.json"  ## What each commander has on you. It goes on in the next campaign against him.
 const VERSION := 1  ## Goes up when an older campaign can't go on.
 const NOBODY := -1
 
@@ -13,12 +14,14 @@ var mine: Front  ## While you plan: the same, with your columns split and joined
 var orders: Dictionary = {}  ## Your column id to the regions on its way.
 var led: int = NOBODY  ## The region of the battle you lead this week.
 var told: bool = true  ## The report of the last week has been read.
+var file: HisFile  ## What this commander has on you.
 
 
 static func begin(seed_number: int) -> Campaign:
 	var c := Campaign.new()
 	c.front = Front.create(Front.load_data(), seed_number)
 	c.mine = c.front.copy()
+	c._open_file()
 	DirAccess.remove_absolute(BATTLE)
 	c.save()
 	return c
@@ -37,6 +40,7 @@ static func resume() -> Campaign:
 		c.orders[int(key)] = PackedInt32Array(d.orders[key])
 	c.led = int(d.led)
 	c.told = d.told
+	c._open_file()
 	return c
 
 
@@ -146,3 +150,26 @@ func settle(r: int, won: int, left: Array[Dictionary]) -> void:
 func read_report() -> void:
 	told = true
 	save()
+
+
+# --- His file on you ---
+
+
+func _open_file() -> void:
+	var page: Variant = BattleScreen.stored(FILES).get(commander().name)
+	file = HisFile.from_dict(page if page is Dictionary else {})
+
+
+## Adds what his troops saw in a battle that you led.
+func write_down(marks: Dictionary) -> void:
+	file.add(marks)
+	var all := BattleScreen.stored(FILES)
+	all[commander().name] = file.pages
+	BattleScreen.store(FILES, all)
+
+
+## The battle in this region as you lead it: he counts on what is in his file.
+func scenario(r: int) -> Dictionary:
+	var d := front.scenario(r)
+	file.prepare(d, commander().name)
+	return d

@@ -2,7 +2,7 @@ class_name Order
 extends RefCounted
 ## What a unit is told to do. Never changed after it is given: a new wish is a new order.
 
-enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, RIDE = 12, FUSE = 13, BREAK_OFF = 14, FLIGHT = 15, SATCHEL = 16, SWING = 18, RELIEVE = 19 }
+enum { HOLD, MOVE, RUSH, AMBUSH, ASSAULT, BARRAGE, SMOKE, FALL_BACK, BRIDGE, BUY, LANE = 10, MAN = 11, RIDE = 12, FUSE = 13, BREAK_OFF = 14, FLIGHT = 15, SATCHEL = 16, SPECIALIST = 17, SWING = 18, RELIEVE = 19 }
 
 const NAMES: Array[String] = ["Hold", "Move", "Rush", "Ambush", "Assault", "Barrage", "Smoke", "Fall back", "Bridge", "Call in", "Fire lane", "Man the gun", "Ride", "", "", "", "", "", "Swing round", "Relieve"]
 
@@ -134,6 +134,16 @@ static func fuse(bridge_hex: int, beat: int) -> Order:
 	o.type = FUSE
 	o.target = bridge_hex
 	o.start = beat
+	return o
+
+
+## Who comes along with which unit, which counts on turn 1 only, and the hex for the act or -1. A turn's orders have it
+## under Battle.helper(side) instead of a unit.
+static func specialist(who: int, unit_id: int, hex: int = -1) -> Order:
+	var o := Order.new()
+	o.type = SPECIALIST
+	o.path = PackedInt32Array([who, unit_id])
+	o.target = hex
 	return o
 
 

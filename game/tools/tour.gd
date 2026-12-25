@@ -228,13 +228,15 @@ func contrast(b: BattleScreen) -> float:
 	var image := root.get_texture().get_image()
 	var to_screen := b.board.get_global_transform()
 	var places: Array = b.board.tokens.values().filter(func(t: Dictionary) -> bool: return t.seen).map(func(t: Dictionary) -> Vector2: return b.board.at(t.hex))
+	# A portrait is neither edge nor ground.
+	var faces: Array = b.board.tokens.values().filter(func(t: Dictionary) -> bool: return t.has("aide")).map(func(t: Dictionary) -> Vector2: return b.board.at(t.hex) + Board.FACE)
 	var ring := func(p: Vector2, radius: float) -> float:
 		var sum := 0.0
 		var n := 0
 		for i in 48:
 			var q := p + Vector2.from_angle(i * TAU / 48) * radius
 			var s := Vector2i(to_screen * q)
-			if places.all(func(o: Vector2) -> bool: return o == p or o.distance_to(q) > 42) and Rect2i(Vector2i.ZERO, image.get_size()).has_point(s):
+			if places.all(func(o: Vector2) -> bool: return o == p or o.distance_to(q) > 42) and faces.all(func(f: Vector2) -> bool: return f.distance_to(q) > Board.FACE_SIZE + 1) and Rect2i(Vector2i.ZERO, image.get_size()).has_point(s):
 				sum += image.get_pixelv(s).srgb_to_linear().get_luminance()
 				n += 1
 		return sum / n + 0.05
@@ -647,6 +649,12 @@ func _tour() -> void:
 	if "telegram" in OS.get_cmdline_user_args():
 		await _telegram()
 		await _radio_post()
+		quit()
+		return
+	if "specialists" in OS.get_cmdline_user_args():
+		Weather.set_calm(true)
+		await _specialists()
+		await _whose_unit()
 		quit()
 		return
 	if "front" in OS.get_cmdline_user_args():
@@ -1945,7 +1953,7 @@ func _readable(b: BattleScreen) -> String:
 	var words := b.find_children("*", "Label", true, false) + b.find_children("*", "Button", true, false)
 	var seen := words.filter(func(c: Control) -> bool: return c.is_visible_in_tree()).map(func(c: Control) -> String: return c.text)
 	var d := b.board
-	return str([seen, d.tokens, d.entries, d.caches, d.notes, d.ghosts, d.depots, d.frames, d.story, d.length(), b._sound._due, b._traces.marks])
+	return str([seen, d.tokens, d.entries, d.caches, d.notes, d.ghosts, d.depots, d.frames, d.story, d.fords, d.wades, d.length(), b._sound._due, b._traces.marks])
 
 
 ## The same battle twice, and only in one of them the enemy has other supplies and calls in units. In fog, so that
@@ -2376,8 +2384,12 @@ func _front_orders(f: FrontScreen) -> void:
 	check(c.veteran("1st Rifles")[4] == "raiders", "and until the march another")
 	await shot("15-learned")
 	check(_small_buttons(f).is_empty(), "every button is large enough for a finger")
+	await press(button(f, "1st Rifles"))
+	await press(button(f, "1st Mortars"))
 	await press(button(f, "New column"))
 	check(f._said.text == "A column has at least 2 units", "splitting off one unit is refused: " + f._said.text)
+	await press(button(f, "1st Mortars"))
+	await press(button(f, "1st Rifles"))
 	await press(button(f, "Join a column"))
 	check((c.mine.column(2).units as Array).size() == 3 and (c.mine.column(0).units as Array).size() == 2, "but it can join the tanks")
 	check((c.front.column(2).units as Array).size() == 2, "and the enemy's view of the week doesn't know")
@@ -2386,6 +2398,20 @@ func _front_orders(f: FrontScreen) -> void:
 	await press(button(f, "1st Rifles"))
 	await press(button(f, "Join a column"))
 	check((c.mine.column(0).units as Array).size() == 3, "and go back")
+	# The fullest bar: four units, one of them a machine gun that can choose, and an order.
+	var units: Array = c.mine.column(0).units
+	units.append((units[1] as Array).duplicate())
+	units[-1][1] = "9th Machine gun"
+	c.orders[0] = PackedInt32Array([0])
+	await tap(map.card(0).get_center())
+	await press(button(f, "1st Machine gun"))
+	await process_frame
+	var last := f.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.is_visible_in_tree() and x.position.x > 0).reduce(func(m: float, x: Button) -> float: return maxf(m, x.get_global_rect().end.x), 0.0) as float
+	check(button(f, "Watchmen") != null and button(f, "Join a column") != null and last <= 1582.5, "four units and two paths fit in the bar: it ends at %d of 1582" % last)
+	await shot("15-full")
+	units.pop_back()
+	c.orders.erase(0)
+	await tap(map.place(5))
 	var far := map._cards.keys().filter(func(id: int) -> bool: return id >= 100)
 	if not far.is_empty():
 		await tap(map.card(far[0]).get_center())
@@ -2439,11 +2465,32 @@ func _front_battle(f: FrontScreen, leave: bool) -> FrontScreen:
 	await wait(0.2)
 	check(not r in f.campaign.front.fights and not FileAccess.file_exists(Campaign.BATTLE), "the result is in the campaign at once")
 	await shot("15-battle-end-%d" % r)
+	check(HisFile.from_dict(BattleScreen.stored(Campaign.FILES).get(f.campaign.commander().name, {})).pages == f.campaign.file.pages, "what his troops saw is saved: %s, now %s" % [b.habits.marks, f.campaign.file.pages])
 	await press(button(b._menu, "Back to the campaign"))
 	return f
 
 
+## The folder with what the enemy commander wrote down: empty, and with everything he can know.
+func _his_file(f: FrontScreen) -> void:
+	await press(button(f, "His file on you"))
+	check(_front_words(f).contains("Nothing yet"), "his file starts empty")
+	await shot("15-file-empty")
+	await press(button(f, "Close the file"))
+	f.campaign.file = HisFile.from_dict({"pace": ["late", "early", "early", "early", "early"], "groups": ["one", "two", "two", "one"], "lead": ["tanks", "tanks", "tanks", "tanks", "infantry"]})
+	f.campaign.write_down({})
+	await press(button(f, "His file on you"))
+	var folder := f._open.get_child(0) as Control
+	check(f.get_global_rect().encloses(folder.get_global_rect()), "the folder fits on the screen")
+	check(_front_words(f).count("He is sure") == 2 and _front_words(f).count("TANKS") == 4, "all his stamps, and what he is sure of")
+	check(_small_buttons(f._open).is_empty(), "its button is large enough")
+	await shot("15-file")
+	f.back()
+	await process_frame
+	check(not is_instance_valid(f._open) and f.is_inside_tree(), "the back button closes only the folder")
+
+
 func _front() -> void:
+	DirAccess.remove_absolute(Campaign.FILES)
 	DirAccess.remove_absolute(Campaign.SAVE)
 	DirAccess.remove_absolute(Campaign.BATTLE)
 	# A single battle waits in its own save meanwhile.
@@ -2467,6 +2514,7 @@ func _front() -> void:
 	check(Campaign.resume().front.seed_value == FRONT_SEED, "it asks before a campaign is given up")
 	await press(button(main, "Continue, week 1"))
 	f = main._screen
+	await _his_file(f)
 	var weeks := 0
 	var led := 0
 	var others := 0
@@ -2504,6 +2552,9 @@ func _front() -> void:
 					await tap(f.map.place(fights[1]))
 					check(f._region == fights[1], "a tap on a region chooses its battle")
 				await shot("15-choose-%d" % weeks)
+				check(f._what.get_theme_font("font").get_string_size(f._what.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x <= f._what.size.x, "the briefing fits: " + f._what.text)
+				if c.front.attacker(f._region) == 0 and c.front.task(f._region) == "take" and not c.file.convictions().is_empty():
+					check(f._what.text.contains(c.commander().name + " expects"), "and says what he counts on")
 				check(_small_buttons(f).is_empty(), "the buttons are large enough")
 				others += fights.size() - 1
 				await press(button(f, "Lead this battle"))
@@ -2632,6 +2683,192 @@ func _cut_off() -> void:
 	b._refresh()
 	check(b.board.shut == PackedInt32Array([mine[0].shut]) and b.board.way_home.is_empty(), "it says about where the way is closed")
 	await shot("14-cut-off")
+
+
+## Old Pell and Ines Tarn on the Orrin: who comes along, with whom, a ford, an officer, and a save in between.
+func _specialists() -> void:
+	main.battles()
+	main._show_battle("orrin")
+	main._choose("summer")
+	await wait(0.3)
+	check(main._along.text.contains("Old Pell or Ines Tarn") and main._along.text.contains("The enemy has Ines Tarn"), "the briefing names them: " + main._along.text)
+	await shot("17-briefing")
+	main._choose("winter")
+	check(not main._along.text.contains("Pell"), "no ferryman over ice: " + main._along.text)
+	main.open("orrin", 1)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var map := b.battle.map
+	var cell := func(c: int, r: int) -> int: return map.at(c, r)
+	var guide := b.battle.unit_at(cell.call(9, 4), 0)
+	var rest := func() -> void: await wait(0.4)  # So two taps are no double tap.
+	check(b._aide.visible and b._aide.size.y >= Look.TOUCH, "he has a button: " + b._aide.text)
+	check(b.get_global_rect().encloses(b._aide.get_parent().get_global_rect()) and b._aide.get_global_rect().position.x > 420, "the buttons at the top fit")
+	check(b._what.text.contains("Old Pell"), "the bar tells that he comes along: " + b._what.text)
+	check(b._weather.text.contains("Ines Tarn is with them"), "and who the enemy has: " + b._weather.text)
+	await shot("17-start")
+	await press(b._aide)
+	check(b._people.is_visible_in_tree() and b._people.get_child_count() == 2, "you can choose who comes along")
+	check(b._people.get_children().all(func(x: Button) -> bool: return x.size.y >= Look.TOUCH), "with buttons for a finger")
+	check(b.get_global_rect().encloses(b._people.get_global_rect()), "that fit on the screen")
+	await press(b._people.get_child(1))
+	check(b._specialist().name() == "Ines Tarn" and b._name.text == "Ines Tarn", "Ines Tarn")
+	await shot("17-who")
+	await press(b._people.get_child(0))
+	await tap(at(b, 9, 4))
+	check(b._specialist().name() == "Old Pell" and b._specialist().unit == guide.id, "a tap on a foot unit sends him there")
+	check(b.board.tokens[guide.id].has("aide") and b.board.tokens.values().filter(func(t: Dictionary) -> bool: return t.has("aide")).size() == 1, "his portrait is on its base, and nowhere else")
+	await shot("17-pell")
+	await press(b._aide)
+	await drag(b, [Vector2i(9, 4), Vector2i(10, 4), Vector2i(11, 4)])
+	b.enemy_orders = {}
+	b._execute()
+	b.board.clock = 99
+	await ready_to_plan(b)
+	await rest.call()
+	await drag(b, [Vector2i(11, 4), Vector2i(12, 4), Vector2i(13, 4)])
+	check(not b.orders.has(guide.id) or not cell.call(12, 4) in b.orders[guide.id].path, "no way into the river without him")
+	await rest.call()
+	await tap(at(b, 11, 4) + b.board.get_global_transform().basis_xform(Board.FACE))
+	check(b.aiming == "specialist" and b.board.reach.has(cell.call(12, 4)), "a tap on the portrait lights the river next to them")
+	await shot("17-where")
+	await rest.call()
+	await tap(at(b, 12, 4))
+	check(b._act_hex() == cell.call(12, 4) and b.board.fords.size() == 1, "a tap there makes a ford")
+	await press(b._aide)
+	await drag(b, [Vector2i(11, 4), Vector2i(12, 4), Vector2i(13, 4)])
+	check(b.order_of(guide).path == PackedInt32Array([cell.call(12, 4), cell.call(13, 4)]), "now the arrow goes through: %s" % [b.order_of(guide).path])
+	await shot("17-ford")
+	await press(b._aide)
+	await rest.call()
+	await tap(at(b, 12, 4))
+	check(b._act_hex() < 0 and not b.orders.has(guide.id), "taking it back takes the order through the river back")
+	await rest.call()
+	await tap(at(b, 12, 4))
+	await press(b._aide)
+	await drag(b, [Vector2i(11, 4), Vector2i(12, 4), Vector2i(13, 4)])
+	check(b._aide.text.contains("this turn"), "the button says so: " + b._aide.text)
+	var saved := BattleScreen.saved_game()
+	b.board.selected = -1
+	b._refresh()
+	var tokens := str(b.board.tokens)
+	main.open("orrin", 1, saved)
+	b = main._screen
+	await ready_to_plan(b)
+	check(str(b.board.tokens) == tokens and b.board.fords.size() == 1 and b._specialist().unit == guide.id, "a continued battle is the same")
+	b.enemy_orders = {}
+	b._execute()
+	check(b.board.wades.filter(func(w: Array) -> bool: return not w.is_empty()).size() == 6, "the ford is there for all six beats")
+	b.board.running = false
+	b.board.clock = b.board._beats[4].from + 0.01
+	b.board.queue_redraw()
+	await wait(0.1)
+	await shot("17-wading")
+	b.board.running = true
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b.battle.unit(guide.id).hex == cell.call(13, 4), "they are across")
+	check(b._aide.text.contains("done") and b._aide.disabled and b.board.fords.is_empty(), "and he has done his act: " + b._aide.text)
+	await shot("17-across")
+	await _officers()
+
+
+## We take an officer, and they take one of ours.
+func _officers() -> void:
+	main.open("orrin", 0)
+	var b: BattleScreen = main._screen
+	await ready_to_plan(b)
+	var map := b.battle.map
+	var tarn := Specialist.index("tarn")
+	var mine := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 0 and u.kind == UnitType.RIFLES)
+	var foe := b.battle.unit_at(map.at(14, 3), 1)
+	for u in b.battle.units:
+		if u.side == 1 and u != foe:
+			u.hex = map.at(23, 15 - u.id % 4)
+			u.facing = 0
+	b.battle.known[0].clear()
+	b.read = {}
+	foe.facing = 3
+	mine[0].hex = map.at(16, 3)
+	mine[0].facing = 3
+	b.battle.look()
+	b.orders[Battle.helper(0)] = Order.specialist(tarn, mine[0].id)
+	b._refresh()
+	await press(b._aide)
+	check(b.board.reach.has(foe.hex), "an enemy with an officer to take lights up")
+	await shot("17-tarn")
+	await tap(b.board.get_global_transform() * b.board.at(foe.hex))
+	check(b._act_hex() == foe.hex and b._said.text.contains("behind that enemy"), "a tap chooses it: " + b._said.text)
+	await press(b._aide)
+	await drag(b, [Vector2i(16, 3), Vector2i(15, 3)])
+	check(b.forecast.outcomes.get(foe.id, "").begins_with("Loses its officer"), "the forecast has it: %s" % [b.forecast.outcomes.get(foe.id, "")])
+	await shot("17-officer")
+	b.enemy_orders = {foe.id: Order.hold(3)}
+	b._execute()
+	b.board.running = false
+	b.board.clock = b.board.length() - 0.3
+	b.board.queue_redraw()
+	await wait(0.1)
+	await shot("17-taken")
+	b.board.running = true
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b._report.contains("lost its officer") and b.battle.leaderless(b.battle.unit(foe.id)), "the report tells it: " + b._report)
+	# Now theirs, from a unit that comes from behind.
+	var ours: Unit = mine[1]
+	var hidden := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1 and u.alive and u.type.foot and u != foe)[0] as Unit
+	for u in b.battle.units:
+		if u.side == 0 and u != ours:
+			u.hex = map.at(0, 1 + b.battle.units.find(u))
+	ours.hex = map.at(9, 5)
+	ours.facing = 0
+	hidden.hex = map.at(7, 5)
+	b.battle.specialists[1].unit = hidden.id
+	b.battle.look()
+	b._refresh()
+	b.enemy_orders = {Battle.helper(1): Order.specialist(tarn, hidden.id, ours.hex), hidden.id: Order.along(PackedInt32Array([map.at(8, 5)]))}
+	b.orders = {ours.id: Order.hold(0)}
+	b._execute()
+	b.board.clock = 99
+	await ready_to_plan(b)
+	check(b._report.contains("%s lost its officer" % ours.name), "the report tells that ours lost it: " + b._report)
+	await tap(at(b, 9, 5))
+	check(b._what.text.contains("Its officer is gone"), "a tap on it says why it gets no order: " + b._what.text)
+	await drag(b, [Vector2i(9, 5), Vector2i(10, 5)])
+	check(not b.orders.has(ours.id), "and it gets none")
+	await shot("17-ours")
+
+
+## The same battle twice, and only in one of them the enemy has its specialist with another unit.
+func _whose_unit() -> void:
+	var twins: Array[BattleScreen] = []
+	var texts: Array = [[], []]
+	for i in 2:
+		var b := BattleScreen.new()
+		main.add_child(b)
+		b.start("orrin", 0)
+		twins.append(b)
+		await ready_to_plan(b)
+		var foot := b.battle.units.filter(func(u: Unit) -> bool: return u.side == 1 and u.type.foot)
+		b.enemy_orders = {Battle.helper(1): Order.specialist(Specialist.index("tarn"), foot[i].id)}
+		b._refresh()
+		texts[i].append(_readable(b))
+		b._execute()
+		b.board.running = false
+		texts[i].append(_readable(b))
+		b.board.clock = 99
+		b.board.running = true
+		await ready_to_plan(b)
+		b.enemy_plan = twins[0].enemy_plan
+		b.read = twins[0].read
+		b._refresh()
+		texts[i].append(_readable(b))
+	check(twins[0].battle.specialists[1].unit != twins[1].battle.specialists[1].unit, "he is with another unit")
+	for n in 3:
+		check(texts[0][n] == texts[1][n], "nothing on the screen tells it: " + ["planning", "playback", "the next turn"][n])
+	for b in twins:
+		b.queue_free()
+	await process_frame
 
 
 ## The place of a hex on the screen where you choose your units.

@@ -234,6 +234,8 @@ func _tell(side: int) -> void:
 				text[id] = "Bridge ready"
 			"out":
 				text[id] = "Gets out"
+			"officer":
+				text[id] = "Loses its officer"
 			"manned":
 				text[id] = "Mans the gun"
 			"repelled":
@@ -267,7 +269,7 @@ func _tell(side: int) -> void:
 		elif loss > 0:
 			outcomes[u.id] = "-%d" % loss
 		if outcomes.has(u.id):
-			var done: String = {"Bridge ready": "the bridge is ready at the end of this turn.", "Mans the gun": "it has the gun at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire.", "No room": "there is no free hex to get off, so it stays on the tank."}.get(outcomes[u.id], "")
+			var done: String = {"Loses its officer": "its officer is taken, so it can't get a new order next turn. That fails if an enemy you don't know of sees who does it.", "Bridge ready": "the bridge is ready at the end of this turn.", "Mans the gun": "it has the gun at the end of this turn.", "Gets out": "it leaves the map at the end of this turn, and counts.", "No signal": "the signal doesn't come, so it stays here and doesn't fire.", "No room": "there is no free hex to get off, so it stays on the tank."}.get(outcomes[u.id], "")
 			if (outcomes[u.id] as String).begins_with("Gets off"):
 				done = "it %s, and does nothing else this turn." % (outcomes[u.id] as String).to_lower().replace("off, beat", "off the tank on beat")
 			reasons[u.id] = "Forecast: " + (done if done != "" else _reason(u, side, loss))
