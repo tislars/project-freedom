@@ -72,7 +72,11 @@ Campaign  mission → who is hurt or lost → choose the next team
 | Window, doorway | heavy, for who stands right behind it | door yes, window no | no |
 | Water | none | only at bridges and fords | no |
 
-**Houses** are open to everyone. The roof opens when one of yours goes in. What is inside a room you only know once someone can see into it.
+**Houses** are open to everyone. What is inside a room you only know once someone can see into it, so **look before you go in:**
+
+- Who stands at a window, or in line with a door, sees a part of the room. The roof then opens, and the part that nobody sees lies in shadow. Two sides show nearly all of it, and no hex of a room is hidden from everywhere outside.
+- The preview says it when a place looks into a house, and when he would step where nobody has looked.
+- If someone is in there after all, he stops as soon as he sees him, and keeps the rest of his move and his action. He came silently, so more often than not he is the first.
 
 ## 5. Shooting and fighting
 
@@ -119,7 +123,8 @@ Everyone on foot can:
 | --- | --- | --- |
 | **Shoot** | One enemy you choose, in range and in view | 3 |
 | **Distract** | Throw a stone up to 8 hexes. Whoever hears it turns to it, and comes to look | 2, where it lands |
-| **Rescue** | A friend who is down next to you | 0 |
+| **Rescue** | A friend who is down next to you. The preview says who can shoot him before he can move | 0 |
+| **Knock out**, all but the scout | An enemy next to you, only if you are hidden. He is out cold through the enemy's next turn and your own after it, then he wakes. Do it again to someone who is out cold, and he is finished. Doesn't give you away | 0 |
 
 And what only they can do:
 
@@ -135,6 +140,8 @@ And what only they can do:
 | | | | **Open the way** | Cut wire, a hedge or a locked door next to you. Ready next turn | 0 or 2 |
 
 *Later.* A **tank** fills a street at this scale. It comes first as an enemy: rare, loud, and something to avoid or blow up. A **mortar** has no place in a level this small, but **smoke** may come as a grenade. Their rules are written when they are built.
+
+**Close combat is for everyone.** **Lars** asked for it. A scout is done at once, the others need two actions: two of yours in one turn, or one who stays beside him. Leave him, and he wakes, knows that you are there, and calls a turn later. Out cold he sees and hears nothing and doesn't report, so a missed report counts. A shot wakes him. A friend who sees it happen knows. One who finds him lying there goes to look, as after a stone.
 
 A charge can go off from the turn after it was placed, and setting it off is the action of that unit. It doesn't give you away: they only hear where it was. It breaks walls, hedges and wire that stand within a hex of it, also when someone is behind them. Engineers set off their own.
 
@@ -189,7 +196,7 @@ A group looks to its front: 60° to either side. Walls of houses block the view,
 
 | Noise | Reach | For example |
 | --- | --- | --- |
-| 0 | – | Sneaking, observing, a takedown |
+| 0 | – | Sneaking, observing, a takedown, a knock-out |
 | 1 | 4 hexes | Walking |
 | 2 | 10 hexes | A storm, a stone, building, an engine |
 | 3 | The whole level | Shots and explosions |
@@ -245,6 +252,8 @@ This is what stops you from waiting in a wood and taking them one by one.
 - Each group acts only on what it saw and heard itself, and on what was called in. A call tells who was seen, and where.
 - You see a faint ghost of where each seen group will be after its next turn, if nothing disturbs it. *Observe* shows the whole route.
 - A preview only knows the groups you know. It then says "if unseen". That is the one case in which *sure* can turn out not to be.
+- *Hidden* in a preview is about now. So it also warns when the ghost of an enemy comes to see him there, and when his way goes through what an enemy you lost sight of was looking at.
+- A move goes round the red of enemies you know, when there is such a way at the same pace.
 
 ### The enemy's turn
 

@@ -278,7 +278,7 @@ func _first_minute() -> void:
 	check(s.signs.hint.get("text", "").begins_with("Tap"), "hint 1: " + s.signs.hint.get("text", ""))
 	check(s._foes().any(func(foe: Squad) -> bool: return s.room().has_point(f.body(foe.id))), "the first look has an enemy in it")
 	await choose(f.called("Harker"))
-	check(s.signs.hint.has("tag"), "hint 3, as he has somebody to shoot at: " + s.signs.hint.get("text", ""))
+	check("sneak" in s.signs.hint.get("text", ""), "hint 2 is how to go somewhere, also with somebody to shoot at: " + s.signs.hint.get("text", ""))
 	check(s.signs.hint.text.split(" ").size() <= 10, "of at most 10 words")
 	await picture("selected")
 
@@ -464,7 +464,8 @@ func _pin_and_storm() -> void:
 	await f.wait(1.0)
 	await picture("storming")
 	await done()
-	check(s.view._roofs[s.mission.level.houses[s.mission.level.house[spot(17, 21)]]].pale, "the roof before them is pale")
+	var before: Dictionary = s.view._roofs[s.mission.level.houses[s.mission.level.house[spot(17, 21)]]]
+	check(before.pale or before.open, "the roof before them is out of the way")
 	check(s.mission.soldiers[3].is_out() and s.mission.soldiers[0].hex == spot(17, 18), "Harker goes there, storms, and stands on his hex")
 	await picture("stormed")
 
@@ -671,7 +672,7 @@ func _orders() -> void:
 	var m := Mission.from_data(data, 1)
 	m.id = "bridge_guard"
 	await _open(m)
-	check("Quiet" in s.lamp.words and s.lamp.facts == "Groups missed: 0 of 2", "the lamp: %s, %s" % [s.lamp.words, s.lamp.facts])
+	check("Quiet" in s.lamp.words and s.lamp.facts == "Missed: 0 of 2, then alarm", "the lamp: %s, %s" % [s.lamp.words, s.lamp.facts])
 	await go(0, 21, 21)
 	await strike(0, "observe", 5)
 	check(s.studied == 5 and s.signs.orders.size() == 1 and s.signs.orders[0].stops.size() == 4, "his round is drawn, a dot for each turn: " + s.bar.line)
@@ -700,7 +701,7 @@ func _blow_the_bridge() -> void:
 	await bridge([["Marek", "engineer", 27, 12, 0], ["Corin", "scout", 24, 16, 5]], [["enemy_rifleman", 17, 3, 3]], {"kind": "blow_up", "place": "bridge"})
 	check("Blow up the bridge" in s.lamp.goal, "the job: " + s.lamp.goal)
 	await choose(0)
-	check(s.bar._names[5] == "work", "the big charge has the sixth place")
+	check(s.bar._names[5] == "work", "the big charge can be placed here, so it has the sixth place and not Knock out")
 	await aim(0, "work", spot(27, 12))
 	await picture("work")
 	await confirm()
@@ -712,7 +713,7 @@ func _blow_the_bridge() -> void:
 	check(s.big.visible, "Set off: " + s.bar.line)
 	await picture("set-off")
 	await confirm()
-	check(s.mission.objective().state == "done" and "Get everyone out" in s.lamp.goal and not s.ink.exits.is_empty(), "done, and the ways out are marked: " + s.lamp.goal)
+	check(s.mission.objective().state == "done" and "slip away" in s.lamp.goal and not s.ink.exits.is_empty(), "done, and the ways out are marked: " + s.lamp.goal)
 	await f.show(spot(27, 12))
 	await f.wait(0.4)
 	await picture("bridge-gone")
@@ -1007,3 +1008,66 @@ func _pages() -> void:
 	await picture("lost")
 	await f.press(s._sheet.buttons["Back"])
 	check(left, "Back leaves the mission")
+
+
+# --- Close combat and rooms ---
+
+
+func play_close() -> void:
+	await _look_inside()
+	await _knock_out()
+
+
+## You can look into a house before you go in, and see what is left to look at.
+func _look_inside() -> void:
+	await scene([["scout", 13, 24, 0, "Corin"], ["rifleman", 11, 24, 0, "Vale"], ["enemy_rifleman", 34, 3, 0]], 3)
+	var level := s.mission.level
+	var house: int = level.house[spot(17, 21)]
+	var name_ := level.houses[house]
+	var blind := -1  # A place inside, before anyone has looked.
+	var peek := -1
+	for hex: int in s.mission.reach(0).hexes:
+		if level.house[hex] == house and blind < 0 and not level.clear(spot(13, 24), hex) and not level.clear(spot(11, 24), hex):
+			blind = hex
+		elif level.house[hex] < 0 and s.mission.rooms(0, hex).any(func(room: Dictionary) -> bool: return room.house == house and room.unseen.size() > 2) and peek < 0:
+			peek = hex
+	check(blind >= 0 and peek >= 0, "he can get in, and to a place to look in")
+	await choose(0)
+	check(not s.view._roofs[name_].open, "the roof is on")
+	await f.tap(f.hex_at(blind))
+	check("Nobody has looked inside yet" in s.bar.line and "hidden" not in s.bar.line, "going in blind says so: " + s.bar.line)
+	await f.wait(0.4)
+	await picture("blind")
+	await f.tap(f.hex_at(peek))
+	check("looks inside" in s.bar.line, "the line says that he looks in: " + s.bar.line)
+	check(s.view._roofs[name_].open and not s.map.shown(2).is_empty(), "the roof is off, with what he wouldn't see in shadow")
+	await f.wait(0.5)
+	await picture("peek")
+	await f.tap(f.hex_at(peek))
+	await done()
+	check(s.view._roofs[name_].open, "and stays off while he looks in")
+	await picture("looks-in")
+
+
+## Two in one turn, in silence, from a few steps away and without choosing a place first.
+func _knock_out() -> void:
+	await scene([["rifleman", 10, 18, 0, "Harker"], ["engineer", 10, 20, 0, "Marek"], ["enemy_rifleman", 14, 18, 0]], 3)
+	await choose(0)
+	var card: BarCard = s.bar.actions["knock_out"]
+	check(card.below == "go there" and not card.pale, "he can go there and do it: " + card.below)
+	await f.press(card)
+	check(s.target == 2 and s.ghost != MissionScreen.NONE and s.big.ask.noise == "Silent, if unseen", "one tap shows it all, and it is silent")
+	await f.wait(0.4)
+	await picture("knock-out")
+	await f.tap(s.big.get_global_rect().get_center())
+	await done()
+	check(s.mission.soldiers[2].is_cold() and s.mission.is_hidden(0), "he is out cold, and nobody knows")
+	await picture("out-cold")
+	await choose(1)
+	await f.press(s.bar.actions["knock_out"])
+	check(s.big.ask.action == "FINISH HIM", "the next one finishes him")
+	await f.wait(0.4)
+	await picture("finish")
+	await f.tap(s.big.get_global_rect().get_center())
+	await done()
+	check(s.mission.soldiers[2].is_out() and s.mission.over == "won", "in silence")

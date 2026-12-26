@@ -14,6 +14,8 @@ static func order(m: Mission) -> Array[Squad]:
 
 
 static func act(m: Mission, s: Squad) -> void:
+	if s.is_cold():
+		return
 	if not m.is_open and s.group.mark != "!":
 		_live(m, s)
 	elif not m.is_open and s.group.found == m.turn and not _is_alarm(m):
@@ -25,6 +27,17 @@ static func act(m: Mission, s: Squad) -> void:
 
 static func _is_alarm(m: Mission) -> bool:
 	return m.alarm != null and m.alarm.is_on()
+
+
+## Who was knocked out is up again, looks round, and knows. As for anyone who has only just found you, his call comes a turn later.
+static func wake(m: Mission) -> void:
+	for s in m._enemies():
+		if s.is_cold() and m.turn >= s.cold:
+			s.cold = 0
+			s.pinned = Squad.FREE
+			m._say({"kind": "woke", "id": s.id, "at": s.hex})
+			Notice.know(m, s.group, s.hex)
+			m.look_about(s)
 
 
 # Before it knows that you are there.

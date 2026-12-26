@@ -3,6 +3,7 @@ shader_type canvas_item;
 // The hexes come as a small picture, one pixel for CELL centimetres. It is softened here, so areas are round and not made of hexes.
 uniform sampler2D danger : filter_linear, repeat_disable;  // r sees, g notices, b sneaks there, a walks there
 uniform sampler2D marks : filter_linear, repeat_disable;  // r may be a target, g the lane or blast that is shown, b a lane that lies there, a the light at night
+uniform sampler2D rooms : filter_linear, repeat_disable;  // r a part of a room that nobody sees
 uniform sampler2D heights : filter_linear;
 uniform vec4 frame;  // corner and size of the level's picture
 uniform vec2 size;  // of the level, in centimetres
@@ -58,6 +59,10 @@ void fragment() {
 	float light = smoothstep(0.3, 0.7, m.a);
 	paint(c, vec4(1.0, 0.80, 0.38, 1.0), 0.20 * light);
 	paint(c, vec4(1.0, 0.86, 0.55, 1.0), 0.55 * edge(m.a, 1.2) * step(0.45, fract((at.x + at.y) / 46.0)));
+	// Nobody sees that part of the room: in shadow, with pencil strokes.
+	float unseen = smoothstep(0.3, 0.7, texture(rooms, UV).r);
+	paint(c, ink, 0.42 * unseen);
+	paint(c, ink, 0.55 * line((at.x - at.y) / 26.0, 0.3 * unseen) * step(0.05, unseen));
 	// They notice: small dots. They see: thick hatching.
 	vec2 grid = mat2(vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071)) * at / 27.0;
 	float far = length(fract(grid) - 0.5);

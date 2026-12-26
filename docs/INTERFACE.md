@@ -14,7 +14,7 @@ The level is larger than the screen.
 | **Two fingers** | Zoom, from one room to the whole level |
 | **A portrait** | Selects him, and brings him into view if he isn't. A second tap always does |
 
-- A roof opens when one of yours is inside, and turns pale when it hides someone you know of.
+- A roof opens when one of yours is inside or looks in, also from a place in the preview. What nobody sees in there lies in hatched shadow. A roof turns pale when it hides someone you know of.
 - Whatever happens out of view, the view goes there first. It returns to where you were.
 - Something that matters off the screen has an arrow at the edge: a **?**, a **!**, someone who is down.
 - The view stops at the edge of the level.
@@ -32,9 +32,10 @@ The level is larger than the screen.
 | Anywhere else | The preview goes. Nothing has happened |
 
 - **Counting:** move 3 taps, shoot 3, move and shoot 5, special action 3 or 4.
+- **Close combat goes there by itself.** *Storm*, *Takedown* and *Knock out* also have a tag on an enemy he can reach first. The bar then says "go there". One tap shows the place and the blow.
 - **Trying places is planning.** Tap five places and see where 45% becomes 75% or *Sure*. This replaces the forecast.
 - **The distance sets the pace.** The near band sneaks, the far band walks. No buttons for it.
-- The game picks a path: first one that no known group sees, then the shortest. For another way round, go in two turns or tap a nearer place.
+- The game picks the shortest path, or one round what a known enemy sees if that is possible at the same pace. For another way round, go in two turns or tap a nearer place.
 - **Turning:** tap the selected unit again and choose one of six large wedges.
 
 **Against mis-taps**
@@ -43,7 +44,7 @@ The level is larger than the screen.
 - A second tap on another enemy becomes a new preview, never a shot.
 - A tap while something plays only makes it faster.
 - Hitting your own men, or leaving someone who is down, asks to hold for half a second.
-- *End turn* first says who can still act.
+- *End turn* first says who can still act, and by whom a guard comes along.
 
 ## 3. The tag
 
@@ -66,7 +67,7 @@ The level is larger than the screen.
 
 - **One line of text** about what is selected. Never two.
 - **Portraits:** face, name, strength, state. Names have at most 8 letters.
-- **At most 6 actions,** always in the same place. One that can't be used says why in two words, "not pinned". A tap on it says what to do about it: *"Storm needs a pinned enemy. Brandt can pin him."*
+- **At most 6 actions,** always in the same place. The sixth is *Knock out* for all but the scout. It gives way to *Big charge*, *Set off* and *Leave* when those can be done, and is then a button on the map, at the enemy. One that can't be used says why in two words, "not pinned". A tap on it says what to do about it: *"Storm needs a pinned enemy. Brandt can pin him."*
 - ***End turn*:** tap twice. While it is quiet, the first tap also shows *Ahead* above it: turns run by themselves until something changes, or until you tap. The line of text then says why it stopped.
 
 ## 5. The level answers one question at a time
@@ -78,7 +79,6 @@ The level is larger than the screen.
 | A move shown | The path, an eye on each step in red, the noise ring, an ear at each *known* group that hears it |
 | An attack shown | The aim line, the tag, the ring and the ears |
 | An enemy tapped | Its red and its route, if you know it |
-| *Eye* on | Everything, to study |
 
 | Thing | Look |
 | --- | --- |
@@ -92,7 +92,7 @@ The level is larger than the screen.
 
 The red lies on the ground, under everything that stands on it. Colour never stands alone.
 
-**The lamp**, top left, is the only panel over the map: *Quiet, Report in 3, Signs 0 of 2*. In the alarm: *Reinforcements in 2 turns, Unseen 1 of 3*.
+**The lamp**, top left, is the only panel over the map: *Quiet, Report in 3, Missed: 0 of 2, then alarm*. In the alarm: *Reinforcements in 2 turns, Unseen 1 of 3, then calmer*.
 
 ## 6. After an attack
 
@@ -113,7 +113,7 @@ The result is already known and saved. The picture tells it: **aim, shot, hit, m
 - **A miss is honest.** The tag comes back for a second with the chance it had.
 - No screen shake, no slow motion, no blood.
 
-**The enemy's turn.** Undisturbed groups all walk at once, in at most 3 s. Then the news, one at a time. A shot at you shows its chance. Afterwards a line for each shot and footprints stay until your first action, so you can skip and miss nothing.
+**The enemy's turn.** Undisturbed groups all walk at once, in at most 3 s. Then the news, one at a time. A shot at you shows its chance. Afterwards a line for each shot stays until your first action, so you can skip and miss nothing.
 
 ## 7. The screen
 
@@ -121,9 +121,9 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 
 ```
 ================================================================================================
-|+--------------------------------------+                                   +-----++----------+|
-|| (o) QUIET   Report in 3   Signs 0/2  |                                   | Eye ||   Menu   ||
-|| Blow up the bridge, then get out     |                                   +-----++----------+|
+|+--------------------------------------+                                          +----------+|
+|| (o) QUIET   Report in 3   Missed 0/2 |                                          |   Menu   ||
+|| Blow up the bridge, then get out     |                                          +----------+|
 |+--------------------------------------+                                                      |
 |                      +------------------------+                                              |
 |                      | TAKEDOWN   SURE   6    |                                              |
@@ -146,8 +146,8 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 
 ## 8. Around the mission
 
-- **Home:** *Continue*, *Campaign*, *Settings*. On the first start only *Begin*, straight into the first mission. Small, below that, *Trials*: two missions on their own that aren't saved, and the speed test.
-- **Briefing:** one page. The map, the job in one sentence, three ways in as arrows with three words each, your units, *Start*.
+- **Home:** *Continue*, *New campaign*, *Settings*. On the first start only *Begin*, straight into the first mission. Small, below that, *Trials*: two missions on their own that aren't saved, and the speed test.
+- **Briefing:** one page. The map, the job in one sentence, where to start, your units, *Start*.
 - **End:** what changed on the road, who is hurt, lost or marked. No statistics.
 - **In a mission:** *Settings*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.
 - **Settings:** how loud, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).

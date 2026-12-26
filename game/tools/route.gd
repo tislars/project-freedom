@@ -327,7 +327,7 @@ func _note(events: Array[Dictionary]) -> void:
 				story.append("     %s is down" % _who(e.id))
 			"pinned", "out", "exposed", "hidden", "home", "freed", "ready", "call", "rescued":
 				story.append("     %s: %s" % [_who(e.get("target", e.id)), e.kind])
-			"suppress", "storm", "takedown", "grenade", "stone", "lane_fires", "blast", "work", "lane":
+			"suppress", "storm", "takedown", "knock_out", "cold", "woke", "grenade", "stone", "lane_fires", "blast", "work", "lane":
 				if e.get("id", -1) < 0 or m.soldiers[e.id].side == Squad.THEIRS or story.is_empty() or not story[-1].begins_with("  " + m.soldiers[e.id].name):
 					story.append("     %s: %s %s" % [_who(e.id), e.kind, _at(e.get("at", -1))])
 			"alarm":
@@ -336,7 +336,7 @@ func _note(events: Array[Dictionary]) -> void:
 				story.append("     %s %s" % [e.kind, e.get("signs", e.get("state", ""))])
 			"end":
 				story.append("== " + ("Won" if e.won == 1 else "Lost"))
-		if e.kind in ["storm", "takedown", "grenade", "suppress", "shot", "stone", "charge", "blast", "work", "rescued", "observe", "open", "lane"] and e.id >= 0 and m.soldiers[e.id].side == Squad.OURS:
+		if e.kind in ["storm", "takedown", "knock_out", "grenade", "suppress", "shot", "stone", "charge", "blast", "work", "rescued", "observe", "open", "lane"] and e.id >= 0 and m.soldiers[e.id].side == Squad.OURS:
 			_acts += 1
 	for s in m.soldiers:
 		if s.side == Squad.OURS or (only_known and not s.is_out() and s not in m.known(Squad.OURS)):

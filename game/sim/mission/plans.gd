@@ -6,12 +6,13 @@ extends RefCounted
 ## A plan: {"problem", "tip", "stage", "chance", "why", "min", "max", "hits"}. `problem` is "" when it can be done, otherwise two words, and `tip` says what would help.
 ## `hits` is everyone it touches that the side knows of: {"id", "min", "max", "pins"}. `stage` is how far it came, to choose the best reason for the bar.
 
-const BUILT: Array[String] = ["shoot", "suppress", "storm", "grenades", "lane", "takedown", "distract", "rescue", "charge", "open", "set_off", "work", "leave", "observe",
+const BUILT: Array[String] = ["shoot", "suppress", "storm", "grenades", "lane", "takedown", "knock_out", "distract", "rescue", "charge", "open", "set_off", "work", "leave", "observe",
 		"knife", "stow", "climb", "trap", "cut_down", "go", "fuse", "patch"]
+const CLOSE: Array[String] = ["storm", "takedown", "knock_out"]  ## Close combat: only at someone next to him.
 const ON_GROUND: Array[String] = ["grenades", "lane", "distract", "charge", "open", "set_off", "work", "leave", "stow", "climb", "trap", "cut_down", "fuse"]
 const ANYONE: Array[String] = ["work", "set_off", "leave"]  ## What all of yours can do when there is reason to. The rest is in their type.
 const ATTACKS: Array[String] = ["shoot", "suppress", "storm", "grenades", "cut_down"]  ## What gives you away.
-const NAMES := {"shoot": "Shoot", "suppress": "Suppress", "storm": "Storm", "grenades": "Grenades", "lane": "Fire lane", "takedown": "Takedown", "distract": "Distract", "rescue": "Rescue", "charge": "Charge", "open": "Open", "set_off": "Set off", "work": "Big charge", "leave": "Leave", "observe": "Observe",
+const NAMES := {"shoot": "Shoot", "suppress": "Suppress", "storm": "Storm", "grenades": "Grenades", "lane": "Fire lane", "takedown": "Takedown", "knock_out": "Knock out", "distract": "Distract", "rescue": "Rescue", "charge": "Charge", "open": "Open", "set_off": "Set off", "work": "Big charge", "leave": "Leave", "observe": "Observe",
 		"knife": "Knife", "stow": "Hide body", "climb": "Climb", "trap": "Tripwire", "cut_down": "Cut down", "go": "Go!", "fuse": "Time fuse", "patch": "Patch up"}
 
 
@@ -37,7 +38,39 @@ static func move(m: Mission, s: Squad, hex: int) -> Dictionary:
 	var way := m.reach(s.id)
 	if not way.has(hex):
 		return {"problem": "Too far", "tip": "%s can't get there this turn." % s.name}
-	return {"problem": "", "tip": "", "pace": way.pace(hex), "path": way.path(hex)}
+	return {"problem": "", "tip": "", "pace": way.pace(hex), "path": _path(m, s, way, hex)}
+
+
+## The way he takes: the straightest of the shortest, or when a known enemy would see or notice him on that, one round their red, if there is one at the same pace.
+static func _path(m: Mission, s: Squad, way: Reach, hex: int) -> PackedInt32Array:
+	var path := way.path(hex)
+	var pace := way.pace(hex)
+	if not _eyes(m, s, path.slice(0, -1), pace).is_empty():
+		var round_ := _round(m, s, way, pace)
+		var best := hex if round_.has(hex) else -1
+		if best < 0:  # He ends up in red, so just until there.
+			for from: int in m.level.next.slice(hex * 6, hex * 6 + 6):
+				if from >= 0 and round_.steps[from] >= 0 and round_.steps[from] < round_.speed and (best < 0 or round_.steps[from] < round_.steps[best]):
+					best = from
+		if best >= 0:
+			var longer := round_.path(best) if best != s.hex else PackedInt32Array([s.hex])
+			if best != hex:
+				longer.append(hex)
+			if (longer.size() - 1 <= way.sneaks) == (pace == "sneak"):
+				return longer
+	return path
+
+
+## Where he can go without a step in the red of an enemy you know. Kept until something changes, because every hex of a preview asks for it.
+static func _round(m: Mission, s: Squad, way: Reach, pace: String) -> Reach:
+	var key: Array = [s.id, pace, s.steps, s.again, s.moved, s.acted, s.attacked, m.changes.size(), m.is_open]
+	for other in m.soldiers:
+		key.append_array([other.hex, other.facing, other.pinned, other.is_out(), other.is_down(), other.spotted, other.is_cold(), other.group.mark if other.group else ""])
+	if m.round_key != key:
+		m.round_key = key
+		var shuns := PackedInt32Array(Array(way.hexes).filter(func(hex: int) -> bool: return not _eyes(m, s, PackedInt32Array([s.hex, hex]), pace).is_empty()))
+		m.round_way = m.reach(s.id, shuns)
+	return m.round_way
 
 
 static func preview(m: Mission, s: Squad, action: String, target: int, from: int) -> Dictionary:
@@ -82,10 +115,37 @@ static func _hides(m: Mission, s: Squad, hex: int, known_only: bool) -> bool:
 	var way := m.reach(s.id)
 	if not way.has(hex):
 		return false
-	var eyes := _eyes(m, s, way.path(hex), way.pace(hex))
+	var eyes := _eyes(m, s, _path(m, s, way, hex), way.pace(hex))
 	if eyes.any(func(eye: Dictionary) -> bool: return eye.sees == 1):
 		return false
 	return Senses.is_hidden(m, s, hex, false, way.pace(hex) == "sneak" and not s.attacked, known_only, _turned(m, s, hex, way.pace(hex), eyes))
+
+
+## What a preview can't promise, see Mission.risks.
+static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
+	var found := {"lost": PackedInt32Array(), "later": PackedInt32Array()}
+	if m.is_open or s.side != Squad.OURS or s.is_out() or s.exposed:
+		return found
+	var path: PackedInt32Array = plan.get("path", PackedInt32Array([s.hex]))
+	var low: bool = plan.get("pace", s.pace) != "walk" and not s.attacked
+	var still := s.is_still() and path.size() == 1
+	if not still:
+		for last in m.remembered():
+			if Array(path).any(func(hex: int) -> bool: return Senses.would_catch(m, last.hex, last.facing, hex, low)):
+				found.lost.append(last.id)
+	if plan.get("hidden", 1 if m.is_hidden(s.id) else 0) == 0:
+		return found  # Then that is what you are told.
+	var warned: Array = plan.get("hears", []) + plan.get("eyes", []).map(func(eye: Dictionary) -> int: return eye.id)
+	for next in m.ghosts():
+		if next.id in warned:
+			continue  # It won't do what its ghost shows.
+		var other := m.soldiers[next.id]
+		var stops: Array = [[next.hex, next.facing]]
+		for i in range(1, next.path.size()):
+			stops.append([next.path[i], m.level.direction(next.path[i - 1], next.path[i])])
+		if stops.any(func(stop: Array) -> bool: return Senses.perceives(m, other, path[-1], still, low, stop[1], stop[0]) != Senses.NOTHING):
+			found.later.append(next.id)
+	return found
 
 
 ## Who would look another way after a move, because it noticed or heard something: id -> facing.
@@ -179,7 +239,7 @@ static func of(m: Mission, s: Squad, action: String, target: int, from: int, kno
 	if action == "work":
 		return m.job.plan_work(m, s, plan, from)
 	if action == "leave":
-		return Works._sure(plan) if from in Job.exits(m) else _no(plan, 1, "Not here", "Leave over a marked edge.")
+		return Works._sure(plan) if from in Job.exits(m) else _no(plan, 1, "Not here", "Leave over the edge, where the arrows are.")
 	for other in whom(m, s, action):
 		if other.id == target:
 			match action:
@@ -198,6 +258,8 @@ static func of(m: Mission, s: Squad, action: String, target: int, from: int, kno
 					return _storm(m, s, plan, other, from)
 				"takedown":
 					return _takedown(m, s, plan, other, from)
+				"knock_out":
+					return _knock_out(m, s, plan, other, from)
 	return _no(plan, 1, "No target", _tip(m, s, action, "No target"))
 
 
@@ -211,7 +273,7 @@ static func whom(m: Mission, s: Squad, action: String) -> Array[Squad]:
 ## A shot of one soldier at another, from where they would stand, whoever's turn it is.
 static func shot(m: Mission, s: Squad, from: int, other: Squad, at: int, is_low: bool, is_pinned: bool) -> Dictionary:
 	var plan := {"problem": "", "tip": "", "stage": 0, "chance": 0, "why": "", "min": 0, "max": 0, "hits": []}
-	if not _in_view(m, s, plan, from, other, at, is_low):
+	if not _in_view(m, s, plan, from, at, is_low):
 		return plan
 	var behind := m.level.cover(at, from)
 	var applies := PackedStringArray()
@@ -241,7 +303,7 @@ static func _make_sure(plan: Dictionary) -> void:
 		hit.pins = 1
 
 
-static func _in_view(m: Mission, s: Squad, plan: Dictionary, from: int, other: Squad, at: int, is_low: bool) -> bool:
+static func _in_view(m: Mission, s: Squad, plan: Dictionary, from: int, at: int, is_low: bool) -> bool:
 	var far := m.level.distance(from, at)
 	if far > s.type.reach:
 		_no(plan, 2, "Too far", "%d away, range %d." % [far, s.type.reach])
@@ -251,7 +313,7 @@ static func _in_view(m: Mission, s: Squad, plan: Dictionary, from: int, other: S
 
 
 static func _suppress(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: int) -> Dictionary:
-	if not _in_view(m, s, plan, from, other, other.hex, other.is_low()):
+	if not _in_view(m, s, plan, from, other.hex, other.is_low()):
 		return plan
 	plan.chance = 100
 	plan.why = "always"
@@ -284,14 +346,28 @@ static func _storm(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: i
 	return plan
 
 
+## The first time he is out cold, and who is that already is finished with the same blow.
+static func _knock_out(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: int) -> Dictionary:
+	if not other.is_cold() and not _hides(m, s, from, true):
+		return _no(plan, 2, "Not hidden", _tip(m, s, "knock_out", "Not hidden"))
+	if not m.level.is_next(from, other.hex):
+		return _no(plan, 3, "Not near", "%s must sneak up next to him, out of his sight." % s.name)
+	plan.chance = 100
+	plan.why = "out cold" if other.is_cold() else "hidden"
+	plan.if_unseen = 0 if other.is_cold() else 1
+	var damage := SquadType.number("knock_out", "damage") if other.is_cold() else 0
+	_harm(plan, other, damage, damage, not other.is_cold())
+	return plan
+
+
 static func _takedown(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: int) -> Dictionary:
-	if not _hides(m, s, from, true):
+	if not other.is_cold() and not _hides(m, s, from, true):
 		return _no(plan, 2, "Not hidden", _tip(m, s, "takedown", "Not hidden"))
 	if not m.level.is_next(from, other.hex):
 		return _no(plan, 3, "Not near", "%s must sneak up next to him, out of his sight." % s.name)
 	plan.chance = 100
-	plan.why = "hidden"
-	plan.if_unseen = 1
+	plan.why = "out cold" if other.is_cold() else "hidden"
+	plan.if_unseen = 0 if other.is_cold() else 1
 	_harm(plan, other, SquadType.number("takedown", "damage"), SquadType.number("takedown", "damage"), false)
 	return plan
 
@@ -301,6 +377,7 @@ static func _rescue(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: 
 		return _no(plan, 3, "Not near", "%s must come next to %s, with nothing in between." % [s.name, other.name])
 	plan.chance = 100
 	plan.why = "always"
+	plan.back = threats(m, other, other.hex, other.is_low()).filter(func(one: Dictionary) -> bool: return m.knows(m.soldiers[one.id], other) or Senses.perceives(m, m.soldiers[one.id], other.hex, false, other.is_low()) == Senses.SEEN)
 	return plan
 
 
@@ -402,7 +479,7 @@ static func places(m: Mission, s: Squad, action: String, from: int, one: bool = 
 ## Whether an action has no place in the bar now, because there is nothing it could ever be for.
 static func _is_off(m: Mission, s: Squad, action: String, from: int) -> bool:
 	match action:
-		"takedown", "distract", "observe", "knife":
+		"takedown", "knock_out", "distract", "observe", "knife":
 			return m.is_open
 		"stow":
 			return m.alarm == null
@@ -522,9 +599,9 @@ static func _tip(m: Mission, s: Squad, action: String, problem: String) -> Strin
 		"Has moved":
 			return "The gun must stand still first. Next turn, before %s moves." % s.name if action == "suppress" else "%s can move again next turn." % s.name
 		"Not pinned":
-			return "Storm needs a pinned enemy%s. " % ("" if m.is_open else ", or to come unseen") + _who_can_pin(m, s)
+			return "Storm needs a pinned enemy%s. " % ("" if m.is_open else ", or to sneak up on him") + _who_can_pin(m, s)
 		"Not hidden":
-			return "A takedown only works unseen. %s must get out of their sight first." % s.name
+			return "%s only works unseen. %s must get out of their sight first." % ["A knock-out" if action == "knock_out" else "A takedown", s.name]
 		"No target":
 			if action in Skills.ALL:
 				return Skills.tip(s, action)
