@@ -1,0 +1,20 @@
+# The loner stands on the road this time, and the gunner watches the field. So north round the cottage. When the stone calls them to the road, Corin is behind them and walks in.
+mission millbrook
+seed 1
+set 1
+turn 1
+  Corin move 2,11 ; observe Road
+  Harker move 4,13
+turn 2
+  Corin sneak 4,11 ; takedown Road
+  Harker sneak 6,13
+turn 3
+  Corin sneak 3,8
+turn 4
+  Harker distract 9,10
+  Corin move 10,2
+turn 5
+  Corin move 15,6
+turn 6
+expect won
+expect losses 0

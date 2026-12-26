@@ -15,7 +15,7 @@ var soldiers: Array[Squad] = []
 var groups: Dictionary = {}  ## Of the enemy: name -> Group
 var win: Dictionary = {}  ## What has to be done, from its data, see Job. Empty: nothing, and it never ends.
 var job := Job.new()  ## How far that is.
-var lost: Array = []  ## Who can join you on the way, from its data: {"name", "type", "hex", "facing"}. See Job.
+var stray: Array = []  ## Who can join you on the way, from its data: {"name", "type", "hex", "facing"}. See Job.
 var exits: PackedStringArray = []  ## The edges where yours can leave. Empty: all of the level.
 var is_open: bool = false  ## Everyone knows everyone from the start: "open" in its data. Nobody can hide.
 var alarm: Alarm = null  ## What the enemy does together. Without it each group is on its own.
@@ -50,7 +50,7 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 	m.level_id = data.get("level", "")
 	m.setup = whole(data.get("setup", {}))
 	m.win = whole(data.get("win", {}))
-	m.lost = whole(data.get("lost", []))
+	m.stray = whole(data.get("stray", []))
 	m.is_open = data.get("open", false)
 	m.exits = PackedStringArray(data.get("exits", []))
 	for d: Dictionary in data.soldiers:
@@ -142,13 +142,13 @@ func down() -> Array[Dictionary]:
 
 ## What has to be done and how far it is: "kind", "state" ("", "done" or "failed"), "hexes" it is about, "get_out" 1 if everyone has to leave after it, "exits" where they can, and for each kind its own:
 ## "count" and "over" for break_out, "ready" 1 when the big charge lies there, and "held", who can be freed: {"name", "type", "hex", "facing"}.
-## "hexes" are of all the places it can be while "unsure" is 1. "lost" is who can join you on the way, the same as "held".
+## "hexes" are of all the places it can be while "unsure" is 1. "stray" is who can join you on the way, the same as "held".
 func objective() -> Dictionary:
 	var about := {"kind": win.get("kind", ""), "state": job.state, "hexes": job.known_hexes(self), "get_out": 1 if Job.gets_out(self) else 0, "exits": Job.exits(self)}
 	if win.has("among"):
 		about.unsure = 1 if job.is_unsure(self) else 0
-	if not lost.is_empty():
-		about.lost = lost.map(_who_waits)
+	if not stray.is_empty():
+		about.stray = stray.map(_who_waits)
 	match about.kind:
 		"break_out":
 			about.count = int(win.count)
@@ -413,7 +413,7 @@ func give_up() -> Array[Dictionary]:
 
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
-	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "lost": lost.duplicate(true), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
+	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
 			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
@@ -427,7 +427,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.setup = whole(d.get("setup", {}))
 	m.level_id = d.level
 	m.win = whole(d.win)
-	m.lost = whole(d.get("lost", []))
+	m.stray = whole(d.get("stray", []))
 	m.job = Job.from_dict(d.job)
 	m.exits = PackedStringArray(d.exits)
 	m.alarm = null if d.alarm.is_empty() else Alarm.from_dict(whole(d.alarm))

@@ -131,6 +131,8 @@ func test_all_missions_name_what_is_there() -> void:
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/" + file))
 		var level := Level.named(data.level)
 		var win: Dictionary = data.get("win", {})
+		if not Campaign.story.missions.filter(func(d: Dictionary) -> bool: return d.id + ".json" == file).is_empty():
+			yes(["briefing", "goal", "won", "lost"].all(func(key: String) -> bool: return data.get(key, "") is String and data.get(key, "") != "") and data.get("goal", "").length() <= 40, file + ": words for the screen")
 		for one: Dictionary in [win] + data.get("sets", []).filter(func(d: Dictionary) -> bool: return d.has("win")).map(func(d: Dictionary) -> Dictionary: return d.win):
 			yes(one.get("kind", "all_out") in ["all_out", "take", "blow_up", "free", "break_out"], file + ": a job that exists")
 			if one.has("place") or one.get("kind", "") in ["take", "blow_up", "free"]:
@@ -138,12 +140,12 @@ func test_all_missions_name_what_is_there() -> void:
 			if one.has("among"):
 				yes(one.place in one.among and one.among.all(func(id: String) -> bool: return level.places.has(id)), "%s: the places it can be" % file)
 		if win.get("kind", "") == "break_out":
-			yes(level.edges.has(win.get("edge", "")) and int(win.get("count", 0)) in range(1, data.soldiers.size() + data.get("lost", []).size() + 1), "%s: the edge of the job" % file)
+			yes(level.edges.has(win.get("edge", "")) and int(win.get("count", 0)) in range(1, data.soldiers.size() + data.get("stray", []).size() + 1), "%s: the edge of the job" % file)
 		if win.get("get_out", win.get("kind", "") in Job.GET_OUT):
 			yes(not level.edges.is_empty(), file + ": a way out")
 		for edge: String in data.get("exits", []):
 			yes(level.edges.has(edge), "%s: exit %s" % [file, edge])
-		var spots: Array = (win.get("soldiers", []) + data.get("lost", [])).map(func(d: Dictionary) -> Array: return d.hex)
+		var spots: Array = (win.get("soldiers", []) + data.get("stray", [])).map(func(d: Dictionary) -> Array: return d.hex)
 		for enemies: Array in [data.get("enemies", [])] + data.get("sets", []).map(func(one: Dictionary) -> Array: return one.enemies):
 			for d: Dictionary in enemies:
 				yes(d.get("role", "") in ["", "reserve"], file + ": a role that exists")

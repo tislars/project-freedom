@@ -1,14 +1,24 @@
 {
   "name": "The mill", "level": "millbrook", "win": {"kind": "take", "place": "mill"},
-  "briefing": "Three of them hold the mill. The one in the field looks the other way. Take the mill, and still stand there when they have had their turn.",
+  "briefing": "Three guards hold the mill on the stream, and one of them stands alone with his back to you.",
+  "goal": "Take the mill, and hold it for a turn",
+  "won": "The mill is ours: a roof for the night, and a radio that works.",
+  "lost": "The mill stays theirs. We go on without a radio.",
   "soldiers": [
     {"name": "Corin", "type": "scout", "hex": [1, 16], "facing": 0},
     {"name": "Harker", "type": "rifleman", "hex": [2, 14], "facing": 0},
     {"name": "Brandt", "type": "gunner", "hex": [1, 13], "facing": 0}
   ],
-  "enemies": [
-    {"name": "Field", "type": "enemy_rifleman", "hex": [7, 17], "facing": 0},
-    {"name": "Gate", "type": "enemy_rifleman", "hex": [12, 9], "facing": 3},
-    {"name": "Porch", "type": "enemy_gunner", "hex": [14, 9], "facing": 2}
+  "sets": [
+    {"enemies": [
+      {"name": "Field", "type": "enemy_rifleman", "hex": [7, 17], "facing": 0},
+      {"name": "Gate", "type": "enemy_rifleman", "hex": [12, 9], "facing": 3},
+      {"name": "Porch", "type": "enemy_gunner", "hex": [14, 9], "facing": 2}
+    ]},
+    {"enemies": [
+      {"name": "Road", "type": "enemy_rifleman", "hex": [5, 10], "facing": 0},
+      {"name": "Wall", "type": "enemy_rifleman", "hex": [17, 11], "facing": 3},
+      {"name": "Porch", "type": "enemy_gunner", "hex": [14, 9], "facing": 2}
+    ]}
   ]
 }

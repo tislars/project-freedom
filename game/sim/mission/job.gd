@@ -3,7 +3,7 @@ extends RefCounted
 ## What a mission is about, how far it is, and getting out (design, section 8). What to do is in Mission.win, from the mission's data:
 ## {"kind": "all_out"}, {"kind": "take", "place"}, {"kind": "blow_up", "place"}, {"kind": "free", "place", "soldiers"} or {"kind": "break_out", "edge", "count"}.
 ## With "among", some places of which "place" is one, you don't know which it is until one of yours observes an enemy with "tells" in its data, or stands on one of them.
-## Mission.lost has who can join you on the way: he does when one of yours stands next to him.
+## Mission.stray has who can join you on the way: he does when one of yours stands next to him.
 ## With "get_out" the mission only ends when nobody of yours is left in it. All but the first two have that unless they say no.
 
 const GET_OUT: Array[String] = ["blow_up", "free", "break_out"]
@@ -46,10 +46,10 @@ func find_out(m: Mission) -> void:
 		if standing.any(func(s: Squad) -> bool: return s.hex in on) or m.groups.values().any(func(g: Group) -> bool: return g.tells and g.observed):
 			learned = true
 			m._say({"kind": "learned", "place": m.win.place, "hexes": hexes(m)})
-	for d: Dictionary in m.lost.duplicate():
+	for d: Dictionary in m.stray.duplicate():
 		var at := m.level.at(int(d.hex[0]), int(d.hex[1]))
 		if standing.any(func(s: Squad) -> bool: return s.hex == at or m.level.can_touch(s.hex, at)):
-			m.lost.erase(d)
+			m.stray.erase(d)
 			_join(m, d)
 
 

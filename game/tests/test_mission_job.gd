@@ -292,14 +292,14 @@ func test_finding_out_where_it_is() -> void:
 ## Someone who was lost joins who comes next to him, but not through a wall.
 func test_a_lost_soldier_joins() -> void:
 	var m := fresh({"kind": "break_out", "edge": "west", "count": 2}, {"lines": [{"kind": "wall", "points": [[2920, 0], [2920, 1967]]}, {"kind": "hedge", "points": [[1400, 600], [1400, 900]]}]})
-	m.lost = [{"name": "Lena", "type": "rifleman", "hex": [7, 5], "facing": 3}]
+	m.stray = [{"name": "Lena", "type": "rifleman", "hex": [7, 5], "facing": 3}]
 	var s := ours(m, "rifleman", 12, 5)
 	theirs(m)
-	same(m.objective().lost, [{"name": "Lena", "type": "rifleman", "hex": m.level.at(7, 5), "facing": 3}], "she waits there")
+	same(m.objective().stray, [{"name": "Lena", "type": "rifleman", "hex": m.level.at(7, 5), "facing": 3}], "she waits there")
 	through_json(m)
 	same(one(m.move(s.id, m.level.at(8, 5)), "freed"), {}, "not through a hedge")
 	m.end_turn()
 	var event := one(m.move(s.id, m.level.at(7, 4)), "freed")
 	same(event.name, "Lena", "she joins")
-	yes(not m.objective().has("lost") and m.reach(event.id).hexes.size() > 0, "and can go at once")
+	yes(not m.objective().has("stray") and m.reach(event.id).hexes.size() > 0, "and can go at once")
 	through_json(m)

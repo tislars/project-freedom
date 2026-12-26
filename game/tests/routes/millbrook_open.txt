@@ -1,6 +1,7 @@
 # Pin and storm: the guard in the field in silence, then the gun holds the yard down and the rifle runs in.
 mission millbrook
 seed 1
+set 0
 turn 1
   Corin sneak 6,17; takedown Field
   Brandt move 6,12
