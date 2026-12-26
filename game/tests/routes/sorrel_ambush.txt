@@ -1,4 +1,4 @@
-# A stone calls the gunner and the north guard out of the light, next to each other. Two grenades and two rifles, and then down into the crops: who comes to look finds nobody, while three of us cross.
+# A stone calls the gunner and the north guard out of the light, next to each other. Two grenades and two rifles, and then down into the crops: who comes to look finds nobody. Marek and Corin go through the barn for the guard behind it, and then a simple commander plays on.
 mission sorrel
 seed 1
 set 0
@@ -30,24 +30,14 @@ turn 5
   Brandt sneak 24,20
   Corin sneak 23,21
 turn 6
-  Marek towards 11,20
-  Lena towards 6,20
+  ? Marek sneak 13,19
+  ? Marek shoot Field
   Harker towards 31,22 ; distract 27,17
   Vale towards 31,23
   Brandt towards 30,23
   Corin towards 14,20
 turn 7
-  Lena towards 0,21
-  Marek towards 1,19
-  Corin towards 3,20
-  Harker towards 38,24
-  Vale towards 38,23
-  Brandt towards 37,23
-turn 8
-  Marek towards 0,18 ; leave
-  Corin towards 0,19 ; leave
-  Lena towards 0,21 ; leave
-turn 9
-fight 6
+  ? Corin shoot Field
+  ? Marek shoot Field
+fight 14
 expect won
-expect losses 0

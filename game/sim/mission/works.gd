@@ -25,10 +25,10 @@ static func plan_charge(m: Mission, s: Squad, plan: Dictionary, target: int, fro
 
 
 static func plan_open(m: Mission, s: Squad, plan: Dictionary, target: int, from: int) -> Dictionary:
-	if not _is_closed(m, from, target):
-		return Plans._no(plan, 1, "Nothing there", "%s opens wire, hedges and locked doors, right in front of him." % s.name)
+	if not _is_closed(m, from, target) and not is_telephone(m, from, target):
+		return Plans._no(plan, 1, "Nothing there", tip_open(s))
 	if m.opening.any(func(o: Dictionary) -> bool: return o.hexes == [from, target] or o.hexes == [target, from]):
-		return Plans._no(plan, 1, "Nearly open", "It is open next turn.")
+		return Plans._no(plan, 1, "Nearly done", "It is ready next turn.")
 	return _sure(plan)
 
 
@@ -56,6 +56,26 @@ static func _is_closed(m: Mission, from: int, to: int) -> bool:
 		return false
 	var lines := m.level.between(from, to)
 	return not lines.is_empty() and lines.all(func(it: Barrier) -> bool: return it.kind in Level.CAN_OPEN)
+
+
+static func tip_open(s: Squad) -> String:
+	return "%s opens wire, hedges and locked doors, or cuts a telephone, right in front of him." % s.name
+
+
+## Whether someone on a hex can cut the telephone on the next.
+static func is_telephone(m: Mission, from: int, to: int) -> bool:
+	return to == m.level.telephone and not m.level.is_cut_off and m.level.can_touch(from, to)
+
+
+## Whether a grenade or a charge that goes off on a hex breaks the telephone.
+static func breaks_telephone(m: Mission, hex: int) -> bool:
+	return m.level.telephone >= 0 and not m.level.is_cut_off and m.level.distance(hex, m.level.telephone) <= 1 and m.level.clear(hex, m.level.telephone)
+
+
+## From now on nobody can call the reinforcements (Alarm).
+static func break_telephone(m: Mission) -> void:
+	var at := m.level.centre(m.level.telephone)
+	m.change({"kind": "telephone", "x": at.x, "y": at.y})
 
 
 static func is_door(m: Mission, from: int, to: int) -> bool:
@@ -111,13 +131,15 @@ static func place_charge(m: Mission, s: Squad, target: int) -> void:
 static func start_opening(m: Mission, s: Squad, target: int) -> void:
 	m._aim(s, target)
 	m.opening.append({"hexes": [s.hex, target], "turn": m.turn + SquadType.number("open", "turns")})
-	m._say({"kind": "open", "id": s.id, "from": s.hex, "at": target, "facing": s.facing, "what": m.level.between(s.hex, target)[0].kind})
+	m._say({"kind": "open", "id": s.id, "from": s.hex, "at": target, "facing": s.facing, "what": "telephone" if target == m.level.telephone else m.level.between(s.hex, target)[0].kind})
 
 
 static func finish_openings(m: Mission) -> void:
 	var ready := m.opening.filter(func(o: Dictionary) -> bool: return o.turn <= m.turn)
 	m.opening = m.opening.filter(func(o: Dictionary) -> bool: return o not in ready)
 	for o: Dictionary in ready:
+		if is_telephone(m, o.hexes[0], o.hexes[1]):
+			break_telephone(m)
 		var level := m.level
 		for it in level.between(o.hexes[0], o.hexes[1]):
 			var point := Geometry.crossing(level.centre(o.hexes[0]), level.centre(o.hexes[1]), it.a, it.b)
@@ -148,6 +170,8 @@ static func blow(m: Mission, s: Squad, it: Dictionary) -> void:
 		if it.job == 1 and hit.who.side == Squad.OURS and hit.who.hex in hexes and m.level.ground[hit.who.hex] == "bridge":
 			hit.who.fallen = true  # Nobody gets him out of the river.
 		m._hurt(hit.who, hit.damage)
+	if Array(hexes).any(func(hex: int) -> bool: return breaks_telephone(m, hex)):
+		break_telephone(m)
 	for hex in hexes:
 		m.change({"kind": "blast", "x": m.level.centre(hex).x, "y": m.level.centre(hex).y})
 	if it.job == 1:

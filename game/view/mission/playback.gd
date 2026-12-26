@@ -414,7 +414,7 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			changed.emit()
 			screen.lamp.pop()
 			sound.make("pencil", 0.7)
-			said.emit("They miss someone: %d of %d" % [e.signs, screen.lamp_now.signs_most])
+			said.emit(("They find the telephone dead: %d of %d" if e.phone == 1 else "They miss someone: %d of %d") % [e.signs, screen.lamp_now.signs_most])
 			await pause(0.45)
 		"call", "report":
 			await _go_to([_at(e.at)])
@@ -458,6 +458,8 @@ func _handwork(e: Dictionary, who: SoldierView) -> void:
 	var what: String = {"work": "works on the big charge", "charge": "lays a charge", "trap": "lays a tripwire", "fuse": "lays a charge with a fuse", "open": "opens it: ready next turn", "stow": "hides the body"}[e.kind]
 	if e.kind == "work" and e.left == 0:
 		what = "has placed it. He must hold there this turn"
+	if e.get("what", "") == "telephone":
+		what = "cuts the telephone: dead next turn"
 	said.emit("%s %s" % [screen.called(e.id, true), what])
 	who.turn(e.facing)
 	who.take("work")
@@ -507,7 +509,12 @@ func _opened(e: Dictionary) -> void:
 		return
 	var at := Vector2(e.what.x, e.what.y)
 	await _go_to([at])
-	effects.add("word", LevelProjection.to_picture(at, 110.0), {"text": "Open", "size": 32, "colour": "ours"})
+	var is_phone: bool = e.what.kind == "telephone"
+	if is_phone:
+		said.emit("The telephone is dead. " + ("Nobody can call reinforcements" if screen.mission.lamp().get("cut", 0) == 1 else "But the reinforcements were called before"))
+		screen.lamp_now.merge({"cut": screen.mission.lamp().get("cut", 0)}, true)
+		changed.emit()
+	effects.add("word", LevelProjection.to_picture(at, 110.0), {"text": "Cut off" if is_phone else "Open", "size": 32, "colour": "ours"})
 	sound.make("pencil", 0.6)
 	await pause(0.4)
 

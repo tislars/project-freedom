@@ -20,11 +20,12 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 | C | Halden, with two starts and two sets of routes. *Ahead*, and the slowest frame in the menu | Gate C ([#152](https://github.com/tislars/project-freedom/issues/152)), 30 frames per second ([#52](https://github.com/tislars/project-freedom/issues/52)) |
 | D | The new home page, and the old game is gone | Gate D ([#153](https://github.com/tislars/project-freedom/issues/153)) |
 | E | Six missions, the road, wounds, skills, replacements, saving | Gate E, what a tank does, names for the two countries ([#154](https://github.com/tislars/project-freedom/issues/154)) |
-| F | Night, the depot (mission 5), larger text, a calm picture, left-handed, scars and the roll of the lost | Three more missions, smoke, a second wave, weather ([#155](https://github.com/tislars/project-freedom/issues/155)). Only what the gates ask for |
+| F | Night, the depot (mission 5), larger text, a calm picture, left-handed, scars and the roll of the lost | Three more missions, smoke, weather ([#155](https://github.com/tislars/project-freedom/issues/155)). Only what the gates ask for |
 
 **What Lars found in v0.9, and what came of it.** Thirteen games by hand and 2,400 by script went with it.
 
 - Done: looking into a house before you go in, *Knock out* for all but the scout, and previews that warn for a guard who comes by and for one you lost sight of (ADR-067). Nobody shoots at a rescued man until his next turn, and a pinned soldier gets nothing for being hidden.
+- The telephone at Halden, that calls the lorries until somebody breaks it (ADR-077). It takes the place of a second wave.
 - His to decide: the issues of [#191](https://github.com/tislars/project-freedom/issues/191).
 
 **To decide after playing**
