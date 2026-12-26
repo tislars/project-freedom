@@ -1368,6 +1368,6 @@ Saved missions of an older version can't be continued. Whether two men in your b
 | 4 | 100% | 55% | 37% | 37% |
 | **6** | | 80% | 70% | 62% |
 
-That is about where it was with five missions (82, 68 and 72%). With eight it was 90, 87 and 72%, but those runs rest with two wounded, and losing somebody hardly mattered. Resting with two wounded gave 85, 72 and 65% with six.
+That is about where it was with five missions (82, 68 and 72%). After the last changes to Halden and Wendrel, 60 each: mixed 80%, ambush 77%, open 63%, with 6 to 7 men lost in a campaign. Most that fail, fail at Brannock. With eight it was 90, 87 and 72%, but those runs rest with two wounded, and losing somebody hardly mattered. Resting with two wounded gave 85, 72 and 65% with six.
 
 **Consequences:** a campaign saved halfway keeps the number it had left. A person plans better than the script, and may fight worse than it at the start: Lars has to feel whether six is right.

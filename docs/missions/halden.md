@@ -43,7 +43,7 @@ They report every 4 turns. A missing group draws the reserve to where it last re
 
 ## The ways that are tested
 
-`game/tests/routes/halden_*.txt` for the first set, `halden_b_*.txt` for the second. A test plays each of them with one seed. The numbers here are the averages over 40 seeds, and 60 for the telephone. In the ambush ways a simple commander plays on after the first turns, in the second open way it plays everything. Nobody has played them by hand yet.
+`game/tests/routes/halden_*.txt` for the first set, `halden_b_*.txt` for the second. A test plays each of them with one seed. The numbers here are the averages over 40 seeds, and 60 for the telephone. In the ambush ways a simple commander plays on after the first turns, in the second open way it plays everything. Agents played it by hand from the north: the second set quietly (8 turns, nobody lost, before the patrol at the hedge was changed), and the first with the telephone cut, which ended in the alarm (25 turns, nobody lost). A loud game, played carelessly, lost all five.
 
 | Way | Won | Turns | Lost |
 | --- | --- | --- | --- |
