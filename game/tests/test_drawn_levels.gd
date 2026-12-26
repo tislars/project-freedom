@@ -47,7 +47,7 @@ func test_every_drawn_level_is_up_to_date() -> void:
 		same(index.ppm, LevelProjection.METRE, "the scale")
 		yes(index.w / index.ppm * index.height.ppm <= 4096 and index.h / index.ppm * index.height.ppm <= 4096, id + ": the heights fit in one texture")
 		for file: String in [index.height.file] + index.tiles.map(func(t: Dictionary) -> String: return t.file) + index.houses.map(func(h: Dictionary) -> String: return h.file):
-			yes(ResourceLoader.exists(LevelView.FOLDER + id + "/" + file), "%s: %s is there" % [id, file])
+			yes(FileAccess.file_exists(LevelView.FOLDER + id + "/" + file), "%s: %s is there" % [id, file])
 		var houses: Array = index.houses.map(func(h: Dictionary) -> String: return h.id)
 		var want := Array(Level.named(id).houses)
 		houses.sort()
@@ -62,10 +62,10 @@ func test_the_village_is_drawn() -> void:
 func test_every_soldier_has_every_frame() -> void:
 	var data := SoldierView.data()
 	for side: String in ["ours", "enemy"]:
-		for kind: String in ["rifleman", "gunner", "scout", "engineer"]:
+		for kind: String in ["rifleman", "gunner", "scout", "engineer"] if side == "ours" else ["rifleman", "gunner"]:
 			for time: String in ["day", "night"]:
 				var id := "%s-%s-%s" % [side, kind, time]
-				var sheet := (load(SoldierView.FOLDER + id + ".webp") as Texture2D).get_size()
+				var sheet := Pictures.one(SoldierView.sheet(side, kind, time)).get_size()
 				yes(sheet.x <= 4096 and sheet.y <= 4096, id + " fits on a tablet")
 				for pose: String in ["stand", "crouch", "walk", "sneak", "aim", "shoot", "throw", "hit", "strike", "work", "pinned", "down", "fallen"]:
 					var rounds: Array = data.sheets[id][pose]
@@ -76,6 +76,21 @@ func test_every_soldier_has_every_frame() -> void:
 							yes(Rect2(Vector2.ZERO, sheet).encloses(Rect2(f[0], f[1], f[2], f[3])), "%s %s is on the sheet" % [id, pose])
 							yes(Rect2(Vector2.ZERO, sheet).encloses(Rect2(f[6], f[7], f[8], f[9])), "the shadow of %s %s is on the sheet" % [id, pose])
 							yes(Rect2(0, 0, f[2], f[3]).grow(24).has_point(Vector2(f[4], f[5])), "%s %s has his feet in the frame" % [id, pose])
+
+
+func test_every_type_in_the_rules_has_a_sheet() -> void:
+	for type: String in SquadType.all:
+		var side := "enemy" if type.begins_with("enemy_") else "ours"
+		for time: String in ["day", "night"]:
+			yes(FileAccess.file_exists(SoldierView.sheet(side, type.trim_prefix("enemy_"), time)), "%s by %s is drawn" % [type, time])
+
+
+## A block of ASTC is 4 x 4 pixels.
+func test_pictures_fit_in_blocks() -> void:
+	for id in DirAccess.get_directories_at(LevelView.FOLDER):
+		var index := LevelView.read_index(id)
+		for one: Dictionary in index.tiles + index.houses:
+			yes(int(one.w) % 4 == 0 and int(one.h) % 4 == 0, "%s: %s is a multiple of 4" % [id, one.file])
 
 
 func test_he_walks_to_the_end_of_his_path() -> void:

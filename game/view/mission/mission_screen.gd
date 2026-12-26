@@ -79,7 +79,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	Paper.set_time(LevelView.read_index(mission.level_id).time)
 	add_child(view)
-	view.show_level(mission.level_id)
+	view.show_level(mission.level_id, sheets(mission))
 	map = GroundMap.new(mission.level, view, _level_data)
 	view.on_ground.add_child(map)
 	view.on_ground.add_child(ink)
@@ -172,6 +172,18 @@ func _on_moved() -> void:
 
 
 # --- What is on the screen ---
+
+
+## The pictures of everyone who can appear, so nobody has to be read during play.
+static func sheets(m: Mission) -> Array[String]:
+	var time: String = LevelView.read_index(m.level_id).time
+	var files: Array[String] = []
+	for s in m.soldiers:
+		files.append(SoldierView.sheet("ours" if s.side == Squad.OURS else "enemy", s.type.id.trim_prefix("enemy_"), time))
+	var about := m.objective()
+	for one: Dictionary in about.get("held", []) + about.get("stray", []):
+		files.append(SoldierView.sheet("ours", one.type, time))
+	return files
 
 
 ## How the text calls someone.

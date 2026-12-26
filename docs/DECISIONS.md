@@ -1154,8 +1154,17 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 - **96 pixels a metre** for the level, 80 for soldiers, as tiles of 1024. The largest level is about 7800 × 5700 pixels, but the empty corners aren't kept.
 - **What stands in front is found per pixel.** One grey picture says how high everything is, in steps of 5 cm. Where the level is higher than the soldier is at that pixel, it stands in front of him, and only a faint shape of him is left. That needs no separate layers, and works for walls, trees and crops alike.
 - **Each house has a second picture,** cut open, with its own heights. So one roof opens, or turns pale, while the others stay.
-- The grain of the paper is added on the tablet. That keeps a level under 4 MB in the repository. The import makes ASTC textures (4 × 4) of it, because the coarser kinds smear thin ink. That is 56 MB for a full level and 124 MB for all soldiers by day and night, or about 20 and 56 MB zipped. How much the APK grows has not been measured.
-- **Limits:** at most 100 draw calls and 150 MB of picture memory. Measured with *The village*, all 8 kinds of soldiers and 14 people: 22 calls at normal zoom, 64 with everything in view, and 143 MB. More than one level or both times of day in memory doesn't fit.
+- The grain of the paper is added on the tablet. That keeps a level under 4 MB as WebP.
+- **The app carries the WebP pictures, and the tablet packs them.** In memory they are ASTC 4 × 4, because the coarser kinds smear thin ink. That is ten times as large as the WebP: 56 MB for a full level. Godot puts ASTC in the APK as it is, so the APK was 525 MB. Now `view/mission/pictures.gd` reads the WebP when a mission opens, and a shader on the graphics chip makes ASTC of it. The APK is 60 MB, and 25 of that is Godot itself.
+  - Basis Universal was tried first. In a trial with six pictures it made them 0.4 of the size of ASTC, so the APK would be about 220 MB. It loses about as much quality as our shader. ASTC zipped with zstd is just as large.
+  - The shader loses a little more than Godot's own import, 2 to 6 dB. Zoomed in, we saw no difference.
+  - The campaign screen reads the next mission beforehand, a picture at a time.
+  - While more than four pictures are missing there is a page, "Unfolding the map". The work is done a little each frame, because Android wants to close an app that doesn't answer for 5 seconds.
+  - The first time, the game packs a small test picture. If that comes back wrong, a tablet uses the pictures at half the size, without packing. They are softer, but fit in the same memory.
+  - A driver could also crash on it. So `user://packing` says "trying" before the first time, and "works" after the test and one real picture. A game that starts and finds "trying" doesn't pack any more. A new version of the game or of the driver tries again.
+  - **Not measured on a tablet:** how long opening a mission takes. The speed test shows it (#158). If it is too long, Basis Universal is the way back.
+- Enemy scouts and engineers have no sheets, because no mission has them. `draw_soldiers.py` has the list.
+- **Limits:** at most 100 draw calls and 150 MB of picture memory. Measured with *The village*, all 6 kinds of soldiers and 14 people: 22 calls at normal zoom, 64 with everything in view, and 128 MB. More than one level or both times of day in memory doesn't fit.
 - **There is no view from straight above.** It would need a second set of pictures for every level.
 - Lamplight will make you easier to see at night. The rule is in the design, section 7. `Level.lit` has the hexes that count as lit.
 

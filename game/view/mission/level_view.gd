@@ -53,8 +53,8 @@ func _ready() -> void:
 	_apply()
 
 
-## Shows the level of data/levels/<id>.json.
-func show_level(id: String) -> void:
+## Shows the level of data/levels/<id>.json. `with` are other pictures that will be needed, such as sheets of soldiers.
+func show_level(id: String, with: Array[String] = []) -> void:
 	for child in _world.get_children():
 		_world.remove_child(child)
 		if child not in [on_ground, people, above]:
@@ -63,6 +63,7 @@ func show_level(id: String) -> void:
 	index = read_index(id)
 	time = index.time
 	var folder := FOLDER + id + "/"
+	Pictures.need(pictures(id) + with)
 	_frame = Rect2(index.x, index.y, index.w, index.h)
 	var level: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/levels/%s.json" % id))
 	_size = Vector2(80 + 160 * int(level.cols), 160 + 139 * (int(level.rows) - 1))
@@ -97,6 +98,14 @@ func show_level(id: String) -> void:
 
 static func read_index(id: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(FOLDER + id + "/index.json"))
+
+
+static func pictures(id: String) -> Array[String]:
+	var level := read_index(id)
+	var files: Array[String] = []
+	for one: Dictionary in level.tiles + level.houses:
+		files.append(FOLDER + id + "/" + one.file)
+	return files
 
 
 func add_soldier(soldier: SoldierView) -> void:
@@ -288,7 +297,7 @@ func _zoom_at(screen: Vector2, by: float) -> void:
 
 func _picture(path: String, at: Dictionary) -> Sprite2D:
 	var sprite := Sprite2D.new()
-	sprite.texture = load(path)
+	sprite.texture = Pictures.one(path)
 	sprite.centered = false
 	sprite.offset = Vector2(at.x, at.y) + _frame.position  # Not the position: the grain runs on from tile to tile.
 	sprite.material = _sheet

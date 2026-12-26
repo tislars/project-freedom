@@ -13,6 +13,7 @@ from soldier import FRAMES, TYPES, coloured, soldier
 
 ROOM = 20                    # pixels around a figure and its shadow, while drawing
 LONG, WIDE = 6000, 2048      # how much is measured in one go, and the width of a sheet
+NEVER = {('enemy', 'scout'), ('enemy', 'engineer')}    # no mission has them, and each sheet adds to the app
 ORDER = ['stand', 'crouch', 'walk', 'sneak', 'aim', 'shoot', 'throw', 'hit', 'strike', 'work', 'pinned', 'down', 'fallen']
 
 
@@ -47,6 +48,7 @@ def main():
         scene = Scene(); ground = Mesh('ground'); ground.add([(-200, -200, 0), (200, -200, 0), (200, 200, 0), (-200, 200, 0)], [(0, 1, 2, 3)], 'none', .5); scene.add(ground)
         for side in o.sides.split(','):
             for kind in o.kinds.split(','):
+                if (side, kind) in NEVER: continue
                 jobs = {t: {} for t in times}
                 figures = {(pose, d, k): coloured(side, soldier(side, kind, FRAMES[pose][k])).place((0, 0, 0), math.radians(-90 - 60 * d)) for pose, d, k in cells}
                 room = {c: extent(m) for c, m in figures.items()}; todo = sorted(cells, key=lambda c: room[c][1] + room[c][3])

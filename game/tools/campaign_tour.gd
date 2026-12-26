@@ -98,6 +98,7 @@ func press(text: String) -> void:
 	check(buttons.has(text), "there is a button: " + text)
 	await f.press(buttons[text])
 	await f.wait(0.3)
+	await f.unfolded(start)
 
 
 ## The mission that is on the screen now.

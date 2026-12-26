@@ -143,16 +143,17 @@ def main():
     print(f"{o.name}, {d.time}: {len(tiles)} tiles and {len(houses)} houses, {pixels / 1e6:.0f} million pixels, {sum(f.stat().st_size for f in target.iterdir()) / 1e6:.1f} MB, {time.time() - began:.0f} s")
 
 
-IMPORT = '[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode={mode}\ncompress/high_quality={fine}\nmipmaps/generate={mips}\nprocess/fix_alpha_border=false\ndetect_3d/compress_to=0\n'
+KEEP = '[remap]\n\nimporter="keep"\n'
+LOSSLESS = '[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=0\nmipmaps/generate=false\nprocess/fix_alpha_border=false\ndetect_3d/compress_to=0\n'
 
 def settings(out):
-    """Tells Godot how to keep the pictures: colour compressed for the graphics chip, heights exactly as they are."""
+    """Tells Godot how to keep the pictures: colour as the WebP it is, because the game packs it itself (view/mission/pictures.gd), heights exactly as they are."""
     for f in out.iterdir():
-        if f.suffix == '.webp': text = IMPORT.format(mode=2, fine='true', mips='true')
-        elif f.suffix == '.png': text = IMPORT.format(mode=0, fine='false', mips='false')
+        if f.suffix == '.webp': text = KEEP
+        elif f.suffix == '.png': text = LOSSLESS
         else: continue
         note = f.with_name(f.name + '.import')    # an existing one keeps the name Godot gave the picture
-        if not note.exists() or f"compress/mode={2 if f.suffix == '.webp' else 0}" not in note.read_text(): note.write_text(text)
+        if not note.exists() or ('importer="keep"' in note.read_text()) != (text == KEEP): note.write_text(text)
     for note in out.glob('*.import'):
         if not note.with_suffix('').exists(): note.unlink()
 

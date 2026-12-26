@@ -47,6 +47,7 @@ func says(text: String) -> bool:
 func press(text: String) -> void:
 	await f.press(start._screen.buttons[text])
 	await f.wait(0.3)
+	await f.unfolded(start)
 
 
 func settings_are_kept() -> bool:
@@ -66,6 +67,14 @@ func _the_trials() -> void:
 	await press(Home.TRIALS)
 	check(start._screen is TrialsPage, "the trials have a page")
 	await f.picture("trials")
+	await f.press(start._screen.buttons["The bridge guard"])
+	check(start._screen is OpeningPage, "a page says that the map is unfolded")
+	await f.picture("unfolding")
+	await f.tap(Vector2(800, 500))
+	check(start._screen is OpeningPage, "a tap does nothing there")
+	start.back()
+	await f.wait(0.3)
+	check(start._screen is TrialsPage, "and back goes back")
 	await press("The bridge guard")
 	check(start._screen is MissionScreen and start._screen.mission.id == "bridge_guard" and start._screen.campaign == null, "a tap opens a trial")
 	start.back()
@@ -98,4 +107,9 @@ func _beside_a_campaign() -> void:
 	start.home()
 	await f.wait(0.3)
 	check(not says("old battles"), "and that is said only once")
+	Pictures.begin([] as Array[String])  # As if the app has just started.
+	await f.press(start._screen.buttons["Continue"])
+	check(start._screen is OpeningPage and says("The mill"), "Continue unfolds the map as well")
+	await f.unfolded(start)
+	check(start._screen is MissionScreen, "and then the mission is there")
 	CampaignSave.erase()
