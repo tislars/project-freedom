@@ -63,6 +63,7 @@ func play_jobs() -> void:
 	await _get_out()
 	await _get_clear()
 	await _set_free()
+	await _telephone()
 	_limits()
 
 
@@ -838,6 +839,38 @@ func _set_free() -> void:
 	check(s.bar.soldiers.size() == 3 and s.mission.soldiers[-1].name == "Lena" and s.views[s.mission.soldiers[-1].id].visible, "Lena is one of yours, and in the bar")
 	await go(s.mission.soldiers[-1].id, 24, 12)
 	await picture("freed")
+
+
+## The telephone at Halden: what a tap says, how it is cut, and what a grenade does to it.
+func _telephone() -> void:
+	for way: String in ["open", "grenades"]:
+		var data := Setup.fill(Setup.read("halden"), 0, {"start": "north", "set": 0})
+		data.soldiers[1].merge({"hex": [19, 6], "facing": 1}, true)
+		if way == "open":
+			data.soldiers[4].merge({"hex": [19, 11], "facing": 1}, true)
+		data.enemies = data.enemies.filter(func(d: Dictionary) -> bool: return d.name in ["Bridge", "Path"])
+		var m := Mission.from_data(data, 5)
+		m.id = "halden"
+		await _open(m)
+		var at := m.level.telephone
+		s.view.look_at_ground(s.centred(Vector2(m.level.centre(at))))
+		await f.wait(0.4)
+		await f.tap(s.view.to_screen(s.signs.phone.at))
+		check("reinforcements" in s.bar.line, "a tap says what it is: " + s.bar.line)
+		if way == "open":
+			await picture("telephone")
+		await aim(4 if way == "open" else 1, way, at if way == "open" else spot(19, 12))
+		check("no reinforcements" in s.big.ask.why.to_lower(), "and the tag what it brings: " + s.big.ask.why)
+		await picture("telephone-" + way)
+		await confirm()
+		if way == "open":
+			check(not s.signs.phone.cut, "not cut yet")
+			await end_turn()
+		check(s.signs.phone.cut and "{phone_cut}" in s.lamp.facts, "it is dead, and the lamp shows it: " + s.lamp.facts)
+		if way == "grenades":
+			await end_turn()
+			check("No reinforcements" in s.lamp.facts, "the alarm without lorries: " + s.lamp.facts)
+		await picture("telephone-dead-" + way)
 
 
 # --- Work and skills ---
