@@ -56,7 +56,7 @@ static func chosen(s: Squad, can_move: bool, tags: int, hidden: bool, action: St
 static func job(m: Mission, places: Dictionary) -> String:
 	var about := m.objective()
 	if about.state != "" and about.get_out == 1:
-		return ("Done. Get clear: hidden, and past the red line" if m.alarm and m.alarm.is_on() else "Done. Stay hidden to slip away, or leave") if about.state == "done" else "It failed. Get everyone out"
+		return ("Done. Get clear: hidden, and past the red line" if m.alarm and m.alarm.is_on() or not m.too_near().is_empty() else "Done. Stay hidden to slip away, or leave") if about.state == "done" else "It failed. Get everyone out"
 	var names: Array = (m.win.among if about.get("unsure", 0) == 1 else [m.win.get("place", "")]).map(func(id: String) -> String:
 		var name: String = places.get(id, "")
 		return name.left(1).to_lower() + name.substr(1))

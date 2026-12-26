@@ -791,6 +791,7 @@ func _get_clear() -> void:
 		m.alarm.state = Alarm.ALARM
 		m.alarm.heard = m.turn
 		m.soldiers[2].group.mark = "!"
+		m.soldiers[1].pinned = Squad.PINNED  # He shows both signs.
 		m.look_round())
 	s._sync()
 	s._refresh()
@@ -1092,6 +1093,10 @@ func _first_times() -> void:
 	var watched := [["scout", 11, 18, 0, "Corin"], ["rifleman", 9, 17, 0, "Harker"], ["enemy_rifleman", 19, 18, 3], ["enemy_rifleman", 27, 16, 3]]
 	await scene(watched, 4, alarm)
 	check(s.signs.hint.is_empty(), "nothing happened yet, so there is no hint")
+	await scene(watched, 4, func(m: Mission) -> void: m.soldiers[2].stays = true)
+	await go(0, 13, 18)
+	check(s.shown[2].mark == "?" and s.signs.hint.is_empty(), "an old hand doesn't come to look, so nobody says so")
+	await scene(watched, 4, alarm)
 	await go(0, 13, 18)
 	await _told("wonder", "comes to look")
 	for what: String in ["larger_text", "left_handed"]:
