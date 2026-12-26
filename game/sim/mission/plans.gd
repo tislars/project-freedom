@@ -7,14 +7,14 @@ extends RefCounted
 ## `hits` is everyone it touches that the side knows of: {"id", "min", "max", "pins"}. `stage` is how far it came, to choose the best reason for the bar.
 
 const BUILT: Array[String] = ["shoot", "suppress", "storm", "grenades", "lane", "takedown", "knock_out", "distract", "rescue", "charge", "open", "set_off", "work", "leave", "observe",
-		"knife", "stow", "climb", "trap", "cut_down", "go", "fuse", "patch"]
-const CLOSE: Array[String] = ["storm", "takedown", "knock_out"]  ## Close combat: only at someone next to him.
-const FELLS: Array[String] = ["storm", "takedown", "knock_out", "knife"]  ## One surely goes down, and not everyone hears it. So it matters which friends of his see it.
-const ON_GROUND: Array[String] = ["grenades", "lane", "distract", "charge", "open", "set_off", "work", "leave", "stow", "climb", "trap", "cut_down", "fuse"]
+		"knife", "pull", "climb", "trap", "cut_down", "go", "fuse", "patch"]
+const CLOSE: Array[String] = ["storm", "takedown", "knock_out", "pull"]  ## Close combat: only at someone next to him.
+const FELLS: Array[String] = ["storm", "takedown", "knock_out", "knife", "pull"]  ## One surely goes down, and not everyone hears it. So it matters which friends of his see it.
+const ON_GROUND: Array[String] = ["grenades", "lane", "distract", "charge", "open", "set_off", "work", "leave", "climb", "trap", "cut_down", "fuse"]
 const ANYONE: Array[String] = ["work", "set_off", "leave"]  ## What all of yours can do when there is reason to. The rest is in their type.
 const ATTACKS: Array[String] = ["shoot", "suppress", "storm", "grenades", "cut_down"]  ## What gives you away.
 const NAMES := {"shoot": "Shoot", "suppress": "Suppress", "storm": "Storm", "grenades": "Grenades", "lane": "Fire lane", "takedown": "Takedown", "knock_out": "Knock out", "distract": "Distract", "rescue": "Rescue", "charge": "Charge", "open": "Open", "set_off": "Set off", "work": "Big charge", "leave": "Leave", "observe": "Observe",
-		"knife": "Knife", "stow": "Hide body", "climb": "Climb", "trap": "Tripwire", "cut_down": "Cut down", "go": "Go!", "fuse": "Time fuse", "patch": "Patch up"}
+		"knife": "Knife", "pull": "Pull in", "climb": "Climb", "trap": "Tripwire", "cut_down": "Cut down", "go": "Go!", "fuse": "Time fuse", "patch": "Patch up"}
 
 
 static func why_no_action(m: Mission, s: Squad) -> String:
@@ -383,11 +383,11 @@ static func _knock_out(m: Mission, s: Squad, plan: Dictionary, other: Squad, fro
 	return plan
 
 
-static func _takedown(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: int) -> Dictionary:
+static func _takedown(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: int, pulls: bool = false) -> Dictionary:
 	if not other.is_cold() and not _hides(m, s, from, true):
 		return _no(plan, 2, "Not hidden", _tip(m, s, "takedown", "Not hidden"))
-	if not m.level.is_next(from, other.hex):
-		return _no(plan, 3, "Not near", "%s must sneak up next to him, out of his sight." % s.name)
+	if not (Skills.can_pull(m, from, other.hex) if pulls else m.level.is_next(from, other.hex)):
+		return _no(plan, 3, "Not near", "%s must sneak up next to him, out of his sight.%s" % [s.name, " A window may be in between." if pulls else ""])
 	plan.chance = 100
 	plan.why = "out cold" if other.is_cold() else "hidden"
 	plan.if_unseen = 0 if other.is_cold() else 1
@@ -404,10 +404,12 @@ static func _rescue(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: 
 
 
 static func _observe(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: int) -> Dictionary:
-	if other.group.observed:
-		return _no(plan, 2, "Known already", "You know what he does.")
+	var heard := Talk.is_heard(m, other, from)
+	if other.group.observed and not heard:
+		return _no(plan, 2, "Too far" if Talk.knows_something(m, other) else "Known already", "You know what he does." + (" Within %d hexes %s also hears what he knows." % [SquadType.number("observe", "near"), s.name] if Talk.knows_something(m, other) else ""))
 	if not m.sees(from, other.hex, other.is_low()):
 		return _no(plan, 3, "No view", "%s must see him." % s.name)
+	plan.hears_it = 1 if heard else 0
 	return Works._sure(plan)
 
 
@@ -517,10 +519,8 @@ static func touching(m: Mission, s: Squad, action: String, from: int) -> PackedI
 ## Whether an action has no place in the bar now, because there is nothing it could ever be for.
 static func _is_off(m: Mission, s: Squad, action: String, from: int) -> bool:
 	match action:
-		"takedown", "knock_out", "distract", "observe", "knife":
+		"takedown", "knock_out", "distract", "observe", "knife", "pull":
 			return m.is_open
-		"stow":
-			return m.alarm == null
 		"rescue":
 			return whom(m, s, action).is_empty()
 		"work":

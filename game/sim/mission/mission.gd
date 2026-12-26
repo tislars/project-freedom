@@ -4,7 +4,7 @@ extends RefCounted
 ## Each action returns what happened, as events that a screen plays one after another (docs/MISSION-API.md). An action that isn't allowed returns none and changes nothing.
 ## What an action would do is worked out in Plans, and what the enemy does in Guards.
 
-const VERSION := 5  ## One more when a saved mission can no longer be read as it is.
+const VERSION := 6  ## One more when a saved mission can no longer be read as it is.
 
 var id: String  ## Its file in data/missions/.
 var name: String
@@ -68,6 +68,7 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 		s.stays = d.get("stays", false)
 		s.group.role = d.get("role", "")
 		s.group.tells = s.group.tells or d.get("tells", false)
+		s.group.slips = d.get("slips", s.group.slips)
 		if d.has("alarm_post"):
 			s.alarm_post = Vector2i(m.level.at(int(d.alarm_post[0]), int(d.alarm_post[1])), int(d.alarm_post[2]) if d.alarm_post.size() > 2 else s.facing)
 	if data.has("alarm"):
@@ -239,6 +240,16 @@ func ghosts() -> Array[Dictionary]:
 	return list
 
 
+## Whether you see that an enemy knows something. Who observes him from near by hears what.
+func knows_something(soldier: int) -> bool:
+	return Talk.knows_something(self, soldiers[soldier])
+
+
+## Whom you only heard of: {"id", "hex", "inside"}, see Talk.
+func told() -> Array[Dictionary]:
+	return Talk.told(self)
+
+
 ## What the lamp shows: {"state", "signs", "signs_most", "report", "wave", "unseen", "unseen_most", "flag"}, see docs/MISSION-API.md. Empty when the mission has no alarm.
 func lamp() -> Dictionary:
 	return alarm.lamp(self) if alarm else {}
@@ -344,7 +355,7 @@ func within_reach(soldier: int, action: String) -> Dictionary:
 	for other in foes(s):
 		for pace: String in ["sneak", "walk"]:
 			for hex in way.hexes:
-				if not found.has(other.id) and way.pace(hex) == pace and level.is_next(hex, other.hex) and Plans.of(self, s, action, other.id, hex).problem == "":
+				if not found.has(other.id) and way.pace(hex) == pace and level.distance(hex, other.hex) == 1 and Plans.of(self, s, action, other.id, hex).problem == "":
 					found[other.id] = hex
 	return found
 

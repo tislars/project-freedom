@@ -17,11 +17,12 @@ var body_at: int = -1
 var counted: bool = false  ## It is gone, and that is known.
 var observed: bool = false  ## You know its route and its alarm post.
 var tells: bool = false  ## Who observes it learns where the job is, see Job.
+var slips: String = ""  ## The name of whom it knows something about, until you hear it, see Talk.
 
 
 func to_dict() -> Dictionary:
 	return {"name": name, "mark": mark, "place": place, "noticed": noticed, "found": found, "role": role, "news": news, "reported": reported,
-			"body": body, "body_at": body_at, "counted": counted, "observed": observed, "tells": tells,
+			"body": body, "body_at": body_at, "counted": counted, "observed": observed, "tells": tells, "slips": slips,
 			"knows": knows.keys().map(func(id: int) -> Array: return [id, knows[id]])}
 
 
@@ -40,6 +41,7 @@ static func from_dict(d: Dictionary) -> Group:
 	g.counted = d.counted
 	g.observed = d.observed
 	g.tells = d.get("tells", false)
+	g.slips = d.get("slips", "")
 	for pair: Array in d.knows:
 		g.knows[int(pair[0])] = int(pair[1])
 	return g
