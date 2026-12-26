@@ -103,6 +103,13 @@ def line(m, l):
         def bar(z0, z1, thick, mat, more=0, r=None): c = (a + b) / 2; m.box((c.x, c.y, (z0 + z1) / 2), (long + more, thick, z1 - z0), mat, turn, r=r)
         if kind == 'low_wall': bar(0, 1.1, .42, 'stone', .42, r)
         elif kind == 'wall': bar(0, 2.3, .40, 'wall', .40, r); bar(2.3, 2.42, .56, 'stone', .56, r)
+        elif kind == 'stack':    # bricks laid to dry, higher than a man, under boards
+            n = max(1, round(long / .8))
+            for k in range(6):
+                for i in range(n + k % 2):
+                    f, g = max(0, i - .5 * (k % 2)) / n, min(n, i + 1 - .5 * (k % 2)) / n; p = a.lerp(b, (f + g) / 2)
+                    m.box((p.x, p.y, .15 + k * .30), (long * (g - f), .62, .30), 'brick', turn, r=rng.random())
+            for s in (-1, 1): side = along.cross(V((0, 0, 1))) * .27 * s; c = (a + b) / 2 + side; m.box((c.x, c.y, 1.94), (long + .3, .62, .07), 'wood', turn @ Matrix.Rotation(-.35 * -s, 3, 'X'), r=r)
         elif kind == 'hedge':
             n = max(1, round(long / .62)); q = rng.random()
             for i in range(n + 1): p = a.lerp(b, i / n); s = rng.uniform(.50, .62); ball(m, (p.x, p.y, .62), s, q + rng.uniform(-.004, .004))
@@ -132,6 +139,10 @@ def crate(m, x, y, s, z=0, yaw=.0): m.box((x, y, z + s / 2), (s, s, s), 'wood', 
 def thing(m, t):
     p = P((t['x'], t['y'])); x, y = p.x, p.y; kind = t['kind']
     if kind == 'crates': crate(m, x - .03, y + .05, .86, yaw=.1); crate(m, x - .08, y + .08, .55, .86, .5); crate(m, x + .32, y - .42, .46, yaw=.35)
+    elif kind == 'bricks':    # a pile, ready to go
+        for k, (nx, ny) in enumerate(((3, 2), (3, 2), (2, 2))):
+            for i in range(nx):
+                for j in range(ny): m.box((x + (i - (nx - 1) / 2) * .44 + .05 * (k % 2), y + (j - (ny - 1) / 2) * .46, .17 + k * .34), (.44, .46, .34), 'brick', r=rng.random())
     elif kind == 'tree':
         s = rng.uniform(1.25, 1.75); h = s * 1.25 + .6; m.tube((x, y, 0), (x, y, h), .17, .14, 'wood', 6); q = rng.random()
         for dx, dy, dz, f in ((0, 0, .1, .92), (-.42, .1, -.1, .62), (.40, -.18, -.28, .62), (.12, .3, .32, .6)): ball(m, (x + dx * s, y + dy * s, h + dz * s), s * f, q + dx * .001)
@@ -196,21 +207,23 @@ def thing(m, t):
 # Houses
 
 def close(m, h, r):
-    x0, y1 = h['x'] / 100, -h['y'] / 100; w, d = h['w'] / 100, h['d'] / 100; x1, y0 = x0 + w, y1 - d; church = h.get('church'); roof = 'roof2' if h.get('roof') == 'slate' else 'roof'
+    x0, y1 = h['x'] / 100, -h['y'] / 100; w, d = h['w'] / 100, h['d'] / 100; x1, y0 = x0 + w, y1 - d; church = h.get('church'); wall = 'brick' if h.get('kiln') else 'wall'; roof = 'roof2' if h.get('roof') == 'slate' else 'roof'
     high = 4.8 if church else 3.2; along = h.get('ridge', 'x') == 'x'; rise = min(3.6, max(2.0, (d if along else w) * (.52 if church else .42))); o = .5
     # Walls up to the ridge, then two slabs of roof that stick out.
     if along:
-        ym = (y0 + y1) / 2; m.add([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0), (x0, y0, high), (x1, y0, high), (x1, y1, high), (x0, y1, high), (x0, ym, high + rise), (x1, ym, high + rise)], [(0, 1, 5, 4), (1, 2, 6, 9, 5), (2, 3, 7, 6), (3, 0, 4, 8, 7)], 'wall', r)
+        ym = (y0 + y1) / 2; m.add([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0), (x0, y0, high), (x1, y0, high), (x1, y1, high), (x0, y1, high), (x0, ym, high + rise), (x1, ym, high + rise)], [(0, 1, 5, 4), (1, 2, 6, 9, 5), (2, 3, 7, 6), (3, 0, 4, 8, 7)], wall, r)
         k = rise / (d / 2); lo = high - o * k
         for s, ye in ((-1, y0 - o), (1, y1 + o)):
             a = [(x0 - o, ye, lo), (x1 + o, ye, lo), (x1 + o, ym, high + rise), (x0 - o, ym, high + rise)]; m.add([(x, y, z + .16) for x, y, z in a] + a, [(0, 1, 2, 3) if s < 0 else (3, 2, 1, 0), (4, 5, 1, 0), (5, 6, 2, 1), (7, 4, 0, 3), (7, 6, 5, 4)], roof, r)
         stack = (x0 + w * .68, ym - 1.0, high + rise - k)
     else:
-        xm = (x0 + x1) / 2; m.add([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0), (x0, y0, high), (x1, y0, high), (x1, y1, high), (x0, y1, high), (xm, y0, high + rise), (xm, y1, high + rise)], [(0, 1, 5, 8, 4), (1, 2, 6, 5), (2, 3, 7, 9, 6), (3, 0, 4, 7)], 'wall', r)
+        xm = (x0 + x1) / 2; m.add([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0), (x0, y0, high), (x1, y0, high), (x1, y1, high), (x0, y1, high), (xm, y0, high + rise), (xm, y1, high + rise)], [(0, 1, 5, 8, 4), (1, 2, 6, 5), (2, 3, 7, 9, 6), (3, 0, 4, 7)], wall, r)
         k = rise / (w / 2); lo = high - o * k
         for s, xe in ((-1, x0 - o), (1, x1 + o)):
             a = [(xe, y0 - o, lo), (xe, y1 + o, lo), (xm, y1 + o, high + rise), (xm, y0 - o, high + rise)]; m.add([(x, y, z + .16) for x, y, z in a] + a, [(3, 2, 1, 0) if s < 0 else (0, 1, 2, 3), (4, 7, 3, 0), (0, 1, 5, 4)], roof, r)
         stack = (xm + 1.0, y0 + d * .68, high + rise - k)
+    if h.get('kiln'):    # a tall chimney, behind the ridge
+        x, y, top = x0 + w * .62, y1 - d * .30, high + rise + 4.2; m.tube((x, y, 0), (x, y, top), .95, .58, 'brick', 8, r=.3); m.tube((x, y, top - .5), (x, y, top), .76, .76, 'brick', 8, r=.7); m.tube((x, y, top), (x, y, top + .03), .45, .45, 'dark', 8)
     if h.get('chimney'): m.box((stack[0], stack[1], stack[2] + .55), (.95, .8, 1.5), 'white')
     if church:
         c = ((x0 + x1) / 2, y0 + 1.6) if along is False else (x0 + 1.6, (y0 + y1) / 2); top = high + rise
@@ -239,7 +252,8 @@ def open_up(m, h, r):
     x0, y1 = h['x'] / 100, -h['y'] / 100; w, d = h['w'] / 100, h['d'] / 100; x1, y0 = x0 + w, y1 - d
     flat(m, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], .03, 'floor', .5); n = round(d / .8)
     for i in range(1, n): m.box(((x0 + x1) / 2, y0 + d * i / n, .034), (w, .05, .006), 'plank', r=.3)
-    def bar(a, b, z0, z1, thick, mat='wall', q=r):
+    wall = 'brick' if h.get('kiln') else 'wall'
+    def bar(a, b, z0, z1, thick, mat=wall, q=r):
         c = (a + b) / 2; v = b - a; m.box((c.x, c.y, (z0 + z1) / 2), (abs(v.x) + thick * (abs(v.x) < .01), abs(v.y) + thick * (abs(v.y) < .01), z1 - z0), mat, r=q)
     for side, (a, b) in L.sides(h).items():
         high = FRONT if side in 'se' else BACK_WALL; into = {'n': V((0, -1, 0)), 's': V((0, 1, 0)), 'e': V((-1, 0, 0)), 'w': V((1, 0, 0))}[side] * (THICK / 2); along = (P(b) - P(a)).normalized()

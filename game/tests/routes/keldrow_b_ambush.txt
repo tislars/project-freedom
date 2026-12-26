@@ -1,0 +1,23 @@
+# The patrol on the track doesn't report. The reserve comes out of the south shed, one by one, through a fire lane.
+mission keldrow
+seed 2
+set 1
+start west
+turn 1
+  Corin creep 6,10 ; takedown West
+turn 2
+  Corin creep 6,12
+  Harker creep 4,12
+turn 3
+  Harker creep 6,13
+  Brandt lane 4,14 1
+turn 4
+  Brandt lane 4,14 1
+turn 5
+  Vale towards 5,17 ; storm #13
+  Harker creep 8,12
+  Corin creep 11,12
+  Brandt lane 4,14 1
+turn 6
+fight 14
+expect won
