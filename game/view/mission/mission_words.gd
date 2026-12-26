@@ -142,6 +142,8 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		text += ". One you lost sight of was looking there"
 	elif not risks.later.is_empty():
 		text += ". Hidden for now, but one is coming by"
+	elif plan.hidden == 1 and not risks.near.is_empty():
+		text += ". One you lost sight of was close by"
 	elif plan.hidden == 1 and not _is_blind(m, s, plan.path[-1]):
 		text += {"slip": ". He can slip away from there", "near": ". Hidden, but too near them to slip away"}.get(m.way_home(s.id, plan), ". He stays hidden")
 	elif plan.eyes.any(func(eye: Dictionary) -> bool: return eye.at == plan.path[-1] and eye.sees == 1):
