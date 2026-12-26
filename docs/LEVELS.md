@@ -72,6 +72,7 @@ One file per level, `game/data/levels/<name>.json`. **The rules and the drawing 
 - A door or gap must lie where people step: in an upright wall at the `y` of a row, in a level wall at `x = 40 + 80·n`. Otherwise nobody fits through.
 - A blocking `thing` stands within 60 of a hex centre, best right on it. Between hexes people would walk through it.
 - Water is at least 160 wide, or people step over it.
+- A tank needs seven free hexes, its own and those around it, all along its way: no wall, line or blocking thing on or between them.
 - Every place, edge and house can be reached, with locked doors open. Of a place where a thing stands, such as a gun, a hex next to it. Every house has a door.
 
 ## The picture

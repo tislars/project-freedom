@@ -17,7 +17,7 @@ static func perceives(m: Mission, watcher: Squad, hex: int, still: bool, low: bo
 	var far := m.level.distance(at, hex)
 	if watcher.is_cold():
 		return NOTHING
-	if far == 0 or far > sight(m, hex) or not m.level.in_front(at, facing if facing >= 0 else watcher.facing, hex) or not m.sees(at, hex, low):
+	if far == 0 or far > sight(m, hex) or not m.level.in_front(at, facing if facing >= 0 else watcher.facing, hex) or not m.sees(at, hex, low, watcher):
 		return NOTHING
 	var dark := far <= _reach(m, hex, _dark(watcher))
 	if m.level.cover(hex, at).cover == "":
@@ -54,7 +54,7 @@ static func red(m: Mission, watcher: Squad) -> Dictionary:
 			if hex < 0 or hex == watcher.hex or not level.can_stand(hex):
 				continue
 			var away := level.distance(watcher.hex, hex)
-			if away <= sight(m, hex) and level.in_front(watcher.hex, watcher.facing, hex) and level.clear(watcher.hex, hex):
+			if away <= sight(m, hex) and level.in_front(watcher.hex, watcher.facing, hex) and m.sees(watcher.hex, hex, false) and Tank.at(m, hex) == null:
 				if away <= _reach(m, hex, _dark(watcher)):
 					dark.append(hex)
 				else:
@@ -84,7 +84,7 @@ static func carries(noise: int) -> int:
 
 
 static func hears(m: Mission, listener: Squad, noise: int, at: int) -> bool:
-	return noise > 0 and not listener.is_cold() and m.level.distance(listener.hex, at) <= carries(noise)
+	return noise > 0 and not listener.is_cold() and m.level.distance(listener.hex, at) <= carries(noise) and not (listener.type.is_tank and noise < 3) and not Tank.drowns(m, noise, at)
 
 
 ## Whether his group knows of one of yours and has him in view. Then no stone makes them look away. With `known_only` as far as your side can know.

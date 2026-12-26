@@ -77,9 +77,9 @@ func _draw() -> void:
 				_ring(at, 62.0, Paper.of("ours"), 6.5, false)
 				_ring(at, 78.0, Paper.of("ours"), 3.0, false)
 			"theirs":
-				_ring(at, 66.0, Paper.of("theirs"), 5.0, true)
+				_ring(at, 230.0 if (one.view as SoldierView).is_tank() else 66.0, Paper.of("theirs"), 5.0, true)
 			"gone":
-				_ring(at, 60.0, Paper.of("theirs", 0.7), 3.0, true)
+				_ring(at, 230.0 if (one.view as SoldierView).is_tank() else 60.0, Paper.of("theirs", 0.7), 3.0, true)
 	if path.size() > 1:
 		_dots(path, Paper.of("ours"), 30.0 if sneaks else 52.0, 5.0 if sneaks else 7.0)
 	pen.done()

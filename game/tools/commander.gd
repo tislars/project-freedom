@@ -58,7 +58,8 @@ static func fight(m: Mission, s: Squad, only_shoot: bool, goal: int, events: Arr
 			continue
 		var near := 99
 		for other in foes:
-			near = mini(near, m.level.distance(hex, other.hex))
+			if not other.type.is_tank:
+				near = mini(near, m.level.distance(hex, other.hex))
 		for old in m.remembered():
 			near = mini(near, m.level.distance(hex, old.hex))
 		if hex != s.hex and near > 1 and (hex * 7 + m.turn) % 3 > 0 and hex != goal:

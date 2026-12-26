@@ -354,6 +354,8 @@ func _draw_signs(one: Dictionary, s: float) -> void:
 		_draw_down(one, rect, s)
 		return
 	var pips: int = one.full
+	if pips == 0:  # A tank: it is whole, or it burns.
+		return
 	var wide := pips * PIP * s
 	var at := Vector2(rect.get_center().x - wide / 2, rect.position.y - 12 * s)
 	var colour := Paper.of("ours" if one.ours else "theirs")

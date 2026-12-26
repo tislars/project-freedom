@@ -81,8 +81,16 @@ func test_every_soldier_has_every_frame() -> void:
 func test_every_type_in_the_rules_has_a_sheet() -> void:
 	for type: String in SquadType.all:
 		var side := "enemy" if type.begins_with("enemy_") else "ours"
-		for time: String in ["day", "night"]:
+		for time: String in ["day"] if SquadType.all[type].is_tank else ["day", "night"]:
 			yes(FileAccess.file_exists(SoldierView.sheet(side, type.trim_prefix("enemy_"), time)), "%s by %s is drawn" % [type, time])
+
+
+## A tank has pictures by day alone.
+func test_no_tank_drives_by_night() -> void:
+	for file in DirAccess.get_files_at("res://data/missions"):
+		var id := file.get_basename()
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/" + file))
+		yes("enemy_tank" not in JSON.stringify(data) or not Level.named(data.level).is_night, id)
 
 
 ## A block of ASTC is 4 x 4 pixels.
