@@ -131,6 +131,90 @@ func test_wounds() -> void:
 	yes(c.roster()[2].wounded, "hurt again")
 
 
+## Two wounded, and the next mission has an alarm.
+func hurt() -> Campaign:
+	var c := fresh()
+	same(c.briefing().rest, {}, "nobody is wounded, so nothing to choose")
+	yes(not c.rest(true) and not c.rests, "and no rest")
+	play(c, true, {"Corin": "wounded", "Harker": "wounded"})
+	return c
+
+
+func test_rest_or_march() -> void:
+	var c := hurt()
+	same(c.briefing().rest, {"who": [{"name": "Corin", "strength": 4, "full": 8}, {"name": "Harker", "strength": 5, "full": 10}], "rests": false, "signs": 1, "signs_most": 2, "early": 1}, "both sides of the choice")
+	var before := c.to_dict()
+	yes(c.rest(true), "rest")
+	same([c.roster().any(func(d: Dictionary) -> bool: return d.wounded), c.roster()[0].strength, "Corin" in c.briefing().proposed], [false, 8, true], "all are well, and proposed again")
+	same([c.briefing().rest.rests, c.briefing().rest.who.size()], [true, 2], "it still says for whom")
+	yes(c.rest(false), "until it begins he can change his mind")
+	same(c.to_dict(), before, "and all is as it was")
+	c.rest(true)
+	same(c.begin(["Corin", "Harker", "Marek"]), "", "off they go")
+	same([c.mission.soldiers[0].strength, c.mission.soldiers[1].strength, c.mission.alarm.state, c.mission.alarm.signs, c.mission.alarm.early], [8, 10, "suspicious", 1, 1], "well, and they are looked for")
+	same([c.rest(false), c.rest_choice()], [false, {}], "too late to change")
+	end(c, true)
+	same([c.rests, c.history[-1].rested, c.team.any(func(s: Soldier) -> bool: return s.is_wounded)], [false, true, false], "it was for one mission")
+	c.begin(Array(c.briefing().proposed))
+	same([c.mission.alarm.state, c.mission.alarm.signs], ["quiet", 0], "the next starts as always")
+
+
+func test_who_marches_is_as_before() -> void:
+	var c := hurt()
+	c.begin(["Corin", "Harker", "Marek"])
+	same([c.mission.soldiers[0].strength, c.mission.alarm.state, c.mission.alarm.signs], [4, "quiet", 0], "half his strength, and nobody knows")
+
+
+func test_no_rest_where_nobody_has_an_alarm() -> void:
+	var c := hurt()
+	c.node(c.at).file = "village_fight"
+	same([c.rest_choice(), c.rest(true)], [{}, false], "it would cost nothing")
+
+
+func test_rest_again_for_the_last_mission() -> void:
+	var c := fresh()
+	c.at = "brannock"
+	for i in 2:
+		play(c, false, {"Corin": "wounded"}, ["Corin", "Vale", "Marek"])
+		same([c.at, c.rests, c.rest(true)], ["brannock", false, true], "each time he can choose")
+		c.begin(["Corin", "Vale", "Marek"])
+		same([c.mission.alarm.signs, c.mission.soldiers[0].strength], [1, 8], "one sign, never two")
+		end(c, false)
+
+
+func test_another_way_starts_as_it_did_then() -> void:
+	var c := hurt()
+	c.rest(true)
+	play(c, true, {"Vale": "wounded"}, ["Corin", "Vale", "Marek"])
+	same([c.briefing(1).rest, c.briefing(1).team[0].strength], [{}, 8], "they had rested, that can't be changed")
+	c.begin(["Corin", "Vale", "Marek"], "", 1)
+	same([c.mission.alarm.signs, c.mission.soldiers[0].strength], [1, 8], "so they are looked for")
+	end(c, false)
+	c.rest(true)
+	c.begin(["Corin", "Harker", "Brandt"], "", 0)
+	same(c.mission.alarm.signs, 0, "the mill was quiet")
+	end(c, false)
+	yes(c.rests, "and what was chosen for the road stands")
+
+
+func test_the_choice_is_saved() -> void:
+	var c := hurt()
+	c.rest(true)
+	c = _back(c, c.data)
+	yes(c.rests and c.roster()[0].strength == 8, "before it begins")
+	c.begin(["Corin", "Harker", "Marek"])
+	c = _back(c, c.data)
+	same([c.rests, c.mission.alarm.signs], [true, 1], "and in it")
+	var d := c.to_dict()
+	d.level = "changed"
+	c = Campaign.from_dict(JSON.parse_string(JSON.stringify(d)), c.data)
+	same([c.mission, c.rest_choice().rests, c.roster()[0].strength], [null, true, 8], "a mission that begins again keeps it, and he can still choose")
+	d.erase("rests")
+	d.history[0].erase("rested")
+	c = Campaign.from_dict(JSON.parse_string(JSON.stringify(d)), c.data)
+	same([c.rests, c.roster()[0].strength, c.briefing(0).team[0].strength], [false, 4, 8], "a save from before there was a choice")
+
+
 func test_scars_stay() -> void:
 	var c := fresh()
 	play(c, true, {"Corin": "wounded"})

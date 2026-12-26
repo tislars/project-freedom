@@ -14,13 +14,18 @@ var signs: int = 0  ## Groups that were missed, since the last alarm.
 var flag: int = -1  ## Where they think you are: the place of the last call.
 var heard: int = 0  ## The turn of the last call.
 var due: int = 0  ## The turn in which the reinforcements come, 0 when nobody has called them.
+var early: int = 0  ## How many turns sooner they come than usual.
 var wave: Array = []  ## Who they are, until they are here: {"type", "name", "group", "hex", "facing", "goal", "look"}.
 var reports_known: bool = false  ## You have seen a report, or observed someone.
 
 
-## `data` is the "alarm" of a mission: {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group", "name"}]}.
+## `data` is the "alarm" of a mission: {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group", "name"}], "signs" and "early" of one that starts suspicious, see campaign.json}.
 static func from_data(data: Dictionary, level: Level) -> Alarm:
 	var it := Alarm.new()
+	it.signs = int(data.get("signs", 0))
+	it.early = int(data.get("early", 0))
+	if it.signs > 0:  # The reserve waits: nobody knows yet where to look.
+		it.state = SUSPICIOUS
 	for d: Dictionary in data.get("wave", []):
 		it.wave.append({"type": d.type, "name": d.get("name", ""), "group": d.get("group", ""), "hex": level.at(int(d.hex[0]), int(d.hex[1])), "facing": int(d.facing),
 				"goal": level.at(int(d.goal[0]), int(d.goal[1])), "look": int(d.goal[2]) if d.goal.size() > 2 else int(d.facing)})
@@ -148,7 +153,7 @@ func _raise(m: Mission) -> void:
 		return
 	_set_state(m, ALARM)
 	if due == 0 and not wave.is_empty():
-		due = m.turn + int(numbers.wave)
+		due = m.turn + int(numbers.wave) - early
 	for g: Group in m.groups.values():
 		if g.mark != "!":
 			g.mark = "!"
@@ -193,7 +198,7 @@ func _arrive(m: Mission) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"state": state, "signs": signs, "flag": flag, "heard": heard, "due": due, "wave": wave.duplicate(true), "reports_known": reports_known}
+	return {"state": state, "signs": signs, "flag": flag, "heard": heard, "due": due, "early": early, "wave": wave.duplicate(true), "reports_known": reports_known}
 
 
 ## With whole numbers, see Mission.whole().
