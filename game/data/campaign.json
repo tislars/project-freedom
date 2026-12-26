@@ -16,7 +16,7 @@
   "first": "millbrook",
   "missions": [
     {"id": "millbrook", "name": "The mill", "place": "Millbrook", "at": [90, 82], "most": 3, "team": ["Corin", "Harker", "Brandt"],
-      "job": "Take the mill", "text": "Three guards hold the mill on the stream. Take it, and we have a roof and a radio.", "won": "halden", "failed": "halden"},
+      "job": "Take the mill", "text": "Three guards hold the mill on the stream, and nobody knows who is inside. Take it, and we have a roof and a radio.", "won": "halden", "failed": "halden"},
     {"id": "halden", "name": "Halden bridge", "place": "Halden", "at": [77, 62], "most": 5,
       "job": "Blow up the bridge", "text": "Everything they send south goes over this bridge. Blow it up and get out.", "won": "ostrel", "failed": "sorrel"},
     {"id": "ostrel", "name": "Two villages", "place": "Ostrel", "at": [50, 72], "most": 5,

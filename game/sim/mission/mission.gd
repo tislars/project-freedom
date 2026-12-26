@@ -4,7 +4,7 @@ extends RefCounted
 ## Each action returns what happened, as events that a screen plays one after another (docs/MISSION-API.md). An action that isn't allowed returns none and changes nothing.
 ## What an action would do is worked out in Plans, and what the enemy does in Guards.
 
-const VERSION := 3  ## One more when a saved mission can no longer be read as it is.
+const VERSION := 4  ## One more when a saved mission can no longer be read as it is.
 
 var id: String  ## Its file in data/missions/.
 var name: String
@@ -64,6 +64,7 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 		for stop: Array in d.get("route", []):
 			s.route.append(Vector2i(m.level.at(int(stop[0]), int(stop[1])), int(stop[2]) if stop.size() > 2 else -1))
 		s.looks = PackedInt32Array(d.get("looks", []))
+		s.stays = d.get("stays", false)
 		s.group.role = d.get("role", "")
 		s.group.tells = s.group.tells or d.get("tells", false)
 		if d.has("alarm_post"):
@@ -337,6 +338,12 @@ func places(soldier: int, action: String, from: int = -1) -> PackedInt32Array:
 	return Plans.places(self, s, action, from if from >= 0 else s.hex)
 
 
+## Those of places() for a stone or a grenade where an enemy you know hears it, or is hit.
+func touching(soldier: int, action: String, from: int = -1) -> PackedInt32Array:
+	var s := soldiers[soldier]
+	return Plans.touching(self, s, action, from if from >= 0 else s.hex)
+
+
 ## The number that stands for a fire lane from a hex in a direction, as target of "lane".
 func lane_target(hex: int, d: int) -> int:
 	return hex * 6 + d
@@ -515,7 +522,7 @@ func act_now(s: Squad, action: String, target: int) -> void:
 	# Whether it may is decided by what its side knows, what it does by what is true.
 	Deeds.do(self, s, action, target, Plans.of(self, s, action, target, s.hex, false))
 	if s.side == Squad.OURS and noise.x > 0:
-		Notice.noise(self, noise.x, noise.y, s)
+		Notice.noise(self, noise.x, noise.y, s, action == "distract")
 	Notice.settle(self)
 
 

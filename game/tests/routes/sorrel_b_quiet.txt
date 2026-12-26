@@ -21,7 +21,7 @@ turn 3
   Vale towards 14,5
   Corin towards 21,8
 turn 4
-  Harker distract 18,11
+  Harker distract 17,6
   Marek towards 14,2
   Vale towards 9,5
   Brandt towards 9,6

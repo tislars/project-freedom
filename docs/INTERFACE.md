@@ -33,6 +33,8 @@ The level is larger than the screen.
 
 - **Counting:** move 3 taps, shoot 3, move and shoot 5, special action 3 or 4.
 - **Close combat goes there by itself.** *Storm*, *Takedown* and *Knock out* also have a tag on an enemy he can reach first. The bar then says "go there". One tap shows the place and the blow.
+- **A stone or a grenade goes to any hex in range** that he can throw to. Hexes are darker where a *known* enemy hears it or is hit. Elsewhere the bar says *"Nobody you know hears it"*. So the marks never give away an enemy you don't know. A stone on a hex next to him is a *Knock*.
+- **The old hand** has a long coat and a wide hat. A tap says *"The old hand won't leave his post, whatever he hears."*
 - **Trying places is planning.** Tap five places and see where 45% becomes 75% or 100%. This replaces the forecast.
 - **The distance sets the pace.** The near band sneaks, the far band walks. No buttons for it.
 - The game picks the shortest path, or one round what a known enemy sees if that is possible at the same pace. For another way round, go in two turns or tap a nearer place.
@@ -158,7 +160,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - **In a mission:** *Settings*, *Symbols*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.
 - **Settings:** how loud, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).
 - **The lost:** a button on the road map once somebody is, with a name, what he was, and where he stayed. Who came home wounded keeps a scar on his card, and his page says from where.
-- **Teaching:** at most one hint at a time, at most 10 words, at a place on the map, gone by doing it. No page to read.
+- **Teaching:** at most one hint at a time, at most 10 words, at a place on the map, gone by doing it. No page to read. First how to choose, move and act. Then, in any mission, once ever, what to do about a **?**, a **!**, a report and someone who is down. A tap puts those away after a second. The last one stays until nobody is down. A hint never covers a soldier or a mark: without a place for it, it waits.
 
 ## 9. Tests in the tour
 

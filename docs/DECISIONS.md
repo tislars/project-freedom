@@ -1216,3 +1216,19 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 **Consequences:** two soldiers can clear lone guards in silence without the scout. The missing reports have to keep that from being the best way, and the script that only waits tests it. Whether shooting from hiding is too strong stays open: it changes how the game feels. A first small step is taken: who is pinned gets no bonus for being hidden (#175).
 
 **Rescue:** nobody shoots at a rescued man until his side's next turn (#176). This came in the place of a warning. He isn't pinned by a burst either, but a charge or a grenade of yours still hurts him. Measured with the simple commander, 20 games a way on five maps: on Halden 1.7 → 1.4 men lost, on the others hardly a difference. Going back for someone under fire still often costs the rescuer. It also helps who waits: on Brannock's second set waiting now does better than the open way. A test names that one exception until #183 is solved.
+
+## ADR-070: A stone draws a street, a knock one guard, and an old hand nobody
+
+**Status:** Proposed
+
+**Context:** a stone went through walls into rooms that nobody could see. It could only be aimed where a known enemy would hear it, so it was no use on a guess. And it drew everyone within 10 hexes: on average 2 to 4 people, and four or more on up to 46% of the hexes where anyone heard it (#179). Every guard could be lured, also the one at the door that matters (#186).
+
+**Decision:**
+- Stones and grenades need a clear way, by the same rule as a shot. They can be aimed at any hex they reach. The preview speaks only of enemies you know.
+- On a hex next to him a soldier knocks: noise 1, also through a wall.
+- **Noise 2 reaches 7 hexes instead of 10,** also for a storm, building and an opened door. One table stays easier to learn than an exception for the stone. Four or more now come on at most 32% of the hexes, 1.5 to 2.8 on average. At 8 the same written ways broke as at 7. At 6 it would be 25%, but that wasn't tried on the written ways.
+- A stone turns who has a **!** too, unless he has one of yours in view. Before, nothing happened, and the preview couldn't say why. He keeps his **!**, so it buys a turned back and no calm.
+- `stays` in a mission file makes a rifleman an old hand. He turns but never takes a step, in no state of the alarm. Both doors at Orrin have one.
+- He has his own sheet, so he is known before he is tapped: a long coat, a cape and a wide hat. Without walking he needs 7 poses, 0.5 MB as WebP and 3.6 MB in memory for one time of day. A mark above his head was the other way, but there is enough above heads.
+
+**Consequences:** eight written ways at Sorrel and Orrin were played again. Their ambushes now bring two men to the stone instead of four, and two rifles finish what the grenades don't. The simple commander never throws a stone, so the balance runs say nothing about it. An old hand in a doorway also keeps his friends inside: the jailer at Orrin takes the back door.

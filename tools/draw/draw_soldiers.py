@@ -13,7 +13,7 @@ from soldier import FRAMES, TYPES, coloured, soldier
 
 ROOM = 20                    # pixels around a figure and its shadow, while drawing
 LONG, WIDE = 6000, 2048      # how much is measured in one go, and the width of a sheet
-NEVER = {('enemy', 'scout'), ('enemy', 'engineer')}    # no mission has them, and each sheet adds to the app
+NEVER = {('enemy', 'scout'), ('enemy', 'engineer'), ('ours', 'old_hand')}    # no mission has them, and each sheet adds to the app
 ORDER = ['stand', 'crouch', 'walk', 'sneak', 'aim', 'shoot', 'throw', 'hit', 'strike', 'work', 'pinned', 'down', 'fallen']
 
 
@@ -43,13 +43,12 @@ def main():
     p = argparse.ArgumentParser(); p.add_argument('--kinds', default=','.join(TYPES)); p.add_argument('--sides', default='ours,enemy'); p.add_argument('--times', default='day,night'); p.add_argument('--out'); o = p.parse_args()
     out = Path(o.out) if o.out else L.ROOT / 'game/view/mission/soldiers'; out.mkdir(parents=True, exist_ok=True); began = time.time(); times = o.times.split(',')
     data = out / 'soldiers.json'; index = json.loads(data.read_text()) if data.exists() else dict(ppm=FIGURES, sheets={})
-    cells = [(pose, d, k) for pose in ORDER for d in range(6) for k in range(len(FRAMES[pose]))]
     with ink.workers() as pool:
         scene = Scene(); ground = Mesh('ground'); ground.add([(-200, -200, 0), (200, -200, 0), (200, 200, 0), (-200, 200, 0)], [(0, 1, 2, 3)], 'none', .5); scene.add(ground)
         for side in o.sides.split(','):
             for kind in o.kinds.split(','):
                 if (side, kind) in NEVER: continue
-                jobs = {t: {} for t in times}
+                jobs = {t: {} for t in times}; poses = [q for q in ORDER if q in TYPES[kind].get('poses', ORDER)]; cells = [(pose, d, k) for pose in poses for d in range(6) for k in range(len(FRAMES[pose]))]
                 figures = {(pose, d, k): coloured(side, soldier(side, kind, FRAMES[pose][k])).place((0, 0, 0), math.radians(-90 - 60 * d)) for pose, d, k in cells}
                 room = {c: extent(m) for c, m in figures.items()}; todo = sorted(cells, key=lambda c: room[c][1] + room[c][3])
                 while todo:
@@ -65,7 +64,7 @@ def main():
                     parts = {(c, i): part for c, j in jobs[t].items() for i, part in enumerate(j.result())}; places, high = pack(parts); high = -(-high // 4) * 4; sheet = np.zeros((high, WIDE, 4), 'u1')
                     for c, (x, y, w, h, *_) in places.items(): sheet[y:y + h, x:x + w] = parts[c][0]
                     name = f'{side}-{kind}-{t}'; Image.fromarray(bleed(sheet)).save(out / f'{name}.webp', quality=88, method=6, exact=True)
-                    index['sheets'][name] = {pose: [[places[(pose, d, k), 0] + places[(pose, d, k), 1] for k in range(len(FRAMES[pose]))] for d in range(6)] for pose in ORDER}
+                    index['sheets'][name] = {pose: [[places[(pose, d, k), 0] + places[(pose, d, k), 1] for k in range(len(FRAMES[pose]))] for d in range(6)] for pose in poses}
                     print(f'{name}: {WIDE} x {high}, {(out / f"{name}.webp").stat().st_size / 1e6:.1f} MB, {time.time() - began:.0f} s', flush=True)
     index['frame'] = ['x', 'y', 'w', 'h', 'foot x', 'foot y', 'and the same for his shadow, which is drawn at half size']; data.write_text(json.dumps(index, separators=(',', ':')).replace('"sheets":{', '"sheets":{\n').replace(']]]},', ']]]},\n').replace(']]],', ']]],\n') + '\n'); settings(out)
 

@@ -150,8 +150,8 @@ func test_grenades() -> void:
 	var safe := theirs(m, "enemy_rifleman", 7, 5)
 	var at := m.level.at(6, 5)
 	same(m.preview(s.id, "grenades", at).hits.map(func(h: Dictionary) -> int: return h.id), [friend.id, a.id, b.id], "friends too, not behind the wall")
-	yes(at in m.places(s.id, "grenades"), "a place that makes sense")
-	yes(m.level.at(1, 1) not in m.places(s.id, "grenades"), "and one that doesn't")
+	yes(at in m.places(s.id, "grenades") and at in m.touching(s.id, "grenades"), "a place where it hits someone")
+	yes(m.level.at(1, 1) in m.places(s.id, "grenades") and m.level.at(1, 1) not in m.touching(s.id, "grenades"), "and one where it hits nobody you know")
 	m.act(s.id, "grenades", at)
 	same([friend.strength, a.strength, b.strength, safe.strength, m.drawn], [5, 3, 3, 6, 0], "always 3, cover doesn't help")
 	same(m.preview(s.id, "grenades", at).problem, "Has acted", "one action")
@@ -294,7 +294,7 @@ func test_every_action_that_cant_be_used_has_a_reason_and_a_tip() -> void:
 				yes(words.split(" ").size() <= 2, words + " is at most two words")
 				if words == "" and one.action not in Plans.ON_GROUND:
 					yes(m.targets(s.id, -1, one.action).any(func(t: Dictionary) -> bool: return t.problem == ""), "there is a target")
-	for words: String in ["", "Not pinned", "Not near", "Has moved", "Has acted", "None left", "Too far", "No target"]:
+	for words: String in ["", "Not pinned", "Not near", "Has moved", "Has acted", "None left", "Too far"]:
 		yes(seen.has(words), "came up: " + words)
 
 
