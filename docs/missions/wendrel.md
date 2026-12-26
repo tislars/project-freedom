@@ -1,0 +1,63 @@
+# Mission: The farm
+
+The sixth stop on the road, right before the last. Level `game/data/levels/wendrel.json` (40 × 27 hexes), mission `game/data/missions/wendrel.json`. Hexes are (column, row). The rules are in [GAME-DESIGN.md](../GAME-DESIGN.md).
+
+![The level](wendrel.jpg)
+
+*Blue: where you can start. Red: the maps, on the table in the hall.*
+
+**The job:** take the maps and get out. **You:** five of the team, by default Corin (scout), Harker and Vale (riflemen), Brandt (gunner), Marek (engineer).
+
+**The idea:** the reserve sleeps in the barn, and the only door of the barn opens on the road. So the reserve can come back to the yard through one gate only. This is the place for a fire lane.
+
+**Where you start:** the wood in the west (the default) or the wood in the north-east.
+
+## The place
+
+| Where | What it is good for |
+| --- | --- |
+| Gate, columns 20 and 21 | The only way from the road into the yard. A machine gun at (17,10) can lay a lane right behind it |
+| Hole behind the stable, (16,10) | Closed with wire. An engineer opens it, and everyone comes in through it |
+| West wall of the farmhouse | For a small charge, from (15,7). It opens the room next to the hall |
+| Hall, (20,5) to (21,7) | The maps. Its south door looks out over the whole yard |
+| Kitchen | In by the back door, which is open, or shoot in from the garden |
+| Kitchen garden | Beds and a hedge: a covered way to the back door |
+| Strip between barn and field | Where the reserve comes when the man in the garden is missed |
+
+## The enemy: 9 and 8 groups, two sets
+
+| | First set | Second set |
+| --- | --- | --- |
+| Clerk | In the hall. Walks to the room next door from turn 4 on | An old hand in the kitchen. Looks at the back door every now and then |
+| Yard | Patrol, from the farmhouse to the gate | Machine gun by the well |
+| Machine gun | In the stable, over the orchard | (in the yard) |
+| Gate | Patrol, along the road to the west | The same, another round |
+| Orchard | Patrol | Patrol, begins at the stable |
+| Garden | Guard outside the hedge | Guard in the garden |
+| Road | Guard, south-east of the gate | Patrol, along the road to the east |
+| Reserve | Two men in the barn | The same |
+
+They report every 4 turns. Three turns after an alarm, four more come by lorry from the west.
+
+## The ways that are tested
+
+`game/tests/routes/wendrel_*.txt` for the first set, `wendrel_b_*.txt` for the second. A test plays each of them with one seed. The numbers are averages over 40 seeds, where a simple commander plays on when the written way breaks. Nobody has played them by hand yet.
+
+| Way | Won | Turns | Lost | Strength lost |
+| --- | --- | --- | --- | --- |
+| **Quiet,** from the west | 40 of 40 | 6 | 0 | 0% |
+| **Ambush,** from the west | 40 of 40 | 9.2 | 0.8 | 32% |
+| **Open,** from the west | 39 of 40 | 9.3 | 1.6 | 53% |
+| *Only fighting* | 38 of 40 | 7.5 | 1.2 | 48% |
+| *Only waiting* | 36 of 40 | 16 | 1.9 | 60% |
+| **Quiet,** second set, from the north-east | 40 of 40 | 7 | 0 | 0% |
+| **Ambush,** second set, from the north-east | 40 of 40 | 8.2 | 0 | 19% |
+| **Open,** second set, from the north-east | 40 of 40 | 8.2 | 0.9 | 31% |
+| *Only fighting,* second set | 38 of 40 | 8.4 | 1.9 | 58% |
+| *Only waiting,* second set | 40 of 40 | 15.7 | 0.9 | 38% |
+
+For who only fights that is harder than Brannock (0.6 and 0.5 lost) and easier than Orrin (3.7 and 2.4 lost). Waiting still wins too often here, as in most missions.
+
+**Ambush, first set.** T3: Marek opens the wire. T5: Corin takes the yard patrol, Harker and Marek knock out the gunner and the clerk, and Brandt lays his lane behind the gate. The reserve walks into it and is pinned. T6: Vale storms the first of them. T7: Marek has the maps.
+
+**Ambush, second set.** T2: Corin takes the guard in the garden. T4: he is missed, so the reserve comes to look. T5: it walks into Brandt's lane beside the barn, while Corin takes the old hand in the kitchen. T6: Vale storms who is pinned, Corin takes the maps.
