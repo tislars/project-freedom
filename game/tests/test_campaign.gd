@@ -251,9 +251,9 @@ func test_a_veteran_chooses_one_skill_for_good() -> void:
 func test_the_roads() -> void:
 	var c := fresh()
 	play(c, true)
-	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "now", "ahead", "ahead", "ahead", "ahead"], "both roads are open")
+	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "now", "ahead", "ahead", "ahead", "passed", "ahead"], "both roads are open")
 	same(play(c, true).next, "ostrel", "won")
-	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "won", "now", "passed", "ahead", "ahead"], "the other one isn't taken")
+	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "won", "now", "passed", "ahead", "passed", "ahead"], "the other one isn't taken")
 	for won in 2:
 		c = fresh()
 		play(c, false)

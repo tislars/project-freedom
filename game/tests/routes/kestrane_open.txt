@@ -1,0 +1,7 @@
+# Straight down the hill, over the platform and across the rails.
+mission kestrane
+seed 4
+set 0
+start north
+fight 16
+expect won

@@ -1,0 +1,7 @@
+# Straight along the lit side of the trucks.
+mission kestrane
+seed 5
+set 1
+start west
+fight 16
+expect won
