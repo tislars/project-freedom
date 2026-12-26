@@ -276,7 +276,7 @@ func test_a_veteran_chooses_one_skill_for_good() -> void:
 	play(c, false, {}, ["Corin", "Vale", "Marek"])
 	same(c.roster().filter(func(d: Dictionary) -> bool: return not d.learns.is_empty()).map(func(d: Dictionary) -> String: return d.name), ["Corin"], "after two, also when one failed")
 	yes(not c.learn("Corin", "climb") and not c.learn("Vale", "climb"), "of his own type, and only a veteran")
-	yes(c.learn("Corin", "knife") and not c.learn("Corin", "stow"), "one, for good")
+	yes(c.learn("Corin", "knife") and not c.learn("Corin", "pull"), "one, for good")
 	c.begin(["Corin", "Vale", "Marek"])
 	same([c.mission.soldiers[0].skill, c.mission.soldiers[0].left("knife"), c.mission.soldiers[1].skill], ["knife", 1, ""], "and he has it in the next")
 

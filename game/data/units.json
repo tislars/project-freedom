@@ -10,7 +10,7 @@
   ],
   "skills": [
     {"id": "knife", "type": "scout", "name": "Knife", "text": "Throw a knife, once per mission: a takedown from up to 4 hexes, only while hidden."},
-    {"id": "stow", "type": "scout", "name": "Hide body", "text": "Hide an enemy who fell next to you. Nobody finds him, but his report is still missed."},
+    {"id": "pull", "type": "scout", "name": "Pull in", "text": "A takedown that drags him to your hex, also through a window."},
     {"id": "climb", "type": "rifleman", "name": "Climb", "text": "Go over a low wall, a hedge or a fence, or through a window."},
     {"id": "trap", "type": "rifleman", "name": "Tripwire", "text": "Lay a grenade next to you. It goes off under the first enemy who comes there."},
     {"id": "cut_down", "type": "gunner", "name": "Cut down", "text": "Shoot a hole in a hedge or wire, from afar."},
@@ -26,7 +26,7 @@
     "grenades": {"uses": 2, "range": 6, "blast": 1, "damage": 3, "noise": 3},
     "suppress": {"blast": 2, "noise": 3},
     "lane": {"length": 6, "noise": 0, "noise_fired": 3},
-    "observe": {"noise": 0},
+    "observe": {"noise": 0, "near": 6},
     "takedown": {"range": 1, "damage": 6, "noise": 0},
     "knock_out": {"range": 1, "damage": 6, "turns": 1, "noise": 0},
     "charge": {"uses": 2, "range": 1, "blast": 1, "damage": 8, "blast_far": 2, "damage_far": 4, "noise": 0},
@@ -34,7 +34,7 @@
     "work": {"turns": 2, "turns_engineer": 1, "noise": 0},
     "leave": {"noise": 0, "clear": 8, "clear_quiet": 0},
     "knife": {"uses": 1, "range": 4, "damage": 6, "noise": 0},
-    "stow": {"noise": 0},
+    "pull": {"noise": 0},
     "climb": {"noise": 1},
     "trap": {"takes": "grenades", "damage": 3, "noise": 0, "noise_fired": 3},
     "cut_down": {"noise": 3},
@@ -44,7 +44,7 @@
     "open": {"range": 1, "turns": 1, "noise": 0, "noise_door": 2}
   },
   "senses": {"dark": 4, "light": 8, "noise": [0, 4, 7, 999], "engine": 5},
-  "alarm": {"report": 4, "signs": 2, "calm": 3, "wave": 5, "apart": 4},
+  "alarm": {"report": 4, "signs": 2, "calm": 3, "wave": 5, "apart": 4, "sweep": 8, "sweep_turns": 5},
   "moving": {"walk": {"noise": 1}, "sneak": {"noise": 0}, "crawl": {"noise": 0, "most": 2}},
   "odds": {
     "base": 75, "least": 5, "most": 100, "enemy_shoots_from": 45,

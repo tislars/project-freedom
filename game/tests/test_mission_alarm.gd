@@ -334,7 +334,7 @@ func test_what_the_lamp_tells() -> void:
 	var m := fresh()
 	ours(m, "rifleman", 5, 5)
 	theirs(m, 36, 2, 0)
-	same(m.lamp(), {"state": "quiet", "signs": 0, "signs_most": 2, "report": -1, "wave": -1, "unseen": -1, "unseen_most": 3, "flag": -1, "cut": 0, "from": PackedStringArray()}, "at first nothing")
+	same(m.lamp(), {"state": "quiet", "signs": 0, "signs_most": 2, "report": -1, "wave": -1, "unseen": -1, "unseen_most": 3, "flag": -1, "searches": 0, "cut": 0, "from": PackedStringArray()}, "at first nothing")
 	for t in 4:
 		m.end_turn()
 	same(m.lamp().report, -1, "you didn't see them report")

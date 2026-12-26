@@ -5,7 +5,7 @@ extends RefCounted
 
 const TIP := "Bullets do nothing to a tank. A charge under it or next to it does, or a grenade from right beside or behind it."
 const BODY := 130  ## How near to its middle a line of sight must pass to be stopped, in centimetres.
-const HARMLESS: Array[String] = ["shoot", "suppress", "storm", "takedown", "knock_out", "knife"]
+const HARMLESS: Array[String] = ["shoot", "suppress", "storm", "takedown", "knock_out", "knife", "pull"]
 
 
 ## How many hexes around his own someone takes up.

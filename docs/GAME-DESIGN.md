@@ -137,7 +137,7 @@ And what only they can do:
 | | | | **Grenades**, 2 per mission | Throw up to 6 hexes, where the way is clear. Always 3 to everyone on that hex and next to it, friends too. Cover doesn't help | 3 |
 | **Machine gunner** holds them down | 8 | 16 | **Suppress** | Pins the target and enemies on foot within 2 hexes of it, without damage. Only if the gun didn't move | 3 |
 | | | | **Fire lane** | A straight line of 6 hexes, within range and in view. Until your next turn, every enemy on foot that enters one is pinned and stops | 0, then 3 |
-| **Scout** knows and strikes | 12 | 10 | **Observe** | Shows the whole route, reports and alarm post of an enemy in view, for the rest of the mission | 0 |
+| **Scout** knows and strikes | 12 | 10 | **Observe** | Shows the whole route, reports and alarm post of an enemy in view, for the rest of the mission. Within 6 hexes also what he lets slip | 0 |
 | | | | **Takedown** | Always 6 on an enemy on foot next to you, only if you are hidden. Doesn't give you away | 0 |
 | **Engineer** makes a way | 10 | 8 | **Charge**, 2 per mission | Place it next to you. In a later turn, set it off from anywhere: 8 on that hex and next to it, 4 one hex further, friends too. Breaks walls | 0, blast 3 |
 | | | | **Open the way** | Open wire, a hedge or a locked door next to you, or cut the telephone. Ready next turn | 0 or 2 |
@@ -255,7 +255,11 @@ This is what stops you from waiting in a wood and taking them one by one.
 | **Alarm** | Guards stay, patrols go to their alarm posts, the reserve attacks the place where you were last seen or heard, and reinforcements come, in 5 turns unless the mission says otherwise |
 
 - **Reinforcements come as two pairs from two sides.** The pair with the machine gun goes to the objective. The other joins the reserve: it comes to where you were last seen or heard. So who lies still after a shot gets visitors from behind. Once they are called, the lamp says how soon they come and from which sides of the map.
-- After 3 turns in which nobody sees or hears you, the alarm drops to suspicious. It never becomes quiet again, and all stay at their posts. Losses until then are known and count no more: two new signs make a new alarm. The reserve goes back to its place.
+- **They search the houses.** Once one of the reserve has been at that place and found nobody, they search every house within 8 hexes of it, one by one, the nearest to them first, and each once. They look into every corner, and who is right next to one of them is found, in cover or not. They only know the place, never where you are: a new call is a new place, and draws them away.
+  - Who finds you that way shoots a turn later, also in the alarm. So a friend behind the door has a turn.
+  - When the alarm is over they finish it, for 5 turns at most, and then go back.
+  - The preview says it when he would hide in such a house. The ghost of a man who searches goes into the next one.
+- After 3 turns in which nobody sees or hears you, the alarm drops to suspicious. It never becomes quiet again, and all stay at their posts. Losses until then are known and count no more: two new signs make a new alarm. The reserve goes back to its place, after the houses.
 - Reinforcements that were called still come.
 
 **The telephone.** On some maps one telephone calls the reinforcements. Break it, and no alarm brings them.
@@ -271,6 +275,7 @@ This is what stops you from waiting in a wood and taking them one by one.
 
 - Each group acts only on what it saw and heard itself, and on what was called in. A call tells who was seen, and where.
 - You see a faint ghost of where each seen group will be after its next turn, if nothing disturbs it. *Observe* shows the whole route.
+- Some men know something. You see a small sign beside them once they are in view, not what it is. A scout who observes such a man within 6 hexes hears where another is: who is in a house, where the reserve waits, or the round of a patrol. It stays on the map, with that man's orders. In five missions there is one such man, and another in each set of routes. It is never needed.
 - A preview only knows the groups you know. It then says "if unseen". That is the one case in which *sure* can turn out not to be.
 - *Hidden* in a preview is about now. So it also warns when the ghost of an enemy comes to see him there, and when his way goes through what an enemy you lost sight of was looking at, also for who is seen already. And when he ends within 4 hexes of where you lost one: that one may have turned.
 - A move goes round the red of enemies you know, when there is such a way at the same pace.
@@ -363,7 +368,7 @@ This is the first version: ten missions made, seven played.
 | Type | Skill | Rule | Noise |
 | --- | --- | --- | --- |
 | **Scout** | **Knife**, 1 per mission | Always 6 on an enemy in view up to 4 hexes away, only if hidden. Doesn't give you away | 0 |
-| | **Hide body** | An enemy who fell next to you is never found. He still misses his report | 0 |
+| | **Pull in** | A takedown that drags him to your hex, also through a window. So the body lies with you, and not where he stood | 0 |
 | **Rifleman** | **Climb** | One hex over a low wall, sandbags, a hedge or a fence, or through a window. Not when pinned | 1 |
 | | **Tripwire** | Lay one of your grenades next to you. It goes off under the first enemy who comes there: 3 to everyone on that hex and next to it, friends too, and he stops | 0, then 3 |
 | **Machine gunner** | **Cut down** | Shoot a hole in the hedge or wire right in front of a hex in range and in view. Gives you away, as an attack does | 3 |

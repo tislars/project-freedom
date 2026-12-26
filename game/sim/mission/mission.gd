@@ -4,7 +4,7 @@ extends RefCounted
 ## Each action returns what happened, as events that a screen plays one after another (docs/MISSION-API.md). An action that isn't allowed returns none and changes nothing.
 ## What an action would do is worked out in Plans, and what the enemy does in Guards.
 
-const VERSION := 5  ## One more when a saved mission can no longer be read as it is.
+const VERSION := 6  ## One more when a saved mission can no longer be read as it is.
 
 var id: String  ## Its file in data/missions/.
 var name: String
@@ -12,6 +12,8 @@ var setup: Dictionary = {}  ## How it began: "start" and "set", when there was a
 var level_id: String
 var level: Level
 var soldiers: Array[Squad] = []
+var _ghosts_when: int = 0  ## The mission as it was when the ghosts were worked out: the screen asks for them many times. Neither is saved.
+var _ghosts: Array[Dictionary] = []
 var tanks: Array[Squad] = []  ## Those of the soldiers that are a tank, also as a wreck.
 var groups: Dictionary = {}  ## Of the enemy: name -> Group
 var win: Dictionary = {}  ## What has to be done, from its data, see Job. Empty: nothing, and it never ends.
@@ -72,6 +74,7 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 		s.stays = d.get("stays", false)
 		s.group.role = d.get("role", "")
 		s.group.tells = s.group.tells or d.get("tells", false)
+		s.group.slips = d.get("slips", s.group.slips)
 		if d.has("alarm_post"):
 			s.alarm_post = Vector2i(m.level.at(int(d.alarm_post[0]), int(d.alarm_post[1])), int(d.alarm_post[2]) if d.alarm_post.size() > 2 else s.facing)
 	if data.has("alarm"):
@@ -236,6 +239,14 @@ func _group_sees(g: Group, s: Squad) -> bool:
 
 ## Where each enemy you know will be after its next turn, if nothing disturbs it: {"id", "path", "hex", "facing"}.
 func ghosts() -> Array[Dictionary]:
+	var now := hash(to_dict())
+	if _ghosts_when != now:
+		_ghosts_when = now
+		_ghosts = _next_places()
+	return _ghosts
+
+
+func _next_places() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	var gone := {}
 	for s in Guards.order(self):
@@ -246,9 +257,24 @@ func ghosts() -> Array[Dictionary]:
 	return list
 
 
+## Whether you see that an enemy knows something. Who observes him from near by hears what.
+func knows_something(soldier: int) -> bool:
+	return Talk.knows_something(self, soldiers[soldier])
+
+
+## Whom you only heard of: {"id", "hex", "inside"}, see Talk.
+func told() -> Array[Dictionary]:
+	return Talk.told(self)
+
+
 ## What the lamp shows: {"state", "signs", "signs_most", "report", "wave", "unseen", "unseen_most", "flag"}, see docs/MISSION-API.md. Empty when the mission has no alarm.
 func lamp() -> Dictionary:
 	return alarm.lamp(self) if alarm else {}
+
+
+## Whether they come to look in the house of a hex, because it is near where they think you are.
+func is_searched(hex: int) -> bool:
+	return Sweep.is_due(self, hex)
 
 
 ## The orders of an enemy that was observed: {"role", "route", "looks", "alarm_post"}. `route` is its stops, one for each turn: {"hex", "facing"}. Empty for others.
@@ -351,7 +377,7 @@ func within_reach(soldier: int, action: String) -> Dictionary:
 	for other in foes(s):
 		for pace: String in ["sneak", "walk"]:
 			for hex in way.hexes:
-				if not found.has(other.id) and way.pace(hex) == pace and level.is_next(hex, other.hex) and Plans.of(self, s, action, other.id, hex).problem == "":
+				if not found.has(other.id) and way.pace(hex) == pace and level.distance(hex, other.hex) == 1 and Plans.of(self, s, action, other.id, hex).problem == "":
 					found[other.id] = hex
 	return found
 

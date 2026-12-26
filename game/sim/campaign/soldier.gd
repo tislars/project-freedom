@@ -33,7 +33,7 @@ func to_dict() -> Dictionary:
 
 static func from_dict(d: Dictionary) -> Soldier:
 	var s := make(d.name, d.type)
-	s.skill = d.skill
+	s.skill = Skills.WAS.get(d.skill, d.skill)
 	s.missions = int(d.missions)
 	s.is_wounded = d.wounded
 	return s

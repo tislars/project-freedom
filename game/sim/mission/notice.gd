@@ -19,6 +19,7 @@ static func look_at(m: Mission, s: Squad) -> bool:
 	s.last_hex = s.hex
 	s.last_facing = s.facing
 	s.last_turn = m.turn
+	s.told = false
 	if not was and not m.is_open:
 		m._say({"kind": "spotted", "id": s.id, "at": s.hex, "facing": s.facing, "new": 1 if is_new else 0})
 	return is_new
@@ -52,7 +53,7 @@ static func _find_bodies(m: Mission, watcher: Squad) -> void:
 	if watcher.group.body != "" or watcher.group.mark == "!":
 		return
 	for s in m.soldiers:
-		if s.side == Squad.THEIRS and s.is_out() and not s.stowed and not s.group.counted and m.level.can_stand(s.hex) and not m._is_alive(s.group) \
+		if s.side == Squad.THEIRS and s.is_out() and not s.group.counted and m.level.can_stand(s.hex) and not m._is_alive(s.group) \
 				and m.level.distance(watcher.hex, s.hex) <= Senses.sight(m, s.hex) and m.level.in_front(watcher.hex, watcher.facing, s.hex) and m.sees(watcher.hex, s.hex, true):
 			watcher.group.body = s.group.name
 			watcher.group.body_at = s.hex

@@ -355,7 +355,7 @@ static func from_dict(d: Dictionary, on_road: Dictionary = story) -> Campaign:
 static func fits(d: Dictionary, on_road: Dictionary = story) -> bool:
 	var ids: Array = on_road.missions.map(func(one: Dictionary) -> String: return one.id) + [""]
 	return d.at in ids and d.history.all(func(one: Dictionary) -> bool: return one.id in ids) and (d.team + ([d.missing] if d.get("missing", {}) else [])).all(func(one: Dictionary) -> bool:
-		return SquadType.all.has(one.type) and (one.skill == "" or one.skill in Skills.ALL))
+		return SquadType.all.has(one.type) and (one.skill == "" or one.skill in Skills.ALL or Skills.WAS.has(one.skill)))
 
 
 static func _stamp(level_id: String) -> String:

@@ -31,6 +31,7 @@ static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_
 	var number := with_seed
 	var choice := {}
 	var held := {}
+	var learnt := {}
 	for line in text.split("\n"):
 		var words := line.get_slice("#", 0).split(" ", false)
 		if words.size() == 2 and words[0] == "mission":
@@ -41,7 +42,13 @@ static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_
 			choice[words[0]] = words[1] if words[0] == "start" else words[1].to_int()
 		elif words.size() == 3 and words[0] == "held":
 			held = {"name": words[1], "type": words[2], "strength": Soldier.hurt(words[2])}
-	return on(Mission.start(mission, maxi(number, 0), choice, held), text, with_maps, as_player)
+		elif words.size() == 3 and words[0] == "skill":
+			learnt[words[1]] = words[2]
+	var m_ := Mission.start(mission, maxi(number, 0), choice, held)
+	for s in m_.soldiers:
+		if s.side == Squad.OURS and learnt.has(s.name):
+			s.learn(learnt[s.name])
+	return on(m_, text, with_maps, as_player)
 
 
 ## Plays the text of a route on a mission that has started.
@@ -106,7 +113,7 @@ func _wrong(what: String) -> void:
 
 func _read(line: String) -> void:
 	var words := line.split(" ", false)
-	if words.is_empty() or words[0] in ["mission", "seed", "start", "set", "held"]:
+	if words.is_empty() or words[0] in ["mission", "seed", "start", "set", "skill", "held"]:
 		return
 	match words[0]:
 		"turn":
@@ -270,6 +277,9 @@ func _head() -> void:
 	for s in m.soldiers:
 		if s.is_there() and s.side == Squad.OURS:
 			story.append("  %-8s %-8s %2d %s" % [s.name, _at(s.hex), s.strength, "down" if s.is_down() else ("hidden" if Senses.is_hidden(m, s, s.hex, true, true, false) else ("exposed" if s.exposed else "in their red"))])
+	for s in m.soldiers:
+		if only_known and m.knows_something(s.id):
+			story.append("  %s at %s knows something" % [_who(s.id), _at(s.hex)])
 	if maps:
 		story.append(draw(m, only_known))
 
@@ -353,16 +363,18 @@ func _note(events: Array[Dictionary]) -> void:
 				story.append("     %s is down" % _who(e.id))
 			"pinned", "out", "exposed", "hidden", "home", "freed", "ready", "call", "rescued", "too_near":
 				story.append("     %s: %s" % [_who(e.get("target", e.id)), e.kind])
-			"suppress", "storm", "takedown", "knock_out", "cold", "woke", "grenade", "stone", "lane_fires", "blast", "work", "lane":
+			"suppress", "storm", "takedown", "pull", "dragged", "knock_out", "cold", "woke", "grenade", "stone", "lane_fires", "blast", "work", "lane":
 				if e.get("id", -1) < 0 or m.soldiers[e.id].side == Squad.THEIRS or story.is_empty() or not story[-1].begins_with("  " + m.soldiers[e.id].name):
 					story.append("     %s: %s %s" % [_who(e.id), e.kind, _at(e.get("at", -1))])
+			"slipped":
+				story.append("     %s lets slip where %s" % [_who(e.id), ", ".join(Array(e.about).map(func(id: int) -> String: return "%s is, at %s" % [_who(id), _at(m.soldiers[id].hex)])) if not e.about.is_empty() else "nobody is"])
 			"alarm":
 				story.append("     The alarm is now: " + e.state)
 			"sign", "wave", "job", "opened":
 				story.append("     %s %s" % [e.kind, e.get("signs", e.get("state", ""))])
 			"end":
 				story.append("== " + ("Won" if e.won == 1 else "Lost"))
-		if e.kind in ["storm", "takedown", "knock_out", "grenade", "suppress", "shot", "stone", "charge", "blast", "work", "rescued", "observe", "open", "lane"] and e.id >= 0 and m.soldiers[e.id].side == Squad.OURS:
+		if e.kind in ["storm", "takedown", "pull", "knock_out", "grenade", "suppress", "shot", "stone", "charge", "blast", "work", "rescued", "observe", "open", "lane"] and e.id >= 0 and m.soldiers[e.id].side == Squad.OURS:
 			_acts += 1
 	for s in m.soldiers:
 		if s.side == Squad.OURS or (only_known and not s.is_out() and s not in m.known(Squad.OURS)):

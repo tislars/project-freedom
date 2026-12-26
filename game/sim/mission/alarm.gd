@@ -12,6 +12,11 @@ static var numbers: Dictionary = SquadType.data.alarm
 var state: String = QUIET
 var signs: int = 0  ## Groups that were missed, since the last alarm.
 var flag: int = -1  ## Where they think you are: the place of the last call.
+var sought: int = -1  ## The last flag, as long as they search the houses near it, see Sweep.
+var unsearched: PackedInt32Array = []  ## What the reserve still has to look at in them.
+var is_searching: bool = false  ## One of the reserve has been at the flag, so now they search.
+var _seen_when: Array = []  ## For what Sweep worked out what is seen from where. Neither is saved.
+var _seen_from: Dictionary = {}
 var heard: int = 0  ## The turn of the last call.
 var due: int = 0  ## The turn in which the reinforcements come, 0 when nobody has called them.
 var wave_in: int = 0  ## How many turns after the call that is.
@@ -47,7 +52,7 @@ static func report_in(turn: int) -> int:
 ## What your side may know of it.
 func lamp(m: Mission) -> Dictionary:
 	return {"state": state, "signs": signs, "signs_most": int(numbers.signs), "report": report_in(m.turn) if reports_known else -1,
-			"wave": maxi(due - m.turn, 0) if due > 0 and not wave.is_empty() else -1, "unseen": maxi(m.turn - 1 - heard, 0) if is_on() else -1, "unseen_most": int(numbers.calm), "flag": flag,
+			"wave": maxi(due - m.turn, 0) if due > 0 and not wave.is_empty() else -1, "unseen": maxi(m.turn - 1 - heard, 0) if is_on() else -1, "unseen_most": int(numbers.calm), "flag": flag, "searches": 1 if not is_on() and is_searching and not Sweep.is_done(m) else 0,
 			"cut": 1 if m.level.is_cut_off and due == 0 and not wave.is_empty() else 0, "from": sides(m.level) if due > 0 else PackedStringArray()}
 
 
@@ -78,6 +83,8 @@ func begin(m: Mission) -> void:
 			callers.append(g)
 	if is_on() and callers.is_empty() and m.turn - heard >= int(numbers.calm):
 		_calm_down(m)
+	if Sweep.is_done(m):
+		Sweep.plan(m, -1)
 	for g: Group in m.groups.values():
 		if g.body != "" and m._is_awake(g):
 			_miss(m, m.groups[g.body], g.body_at)
@@ -102,6 +109,7 @@ func _take_calls(m: Mission, callers: Array[Group]) -> void:
 			if s.group == g and not s.is_out() and not is_on():
 				m._say({"kind": "call", "id": s.id, "at": s.hex})
 				break
+	Sweep.plan(m, flag)
 	if is_on() and flag != was:
 		m._say({"kind": "flag", "at": flag})
 	for g in callers:
@@ -143,6 +151,7 @@ func _count(m: Mission, last: int) -> void:
 	m._say({"kind": "sign", "signs": signs, "phone": 1 if last == m.level.telephone else 0})
 	if signs >= int(numbers.signs):
 		flag = last
+		Sweep.plan(m, flag)
 		heard = m.turn
 		_raise(m)
 		return
@@ -158,6 +167,7 @@ func _set_state(m: Mission, to: String) -> void:
 
 ## The reserve goes to look, not all on one spot.
 func _search(m: Mission, place: int) -> void:
+	Sweep.plan(m, -1)  # This comes first.
 	var goals := PackedInt32Array()
 	for s in m._enemies():
 		if s.group.role != "reserve" or s.group.mark == "!":
@@ -201,6 +211,7 @@ func _raise(m: Mission) -> void:
 func _calm_down(m: Mission) -> void:
 	signs = 0
 	flag = -1
+	var goes_on := Sweep.go_on(m)
 	line_missed = m.level.is_cut_off
 	_set_state(m, SUSPICIOUS)
 	for g: Group in m.groups.values():
@@ -208,7 +219,7 @@ func _calm_down(m: Mission) -> void:
 		g.knows.clear()
 		g.place = -1
 		if m._is_alive(g):
-			g.mark = ""
+			g.mark = "?" if goes_on and g.role == "reserve" else ""
 			Notice.say_mark(m, g)
 	for s in m._enemies():
 		s.errand = "back"
@@ -229,7 +240,7 @@ func _arrive(m: Mission) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"state": state, "signs": signs, "flag": flag, "heard": heard, "due": due, "wave_in": wave_in, "early": early, "wave": wave.duplicate(true), "reports_known": reports_known, "line_missed": line_missed}
+	return {"state": state, "signs": signs, "flag": flag, "sought": sought, "unsearched": Array(unsearched), "is_searching": is_searching, "heard": heard, "due": due, "wave_in": wave_in, "early": early, "wave": wave.duplicate(true), "reports_known": reports_known, "line_missed": line_missed}
 
 
 ## With whole numbers, see Mission.whole().

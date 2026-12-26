@@ -59,7 +59,9 @@ func play_bridge() -> void:
 ## The jobs, the alarm and getting out, on the level of the bridge guard.
 func play_jobs() -> void:
 	await _orders()
+	await _he_talks()
 	await _alarm_and_wave()
+	await _they_search()
 	await _blow_the_bridge()
 	await _get_out()
 	await _get_clear()
@@ -201,6 +203,9 @@ func picture(name: String) -> void:
 	if calls > CALLS:
 		print("     %d draw calls in %s" % [calls, name])
 	most_calls = maxi(most_calls, calls)
+	if memory() > MEMORY:  # Those of the mission before may still be on their way out. What stays is too much.
+		print("     %.0f MB in %s" % [memory(), name])
+		await f.wait(0.5)
 	most_memory = maxf(most_memory, memory())
 
 
@@ -779,6 +784,34 @@ func _orders() -> void:
 	await picture("orders")
 
 
+## Who carries the sign lets something slip, but only to who is near.
+func _he_talks() -> void:
+	for large: bool in [false, true]:
+		Comfort.turn("larger_text", large)
+		var data := Setup.fill(Setup.read("halden"), 0, {"start": "south", "set": 0})
+		data.soldiers[0].merge({"hex": [27, 15] if not large else [25, 16], "facing": 3}, true)
+		var m := Mission.from_data(data, 5)
+		m.id = "halden"
+		await _open(m)
+		var man := m.soldiers.filter(func(one: Squad) -> bool: return one.group != null and one.group.slips != "")[0] as Squad
+		var gun := m.soldiers.filter(func(one: Squad) -> bool: return one.name == "Gun")[0] as Squad
+		check(s.signs.people.filter(func(one: Dictionary) -> bool: return one.talks).map(func(one: Dictionary) -> int: return one.id) == [man.id], "one has the sign")
+		check(s.signs.notes.size() == 1, "nothing is told yet")
+		await f.show(man.hex)
+		await f.tap(f.body(man.id))
+		check("knows something" in s.bar.line, "a tap says so: " + s.bar.line)
+		await picture("talks" + ("-large" if large else ""))
+		await strike(0, "observe", man.id)
+		if not large:
+			check(s.studied == man.id and m.told().is_empty() and m.knows_something(man.id), "from afar only his orders: " + s.bar.line)
+			continue
+		check(m.told().size() == 1 and s.signs.notes.any(func(note: Dictionary) -> bool: return note.text == "Machine gunner") and "in that house" in s.bar.line, "now you know who is inside: " + s.bar.line)
+		check(s.signs.orders.size() == 2 and not s.views.has(gun.id), "his orders are drawn, and he isn't in view")
+		await f.show(gun.hex)
+		await picture("talked-large")
+	Comfort.turn("larger_text", false)
+
+
 func _alarm_and_wave() -> void:
 	await bridge([["Harker", "rifleman", 22, 13, 5], ["Corin", "scout", 14, 23, 0]], [["enemy_rifleman", 28, 11, 3], ["enemy_rifleman", 25, 9, 2]], {"kind": "take", "place": "bridge"},
 			{"alarm": {"wave_in": 3, "wave": [{"type": "enemy_rifleman", "hex": [11, 10], "facing": 0, "goal": [19, 11, 0]}, {"type": "enemy_rifleman", "hex": [11, 11], "facing": 0, "goal": [20, 12, 0]}]}})
@@ -798,6 +831,32 @@ func _alarm_and_wave() -> void:
 			await end_turn()
 	check(s.mission.over != "" or s.mission.lamp().wave < 0 and "Reinforcements" not in s.lamp.facts, "the reinforcements came: " + s.lamp.facts)
 	await picture("wave")
+
+
+## Whoever looks for you shows with his ghost which house is next, and who wants to hide there is warned.
+func _they_search() -> void:
+	await bridge([["Harker", "rifleman", 14, 21, 5], ["Corin", "scout", 22, 23, 5]], [["enemy_rifleman", 24, 20, 0, {"role": "reserve"}]], {"kind": "take", "place": "bridge"}, {"alarm": {"wave": []}}, func(m: Mission) -> void:
+		m.alarm.flag = m.level.at(20, 17)
+		m.alarm.heard = 1
+		m.alarm._raise(m)
+		Sweep.plan(m, m.alarm.flag)
+		m.alarm.is_searching = true)
+	var barn: int = s.mission.level.houses.find("barn")
+	check(s.mission.level.house[s.mission.ghosts()[0].hex] == barn, "his ghost goes into the barn")
+	await picture("search")
+	var inside := -1
+	for hex in s.mission.reach(0).hexes:
+		if s.mission.level.house[hex] == barn and s.mission.preview(0, "move", hex).hidden == 1:
+			inside = hex
+	await choose(0)
+	await f.tap(f.hex_at(inside))
+	check("They will search that house" in s.bar.line, "the line warns: " + s.bar.line)
+	await picture("search-warning")
+	s.mission.alarm._calm_down(s.mission)
+	s.lamp_now = s.mission.lamp()
+	s._refresh()
+	check("They search houses" in s.lamp.facts, "and after the alarm the lamp: " + s.lamp.facts)
+	await picture("search-after")
 
 
 func _blow_the_bridge() -> void:
@@ -962,7 +1021,7 @@ func _skills_one() -> void:
 	await bridge([["Corin", "scout", 20, 13, 0, "knife"], ["Harker", "rifleman", 8, 8, 4, "climb"], ["Brandt", "gunner", 7, 10, 5, "go"]], [["enemy_rifleman", 23, 13, 0]], {"kind": "all_out"})
 	await strike(0, "knife", 3)
 	check(s.mission.soldiers[3].is_out(), "the knife takes him out")
-	await bridge([["Corin", "scout", 20, 13, 0, "stow"], ["Harker", "rifleman", 8, 8, 4, "climb"], ["Brandt", "gunner", 7, 10, 5, "go"]], [["enemy_rifleman", 21, 13, 0], ["enemy_rifleman", 17, 3, 3]], {"kind": "all_out"}, {"alarm": {}})  # Bodies only matter with an alarm.
+	await bridge([["Corin", "scout", 20, 6, 0, "pull"], ["Harker", "rifleman", 8, 8, 4, "climb"], ["Brandt", "gunner", 7, 10, 5, "go"]], [["enemy_rifleman", 21, 6, 0], ["enemy_rifleman", 17, 3, 3]], {"kind": "all_out"}, {"alarm": {}})
 	await go(1, 7, 8)
 	await strike(2, "go", 1)
 	check(not s.mission.reach(1).hexes.is_empty(), "Go! lets Harker move once more")
@@ -972,11 +1031,14 @@ func _skills_one() -> void:
 	await picture("climb")
 	await confirm()
 	check(s.mission.level.row(s.mission.soldiers[1].hex) == 7, "Harker is over the hedge")
-	await strike(0, "takedown", 3)
-	await end_turn()
-	await aim(0, "stow", spot(21, 13))
+	await choose(0)
+	await f.press(s.bar.actions["pull"])
+	check(s.target == 3 and "where Corin is" in s.bar.line, "through the window, and it says where the body will lie: " + s.bar.line)
+	await picture("pull")
+	await f.wait(0.4)
 	await confirm()
-	check(not s.views[3].visible, "nobody sees the body any more")
+	check(s.mission.soldiers[3].is_out() and s.views[3].visible and s.views[3].ground == Vector2(s.mission.level.centre(spot(20, 6))), "he lies outside, with Corin")
+	await picture("pulled")
 
 
 func _skills_two() -> void:

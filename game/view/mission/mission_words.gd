@@ -3,14 +3,14 @@ extends RefCounted
 ## Turns what the rules say into one line of text for the bar.
 
 const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", "takedown": "take him down", "knock_out": "knock him out", "grenades": "throw", "distract": "throw the stone", "lane": "lay the lane", "rescue": "rescue him", "observe": "watch him and learn his orders", "charge": "lay the charge", "open": "open it", "set_off": "set it off", "work": "work on the big charge", "leave": "leave",
-		"knife": "throw the knife", "stow": "hide the body", "climb": "climb over", "trap": "lay the tripwire", "cut_down": "shoot a hole in it", "go": "send him on", "fuse": "lay the charge", "patch": "patch him up"}
+		"knife": "throw the knife", "pull": "pull him in", "climb": "climb over", "trap": "lay the tripwire", "cut_down": "shoot a hole in it", "go": "send him on", "fuse": "lay the charge", "patch": "patch him up"}
 const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look. Right next to him he only knocks.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open or cut.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.",
-		"stow": "Tap the body that has to go.", "climb": "Tap the other side.", "trap": "Tap a marked hex to lay the tripwire there.", "cut_down": "Tap a marked hex: a hole comes in what stands before it.", "fuse": "Tap a marked hex. It goes off by itself, after their second turn."}
+		"climb": "Tap the other side.", "trap": "Tap a marked hex to lay the tripwire there.", "cut_down": "Tap a marked hex: a hole comes in what stands before it.", "fuse": "Tap a marked hex. It goes off by itself, after their second turn."}
 const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "the charge", "work": "lay it here", "leave": "over the edge", "observe": "his orders",
-		"knife": "%d left", "stow": "next to him", "climb": "over or through", "trap": "%d left", "cut_down": "hedge or wire", "go": "a friend", "rescue": "back with 3", "fuse": "%d left", "patch": "%d left"}
+		"knife": "%d left", "pull": "to his hex", "climb": "over or through", "trap": "%d left", "cut_down": "hedge or wire", "go": "a friend", "rescue": "back with 3", "fuse": "%d left", "patch": "%d left"}
 ## What it brings, when that isn't damage.
 const BRINGS := {"knock_out": "wakes after your next turn", "suppress": "they can't watch, and hardly shoot", "lane": "pins and stops who enters", "observe": "you learn his orders", "charge": "set it off from next turn", "fuse": "goes off in two turns, by itself", "set_off": "goes off now", "leave": "he is home", "open": "open next turn", "trap": "for who steps on it",
-		"stow": "nobody will find him", "go": "he may move once more", "patch": "3 strength back", "cut_down": "makes a hole"}
+		"go": "he may move once more", "patch": "3 strength back", "cut_down": "makes a hole"}
 
 ## Whether he slips away after the enemy's turn, from where he is. Never who is too near.
 const WAY_HOME := {"slip": ", and can slip away", "near": ", but too near them to slip away", "again": ", but someone is too near to slip away"}
@@ -19,7 +19,7 @@ const WAY_HOME := {"slip": ", and can slip away", "near": ", but too near them t
 const TANK := "A tank. You hear it everywhere, and near it nobody hears a small noise. It sees and shoots only to its front."
 
 ## What to know when something happens for the first time, the most urgent first. At most 10 words.
-const FIRST_TIMES := {"down": "Bring a friend next to him, to rescue him.", "knows": "He knows. Stop him, or get out of his sight.", "wonder": "He noticed something and comes to look. Stay hidden.", "report": "They report every %d turns. A missing man is noticed."}
+const FIRST_TIMES := {"down": "Bring a friend next to him, to rescue him.", "knows": "He knows. Stop him, or get out of his sight.", "wonder": "He noticed something and comes to look. Stay hidden.", "report": "They report every %d turns. A missing man is noticed.", "talks": "He knows something. Observe him from near by."}
 
 
 ## `lamp` is that of the mission: someone who knows can still call the others while there is no alarm.
@@ -89,6 +89,8 @@ static func lamp(now: Dictionary) -> Array[String]:
 		elif now.cut == 1:
 			facts.append("{phone_cut} No reinforcements")
 	else:
+		if now.get("searches", 0) == 1:
+			facts.append("They search houses")
 		facts.append("Men missed %s{to}{alert}" % _steps(now.signs, now.signs_most))
 		if now.report >= 0:
 			facts.append("{fuse} Report %s" % ("after this turn" if now.report == 0 else "in %d turn%s" % [now.report, "" if now.report == 1 else "s"]))
@@ -114,6 +116,26 @@ static func orders(o: Dictionary) -> String:
 	elif o.alarm_post >= 0:
 		text += ". The flag is his post in the alarm"
 	return text
+
+
+## What he let slip, from the event. Those men are on the map now.
+static func slipped(m: Mission, e: Dictionary) -> String:
+	if e.about.is_empty():
+		return "He knows of nobody who is still there"
+	var s := m.soldiers[e.about[0]]
+	var inside: bool = m.level.house[e.hexes[0]] >= 0
+	if s.group.role == "reserve":
+		return "He lets slip where the reserve waits"
+	if inside and s.route.size() < 2:
+		return "He lets slip that a %s is in that house" % s.type.name.to_lower()
+	return "He lets slip the round of another" if s.route.size() > 1 else "He lets slip where another stands"
+
+
+## The name on the map of men you only heard of, in one house.
+static func hearsay(m: Mission, ids: Array) -> String:
+	var s := m.soldiers[ids[0]]
+	var who: String = "Reserve" if s.group.role == "reserve" else s.type.name
+	return who if ids.size() == 1 else "%s: %d men" % [who, ids.size()]
 
 
 ## One of yours who lies there.
@@ -151,6 +173,8 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		text += {"slip": ". He can slip away from there", "near": ". Hidden, but too near them to slip away"}.get(m.way_home(s.id, plan), ". He stays hidden")
 	elif plan.eyes.any(func(eye: Dictionary) -> bool: return eye.at == plan.path[-1] and eye.sees == 1):
 		text += ", and stands in view there"
+	if plan.hidden == 1 and m.is_searched(plan.path[-1]):
+		text += ". They will search that house"
 	if m.level.is_night:
 		text += ", in the dark" if m.level.is_dark(plan.path[-1]) else ", in the light"
 	for room: Dictionary in m.rooms(s.id, plan.path[-1]):

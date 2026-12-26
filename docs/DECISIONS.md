@@ -1372,6 +1372,30 @@ That is about where it was with five missions (82, 68 and 72%). After the last c
 
 **Consequences:** a campaign saved halfway keeps the number it had left. A person plans better than the script, and may fight worse than it at the start: Lars has to feel whether six is right.
 
+## ADR-081: In the alarm they search the houses
+
+**Status:** Proposed
+
+**Context:** the reserve went to where you were last seen or heard, looked round and stopped (#189). In a house near it you were often safe until the alarm was over.
+
+**Decision:**
+- Once one of the reserve has been at the flag, they search the houses within 8 hexes of it, see `Sweep`. A hex is done when one of them stood where he would have found someone lying still there. So no corner is safe, and it always ends.
+- What is left is shared by the reserve, like a call. It is worked out from the flag alone (ADR-006). Guards, the pair at the objective, old hands and tanks don't search.
+- **It goes on after the alarm,** for at most 5 turns. The reserve needs one or two turns to get there and three quiet turns end the alarm, so within the alarm alone it hardly ever came to a house.
+- **Who finds you by searching shoots a turn later.** On the way to the flag the alarm has no such grace, as before. Without it, who sat behind a blind wall was shot before he could do anything.
+- The warnings: the ghost, the line of a preview, and the lamp after the alarm. The preview warns of all houses near the flag, also those already done, because you can't know that. That the lamp says they still search does tell a little about enemies out of view. Fair warning counts for more.
+
+**Measured.** A shot 6 hexes away on both sets of nine missions, and one man who lies still in a house, 165 places in all:
+
+| | Found within 12 turns | Within 3 | After the alarm |
+| --- | --- | --- | --- |
+| Before | 66% | 54% | 10% |
+| **Searching** | 100% | 65% | 33% |
+
+The written and scripted ways, 40 games on both sets of all ten missions, stay as they were: won and lost are the same to within 0.02 men on average. The simple commander never hides.
+
+**Consequences:** hiding in the open isn't searched. `camp` and `lie` are no worse than before. On Ostrel nobody finds them in the 12 turns they wait, so there is no alarm at all, and at Halden and Corvane they go on shooting, so the reserve knows where they are. What makes waiting cheap there is not the houses.
+
 ## ADR-082: Missing, not lost
 
 **Status:** Proposed
@@ -1400,6 +1424,38 @@ In the row "His place is kept" the script sent nobody for him either, so part of
 Played by hand at Halden from the north: the scout frees him on turn 4 without a sound, by waiting until the guard looks away. The bridge fell on turn 18 instead of about 10. Most tries that didn't wait ended in the alarm.
 
 **Consequences:** old saves have nobody missing, so no version is raised. The extra guard makes that one mission a little harder for who leaves him there. The table is from before the tank came to Brannock. With it, and 80 each, nobody missing against now: mixed 88 and 82%, ambush 75 and 75%, open 59 and 54%. At Brannock he is held far from its road, behind the hut in the north-west: in the wine house, tried first, he was one turn from the southern start. From the west a scout frees him on turn 6 against both sets, if he takes the guard when he looks away. The other places are only checked by tests, not played by hand.
+
+## ADR-083: Pull in takes the place of Hide body
+
+**Status:** Proposed
+
+**Context:** *Hide body* cost a scout his action of the next turn, for something that only mattered when a patrol came by. Nobody would choose it over the knife, and no written way used it (#189).
+
+**Decision:**
+- *Pull in* is a takedown that drags the man to the hex of the scout. The body can be found there, like any other, and no longer where he stood.
+- It also works through a window. Nothing else does that in silence, so a guard at a window is no longer safe from behind it, and a room can be a place to strike from.
+- Who looks at him at that moment sees him go, as with a takedown. The preview warns of that, and shows the body where it will lie.
+- It is silent. Noise 1 was tried first, so that *Takedown* stayed the better one near his friends. But near his friends is where you want a man to vanish: then it lost a man in one of 18 written ways and gained nothing in the others. A skill that takes two missions to earn may be the better takedown. The knife, once and from 4 hexes away, stays the other choice.
+- It is an action of its own in the bar, not a change of *Takedown*. You choose each time where the body lies.
+
+**Consequences:** a body is never hidden for good any more. An old save with *Hide body* has *Pull in* instead. The saved mission is version 6, so one that was halfway begins again from its briefing. The simple commander uses no skills, so its numbers stay. In 53 written ways with a takedown, *Pull in* instead of each one gave the same result in 51. In two it was worse: at Ostrel the body then lies where a patrol passes, and at Brannock one more man noticed something. So where he will lie still matters. The way `wendrel_b_pull` is made for it: the man in the garden sees the clerk's place through the kitchen door, but not the corner beside it. With a takedown on the same turn he finds the body in the next, and the alarm sounds.
+
+
+## ADR-084: What he lets slip
+
+**Status:** Proposed
+
+**Context:** *Observe* told only about the man himself, while the scout could mostly see that already. In Ostrel and Keldrow a runner tells where the job is, and that was the best use of it (#189).
+
+**Decision:**
+- An enemy can know about another: `slips` in the data, for each set of routes. Observing him within 6 hexes tells where that other is now, and his orders. That one rule gives three kinds: who is in a house, where the reserve waits, and the round of a patrol. The next report isn't one of them: observing anyone already tells it.
+- A small sign shows that he knows something, only while he is in view. It doesn't say what, or about whom.
+- Within 6 hexes, because *Observe* has no range. Without it you would hear everything from the first hedge. So it costs a detour, or a turn near him.
+- In five missions: Halden, Orrin, Corvane, Wendrel and Brannock. Not in Ostrel and Keldrow, which have their runner. Another man in each set, and nobody a scout can sneak up to in his first turn.
+- What you heard is where he was at that moment. The reserve's place goes off the map once it goes looking.
+
+**Consequences:** `Talk` holds the rule. A test plays the same turns with and without `slips`, and everything the player can ask is the same until he hears it, but for the sign. The simple commander doesn't observe, so its numbers stay. In the second set of Halden the written quiet way already observes the right man, on its way to the inn he tells about: there it is free. Everywhere else it takes a detour or another choice.
+
 ## ADR-085: One tank, with rules of its own
 
 **Status:** Proposed
