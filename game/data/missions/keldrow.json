@@ -32,10 +32,10 @@
         {"name": "Reserve", "type": "enemy_rifleman", "hex": [14, 12], "facing": 0, "role": "reserve"}
       ],
       "alarm": {"wave": [
-        {"name": "Lorry", "type": "enemy_rifleman", "hex": [39, 8], "facing": 3, "goal": [17, 18, 1], "group": "lorry 1"},
-        {"name": "Lorry", "type": "enemy_rifleman", "hex": [38, 9], "facing": 3, "goal": [15, 21, 2], "group": "lorry 1"},
-        {"name": "Lorry", "type": "enemy_gunner", "hex": [38, 8], "facing": 3, "goal": [18, 15, 0], "group": "lorry 2"},
-        {"name": "Lorry", "type": "enemy_rifleman", "hex": [37, 9], "facing": 3, "goal": [20, 8, 1], "group": "lorry 2"}
+        {"name": "Lorry", "type": "enemy_gunner", "hex": [39, 8], "facing": 3, "goal": [17, 18, 1], "group": "lorry"},
+        {"name": "Lorry", "type": "enemy_rifleman", "hex": [38, 9], "facing": 3, "goal": [15, 21, 2], "group": "lorry"},
+        {"name": "Track", "type": "enemy_rifleman", "hex": [18, 26], "facing": 4, "goal": [18, 15, 0], "group": "track", "role": "reserve"},
+        {"name": "Track", "type": "enemy_rifleman", "hex": [19, 27], "facing": 4, "goal": [20, 8, 1], "group": "track", "role": "reserve"}
       ]}
     },
     {
@@ -46,18 +46,18 @@
         {"name": "Door", "type": "enemy_rifleman", "hex": [16, 4], "facing": 3, "stays": true, "looks": [3, 3, 2, 3, 3, 3]},
         {"name": "Jailer", "type": "enemy_gunner", "hex": [21, 4], "facing": 0, "looks": [0, 0, 3, 0, 3]},
         {"name": "Yard", "type": "enemy_gunner", "hex": [21, 15], "facing": 1, "looks": [1, 2, 1, 1, 1, 0]},
-        {"name": "Track", "type": "enemy_rifleman", "hex": [27, 10], "facing": 0, "route": [[27, 10, 0], [27, 10, 0], [34, 10, 0], [34, 10, 1]], "group": "track"},
-        {"name": "Track", "type": "enemy_gunner", "hex": [26, 9], "facing": 0, "route": [[26, 9, 0], [26, 9, 0], [33, 9, 0], [33, 9, 1]], "group": "track"},
+        {"name": "Track", "type": "enemy_rifleman", "hex": [27, 10], "facing": 0, "route": [[27, 10, 0], [27, 10, 0], [34, 10, 0], [34, 10, 1]], "group": "cart"},
+        {"name": "Track", "type": "enemy_gunner", "hex": [26, 9], "facing": 0, "route": [[26, 9, 0], [26, 9, 0], [33, 9, 0], [33, 9, 1]], "group": "cart"},
         {"name": "Pit", "type": "enemy_rifleman", "hex": [26, 19], "facing": 1, "route": [[26, 19, 1], [32, 19, 3], [32, 19, 3], [26, 19, 1]]},
         {"name": "West", "type": "enemy_rifleman", "hex": [6, 9], "facing": 4, "route": [[6, 9, 4], [6, 9, 4], [6, 14, 0], [6, 14, 3]]},
         {"name": "Reserve", "type": "enemy_rifleman", "hex": [8, 18], "facing": 3, "role": "reserve"},
         {"name": "Reserve", "type": "enemy_rifleman", "hex": [11, 17], "facing": 3, "role": "reserve"}
       ],
       "alarm": {"wave": [
-        {"name": "Lorry", "type": "enemy_rifleman", "hex": [39, 8], "facing": 3, "goal": [20, 8, 1], "group": "lorry 1"},
-        {"name": "Lorry", "type": "enemy_rifleman", "hex": [38, 9], "facing": 3, "goal": [16, 3, 3], "group": "lorry 1"},
-        {"name": "Lorry", "type": "enemy_gunner", "hex": [38, 8], "facing": 3, "goal": [23, 7, 1], "group": "lorry 2"},
-        {"name": "Lorry", "type": "enemy_rifleman", "hex": [37, 9], "facing": 3, "goal": [18, 13, 2], "group": "lorry 2"}
+        {"name": "Lorry", "type": "enemy_gunner", "hex": [39, 8], "facing": 3, "goal": [20, 8, 1], "group": "lorry"},
+        {"name": "Lorry", "type": "enemy_rifleman", "hex": [38, 9], "facing": 3, "goal": [16, 3, 3], "group": "lorry"},
+        {"name": "Track", "type": "enemy_rifleman", "hex": [18, 26], "facing": 4, "goal": [23, 7, 1], "group": "track", "role": "reserve"},
+        {"name": "Track", "type": "enemy_rifleman", "hex": [19, 27], "facing": 4, "goal": [18, 13, 2], "group": "track", "role": "reserve"}
       ]}
     }
   ]
