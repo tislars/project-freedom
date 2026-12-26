@@ -1,0 +1,22 @@
+# Through the north shed, and after the man with the bread has gone, over the track into the kiln.
+mission keldrow
+seed 1
+set 1
+start west
+turn 1
+  Corin sneak 6,12 ; observe West
+turn 2
+  Corin creep 12,12
+turn 3
+  Corin creep 15,12 ; observe Yard
+turn 4
+  Corin observe Bread
+turn 5
+  Corin sneak 18,8
+turn 6
+  Corin sneak 18,5
+turn 7
+  Merrick sneak 17,5
+turn 8
+expect won
+expect losses 0

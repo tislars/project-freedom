@@ -1,0 +1,10 @@
+# One patrol falls without a sound, and then the whole team storms the sheds before the lorries come.
+mission keldrow
+seed 4
+set 0
+start west
+turn 1
+  Corin creep 6,10 ; takedown West
+turn 2
+fight 20
+expect won
