@@ -4,7 +4,7 @@ extends RefCounted
 ## Each action returns what happened, as events that a screen plays one after another (docs/MISSION-API.md). An action that isn't allowed returns none and changes nothing.
 ## What an action would do is worked out in Plans, and what the enemy does in Guards.
 
-const VERSION := 4  ## One more when a saved mission can no longer be read as it is.
+const VERSION := 5  ## One more when a saved mission can no longer be read as it is.
 
 var id: String  ## Its file in data/missions/.
 var name: String
@@ -181,6 +181,19 @@ func fates() -> Array[Dictionary]:
 func is_hidden(soldier: int) -> bool:
 	var s := soldiers[soldier]
 	return Senses.is_hidden(self, s, s.hex, s.is_still(), s.is_low(), true)
+
+
+## Whether he slips away at the end of the enemy's next turn as far as you can know, from where he stands or with the preview of what he does first: "" when nobody can now, "friend" when one is down, "seen" when he isn't hidden,
+## "near" a known enemy, "again" when someone was too near him on this hex a turn ago, or "slip". An enemy you don't know can still keep him there.
+func way_home(soldier: int, plan: Dictionary = {}) -> String:
+	var s := soldiers[soldier]
+	var path: PackedInt32Array = plan.get("path", PackedInt32Array([s.hex]))
+	return job.way_home(self, s, path[-1], plan.get("hidden", 1 if is_hidden(soldier) else 0) == 1)
+
+
+## The hexes too near an enemy you know, where he will be after his turn, to slip away from. Empty when nobody can be, or before the job is done.
+func too_near() -> PackedInt32Array:
+	return Job.near_known(self) if job.state == "done" and Job.gets_out(self) and over == "" else PackedInt32Array()
 
 
 ## The red of an enemy you know: {"dark", "light"}, lists of hexes. Empty for one you don't know.
@@ -411,8 +424,9 @@ func end_turn() -> Array[Dictionary]:
 			Notice.follow(self, s)
 			Notice.sense(self, s)
 		for s in soldiers:
-			if s.exposed and not s.is_out() and not _in_red.has(s.id) and not is_open:
+			if s.exposed and not s.is_out() and not _in_red.has(s.id) and not s.is_marked() and not is_open:
 				s.exposed = false
+				s.gave_away = -1
 				for g: Group in groups.values():
 					g.knows.erase(s.id)
 				_say({"kind": "hidden", "id": s.id})

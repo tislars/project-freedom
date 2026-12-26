@@ -90,11 +90,13 @@ The level is larger than the screen.
 | --- | --- |
 | Sees you | **Hatched** red |
 | Notices you | **Dotted** red |
-| Your hidden unit | A closed eye above his strength |
+| Your hidden unit | A closed eye above his strength. Who attacked from where he stands doesn't get it back there: the line at the bottom says so |
 | Yours and theirs | A thin ring on the ground, and a different outline and colour of the soldier himself |
 | Route | A pencil line, one dot per turn |
 | **?** and **!** | Hand-drawn above the head, never covered |
 | Where they think you are | One pale flag |
+| Too near them to slip away | Inside one red line, only when the job is done and it is an alarm |
+| Who slips away, and who doesn't | The sign of *Leave* beside his strength, struck through when someone is too near |
 
 The red lies on the ground, under everything that stands on it. Colour never stands alone.
 
@@ -156,6 +158,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 
 - **Home:** *Continue*, *New campaign*, *Settings*. On the first start only *Begin*, straight into the first mission, with its job on one page and one button. Small, below that, *Trials*: two missions on their own that aren't saved, and the speed test.
 - **Briefing:** one page. The map, the job in one sentence, where to start, your units, *Start*.
+- **Rest or march:** on the page before the briefing, only when someone is wounded. Two buttons side by side, and under each what it costs. The soldiers below show at once how strong they would be.
 - **End:** what changed on the road, who is hurt, lost or marked. No statistics.
 - **In a mission:** *Settings*, *Symbols*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.
 - **Settings:** how loud, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).

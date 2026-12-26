@@ -61,6 +61,7 @@ func play_jobs() -> void:
 	await _alarm_and_wave()
 	await _blow_the_bridge()
 	await _get_out()
+	await _get_clear()
 	await _set_free()
 	_limits()
 
@@ -714,7 +715,7 @@ func _orders() -> void:
 
 func _alarm_and_wave() -> void:
 	await bridge([["Harker", "rifleman", 22, 13, 5], ["Corin", "scout", 14, 23, 0]], [["enemy_rifleman", 28, 11, 3], ["enemy_rifleman", 25, 9, 2]], {"kind": "take", "place": "bridge"},
-			{"alarm": {"wave": [{"type": "enemy_rifleman", "hex": [11, 10], "facing": 0, "goal": [19, 11, 0]}, {"type": "enemy_rifleman", "hex": [11, 11], "facing": 0, "goal": [20, 12, 0]}]}})
+			{"alarm": {"wave_in": 3, "wave": [{"type": "enemy_rifleman", "hex": [11, 10], "facing": 0, "goal": [19, 11, 0]}, {"type": "enemy_rifleman", "hex": [11, 11], "facing": 0, "goal": [20, 12, 0]}]}})
 	await strike(0, "shoot", 2)
 	await end_turn()
 	if s.mission.lamp().state != "alarm":
@@ -722,6 +723,9 @@ func _alarm_and_wave() -> void:
 	check(s.lamp.state == "alert" and s.lamp.words.begins_with("Alarm") and "Reinforcements" in s.lamp.facts, "the alarm: %s, %s" % [s.lamp.words, s.lamp.facts])
 	check(s.signs.flags.size() == 1, "a flag shows where they think you are")
 	await picture("alarm")
+	await choose(0)
+	check("stays exposed until he moves" in s.bar.line, "who shot from here isn't hidden here again: " + s.bar.line)
+	await picture("marked")
 	for i in 4:
 		if s.mission.over == "" and s.mission.lamp().wave >= 0:
 			await end_turn()
@@ -781,6 +785,34 @@ func _get_out() -> void:
 	await done()
 	check(s.mission.soldiers[0].fate == "home" and s.shown[0].home and not s.views[0].visible, "Marek is home, and not on the map any more")
 	await picture("left")
+
+
+## The job is done in the alarm: one is clear, one is too near an enemy they see.
+func _get_clear() -> void:
+	await bridge([["Corin", "scout", 14, 23, 0], ["Harker", "rifleman", 8, 23, 0]], [["enemy_rifleman", 20, 23, 0]], {"kind": "take", "place": "bridge", "get_out": true}, {"alarm": {"wave": []}}, func(m: Mission) -> void:
+		m.job.state = "done"
+		m.alarm.state = Alarm.ALARM
+		m.alarm.heard = m.turn
+		m.soldiers[2].group.mark = "!"
+		m.soldiers[1].pinned = Squad.PINNED  # He shows both signs.
+		m.look_round())
+	s._sync()
+	s._refresh()
+	check([s.mission.way_home(0), s.mission.way_home(1)] == ["near", "slip"], "one is too near, the other is clear: %s, %s" % [s.mission.way_home(0), s.mission.way_home(1)])
+	check("Get clear" in s.lamp.goal and not s.ink.clear.is_empty(), "a red line shows how near is too near: " + s.lamp.goal)
+	await picture("clear")
+	await choose(0)
+	check("too near" in s.bar.line, "and the bar says it: " + s.bar.line)
+	await f.show(spot(10, 24))
+	await f.tap(f.at(10, 24))
+	check("can slip away from there" in s.bar.line, "a place says so before he goes: " + s.bar.line)
+	await picture("clear-there")
+	await f.wait(0.4)
+	await f.tap(f.at(13, 23))
+	check("too near" in s.bar.line, "and one step isn't enough: " + s.bar.line)
+	await end_turn()
+	check(s.mission.soldiers[1].fate == "home" and s.mission.soldiers[0].fate == "", "Harker is home, Corin isn't: " + s.bar.line)
+	await picture("too-near")
 
 
 func _set_free() -> void:
@@ -897,7 +929,7 @@ func _follow_one(id: int, words: PackedStringArray) -> void:
 			await go(id, level.column(to), level.row(to))
 		check(who.hex == to, "and %s is there" % who.name)
 	elif verb in Plans.ON_GROUND:
-		var at := who.hex if verb == "work" else s.mission.places(id, verb)[0] if words.size() < 2 else level.at(words[1].get_slice(",", 0).to_int(), words[1].get_slice(",", 1).to_int())
+		var at := who.hex if verb in ["work", "leave"] else s.mission.places(id, verb)[0] if words.size() < 2 else level.at(words[1].get_slice(",", 0).to_int(), words[1].get_slice(",", 1).to_int())
 		await aim(id, verb, at)
 		await confirm()
 	else:
@@ -1064,6 +1096,10 @@ func _first_times() -> void:
 	var watched := [["scout", 11, 18, 0, "Corin"], ["rifleman", 9, 17, 0, "Harker"], ["enemy_rifleman", 19, 18, 3], ["enemy_rifleman", 27, 16, 3]]
 	await scene(watched, 4, alarm)
 	check(s.signs.hint.is_empty(), "nothing happened yet, so there is no hint")
+	await scene(watched, 4, func(m: Mission) -> void: m.soldiers[2].stays = true)
+	await go(0, 13, 18)
+	check(s.shown[2].mark == "?" and s.signs.hint.is_empty(), "an old hand doesn't come to look, so nobody says so")
+	await scene(watched, 4, alarm)
 	await go(0, 13, 18)
 	await _told("wonder", "comes to look")
 	for what: String in ["larger_text", "left_handed"]:

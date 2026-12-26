@@ -38,9 +38,9 @@ turn 6
   Brandt towards 27,3
   expect marks 0
 turn 7
-  Corin towards 26,8
-  Harker move 25,8
-  Marek move 27,9 ; set_off
+  Corin towards 26,4
+  Harker towards 27,6
+  Marek towards 27,7 ; set_off
 turn 8
 expect won
 expect losses 0

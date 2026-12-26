@@ -12,10 +12,11 @@ var lost: Array[Dictionary] = []  ## Who is gone for good: {"name", "type", "mis
 var replacements: int  ## How many green soldiers command can still send.
 var at: String  ## The mission that comes next, or is going on. "" when the road ends.
 var over: String = ""  ## "won" or "lost" once the campaign has ended.
-var history: Array[Dictionary] = []  ## What was played: {"id", "won", "setup", "team" as it was before, "came", "soldiers": [{"name", "fate"}], "joined"}.
+var history: Array[Dictionary] = []  ## What was played: {"id", "won", "setup", "team" as it was before, "came", "soldiers": [{"name", "fate"}], "joined", "rested"}.
 var mission: Mission = null  ## The mission that is going on. Play it with its own functions.
 var again: int = -1  ## Which one of the history it plays another way, or -1 when it counts.
 var came: PackedStringArray = []  ## Who are in it. The first soldiers of the mission, in this order.
+var rests: bool = false  ## The wounded rest before the mission that comes next, or that is going on: all are well, and it starts suspicious.
 var replays: int = 0  ## How often something was played another way, so that chance differs.
 var saves: int = 0  ## For CampaignSave.
 
@@ -63,7 +64,7 @@ func road() -> Array[Dictionary]:
 	return list
 
 
-## Everything for the page before a mission: {"id", "name", "place", "job", "text", "least", "most", "fixed", "team" you can choose from (see roster), "proposed" names, "starts" to choose from (see Setup), "problem" when it can't be played}.
+## Everything for the page before a mission: {"id", "name", "place", "job", "text", "least", "most", "fixed", "team" you can choose from (see roster), "proposed" names, "starts" to choose from (see Setup), "rest" (see rest_choice), "problem" when it can't be played}.
 ## With `which` it is about one of the history, to play it another way with the soldiers you had then.
 func briefing(which: int = -1) -> Dictionary:
 	var it := node(history[which].id if which >= 0 else at)
@@ -71,12 +72,23 @@ func briefing(which: int = -1) -> Dictionary:
 		return {"problem": "The road ends here"}
 	var file := _file(it)
 	var page := {"id": it.id, "name": it.name, "place": it.place, "job": it.job, "text": it.text, "least": int(data.least), "most": _most(it), "fixed": it.has("team"),
-			"team": roster(which), "proposed": Array(_proposed(it, _soldiers(which))), "starts": Setup.starts(file) if is_made(it.id) else [] as Array[Dictionary], "problem": ""}
+			"team": roster(which), "proposed": Array(_proposed(it, _soldiers(which))), "starts": Setup.starts(file) if is_made(it.id) else [] as Array[Dictionary], "rest": rest_choice() if which < 0 else {}, "problem": ""}
 	if not is_made(it.id):
 		page.problem = "This mission isn't made yet"
 	elif page.team.size() < page.least:
 		page.problem = "Call for replacements first"
 	return page
+
+
+## Rest or march, for the page before a mission: {"who" is wounded: [{"name", "strength", "full"}], "rests", "signs" they start with if you rest, "signs_most", "early": how many turns sooner their reinforcements come}. Empty when there is nothing to choose.
+func rest_choice() -> Dictionary:
+	if mission or over != "" or not is_made(at) or not _has_alarm(_file(node(at))):
+		return {}
+	var who: Array[Dictionary] = []
+	for s in team:
+		if s.is_wounded:
+			who.append({"name": s.name, "strength": s.strength(), "full": int(SquadType.all[s.type].strength)})
+	return {"who": who, "rests": rests, "signs": int(data.rest.signs), "signs_most": int(Alarm.numbers.signs), "early": int(data.rest.early)} if not who.is_empty() else {}
 
 
 ## Whether the files of a mission are there.
@@ -138,6 +150,14 @@ func problem(names: Array, which: int = -1) -> String:
 # What you can do. While a mission is going on, only the mission itself, and close() once it is over.
 
 
+## Rest or march. You can change your mind until the mission begins. Returns whether there was a choice.
+func rest(yes: bool) -> bool:
+	if rest_choice().is_empty():
+		return false
+	rests = yes
+	return true
+
+
 ## Begins the mission that comes next with these soldiers, from a start of its briefing, or with `which` one of the history another way. Returns why not, or "".
 func begin(names: Array, start: String = "", which: int = -1) -> String:
 	var why := problem(names, which)
@@ -161,7 +181,10 @@ func begin(names: Array, start: String = "", which: int = -1) -> String:
 	for i in history.size():  # The second time they walk other routes.
 		if (i == which or (which < 0 and history[i].id == at)) and history[i].setup.has("set"):
 			choice.set = int(history[i].setup.set) + 1
-	mission = Mission.from_data(Setup.fill(with, number, choice), number)
+	var filled := Setup.fill(with, number, choice)
+	if (rests if which < 0 else _rested(which)) and filled.has("alarm"):
+		filled.alarm.merge(data.rest, true)
+	mission = Mission.from_data(filled, number)
 	mission.id = file
 	again = which
 	if which >= 0:
@@ -204,7 +227,8 @@ func _go_on(it: Dictionary, page: Dictionary) -> void:
 				s.is_wounded = one.fate == "wounded"
 				team.append(s)
 				page.joined = s.name
-	history.append({"id": it.id, "won": page.won, "setup": mission.setup.duplicate(), "team": before, "came": Array(came), "soldiers": page.soldiers.duplicate(true), "joined": page.joined})
+	history.append({"id": it.id, "won": page.won, "setup": mission.setup.duplicate(), "team": before, "came": Array(came), "soldiers": page.soldiers.duplicate(true), "joined": page.joined, "rested": rests})
+	rests = false
 	at = it.won if page.won else it.failed
 	if at == "":
 		over = "won" if page.won else "lost"
@@ -245,7 +269,7 @@ func call_in(type: String) -> String:
 ## Everything, with the mission that is going on, fit for JSON.
 func to_dict() -> Dictionary:
 	return {"seed": str(seed_number), "team": team.map(func(s: Soldier) -> Dictionary: return s.to_dict()), "lost": lost.duplicate(true), "replacements": replacements, "at": at, "over": over,
-			"history": history.duplicate(true), "again": again, "came": Array(came), "replays": replays,
+			"history": history.duplicate(true), "again": again, "came": Array(came), "rests": rests, "replays": replays,
 			"mission": mission.to_dict() if mission else {}, "level": _stamp(mission.level_id) if mission else ""}
 
 
@@ -261,6 +285,7 @@ static func from_dict(d: Dictionary, on_road: Dictionary = story) -> Campaign:
 	c.at = d.at
 	c.over = d.over
 	c.history.assign(Mission.whole(d.history))
+	c.rests = d.get("rests", false)  # Older saves have none.
 	c.replays = int(d.replays)
 	if not d.mission.is_empty() and int(d.mission.version) == Mission.VERSION and d.level == _stamp(d.mission.level):
 		c.mission = Mission.from_dict(d.mission)
@@ -280,13 +305,26 @@ static func _stamp(level_id: String) -> String:
 	return FileAccess.get_md5("res://data/levels/%s.json" % level_id)
 
 
+## The soldiers as they would go. Who has rested is well.
 func _soldiers(which: int) -> Array[Soldier]:
-	if which < 0:
+	if which < 0 and not rests:
 		return team
 	var list: Array[Soldier] = []
-	for d: Dictionary in history[which].team:
-		list.append(Soldier.from_dict(d))
+	for d: Dictionary in history[which].team if which >= 0 else team.map(func(s: Soldier) -> Dictionary: return s.to_dict()):
+		var s := Soldier.from_dict(d)
+		s.is_wounded = s.is_wounded and not (rests if which < 0 else _rested(which))
+		list.append(s)
 	return list
+
+
+func _rested(which: int) -> bool:
+	return history[which].get("rested", false)
+
+
+## Without one, resting would cost nothing.
+static func _has_alarm(file: String) -> bool:
+	var with := Setup.read(file)
+	return with.has("alarm") or with.get("sets", []).any(func(d: Dictionary) -> bool: return d.has("alarm"))
 
 
 func _named(name: String, among: Array[Soldier]) -> Soldier:

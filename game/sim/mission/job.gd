@@ -12,6 +12,7 @@ var state: String = ""  ## "done" or "failed".
 var work: Dictionary = {}  ## Who works on the big charge: id -> [hex, how many turns of work are left].
 var freed: PackedInt32Array = []  ## Who was held and is yours now.
 var learned: bool = false  ## You know which of the places it is.
+var too_near: Dictionary = {}  ## Who was hidden but too near an enemy to slip away, after the enemy's last turn: id -> his hex.
 
 
 static func gets_out(m: Mission) -> bool:
@@ -124,6 +125,7 @@ static func leave(m: Mission, s: Squad, how: String) -> void:
 ## The enemy's turn is over. `stood` is who was on the place when it began.
 func after_enemy(m: Mission, stood: PackedInt32Array) -> void:
 	var was_done := state == "done"
+	too_near = {}
 	for id: int in work.keys():
 		var s := m.soldiers[id]
 		if s.is_out() or s.hex != work[id][0]:
@@ -139,8 +141,54 @@ func after_enemy(m: Mission, stood: PackedInt32Array) -> void:
 		set_state(m, "done")
 	if was_done and gets_out(m) and m.down().is_empty():  # Nobody slips away from a friend who lies there.
 		for s in _ours(m):
-			if not s.is_out() and Senses.is_hidden(m, s, s.hex, s.is_still(), s.is_low(), false):
+			if s.is_out() or not Senses.is_hidden(m, s, s.hex, s.is_still(), s.is_low(), false):
+				continue
+			if m._enemies().any(func(o: Squad) -> bool: return not o.is_cold() and m.level.distance(o.hex, s.hex) <= clear_of(m)):
+				too_near[s.id] = s.hex
+				m._say({"kind": "too_near", "id": s.id, "at": s.hex})
+			else:
 				leave(m, s, "slip")
+
+
+## How near an enemy keeps him from slipping away: 0, so nobody does, while there is no alarm.
+static func clear_of(m: Mission) -> int:
+	return SquadType.number("leave", "clear" if m.alarm and m.alarm.is_on() else "clear_quiet")
+
+
+## The same after their next turn, as far as your side can know: a known enemy with a ! calls the others before anyone slips away.
+static func _clear_then(m: Mission) -> int:
+	var calls := m.alarm != null and m.known(Squad.OURS).any(func(s: Squad) -> bool: return s.group and s.group.mark == "!" and not s.is_cold())
+	return SquadType.number("leave", "clear") if calls else clear_of(m)
+
+
+## Where those your side knows will be after their turn, as far as you can know, when that can keep someone from slipping away. Without who is still out cold then.
+static func _near(m: Mission) -> Array:
+	return [] if _clear_then(m) == 0 else m.ghosts().filter(func(g: Dictionary) -> bool: return m.soldiers[g.id].cold <= m.turn).map(func(g: Dictionary) -> int: return g.hex)
+
+
+## The hexes from which nobody will slip away because of an enemy your side knows.
+static func near_known(m: Mission) -> PackedInt32Array:
+	var foes := _near(m)
+	var far := _clear_then(m)
+	var list := PackedInt32Array()
+	for hex in m.level.count:
+		if foes.any(func(at: int) -> bool: return m.level.distance(at, hex) <= far):
+			list.append(hex)
+	return list
+
+
+## See Mission.way_home. `hidden` is whether he is on that hex.
+func way_home(m: Mission, s: Squad, hex: int, hidden: bool) -> String:
+	if state != "done" or not gets_out(m) or s.is_out() or m.over != "":
+		return ""
+	if not m.down().is_empty():
+		return "friend"
+	if not hidden:
+		return "seen"
+	var far := _clear_then(m)
+	if _near(m).any(func(at: int) -> bool: return m.level.distance(at, hex) <= far):
+		return "near"
+	return "again" if too_near.get(s.id, -1) == hex and far > 0 else "slip"
 
 
 func _free(m: Mission) -> void:
@@ -186,7 +234,7 @@ func check(m: Mission) -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"state": state, "freed": Array(freed), "learned": learned, "work": work.keys().map(func(id: int) -> Array: return [id, work[id][0], work[id][1]])}
+	return {"state": state, "freed": Array(freed), "learned": learned, "work": work.keys().map(func(id: int) -> Array: return [id, work[id][0], work[id][1]]), "too_near": too_near.keys().map(func(id: int) -> Array: return [id, too_near[id]])}
 
 
 static func from_dict(d: Dictionary) -> Job:
@@ -196,4 +244,6 @@ static func from_dict(d: Dictionary) -> Job:
 	it.learned = d.get("learned", false)
 	for one: Array in d.work:
 		it.work[int(one[0])] = [int(one[1]), int(one[2])]
+	for one: Array in d.get("too_near", []):
+		it.too_near[int(one[0])] = int(one[1])
 	return it

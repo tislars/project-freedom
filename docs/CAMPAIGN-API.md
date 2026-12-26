@@ -20,7 +20,8 @@ if c.mission.over != "": var page := c.close()   # then write again
 | Call | Gives |
 | --- | --- |
 | `road()` | The route map: `id, name, place, at` (percent of the map), `won` and `failed` (the ids those roads lead to, "" is home), `state`: "now", "won", "failed", "ahead" or "passed" (no road leads there any more) |
-| `briefing(which = -1)` | `id, name, place, job, text, least, most, fixed` (true: no choice), `team` (as `roster`), `proposed` (names), `starts` (`id, name, text, hexes`; empty: nothing to choose), `problem` ("" when it can be played) |
+| `briefing(which = -1)` | `id, name, place, job, text, least, most, fixed` (true: no choice), `team` (as `roster`), `proposed` (names), `starts` (`id, name, text, hexes`; empty: nothing to choose), `rest`, `problem` ("" when it can be played) |
+| `rest_choice()` | Also `briefing().rest`. Rest or march: `who` is wounded (`name, strength, full`), `rests` (chosen now), `signs` of `signs_most` and `early` (turns) that resting costs. Empty: nothing to choose |
 | `problem(names, which = -1)` | Why these can't go, to show beside *Start*: "At least 3", "One scout at most". "" when they can |
 | `roster(which = -1)` | Each soldier: `name, type, strength` he starts with, `full, wounded, missions, skill, learns`: the two skills he can choose from now (`id, name, text`), empty when he can't |
 | `can_call()` | The types command can send now, empty when none. `replacements` is how many are left |
@@ -34,6 +35,7 @@ if c.mission.over != "": var page := c.close()   # then write again
 
 | Call | Does |
 | --- | --- |
+| `rest(yes)` | Rest or march, until the mission begins. `roster()` and `proposed` then show them well. False when there is no choice |
 | `begin(names, start = "", which = -1)` | Begins the mission in `c.mission`. The soldiers of `came` are the first in `mission.soldiers`. With `which` it is played another way: against the other routes, and it changes nothing |
 | `mission.give_up()` | *Break off*. Ask first: who is down is lost, and whom they know of comes home wounded. Then `close()` |
 | `close()` | After the mission is over. The result page: `id, won, again` (another way: nothing has changed), `soldiers` (`name, fate`: "home", "wounded", "lost"), `joined` (someone new, or ""), `next` (the id of the next mission), `over` ("", "won" or "lost") |
@@ -41,4 +43,4 @@ if c.mission.over != "": var page := c.close()   # then write again
 | `call_in(type)` | Someone green comes, returns his name |
 | `CampaignSave.erase()` | Only for a new campaign, after asking |
 
-A wounded soldier can be chosen: show "4 of 8". Resting one mission makes him well.
+A wounded soldier can be chosen: show "4 of 8". Staying behind for one mission makes him well, and so does `rest(true)`. What resting costs is `rest` in `campaign.json`: it is added to the `alarm` of the mission.

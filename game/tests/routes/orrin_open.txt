@@ -35,9 +35,11 @@ turn 6
   Marek towards 27,17
   Vale distract 21,18
   Merrick towards 25,17
+  Brandt towards 34,18
 turn 7
   ? Merrick towards 28,18
   ? Harker towards 28,17
 turn 8
+fight 12
 expect won
 expect losses 0

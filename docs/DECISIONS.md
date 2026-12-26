@@ -1217,6 +1217,43 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 
 **Rescue:** nobody shoots at a rescued man until his side's next turn (#176). This came in the place of a warning. He isn't pinned by a burst either, but a charge or a grenade of yours still hurts him. Measured with the simple commander, 20 games a way on five maps: on Halden 1.7 → 1.4 men lost, on the others hardly a difference. Going back for someone under fire still often costs the rescuer. It also helps who waits: on Brannock's second set waiting now does better than the open way. A test names that one exception until #183 is solved.
 
+## ADR-068: Who shot stays exposed until he moves, and reinforcements come for you
+
+**Status:** Proposed
+
+**Context:** four fifths of your shots were certain (#175). After a shot you were hidden again one turn later, in the same place, and could fire the next certain shot from there. So lying still beat going in (#183): on Halden waiting to be found won 100% with 0.3 men lost, the open way 88% with 1.2. The reinforcements came as one clump after three turns, and stood at the objective (#180).
+
+**Decision:**
+- **Who attacked stays exposed until he leaves that hex.** One sentence, and the line at the bottom says it. The first shot from a good place is still certain, so a plan still beats luck (pillar 3). A takedown, a knock-out or a stone gives no place away. `Squad.gave_away` is saved, so `Mission.VERSION` is 5.
+- **Reinforcements are two pairs from two sides.** The pair with the machine gun goes to the objective, the other joins the reserve and comes to where you were last seen or heard. They come after 5 turns, 6 on Halden and Orrin, 4 on Brannock (`wave_in`), instead of 3. There is still only one wave.
+- The simple commander goes with the gunner first, so that the others shoot at men who are pinned, and minds return fire twice as much.
+- The written ways that shot twice from one place were played again. Halden's two open ways and those of Ostrel and Brannock are new. What each must reach is the same, but Halden's first ambush and three open ways are played with another seed, because one game is luck.
+
+**Measured,** 40 games a way with the simple commander, won and men lost. *Lying in wait* is until they find you, and then fighting.
+
+| | Before: lying in wait | Before: open | Now: lying in wait | Now: open |
+| --- | --- | --- | --- | --- |
+| Halden | 100%, 0.3 | 88%, 1.2 | 95%, 0.7 | 100%, 0.6 |
+| second set | 100%, 0.5 | 78%, 1.6 | 90%, 1.5 | 98%, 0.9 |
+| Ostrel | 82%, 1.2 | 72%, 1.9 | 100%, 0.4 | 100%, 0.7 |
+| second set | 100%, 0.4 | 100%, 0.7 | 100%, 1.3 | 98%, 0.4 |
+| Sorrel | 100%, 0.5 | 100%, 0.8 | 85%, 1.0 | 98%, 0.7 |
+| second set | 100%, 0.3 | 100%, 1.1 | 90%, 1.1 | 100%, 0.3 |
+| Orrin | 98%, 0.9 | 100%, 1.1 | 88%, 3.0 | 95%, 1.3 |
+| second set | 98%, 1.1 | 88%, 1.2 | 90%, 1.8 | 80%, 1.3 |
+| Brannock | 95%, 1.8 | 100%, 1.1 | 85%, 1.6 | 92%, 1.6 |
+| second set | 100%, 0.5 | 100%, 1.0 | 92%, 1.4 | 100%, 1.2 |
+
+Certain shots went from 82% to 43% of all. Really lying still on Halden, shooting only from within 3 hexes, wins 72% and loses 2.2 men. The quiet ways win every game without a loss.
+
+Part of this is the rule and part is better written open ways. With the rules alone the commander's own fight lost more men on Halden than before (1.2 to 1.9). *Before* is also from before noise 2 became shorter (ADR-070) and before you had to get clear (ADR-076).
+
+**Tried and left out:** no light red after an alarm: no difference on any map. Reinforcements after 3 or 4 turns everywhere: worse for who goes in. A commander who holds his fire to be hidden again: worse on Halden.
+
+**Consequences:** whole campaigns got harder for who doesn't sneak: 40 each, the open ways won 50% (66% in ADR-073), ambush 60% (93%), mixed 80% (90%), quiet 100%. Nearly all of them end at Brannock, with a tired team that no longer fits the written way. Reinforcements a turn later there hardly helped (56, 62 and 76% of 80), so that is for the maps and the campaign.
+
+The difficulty (#190) goes up from Ostrel to Sorrel now, but Orrin is still a peak for who only fights: 68% won with 3.4 men lost. On Ostrel lying in wait still loses the fewest men, and on Orrin's second set the open way wins less often than lying in wait. Those two need their maps or routes changed, not another rule. Saved missions of an older version can't be continued. Whether two men in your back are exciting or unfair is for Lars to feel.
+
 ## ADR-070: A stone draws a street, a knock one guard, and an old hand nobody
 
 **Status:** Proposed
@@ -1232,3 +1269,48 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 - He has his own sheet, so he is known before he is tapped: a long coat, a cape and a wide hat. Without walking he needs 7 poses, 0.5 MB as WebP and 3.6 MB in memory for one time of day. A mark above his head was the other way, but there is enough above heads.
 
 **Consequences:** eight written ways at Sorrel and Orrin were played again. Their ambushes now bring two men to the stone instead of four, and two rifles finish what the grenades don't. The simple commander never throws a stone, so the balance runs say nothing about it. An old hand in a doorway also keeps his friends inside: the jailer at Orrin takes the back door.
+
+## ADR-076: In the alarm you have to get clear to slip away
+
+**Status:** Proposed
+
+**Context:** who was hidden after the job was home one enemy turn later. So most missions ended with the job, also with a patrol two hexes away (#178).
+
+**Decision:**
+- In the alarm a hidden soldier only slips away when no enemy is within 8 hexes after their turn. Who is out cold doesn't count. Without an alarm hiding is enough, as before.
+- There are three ways home: get clear, walk off over the edge, or lie low until they calm down after three turns. The last means that nobody has to walk to the edge.
+- The line on the ground and the preview use the enemies you know, where they will be after their turn, as the ghosts show them. When someone else is too near you only hear that he couldn't go, after their turn. That does tell you that somebody is within 8 hexes, never who or where. So a preview says "can", not "does".
+
+**Why 8 and not 5.** 30 games each on both sets of Halden, Ostrel, Orrin and Brannock: written ways up to the job, some also on the way out, and the simple commander for the rest. A turn is empty when nobody was seen or shot at and no known enemy was within 8 hexes.
+
+| Way | Rule | Won | Turns after the job | Empty | Lost on the way out | Lost in all |
+| --- | --- | --- | --- | --- | --- | --- |
+| Quiet | none | 100% | 0.5 | 0.1 | 0 | 0 |
+| | 5 | 100% | 0.6 | 0.1 | 0 | 0 |
+| | **8** | 100% | 0.8 | 0.1 | 0 | 0 |
+| Ambush | none | 99% | 0.8 | 0 | 0.1 | 0.3 |
+| | 5 | 98% | 1.1 | 0 | 0.1 | 0.3 |
+| | **8** | 98% | 2.0 | 0.2 | 0.1 | 0.3 |
+| Open | none | 91% | 1.4 | 0 | 0.6 | 1.2 |
+| | 5 | 88% | 2.2 | 0.1 | 0.9 | 1.6 |
+| | **8** | 90% | 2.7 | 0.2 | 0.9 | 1.5 |
+
+5 costs as many men as 8 and gives less to play. 8 is also a number the player knows: it is as far as they notice anything. With 8 without an alarm too, the quiet ways only got longer: a turn of walking at Orrin, and at Ostrel the report that was missed raised the alarm.
+
+**Consequences:** where everyone stands when the charge goes off matters now. Halden's written quiet ways bring all five clear first and still end on turn 7. Before that was changed, the simple commander lost up to two men there. A loud way in makes a dangerous way out: Orrin's open way now loses 2.1 men instead of 1.2, also because the commander goes back for who is down under fire. By hand it can be done without a loss. The simple commander knows the rule, but doesn't get clear before he sets off a charge.
+## ADR-073: Resting costs a sign and a turn
+
+**Status:** Proposed
+
+**Context:** the only cure for a wound was to stay behind for a mission. #187 proposed a choice before the mission: march, or rest and start it suspicious with one of two signs. It has to be a real choice, so it was measured with the simple commander: 60 games for each mission, set of routes and way, with and without the rest, and with one or two of the men at half strength.
+
+**Decision:**
+- **One sign alone costs who comes in shooting nothing.** His alarm comes on turn 1 to 6 anyway. Always resting won 80% of the open campaigns instead of 65% (60 games each). So the reinforcements also come one turn sooner.
+- Now, in men lost on the open way (marching unhurt, rested, one hurt, two hurt): Halden 1.3, 2.2, 2.0, 2.6. Brannock 1.1, 1.8, 1.6, 2.0. Orrin 1.2, 1.2, 1.6, 2.2. Ostrel 1.6, 1.7, 1.7, 2.0. On the second sets resting costs nothing except at Halden (1.6 to 3.3), and one hurt man 0.4 to 0.8.
+- Whole campaigns, 200 each, never against always resting: open 66% and 69% won, mixed 90% and 90%. An earlier run gave ambush 93% and 90%. So neither is always right.
+- For who sneaks the sign is the price: he can't let one man be missed. Written quiet ways that take a guard before a report fail (Halden), those that take nobody don't notice it.
+- **Tried and left out:** one more man in the reserve, the nearest thing to the extra patrol of the issue. He cost more than two wounded men (Halden 3.4 lost), and stood in the way of written routes. Two turns sooner was as hard (Halden 4.2).
+- The mission doesn't know about resting. The campaign adds `signs` and `early` to its `alarm`. A mission without an alarm offers no rest, because it would be free.
+- The choice is kept beside the wounds, not carried out on them. So it can be taken back until the mission begins, also when an update makes the mission begin again.
+
+**Consequences:** new missions need nothing for it, only an alarm with a wave. Old saves can be read: they have not rested, so `CampaignSave.VERSION` stays. The commander can't change his plan because of a sign, so what it costs a player who sneaks isn't measured. The numbers are `rest` in `campaign.json`.

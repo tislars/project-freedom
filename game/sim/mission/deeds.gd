@@ -25,6 +25,7 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			m._attacked(other, s)
 			if other.is_out():
 				s.hex = other.hex
+				s.gave_away = s.hex  # He stands where they heard it.
 				say_move(m, s, way)
 		"grenades":
 			_attack(m, s)
@@ -128,6 +129,8 @@ static func _attack(m: Mission, s: Squad) -> void:
 		for g: Group in m.groups.values():
 			if g != s.group:
 				Notice.know(m, g, s.hex, null, false)
+	else:
+		s.gave_away = s.hex
 	Notice.expose(m, s)
 
 

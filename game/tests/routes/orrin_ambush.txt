@@ -34,6 +34,16 @@ turn 6
   Harker sneak 27,17 ; grenades 26,14
   Tess move 26,16
   Merrick move 25,16
+  Brandt towards 32,19
 turn 7
+  Marek towards 30,18
+  Tess towards 33,18
+  Merrick towards 33,17
+  Harker towards 30,19
+  Vale towards 29,19
+turn 8
+  Marek towards 38,17
+turn 9
+fight 6
 expect won
 expect losses 0

@@ -207,11 +207,12 @@ Noise counts from the hex where the unit stands after its action, or where the s
 
 ### Hidden
 
-> A unit is hidden if it isn't **exposed** and stands in nobody's red. It becomes exposed when a group sees it or when it attacks. It stops being exposed at the end of an enemy turn in which it was in nobody's red.
+> A unit is hidden if it isn't **exposed** and stands in nobody's red. It becomes exposed when a group sees it or when it attacks. It stops being exposed at the end of an enemy turn in which it was in nobody's red. **But who attacked stays exposed until he leaves that hex.**
 
 - It is counted **per unit**. When Harker fires, Vale is still hidden.
 - *Attacks* are Shoot, Storm, Grenades, Suppress and a fire lane that goes off. The other actions aren't.
 - Behind a guard's back you are hidden, also on open ground.
+- **They know where a shot came from.** So the first shot from a good place is certain, and a second from the same place never is. Shoot, move, hide, and shoot again. Takedowns, knock-outs and stones don't give your place away.
 
 ### ? and !
 
@@ -232,9 +233,10 @@ This is what stops you from waiting in a wood and taking them one by one.
 - **Each group that is gone gives one sign:** when it misses its report, or when its body is found. Whichever comes first.
 - **One sign: suspicious.** The reserve goes to look where the lost group last reported.
 - **Two signs, or a call: alarm.**
+- **After a rest** (section 9) they start with one sign. The reserve waits, because nobody knows yet where to look. The first who is missed is then the alarm. Once an alarm has passed, all is as always, except that the reinforcements were called sooner.
 - Who finds a body goes to look as after a stone, and tells of it at the start of the next enemy turn, like a call. So you can still stop him. The reserve then goes to the body.
 
-*Example.* You take a patrol on turn 2. On turn 4 it doesn't report, and two men come looking. If you take them too, two more reports are missing on turn 8, and that is the alarm. By turn 11 fresh troops stand at the objective. You have won four small fights, and the real one has become harder.
+*Example.* You take a patrol on turn 2. On turn 4 it doesn't report, and two men come looking. If you take them too, two more reports are missing on turn 8, and that is the alarm. By turn 13 fresh troops stand at the objective. You have won four small fights, and the real one has become harder.
 
 ### Quiet, suspicious, alarm
 
@@ -242,14 +244,14 @@ This is what stops you from waiting in a wood and taking them one by one.
 | --- | --- |
 | **Quiet** | Guards stand, patrols walk, the reserve waits |
 | **Suspicious** | The reserve searches. The rest carry on |
-| **Alarm** | Guards stay, patrols go to their alarm posts, the reserve attacks the place where you were last seen or heard, and reinforcements come by road in 3 turns |
+| **Alarm** | Guards stay, patrols go to their alarm posts, the reserve attacks the place where you were last seen or heard, and reinforcements come, in 5 turns unless the mission says otherwise |
 
-- Only the reserve ever attacks you. Reinforcements go to the objective. So waiting at the edge of the map brings you nothing.
+- **Reinforcements come as two pairs from two sides.** The pair with the machine gun goes to the objective. The other joins the reserve: it comes to where you were last seen or heard. So who lies still after a shot gets visitors from behind.
 - After 3 turns in which nobody sees or hears you, the alarm drops to suspicious. It never becomes quiet again, and all stay at their posts. Losses until then are known and count no more: two new signs make a new alarm. The reserve goes back to its place.
 - Reinforcements that were called still come.
 - *Later:* a second and last wave, if the alarm lasts or sounds again.
 
-**The alarm is a change of play, not a failure.** It closes the quiet way. But patrols leave the outer map, the reserve leaves its place, noise no longer costs anything, and you have three turns before the lorries come. It never lowers a reward.
+**The alarm is a change of play, not a failure.** It closes the quiet way. But patrols leave the outer map, the reserve leaves its place, noise no longer costs anything, and you have a few turns before the lorries come, which the lamp counts. It never lowers a reward.
 
 ### What the enemy knows, and what you know
 
@@ -283,7 +285,8 @@ In this order: is the alarm still on · calls · reports · reinforcements arriv
 | **Break out** | Get a number of units over the marked edge |
 
 - **Anyone on foot can do the job.** Engineers place the big charge in one action, others need two turns. It doesn't use up their own charges. Two turns means the same person, on the same hex. A bridge that goes takes everyone on it along.
-- **Slip away.** Once the job is done, every unit that is hidden at the end of the next turn of the enemy is home. The others break contact first, or walk off the map. Nobody slips away while a friend is down and can still be rescued.
+- **Slip away.** Once the job is done, every unit that is hidden at the end of the next turn of the enemy is home. The others break contact first, or walk off the map. **In the alarm he also has to be clear: no enemy within 8 hexes of him, after their turn.** That is as far as they notice anything. Three turns unseen end the alarm, and then hiding is enough again. Nobody slips away while a friend is down and can still be rescued.
+- **Too near, never who.** You are told that someone is too near, also when it is an enemy you don't know. A preview speaks only of those you know.
 - Leaving is an action, on a hex of the edge.
 - **Leaving is always possible** over a marked edge, for the rest of the mission. If everyone leaves and the job isn't done, the mission has failed. So it has when nobody comes home, or when so many are lost that the job is no longer possible. The others can then still walk off.
 - **Someone may wait on the way.** A lost soldier joins as soon as one of yours stands next to him, and can move and act at once. Bring him home and he stays with your task force.
@@ -298,7 +301,7 @@ Each is a test on the data.
 2. On no way more than one turn in a row without a useful action. The first choice comes on turn 1 or 2.
 3. At most 9 groups at the start, and at most 3 within 10 hexes of the objective.
 4. A lone group is seen by another for most of its route, so a quiet kill needs timing.
-5. The two of the reserve stand and walk at least 4 hexes apart, so one burst doesn't pin both. Neighbours are a puzzle we place on purpose.
+5. The two of the reserve stand and walk at least 4 hexes apart, so one burst doesn't pin both. Neighbours are a puzzle we place on purpose. The two pairs of the reinforcements come in at least 8 hexes apart.
 6. A script that only waits and takes loners does worse than all three ways.
 7. At most one scout of yours, until tested.
 8. Everything you can walk to can be reached, and every house has a door. No place that matters is hidden from the camera, except inside a house, where the roof opens.
@@ -307,7 +310,7 @@ The first full mission is [Halden bridge](missions/halden.md).
 
 ## 9. The campaign: *The long way home*
 
-> This spring they crossed the river. In one night the front moved sixty kilometres, and passed over your heads. You are six soldiers behind their lines, with a radio that works on dry days. Every bridge, depot and gun you take away on your way home makes the road shorter for the army that must come back.
+> This spring Dravern crossed the river. In one night the front moved sixty kilometres, and passed over your heads. You are six soldiers of Tolmark, behind their lines, with a radio that works on dry days. Every bridge, depot and gun you take away on your way home makes the road shorter for the army that must come back.
 
 ```
 1 Millbrook ── 2 Halden ──won──> 3A Ostrel ──┬──> 4 Orrin ──> 5 Corvane ──> 7 Brannock
@@ -331,6 +334,7 @@ This is the first version: seven missions made, six played. Later, three more co
 - **The last mission** is played until it is won, each time against the other routes. So losses are what ends a campaign.
 - **Breaking off** a mission counts as failed. Who is down stays behind, whom they know of gets away wounded, and the others get home.
 - **Strength is full again** before each mission. A unit that was down is wounded: it rests one mission, or comes along at half strength (rounded up). After that one mission it is well again, unless it went down once more.
+- **Rest or march.** Only when someone is wounded, and only before a mission with an alarm. *March:* as above, and they know nothing. *Rest:* all are well, but the mission starts *suspicious* with one of the two signs, and reinforcements come one turn sooner. You see both sides before you choose, and can change your mind until the mission begins. It holds for one mission: at Brannock you choose again each time.
 - **Veterans.** After it came home from two missions, won or failed, a unit chooses one of two skills, for good. A skill is something new to do, never a better chance. Kills count for nothing.
 
 | Type | Skill | Rule | Noise |
@@ -346,9 +350,9 @@ This is the first version: seven missions made, six played. Later, three more co
 
 - **Replacements.** Command can send four green units in the whole campaign. They fight as well as anyone, but have no skill and no history. You choose their type. They only come in the place of someone who is lost, so until there are six again.
 - **It ends badly** only with fewer than three units, also counting the replacements that are left.
-- **Play another way.** A finished mission can be played again with the units you had then, as they were then, against other routes. You choose again who goes. It changes nothing in the campaign.
+- **Play another way.** A finished mission can be played again with the units you had then, as they were then, against other routes. If they had rested, it starts suspicious again. You choose again who goes. It changes nothing in the campaign.
 
-Names of countries are chosen before phase E, and checked against real places.
+**Names.** The enemy's country is **Dravern**, yours is **Tolmark**. The texts use them sparingly: "they" and "we" stay the rule. A web search found no country, region, people, brand, known game or book with either name, and no bad meaning. Nearest: the river Drava, and Draven, a surname used in films and games. Dropped: Vastmark (a novel), Averland (Warhammer). The names of villages aren't checked: some, such as Halden, are real towns too.
 
 ## 10. On the screen
 

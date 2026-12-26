@@ -11,7 +11,7 @@ const FAST := 3.0
 const OWN_LIMIT := 2.3  ## Seconds that your own action takes at most.
 const THEIR_LIMIT := 8.5  ## The same for the enemy's turn.
 const MARCH := 2.4  ## The longest that anyone walks in one go.
-const CROWDS: Array[String] = ["spotted", "call", "report", "home"]  ## Of these, some in a row are shown at once.
+const CROWDS: Array[String] = ["spotted", "call", "report", "home", "too_near"]  ## Of these, some in a row are shown at once.
 const FREE_KINDS: Array[String] = ["move", "turn", "spotted", "lost", "hidden", "free", "watch", "side"]  ## In the enemy's turn these happen side by side.
 
 var screen: MissionScreen
@@ -136,7 +136,7 @@ func _guess(step: Array) -> float:
 			return 1.1
 		"work", "charge", "trap", "fuse", "open", "stow", "observe", "knife", "job", "wave", "alarm", "blast":
 			return 0.7
-		"sign", "ready", "opened", "freed", "learned", "call", "report", "home", "go", "climb", "cut_down", "trap_fires":
+		"sign", "ready", "opened", "freed", "learned", "call", "report", "home", "too_near", "go", "climb", "cut_down", "trap_fires":
 			return 0.45
 		"hurt", "out", "end", "down":
 			return 0.45
@@ -400,6 +400,13 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			await pause(0.5)
 		"home":
 			await _home_(e, who)
+		"too_near":
+			await _go_to([_at(e.at)])
+			var all := screen.mission.job.too_near.keys().map(func(id: int) -> String: return screen.mission.soldiers[id].name)
+			said.emit("Someone is too near. %s can't slip away yet" % MissionWords.list(all))
+			effects.add("word", _breast(e.at, 170.0), {"text": "Too near", "colour": "theirs", "size": 32})
+			sound.make("pencil", 0.7)
+			await pause(0.4)
 		"alarm":
 			await _alarm(e)
 		"sign":

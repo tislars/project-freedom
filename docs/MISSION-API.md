@@ -40,6 +40,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `ahead(events = [])` | "" when the next turn may run by itself, otherwise why not in a few words. Give it the events of the last `end_turn()` |
 | `down()` | Yours who lie there and can be rescued: `id, hex, turns` that are left, with this one. He is `is_out()`, but his hex is taken |
 | `is_hidden(id)` | Whether one of yours is hidden, as far as you can know |
+| `way_home(id, plan)` | Whether he slips away after the enemy's next turn, as far as you can know, from where he stands or with the preview of a move: "slip", "near" (a known enemy will be too near), "again" (someone was too near him on this hex a turn ago), "seen", "friend" (one is down), or "" when nobody can now. An enemy you don't know can still keep him there |
+| `too_near()` | The hexes too near a known enemy to slip away from, for the red line. Empty when that doesn't matter |
 | `red(id)` | The red of an enemy you know: `dark` (sees you in the open) and `light` (notices you), lists of hexes. Changes when it turns, moves or gets a **!** |
 | `ghosts()` | Where each enemy you know will be after its next turn if nothing disturbs it: `id, path, hex, facing` |
 
@@ -79,6 +81,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `freed` | `id` of a new soldier of yours, `at`, `name`. Who was held, or was lost and joins you |
 | `learned` | `place`, `hexes`: now you know where the job is |
 | `home` | `id`, `at`, `how`: "edge", he walked off, "slip", he slipped away, or "carried": he was down, the job is done and no enemy is left. Nobody slips away while a friend can still be rescued. He is `is_out()` now |
+| `too_near` | `id`, `at` (his own hex): the job is done and he is hidden, but in the alarm an enemy is within `actions.leave.clear` hexes. It never says who or where |
 | `knife`, `go`, `patch` | `id`, `target`, `from`, `at`, `facing`, `left`. `patch` also has the `strength` he has now |
 | `stow`, `climb`, `trap`, `cut_down`, `fuse` | `id`, `from`, `at` (hex), `facing`, `left`. `stow` also has the `body`, the number of the enemy who isn't drawn any more. After `climb` comes a `move`, after `cut_down` an `opened`, and a fuse ends in a `blast` |
 | `trap_fires` | `at`. A tripwire goes off. Those that lie there are in `m.traps` (`hex`) |
@@ -91,7 +94,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `down` | `id`, `at`, `turns` you have to rescue him. One of yours, for the first time |
 | `rescued` | `id`, `target`, `from`, `at`, `facing`, `strength` he is back with. He can act next turn, and until then nobody shoots at him (`spared`) |
 | `spotted`, `lost` | `id`, `at`. An enemy comes into view (`facing`, `new` 1 for the first time), or goes out of it |
-| `exposed`, `hidden` | `id`, one of yours. They know of him, and no longer |
+| `exposed`, `hidden` | `id`, one of yours. They know of him, and no longer. Who attacked isn't hidden again before he leaves that hex: `Squad.is_marked()` |
 | `noise` | `level`, `at`, `reach`. Yours only |
 | `observe` | `id`, `target`, `from`, `at`, `facing`. Now `orders()` tells |
 | `alarm` | `state`, `flag`. The lamp changes |
@@ -134,7 +137,7 @@ For the screen it also has `briefing` (the job in one sentence), `goal` (the sam
 - An enemy can have `route`, its stops as [column, row] or [column, row, facing], one for each turn, starting where it stands. Or `looks`, a facing for each turn. After the last comes the first.
 - `"stays": true` makes a rifleman an old hand, who never leaves his post (ADR-070). He can have `looks`, but no `route` and no `role`. At most two in a set.
 - Enemies with the same `group` share what they notice.
-- `"alarm": {}`: the enemy calls, reports, misses who is gone and has an alarm. Without it each group is on its own. `"alarm": {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group"}]}` are the reinforcements: they appear on `hex` and go to `goal`.
+- `"alarm": {}`: the enemy calls, reports, misses who is gone and has an alarm. Without it each group is on its own. `"alarm": {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group"}]}` are the reinforcements: they appear on `hex` and go to `goal`. With `"role": "reserve"` one comes looking for you instead. `"wave_in"`: how many turns after the call, `alarm.wave` of units.json if not given. `"signs": 1` starts suspicious, `"early": 1` brings the reinforcements a turn sooner. The campaign adds these two after a rest.
 - An enemy with `"role": "reserve"` searches and attacks. A patrol with `"alarm_post": [column, row, facing]` goes there in the alarm, without one it stays where it is.
 - `"open": true`: everyone knows everyone from the start, and nobody can hide.
 - Words for the screen, the rules skip them: `"briefing"` (one sentence before it begins), `"goal"` (a few words, under the lamp), `"won"` and `"lost"` (one sentence when it is over). Every mission of the campaign has them.

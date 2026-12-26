@@ -24,8 +24,11 @@ turn 5
   Brandt suppress #11
 turn 6
   Corin sneak 28,20 ; takedown Clerk
+  Harker towards 13,12
+  Vale towards 13,13
+  Brandt towards 12,14
 turn 7
-  Vale creep 14,13
 turn 8
+fight 12
 expect won
 expect losses 0
