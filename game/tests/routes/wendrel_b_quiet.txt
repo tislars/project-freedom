@@ -1,0 +1,20 @@
+# Along the kitchen garden. The guard who doesn't report draws the reserve out, and Corin is in the kitchen.
+mission wendrel
+seed 1
+set 1
+start east
+turn 1
+  Corin sneak 32,8 ; observe Garden
+turn 2
+  Corin sneak 30,6 ; takedown Garden
+turn 3
+  Corin sneak 27,5 ; observe Clerk
+turn 4
+  Corin sneak 25,5
+turn 5
+  Corin sneak 23,6 ; takedown Clerk
+turn 6
+  Corin sneak 20,7 ; observe Yard
+turn 7
+turn 8
+expect won

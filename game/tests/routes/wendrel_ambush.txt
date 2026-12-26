@@ -1,0 +1,52 @@
+# Everyone in the yard falls at once. The reserve comes back through the gate, into the fire lane of Brandt.
+mission wendrel
+seed 1
+set 0
+start west
+turn 1
+  Corin sneak 7,8 ; observe Orchard
+  Marek creep 9,8
+  Harker creep 9,7
+  Vale creep 9,7
+  Brandt creep 9,7
+turn 2
+  Corin sneak 11,8 ; takedown Orchard
+  Marek towards 12,9
+  Harker towards 12,7
+  Vale towards 11,7
+  Brandt towards 11,6
+turn 3
+  Marek sneak 16,10 ; open 17,10
+  Harker creep 15,7
+  Vale creep 14,7
+  Brandt creep 14,6
+  Corin sneak 16,9
+turn 4
+  Marek sneak 19,9
+  Corin sneak 18,12
+  Harker sneak 17,11
+  Vale sneak 16,10
+  Brandt creep 15,9
+turn 5
+  Corin sneak 22,15 ; takedown Yard
+  Harker sneak 15,14 ; knock_out Stable
+  Marek sneak 19,7 ; knock_out Clerk
+  Vale sneak 17,11
+  Brandt sneak 17,10 ; lane 18,17 0
+turn 6
+  Vale towards 20,16 ; storm #11
+  Brandt lane 18,17 0
+  Marek knock_out Clerk
+  Harker knock_out Stable
+  Corin sneak 23,16
+turn 7
+  Vale sneak 17,16
+  Marek sneak 20,5
+  Brandt lane 18,17 0
+  Corin sneak 24,15
+turn 8
+  Marek sneak 20,5
+  Vale sneak 16,14
+  Brandt sneak 16,10 ; distract 13,9
+turn 9
+expect won

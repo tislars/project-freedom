@@ -64,9 +64,9 @@ func play_jobs() -> void:
 	_limits()
 
 
-## The missions between Halden and the last one, by their written ways: three in silence, and one with a fight.
+## The missions between Halden and the last one, by their written ways: four in silence, and two with a fight.
 func play_road() -> void:
-	for file: String in ["ostrel_quiet", "sorrel_quiet", "orrin_quiet", "orrin_ambush"]:
+	for file: String in ["ostrel_quiet", "sorrel_quiet", "orrin_quiet", "orrin_ambush", "wendrel_quiet", "wendrel_ambush"]:
 		await _by_file(file)
 	await _ahead()
 	_limits()
