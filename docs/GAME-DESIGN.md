@@ -139,7 +139,7 @@ And what only they can do:
 | **Scout** knows and strikes | 12 | 10 | **Observe** | Shows the whole route, reports and alarm post of an enemy in view, for the rest of the mission | 0 |
 | | | | **Takedown** | Always 6 on an enemy on foot next to you, only if you are hidden. Doesn't give you away | 0 |
 | **Engineer** makes a way | 10 | 8 | **Charge**, 2 per mission | Place it next to you. In a later turn, set it off from anywhere: 8 on that hex and next to it, 4 one hex further, friends too. Breaks walls | 0, blast 3 |
-| | | | **Open the way** | Cut wire, a hedge or a locked door next to you. Ready next turn | 0 or 2 |
+| | | | **Open the way** | Open wire, a hedge or a locked door next to you, or cut the telephone. Ready next turn | 0 or 2 |
 
 *Later.* A **tank** fills a street at this scale. It comes first as an enemy: rare, loud, and something to avoid or blow up. A **mortar** has no place in a level this small, but **smoke** may come as a grenade. Their rules are written when they are built.
 
@@ -247,7 +247,13 @@ This is what stops you from waiting in a wood and taking them one by one.
 - Only the reserve ever attacks you. Reinforcements go to the objective. So waiting at the edge of the map brings you nothing.
 - After 3 turns in which nobody sees or hears you, the alarm drops to suspicious. It never becomes quiet again, and all stay at their posts. Losses until then are known and count no more: two new signs make a new alarm. The reserve goes back to its place.
 - Reinforcements that were called still come.
-- *Later:* a second and last wave, if the alarm lasts or sounds again.
+
+**The telephone.** On some maps one telephone calls the reinforcements. Break it, and no alarm brings them.
+
+- An engineer cuts it with *Open the way*, in silence. It is dead from your next turn. Any grenade or charge on it or next to it breaks it at once, and the whole level hears that.
+- At the next report it counts as one sign, like a missing man, and the reserve goes to look there. In the alarm it is no sign.
+- Reinforcements that were called before still come.
+- So it is a trade: two turns of an engineer and a sign for them, or a grenade and the alarm, but an alarm without lorries.
 
 **The alarm is a change of play, not a failure.** It closes the quiet way. But patrols leave the outer map, the reserve leaves its place, noise no longer costs anything, and you have three turns before the lorries come. It never lowers a reward.
 

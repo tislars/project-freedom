@@ -1232,3 +1232,19 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 - He has his own sheet, so he is known before he is tapped: a long coat, a cape and a wide hat. Without walking he needs 7 poses, 0.5 MB as WebP and 3.6 MB in memory for one time of day. A mark above his head was the other way, but there is enough above heads.
 
 **Consequences:** eight written ways at Sorrel and Orrin were played again. Their ambushes now bring two men to the stone instead of four, and two rifles finish what the grenades don't. The simple commander never throws a stone, so the balance runs say nothing about it. An old hand in a doorway also keeps his friends inside: the jailer at Orrin takes the back door.
+
+## ADR-077: One telephone calls the lorries, and it can be broken
+
+**Status:** Proposed
+
+**Context:** an alarm always brought four more by road, and nothing you did before could change that. A second wave was planned to make it harder still (#188). The engineer had little to do on the way to the bridge (#182), and from the north there were turns with nothing to do at all (#181).
+
+**Decision:**
+- A level can have one `telephone`, outside, as a thing on its own hex. While it works the alarm brings reinforcements. Levels without one stay as they were.
+- An engineer cuts it with *Open the way*: silent, dead from his next turn. No new action, so the bar stays the same. Every blast breaks it at once, but that is heard everywhere: an alarm without lorries.
+- A dead telephone misses the next report. It is one sign, and the reserve goes there. So cutting it costs something too, and it can be used to draw the reserve.
+- Who was called before still comes. It is the moment of the alarm that counts.
+- It takes the place of the second wave. Something you can prevent asks for a plan, and a second wave only for more ammunition.
+- You see a red telephone above its pole from the start, like the bridge: both sides know the village. Only what you broke yourself strikes it out.
+
+**Consequences:** the engineer has a reason to come along on the loud ways too. A mission maker has to put it where reaching it costs something. What it does in numbers is in [Halden](missions/halden.md).

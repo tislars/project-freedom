@@ -35,6 +35,8 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 				m._hurt(other, SquadType.number("grenades", "damage"))
 				if other.side != s.side:
 					m._attacked(other, s)
+			if Works.breaks_telephone(m, target):
+				Works.break_telephone(m)
 		"takedown":
 			var other := m.soldiers[target]
 			m._aim(s, other.hex)

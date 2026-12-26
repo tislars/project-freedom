@@ -298,7 +298,7 @@ func test_what_the_lamp_tells() -> void:
 	var m := fresh()
 	ours(m, "rifleman", 5, 5)
 	theirs(m, 36, 2, 0)
-	same(m.lamp(), {"state": "quiet", "signs": 0, "signs_most": 2, "report": -1, "wave": -1, "unseen": -1, "unseen_most": 3, "flag": -1}, "at first nothing")
+	same(m.lamp(), {"state": "quiet", "signs": 0, "signs_most": 2, "report": -1, "wave": -1, "unseen": -1, "unseen_most": 3, "flag": -1, "cut": 0}, "at first nothing")
 	for t in 4:
 		m.end_turn()
 	same(m.lamp().report, -1, "you didn't see them report")
@@ -353,3 +353,90 @@ func test_the_alarm_goes_through_json() -> void:
 		same(JSON.stringify(back.end_turn()), JSON.stringify(m.end_turn()), "turn %d: and the same turn" % t)
 		states[m.alarm.state] = true
 	yes(states.has("alarm"), "with an alarm: %s" % [states.keys()])
+
+
+# The telephone
+
+
+## A wave to call, a guard far in the west, and a telephone in the middle of the field.
+static func wired(reserve: bool = false) -> Mission:
+	var level := Level.from_data({"name": "Test", "cols": 40, "rows": 14, "things": [{"kind": "telephone", "x": 2560, "y": 775}],
+			"lines": [{"kind": "wall", "points": [[3240, 0], [3240, 1540]]}]})
+	var m := Mission.on(level, 1)
+	m.alarm = Alarm.from_data({"wave": [{"type": "enemy_rifleman", "hex": [39, 5], "facing": 3, "goal": [30, 5, 3]}]}, level)
+	theirs(m, 36, 2, 0)
+	if reserve:
+		theirs(m, 36, 12, 0, "reserve")
+	m.look_round()
+	return m
+
+
+func test_an_engineer_cuts_the_telephone_and_nobody_can_call_the_lorries() -> void:
+	for cut: bool in [true, false]:
+		var m := wired()
+		var marek := ours(m, "engineer", 14, 5)
+		var at := m.level.telephone
+		same([at, m.level.can_stand(at)], [m.level.at(15, 5), false], "there it stands")
+		same([Array(m.places(marek.id, "open")), m.preview(marek.id, "open", at).telephone], [[at], 1], "he can cut it, and the preview says so")
+		if cut:
+			var events := m.act(marek.id, "open", at)
+			same([events[0].what, m.level.is_cut_off, m.lamp().cut], ["telephone", false, 0], "not yet")
+			yes("opened" in kinds(m.end_turn()), "it is done")
+			same([m.level.is_cut_off, m.lamp().cut, m.places(marek.id, "open").size()], [true, 1, 0], "and only once")
+			var after := Mission.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())), wired().level)
+			yes(after.level.is_cut_off, "also after loading")
+		m.alarm._raise(m)
+		same([m.alarm.due > 0, m.lamp().wave >= 0], [not cut, not cut], "who comes in the alarm")
+
+
+func test_a_grenade_or_a_charge_beside_it_breaks_the_telephone() -> void:
+	for far in 3:
+		var m := wired()
+		var harker := ours(m, "rifleman", 9, 5)
+		var hex := m.level.at(15 - far, 5)
+		same([m.preview(harker.id, "grenades", hex).has("telephone"), hex in m.touching(harker.id, "grenades")], [far < 2, far < 2], "the preview, %d away" % far)
+		m.act(harker.id, "grenades", hex)
+		same(m.level.is_cut_off, far < 2, "a grenade %d away" % far)
+		m = wired()
+		var marek := ours(m, "engineer", 13 - far, 5)
+		m.act(marek.id, "charge", m.level.at(14 - far, 5))
+		marek.hex = m.level.at(2, 5)
+		m.turn += 1
+		marek.acted = false
+		m.act(marek.id, "set_off", m.level.at(14 - far, 5))
+		same(m.level.is_cut_off, far < 1, "a charge %d away" % (far + 1))
+
+
+func test_lorries_that_were_called_still_come() -> void:
+	var m := wired()
+	var harker := ours(m, "rifleman", 9, 5)
+	m.alarm._raise(m)
+	m.act(harker.id, "grenades", m.level.at(15, 5))
+	same([m.level.is_cut_off, m.lamp().wave, m.lamp().cut], [true, 3, 0], "they are on their way")
+
+
+func test_the_cut_telephone_is_one_sign_at_the_next_report() -> void:
+	var m := wired(true)
+	Works.break_telephone(m)
+	for i in 3:
+		m.end_turn()
+	same([m.alarm.state, m.alarm.signs], ["quiet", 0], "nobody has used it yet")
+	m.end_turn()
+	same([m.alarm.state, m.alarm.signs, m.soldiers[1].group.place], ["suspicious", 1, m.level.telephone], "the reserve goes to look there")
+	for i in 4:
+		m.end_turn()
+	same(m.alarm.signs, 1, "only once")
+	gone(m.soldiers[0])
+	for i in 4:
+		m.end_turn()
+	same([m.alarm.state, m.alarm.due], ["alarm", 0], "with a missing man it is the alarm, but no lorries")
+
+
+func test_a_telephone_that_broke_in_the_alarm_is_no_sign_later() -> void:
+	var m := wired()
+	m.alarm._raise(m)
+	Works.break_telephone(m)
+	m.alarm._calm_down(m)
+	m.turn = 4
+	m.alarm._take_reports(m)
+	same(m.alarm.signs, 0, "they knew")

@@ -199,6 +199,8 @@ static func spring(m: Mission, s: Squad) -> bool:
 			m._say({"kind": "trap_fires", "at": s.hex})
 			for other in Plans.blast(m, trap.hex, SquadType.number("grenades", "blast")):
 				m._hurt(other, SquadType.number("trap", "damage"))
+			if Works.breaks_telephone(m, trap.hex):
+				Works.break_telephone(m)
 			Notice.noise(m, SquadType.number("trap", "noise_fired"), trap.hex, m.soldiers[trap.id])
 			return true
 	return false

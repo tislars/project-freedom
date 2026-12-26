@@ -98,6 +98,8 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 		result.watchers = result.watchers + _watchers(m, s, step, pace)
 		result.hidden = 1 if hides and result.eyes.is_empty() else 0
 		from = target
+	if result.problem == "" and (Works.breaks_telephone(m, target) if action in ["grenades", "charge", "set_off", "trap", "fuse"] else action == "open" and Works.is_telephone(m, from, target)):
+		result.telephone = 1
 	var attacks := action in ATTACKS
 	result.threats = threats(m, s, from, result.pace != "walk" and not s.attacked and not attacks)
 	for one: Dictionary in result.threats:
@@ -483,6 +485,9 @@ static func touching(m: Mission, s: Squad, action: String, from: int) -> PackedI
 		foes = foes.filter(func(other: Squad) -> bool: return not Senses.is_busy(m, other, true))
 	var list := PackedInt32Array()
 	for hex in places(m, s, action, from):
+		if action == "grenades" and Works.breaks_telephone(m, hex):
+			list.append(hex)
+			continue
 		var noise := noise_of(m, action, hex, from).x
 		for other in foes:
 			if Senses.hears(m, other, noise, hex) if action == "distract" else m.level.distance(hex, other.hex) <= SquadType.number(action, "blast") and m.level.clear(hex, other.hex):
@@ -625,7 +630,7 @@ static func _tip(m: Mission, s: Squad, action: String, problem: String) -> Strin
 			if action == "charge":
 				return "There is no room for a charge next to %s." % s.name
 			if action == "open":
-				return "%s opens wire, hedges and locked doors, right in front of him." % s.name
+				return Works.tip_open(s)
 			if action == "set_off":
 				return "There is no charge that can go off."
 			if action == "rescue":

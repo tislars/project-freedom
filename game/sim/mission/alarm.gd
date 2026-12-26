@@ -15,6 +15,7 @@ var flag: int = -1  ## Where they think you are: the place of the last call.
 var heard: int = 0  ## The turn of the last call.
 var due: int = 0  ## The turn in which the reinforcements come, 0 when nobody has called them.
 var wave: Array = []  ## Who they are, until they are here: {"type", "name", "group", "hex", "facing", "goal", "look"}.
+var line_missed: bool = false  ## They found out that the telephone is cut.
 var reports_known: bool = false  ## You have seen a report, or observed someone.
 
 
@@ -39,7 +40,8 @@ static func report_in(turn: int) -> int:
 ## What your side may know of it.
 func lamp(m: Mission) -> Dictionary:
 	return {"state": state, "signs": signs, "signs_most": int(numbers.signs), "report": report_in(m.turn) if reports_known else -1,
-			"wave": maxi(due - m.turn, 0) if due > 0 and not wave.is_empty() else -1, "unseen": maxi(m.turn - 1 - heard, 0) if is_on() else -1, "unseen_most": int(numbers.calm), "flag": flag}
+			"wave": maxi(due - m.turn, 0) if due > 0 and not wave.is_empty() else -1, "unseen": maxi(m.turn - 1 - heard, 0) if is_on() else -1, "unseen_most": int(numbers.calm), "flag": flag,
+			"cut": 1 if m.level.is_cut_off and due == 0 and not wave.is_empty() else 0}
 
 
 ## The start of the enemy's turn, before anyone moves.
@@ -95,6 +97,9 @@ func _take_reports(m: Mission) -> void:
 				reports_known = reports_known or s.spotted
 				m._say({"kind": "report", "id": s.id, "at": s.hex})
 				break
+	if m.level.is_cut_off and not line_missed:
+		line_missed = true
+		_count(m, m.level.telephone)
 
 
 ## A group is gone, and that was noticed for the first time.
@@ -102,10 +107,15 @@ func _miss(m: Mission, g: Group, last: int) -> void:
 	if g.counted:
 		return
 	g.counted = true
+	_count(m, last)
+
+
+## One more sign that something is wrong, there.
+func _count(m: Mission, last: int) -> void:
 	if is_on():
 		return
 	signs += 1
-	m._say({"kind": "sign", "signs": signs})
+	m._say({"kind": "sign", "signs": signs, "phone": 1 if last == m.level.telephone else 0})
 	if signs >= int(numbers.signs):
 		flag = last
 		heard = m.turn
@@ -147,7 +157,7 @@ func _raise(m: Mission) -> void:
 	if is_on():
 		return
 	_set_state(m, ALARM)
-	if due == 0 and not wave.is_empty():
+	if due == 0 and not wave.is_empty() and not m.level.is_cut_off:
 		due = m.turn + int(numbers.wave)
 	for g: Group in m.groups.values():
 		if g.mark != "!":
@@ -166,6 +176,7 @@ func _raise(m: Mission) -> void:
 func _calm_down(m: Mission) -> void:
 	signs = 0
 	flag = -1
+	line_missed = m.level.is_cut_off
 	_set_state(m, SUSPICIOUS)
 	for g: Group in m.groups.values():
 		g.counted = g.counted or not m._is_alive(g)
@@ -193,7 +204,7 @@ func _arrive(m: Mission) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"state": state, "signs": signs, "flag": flag, "heard": heard, "due": due, "wave": wave.duplicate(true), "reports_known": reports_known}
+	return {"state": state, "signs": signs, "flag": flag, "heard": heard, "due": due, "wave": wave.duplicate(true), "reports_known": reports_known, "line_missed": line_missed}
 
 
 ## With whole numbers, see Mission.whole().
