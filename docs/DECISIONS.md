@@ -1232,3 +1232,20 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 - He has his own sheet, so he is known before he is tapped: a long coat, a cape and a wide hat. Without walking he needs 7 poses, 0.5 MB as WebP and 3.6 MB in memory for one time of day. A mark above his head was the other way, but there is enough above heads.
 
 **Consequences:** eight written ways at Sorrel and Orrin were played again. Their ambushes now bring two men to the stone instead of four, and two rifles finish what the grenades don't. The simple commander never throws a stone, so the balance runs say nothing about it. An old hand in a doorway also keeps his friends inside: the jailer at Orrin takes the back door.
+
+## ADR-073: Resting costs a sign and a turn
+
+**Status:** Proposed
+
+**Context:** the only cure for a wound was to stay behind for a mission. #187 proposed a choice before the mission: march, or rest and start it suspicious with one of two signs. It has to be a real choice, so it was measured with the simple commander: 60 games for each mission, set of routes and way, with and without the rest, and with one or two of the men at half strength.
+
+**Decision:**
+- **One sign alone costs who comes in shooting nothing.** His alarm comes on turn 1 to 6 anyway. Always resting won 80% of the open campaigns instead of 65% (60 games each). So the reinforcements also come one turn sooner.
+- Now, in men lost on the open way (marching unhurt, rested, one hurt, two hurt): Halden 1.3, 2.2, 2.0, 2.6. Brannock 1.1, 1.8, 1.6, 2.0. Orrin 1.2, 1.2, 1.6, 2.2. Ostrel 1.6, 1.7, 1.7, 2.0. On the second sets resting costs nothing except at Halden (1.6 to 3.3), and one hurt man 0.4 to 0.8.
+- Whole campaigns, 200 each, never against always resting: open 66% and 69% won, mixed 90% and 90%. An earlier run gave ambush 93% and 90%. So neither is always right.
+- For who sneaks the sign is the price: he can't let one man be missed. Written quiet ways that take a guard before a report fail (Halden), those that take nobody don't notice it.
+- **Tried and left out:** one more man in the reserve, the nearest thing to the extra patrol of the issue. He cost more than two wounded men (Halden 3.4 lost), and stood in the way of written routes. Two turns sooner was as hard (Halden 4.2).
+- The mission doesn't know about resting. The campaign adds `signs` and `early` to its `alarm`. A mission without an alarm offers no rest, because it would be free.
+- The choice is kept beside the wounds, not carried out on them. So it can be taken back until the mission begins, also when an update makes the mission begin again.
+
+**Consequences:** new missions need nothing for it, only an alarm with a wave. Old saves can be read: they have not rested, so `CampaignSave.VERSION` stays. The commander can't change his plan because of a sign, so what it costs a player who sneaks isn't measured. The numbers are `rest` in `campaign.json`.
