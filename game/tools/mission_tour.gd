@@ -471,7 +471,7 @@ func _pin_and_storm() -> void:
 	await picture("stormed")
 
 
-## A lane, a grenade near a friend, turning, and the roof of a house.
+## A lane, a grenade near a friend, and the roof of a house.
 func _ground_actions() -> void:
 	await scene([["gunner", 11, 18, 0, "Brandt"], ["rifleman", 17, 21, 0, "Harker"], ["rifleman", 13, 19, 0, "Vale"], ["enemy_rifleman", 15, 18, 3]], 5)
 	await choose(1)
@@ -518,13 +518,11 @@ func _ground_actions() -> void:
 	await picture("grenade")
 	await done()
 	await choose(1)
-	await f.tap(f.body(1))
-	check(s.turning, "a tap on the selected soldier shows six arrows")
-	await f.wait(0.35)
-	await picture("turning")
-	await f.tap(s.view.to_screen(LevelProjection.to_picture(s.signs.wedges.at + Vector2.from_angle(2 * TAU / 6) * 200.0)))
-	await done()
-	check(s.mission.soldiers[1].facing == 2, "and an arrow turns him")
+	await f.tap(f.hex_at(s.mission.reach(1).hexes[-1]))
+	check(s.ghost != -1, "a place in the preview")
+	before = state()
+	await f.tap_again(f.body(1))
+	check(s.selected == 1 and s.ghost == -1 and state() == before, "a tap on the selected soldier only takes the preview away")
 
 
 ## A guard looks the other way. Corin sneaks up and takes him down, and nobody notices.
