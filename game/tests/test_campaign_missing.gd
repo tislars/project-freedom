@@ -161,6 +161,13 @@ func test_every_road_has_a_place_for_him() -> void:
 			continue
 		var level := Level.named(Setup.read(d.id).level)
 		yes(held.where != "" and level.can_stand(level.at(held.hex[0], held.hex[1])), d.id + ": where he sits")
+		for from: Dictionary in Setup.starts(d.id) + [{}]:
+			var m := Mission.start(d.id, 1, {} if from.is_empty() else {"start": from.id})
+			var nobody := PackedByteArray()
+			nobody.resize(level.count)
+			for s in m.soldiers.filter(func(one: Squad) -> bool: return one.side == Squad.OURS):
+				var way := Reach.find(level, s.hex, s.type.sneak(), 0, nobody)
+				yes(not Array(way.hexes).any(func(hex: int) -> bool: return level.can_touch(hex, level.at(held.hex[0], held.hex[1]))), d.id + ": nobody sneaks to him in one turn")
 		for i in Setup.sets(d.id):
 			var data := Setup.fill(Setup.read(d.id), 1, {"set": i})
 			same(data.held, held, d.id + ": the same place in each set, or the briefing would tell which it is")

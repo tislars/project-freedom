@@ -1399,7 +1399,7 @@ In the row "His place is kept" the script sent nobody for him either, so part of
 
 Played by hand at Halden from the north: the scout frees him on turn 4 without a sound, by waiting until the guard looks away. The bridge fell on turn 18 instead of about 10. Most tries that didn't wait ended in the alarm.
 
-**Consequences:** old saves have nobody missing, so no version is raised. The extra guard makes that one mission a little harder for who leaves him there. The other places are only checked by tests, not played by hand.
+**Consequences:** old saves have nobody missing, so no version is raised. The extra guard makes that one mission a little harder for who leaves him there. The numbers are from before the tank came to Brannock. There he is held far from its road, behind the hut in the north-west: in the wine house, tried first, he was one turn from the southern start. From the west a scout frees him on turn 6 against both sets, if he takes the guard when he looks away. The other places are only checked by tests, not played by hand.
 ## ADR-085: One tank, with rules of its own
 
 **Status:** Proposed

@@ -13,13 +13,13 @@
     {"name": "Marek", "type": "engineer"},
     {"name": "Ansel", "type": "engineer"}
   ],
-  "held": {"hex": [22, 22], "facing": 0, "where": "in the wine house, under the vineyard"},
+  "held": {"hex": [4, 6], "facing": 2, "where": "at the edge of the field in the north-west, behind the hut"},
   "starts": [
     {"id": "south", "name": "Under the vineyard", "text": "Through the bushes and past the wine house, to the wire behind the guns.", "hexes": [[26, 25, 5], [23, 25, 5], [24, 25, 5], [24, 26, 5], [25, 25, 5], [22, 25, 5]]},
     {"id": "west", "name": "The gully in the west", "text": "Up between the bunkhouse, where they sleep, and the wire.", "hexes": [[7, 18, 0], [6, 17, 0], [7, 19, 0], [5, 17, 0], [6, 18, 0], [5, 16, 0]]}
   ],
   "sets": [
-    {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [24, 21], "facing": 2, "looks": [2, 2, 5]},
+    {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [5, 4], "facing": 2, "looks": [2, 5, 5]},
       "enemies": [
       {"name": "Crew", "type": "enemy_rifleman", "hex": [20, 14], "facing": 3, "looks": [0, 3, 3, 3, 3, 3, 3, 0]},
       {"name": "Loader", "type": "enemy_rifleman", "hex": [25, 14], "facing": 1, "looks": [1, 5, 5, 5, 5, 5, 1, 1]},
@@ -31,7 +31,7 @@
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [3, 10], "facing": 0, "role": "reserve"},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 12], "facing": 0, "role": "reserve"}
     ]},
-    {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [24, 20], "facing": 5, "looks": [5, 5, 2]},
+    {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [3, 4], "facing": 5, "looks": [5, 1, 5]},
       "enemies": [
       {"name": "Loader", "type": "enemy_rifleman", "hex": [20, 14], "facing": 0, "looks": [3, 3, 3, 0, 0, 0, 0, 3]},
       {"name": "Crew", "type": "enemy_rifleman", "hex": [25, 13], "facing": 1, "looks": [1, 1, 1, 0]},
