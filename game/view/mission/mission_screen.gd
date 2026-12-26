@@ -111,7 +111,7 @@ func _ready() -> void:
 	playback.sound = sound
 	add_child(playback)
 	playback.said.connect(func(text: String) -> void:
-		_news = text
+		_news = text if text != "The enemy's turn" else ""
 		if not running:
 			bar.line = text)
 	playback.changed.connect(_show_people)

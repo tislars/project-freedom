@@ -91,7 +91,7 @@ func _ahead() -> void:
 	await f.wait(0.35)
 	await f.press(s.ahead)
 	await _until_it_stops()
-	check(s.mission.turn > 3 and s.mission.over == "" and not s.busy and s.bar.line.begins_with("Turn %d. " % s.mission.turn), "turns run by themselves, and it says why they stop: " + s.bar.line)
+	check(s.mission.turn > 3 and s.mission.over == "" and not s.busy and s.bar.line.begins_with("Turn %d. " % s.mission.turn), "turns run by themselves, and it says why they stop: %s %s" % [s.bar.line, s.playback.kinds])
 	await picture("ahead-stops")
 	await f.press(s.menu)
 	await picture("ahead-menu")
