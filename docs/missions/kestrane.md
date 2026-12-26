@@ -30,7 +30,7 @@ They report every 4 turns. Five turns after an alarm a railcar brings a machine 
 
 ## The ways that are tested
 
-`game/tests/routes/kestrane_*.txt` for the first set, `kestrane_b_*.txt` for the second. The numbers are averages over 40 seeds, where a simple commander plays on when the written way breaks. In the loud ways it also plays the fight itself. Nobody has played them by hand yet.
+`game/tests/routes/kestrane_*.txt` for the first set, `kestrane_b_*.txt` for the second. The numbers are averages over 40 seeds, where a simple commander plays on when the written way breaks. In the loud ways it also plays the fight itself.
 
 | Way | Won | Turns | Lost |
 | --- | --- | --- | --- |
@@ -45,6 +45,8 @@ They report every 4 turns. Five turns after an alarm a railcar brings a machine 
 | *Only waiting,* second set | 36 of 40 | 15.6 | 1.4 |
 
 Who only fights from the hill, with the first set, won just 4 of 10 and lost 4 men: the reserve sleeps between the hill and the rails. The text of that start warns for it.
+
+**By hand** (an agent, one game each): quiet from the west, first set, won in 10 turns with nobody lost. Loud from the north, second set, won in 12 with two lost, to the two pairs that came as the charge was ready.
 
 **Quiet, first set.** T3: Edda joins. T4: a stone holds the man in the lane at its west end. T5: Corin takes him. T6: Marek lays the charge from the lane. T7: Edda sets it off from far away.
 

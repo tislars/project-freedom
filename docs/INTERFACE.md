@@ -74,7 +74,7 @@ The level is larger than the screen.
 - **One line of text** about what is selected. Never two.
 - **Portraits:** face, name, strength, state. A boot: he can still move. A cross-hair: he can still act. Names have at most 8 letters.
 - **An action** has a symbol, its name, and its chance or why it can't be done.
-- **At most 6 actions,** always in the same place. The sixth is *Knock out* for all but the scout. It gives way to *Big charge*, *Set off* and *Leave* when those can be done, and is then a button on the map, at the enemy. One that can't be used says why in two words, "not pinned". A tap on it says what to do about it: *"Storm needs a pinned enemy. Brandt can pin him."*
+- **At most 6 actions,** always in the same place. The sixth is *Knock out* for all but the scout. It gives way to *Big charge*, *Set off* and *Leave* when those can be done, and is then a button on the map, at the enemy. One that can't be used says why in two words, "not pinned". A tap on it says what to do about it: *"Storm needs a pinned enemy. Brandt can pin him."* It only names a gunner who sees that enemy from where he is now.
 - ***End turn*:** tap twice. While it is quiet, the first tap also shows *Ahead* above it: turns run by themselves until something changes, or until you tap. The line of text then says why it stopped.
 
 ## 5. The level answers one question at a time

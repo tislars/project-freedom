@@ -348,7 +348,7 @@ static func blast(m: Mission, hex: int, far: int) -> Array[Squad]:
 static func _storm(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: int) -> Dictionary:
 	var hides := other.pinned == Squad.FREE and _hides(m, s, from, true)
 	if other.pinned == Squad.FREE and not hides:
-		return _no(plan, 2, "Not pinned", _tip(m, s, "storm", "Not pinned"))
+		return _no(plan, 2, "Not pinned", "Storm needs a pinned enemy%s. %s" % ["" if m.is_open else ", or to sneak up on him", _who_can_pin(m, s, other)])
 	if not m.level.is_next(from, other.hex):
 		return _no(plan, 3, "Not near", "%s must stand next to him, with nothing in between." % s.name)
 	plan.chance = 100
@@ -624,8 +624,6 @@ static func _tip(m: Mission, s: Squad, action: String, problem: String) -> Strin
 			return "%s has used them all." % s.name
 		"Has moved":
 			return "The gun must stand still first. Next turn, before %s moves." % s.name if action == "suppress" else "%s can move again next turn." % s.name
-		"Not pinned":
-			return "Storm needs a pinned enemy%s. " % ("" if m.is_open else ", or to sneak up on him") + _who_can_pin(m, s)
 		"Not hidden":
 			return "%s only works unseen. %s must get out of their sight first." % ["A knock-out" if action == "knock_out" else "A takedown", s.name]
 		"No target":
@@ -647,11 +645,13 @@ static func _tip(m: Mission, s: Squad, action: String, problem: String) -> Strin
 	return ""
 
 
-static func _who_can_pin(m: Mission, s: Squad) -> String:
+## Only a friend who sees him from where he is now.
+static func _who_can_pin(m: Mission, s: Squad, foe: Squad) -> String:
 	var later := ""
 	for other in m.soldiers:
-		if other.side == s.side and not other.is_out() and "suppress" in other.type.actions:
-			if other.steps == 0 and not other.acted:
-				return "%s can pin him." % other.name
-			later = "%s can pin him next turn." % other.name
+		if other.side != s.side or other.is_out() or not "suppress" in other.type.actions or m.level.distance(other.hex, foe.hex) > other.type.reach or not m.sees(other.hex, foe.hex, foe.is_low()):
+			continue
+		if other.steps == 0 and not other.acted:
+			return "%s can pin him." % other.name
+		later = "%s can pin him next turn." % other.name
 	return later if later != "" else "Nobody here can pin him now."

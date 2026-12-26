@@ -8,7 +8,7 @@ The sixth stop on the road, right before the last. Level `game/data/levels/wendr
 
 **The job:** take the maps and get out. **You:** five of the team, by default Corin (scout), Harker and Vale (riflemen), Brandt (gunner), Marek (engineer).
 
-**The idea:** the reserve sleeps in the barn, and the only door of the barn opens on the road. So the reserve can come back to the yard through one gate only. This is the place for a fire lane.
+**The idea:** the reserve sleeps in the barn, and the only door of the barn opens on the road. So a reserve that goes to the yard comes through one gate only. This is the place for a fire lane, as long as the alarm starts in the yard. When it starts in the orchard, the reserve can go round by the road in the west.
 
 **Where you start:** the wood in the west (the default) or the wood in the north-east.
 
@@ -41,7 +41,7 @@ They report every 4 turns. Five turns after an alarm two pairs come: the one wit
 
 ## The ways that are tested
 
-`game/tests/routes/wendrel_*.txt` for the first set, `wendrel_b_*.txt` for the second. A test plays each of them with one seed. The numbers are averages over 40 seeds, where a simple commander plays on when the written way breaks. Nobody has played them by hand yet.
+`game/tests/routes/wendrel_*.txt` for the first set, `wendrel_b_*.txt` for the second. A test plays each of them with one seed. The numbers are averages over 40 seeds, where a simple commander plays on when the written way breaks.
 
 | Way | Won | Turns | Lost | Strength lost |
 | --- | --- | --- | --- | --- |
@@ -59,6 +59,8 @@ They report every 4 turns. Five turns after an alarm two pairs come: the one wit
 | *Lying in wait,* second set | 40 of 40 | 20.5 | 1.2 | 48% |
 
 In the open ways the commander takes over after the fourth turn. Going in costs less than lying in wait in both sets. Who only fights loses more in the first set than at Brannock (2.7 against 2.0 men).
+
+**By hand** (an agent, one game each, first set, from the west): quiet won in 9 turns with nobody lost, loud lost in 10 with all five, an ambush won in 12 with nobody lost. Only the ambush, played last and knowing where the reserve sleeps, used the fire lane behind the gate: it pinned the first man of the reserve before he fired. In the loud game the shooting began in the orchard, and the reserve went round.
 
 **Ambush, first set.** T3: Marek opens the wire. T5: Corin takes the yard patrol, Harker and Marek knock out the gunner and the clerk, and Brandt lays his lane behind the gate. The reserve walks into it and is pinned. T6: Vale storms the first of them. T7: Marek goes for the maps, and the others go back through the hole. T8: he leaves by the yard, out of their reach.
 
