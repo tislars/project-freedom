@@ -65,6 +65,12 @@ func play_comfort() -> void:
 	await press("Continue")
 	await hand.choose(0)
 	await hand.picture("comfort-chosen")
+	var lamp: Lamp = hand.s.lamp
+	var facts := lamp.facts
+	lamp.facts = MissionWords.lamp({"state": Alarm.ALARM, "unseen": 1, "unseen_most": 3, "wave": 5, "cut": 0, "from": ["north", "south"]})[1]
+	await hand.picture("comfort-lamp")
+	check(lamp.get_global_rect().end.x < hand.s.menu.get_global_rect().position.x - 20, "the longest lamp fits beside Menu: %s" % lamp.get_global_rect())
+	lamp.facts = facts
 	await hand.follow("ostrel_quiet")
 	await hand.picture("comfort-after")
 	check(hand.s.mission.over == "won", "and it can be played: %s, turn %d" % [hand.s.mission.over, hand.s.mission.turn])

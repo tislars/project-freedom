@@ -334,7 +334,7 @@ func test_what_the_lamp_tells() -> void:
 	var m := fresh()
 	ours(m, "rifleman", 5, 5)
 	theirs(m, 36, 2, 0)
-	same(m.lamp(), {"state": "quiet", "signs": 0, "signs_most": 2, "report": -1, "wave": -1, "unseen": -1, "unseen_most": 3, "flag": -1, "cut": 0}, "at first nothing")
+	same(m.lamp(), {"state": "quiet", "signs": 0, "signs_most": 2, "report": -1, "wave": -1, "unseen": -1, "unseen_most": 3, "flag": -1, "cut": 0, "from": PackedStringArray()}, "at first nothing")
 	for t in 4:
 		m.end_turn()
 	same(m.lamp().report, -1, "you didn't see them report")
@@ -443,6 +443,30 @@ func test_a_grenade_or_a_charge_beside_it_breaks_the_telephone() -> void:
 		same(m.level.is_cut_off, far < 1, "a charge %d away" % (far + 1))
 
 
+func test_the_preview_of_the_big_charge_knows_all_its_hexes() -> void:
+	var m := wired()
+	m.level.places = {"big": PackedInt32Array([m.level.at(10, 5), m.level.at(14, 5)])}
+	m.win = {"kind": "blow_up", "place": "big"}
+	var harker := ours(m, "rifleman", 2, 5)
+	m.charges.append({"hex": m.level.at(10, 5), "turn": 0, "job": 1})
+	yes(m.preview(harker.id, "set_off", m.level.at(10, 5)).has("telephone"), "it breaks the telephone, and the preview says so")
+	m.act(harker.id, "set_off", m.level.at(10, 5))
+	yes(m.level.is_cut_off, "so it does")
+
+
+## The words on the tag and the line must say what will really come of it.
+func test_the_words_for_a_cut_telephone_depend_on_the_alarm() -> void:
+	var m := wired()
+	yes("no reinforcements" in MissionWords.cut_brings(m, "open").to_lower(), "nobody has called: " + MissionWords.cut_brings(m, "open"))
+	yes("come to look" in MissionWords.cut_line(m, "open"), "the first sign: " + MissionWords.cut_line(m, "open"))
+	m.alarm.signs = 1
+	yes("the alarm" in MissionWords.cut_line(m, "open"), "the second sign: " + MissionWords.cut_line(m, "open"))
+	m.alarm._raise(m)
+	for action: String in ["open", "grenades"]:
+		yes("too late" in MissionWords.cut_brings(m, action).to_lower(), "they were called: " + MissionWords.cut_brings(m, action))
+	yes("miss" not in MissionWords.cut_line(m, "open"), "in the alarm it is no sign: " + MissionWords.cut_line(m, "open"))
+
+
 func test_lorries_that_were_called_still_come() -> void:
 	var m := wired()
 	var harker := ours(m, "rifleman", 9, 5)
@@ -509,3 +533,21 @@ func test_a_telephone_that_broke_in_the_alarm_is_no_sign_later() -> void:
 	m.turn = 4
 	m.alarm._take_reports(m)
 	same(m.alarm.signs, 0, "they knew")
+
+
+## The lamp names the sides once they are called, not before.
+func test_the_lamp_tells_from_where_they_come() -> void:
+	var wave := [{"type": "enemy_gunner", "hex": [18, 12], "facing": 5, "goal": [20, 5, 3], "group": "track"}, {"type": "enemy_rifleman", "hex": [19, 13], "facing": 5, "goal": [21, 5, 3], "group": "track"},
+			{"type": "enemy_rifleman", "hex": [39, 1], "facing": 3, "goal": [30, 5, 3], "group": "lorry"}, {"type": "enemy_rifleman", "hex": [36, 2], "facing": 3, "goal": [30, 6, 3], "group": "lorry"}]
+	var m := fresh({"wave": wave})
+	ours(m, "rifleman", 5, 5)
+	same(Array(m.lamp().from), [], "nobody has called them")
+	theirs(m, 9, 5).group.mark = "!"
+	m.alarm.due = m.turn + 5
+	m.alarm.state = Alarm.ALARM
+	same(Array(m.lamp().from), ["east", "south"], "a pair counts as one, by the edge it is nearest to")
+	yes("Reinforcements in 5 turns, east and south" in MissionWords.lamp(m.lamp())[1], "and the words: " + MissionWords.lamp(m.lamp())[1])
+	m.alarm.due = m.turn
+	yes("Reinforcements come now, east and south" in MissionWords.lamp(m.lamp())[1], "in the last turn too: " + MissionWords.lamp(m.lamp())[1])
+	m.alarm.wave = m.alarm.wave.slice(2)
+	yes(MissionWords.lamp(m.lamp())[1].ends_with("come now, east"), "one side")

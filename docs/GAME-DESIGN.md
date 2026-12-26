@@ -247,7 +247,7 @@ This is what stops you from waiting in a wood and taking them one by one.
 | **Suspicious** | The reserve searches. The rest carry on |
 | **Alarm** | Guards stay, patrols go to their alarm posts, the reserve attacks the place where you were last seen or heard, and reinforcements come, in 5 turns unless the mission says otherwise |
 
-- **Reinforcements come as two pairs from two sides.** The pair with the machine gun goes to the objective. The other joins the reserve: it comes to where you were last seen or heard. So who lies still after a shot gets visitors from behind.
+- **Reinforcements come as two pairs from two sides.** The pair with the machine gun goes to the objective. The other joins the reserve: it comes to where you were last seen or heard. So who lies still after a shot gets visitors from behind. Once they are called, the lamp says how soon they come and from which sides of the map.
 - After 3 turns in which nobody sees or hears you, the alarm drops to suspicious. It never becomes quiet again, and all stay at their posts. Losses until then are known and count no more: two new signs make a new alarm. The reserve goes back to its place.
 - Reinforcements that were called still come.
 
@@ -265,7 +265,7 @@ This is what stops you from waiting in a wood and taking them one by one.
 - Each group acts only on what it saw and heard itself, and on what was called in. A call tells who was seen, and where.
 - You see a faint ghost of where each seen group will be after its next turn, if nothing disturbs it. *Observe* shows the whole route.
 - A preview only knows the groups you know. It then says "if unseen". That is the one case in which *sure* can turn out not to be.
-- *Hidden* in a preview is about now. So it also warns when the ghost of an enemy comes to see him there, and when his way goes through what an enemy you lost sight of was looking at.
+- *Hidden* in a preview is about now. So it also warns when the ghost of an enemy comes to see him there, and when his way goes through what an enemy you lost sight of was looking at, also for who is seen already.
 - A move goes round the red of enemies you know, when there is such a way at the same pace.
 
 ### The enemy's turn

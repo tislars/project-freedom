@@ -82,7 +82,7 @@ static func lamp(now: Dictionary) -> Array[String]:
 	if now.state == "alarm":
 		facts.append("{hidden} Hidden %s{to}{wonder}" % _steps(now.unseen, now.unseen_most))
 		if now.wave >= 0:
-			facts.append("{men} Reinforcements %s" % ("come now" if now.wave == 0 else "in %d turn%s" % [now.wave, "" if now.wave == 1 else "s"]))
+			facts.append("{men} Reinforcements %s" % ("come now" if now.wave == 0 else "in %d turn%s" % [now.wave, "" if now.wave == 1 else "s"]) + (", " + list(Array(now.from)) if not now.from.is_empty() else ""))
 		elif now.cut == 1:
 			facts.append("{phone_cut} No reinforcements")
 	else:
@@ -136,6 +136,8 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 	var aware: Array = plan.threats.filter(func(one: Dictionary) -> bool: return one.knows == 1)
 	if not aware.is_empty():
 		text += ". %s can shoot at him" % ("One" if aware.size() == 1 else str(aware.size()))
+		if not risks.lost.is_empty():
+			text += ", and one you lost sight of was looking there"
 	elif not risks.lost.is_empty():
 		text += ". One you lost sight of was looking there"
 	elif not risks.later.is_empty():
@@ -193,6 +195,25 @@ static func telephone(m: Mission) -> String:
 	if m.level.is_cut_off:
 		return "Their telephone is dead." + (" But the reinforcements were called before that." if m.lamp().get("wave", -1) >= 0 else " Nobody can call reinforcements.")
 	return "Their telephone. In the alarm it calls reinforcements. An engineer cuts it with Open, any blast breaks it."
+
+
+## What breaking their telephone with an action brings, on the large tag. Who was called before still comes.
+static func cut_brings(m: Mission, action: String) -> String:
+	if m.lamp().get("wave", -1) >= 0:
+		return "{phone_cut} too late: they are on their way"
+	return "{phone_cut} no reinforcements" + (" from next turn" if action == "open" else "" if action in ["grenades", "set_off"] else " once it goes off")
+
+
+## And the line below it.
+static func cut_line(m: Mission, action: String) -> String:
+	if action != "open":
+		return "It breaks their telephone. Tap again to throw."
+	var now := m.lamp()
+	if now.get("state", Alarm.ALARM) == Alarm.ALARM:
+		return "In silence. Tap again to cut it."
+	if now.signs + 1 >= now.signs_most:
+		return "At their next report they find it dead, and that is the alarm. Tap again to cut it."
+	return "At their next report they miss it, and come to look. Tap again to cut it."
 
 
 ## Who can still do something, for End turn.

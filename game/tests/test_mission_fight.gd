@@ -322,3 +322,13 @@ func test_the_new_state_goes_through_json() -> void:
 	same(JSON.stringify(back.to_dict()), JSON.stringify(m.to_dict()), "the same state")
 	same(back.soldiers[gun.id].lane, gun.lane, "the lane")
 	same(JSON.stringify(back.end_turn()), JSON.stringify(m.end_turn()), "and the same turn after it")
+
+
+## Who is out cold until after their turn shoots at nobody. Who wakes in it can.
+func test_who_stays_out_cold_is_no_threat() -> void:
+	var m := fresh()
+	var harker := ours(m, "rifleman", 5, 5)
+	var guard := theirs(m, "enemy_rifleman", 9, 5)
+	for till: int in [m.turn + 1, m.turn]:
+		guard.cold = till
+		same(m.preview(harker.id, "move", m.level.at(4, 5)).threats.size(), 0 if till > m.turn else 1, "cold until turn %d" % till)

@@ -1225,7 +1225,7 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 
 **Decision:**
 - **Who attacked stays exposed until he leaves that hex.** One sentence, and the line at the bottom says it. The first shot from a good place is still certain, so a plan still beats luck (pillar 3). A takedown, a knock-out or a stone gives no place away. `Squad.gave_away` is saved, so `Mission.VERSION` is 5.
-- **Reinforcements are two pairs from two sides.** The pair with the machine gun goes to the objective, the other joins the reserve and comes to where you were last seen or heard. They come after 5 turns, 6 on Halden and Orrin (`wave_in`), instead of 3. There is still only one wave.
+- **Reinforcements are two pairs from two sides.** The pair with the machine gun goes to the objective, the other joins the reserve and comes to where you were last seen or heard. They come after 5 turns, 6 on Halden and Orrin (`wave_in`), instead of 3. There is still only one wave. Added later: once they are called the lamp names the sides they come from, so the pair behind you is something you plan for.
 - The simple commander goes with the gunner first, so that the others shoot at men who are pinned, and minds return fire twice as much.
 - The written ways that shot twice from one place were played again. Halden's two open ways and those of Ostrel and Brannock are new. What each must reach is the same, but Halden's first ambush and three open ways are played with another seed, because one game is luck.
 
