@@ -26,7 +26,7 @@
       {"name": "Terrace", "type": "enemy_rifleman", "hex": [12, 21], "facing": 0, "route": [[12, 21, 0], [12, 21, 0], [12, 21, 0], [12, 21, 0], [12, 21, 0], [12, 21, 0], [12, 21, 0], [19, 20]]},
       {"name": "Track", "type": "enemy_rifleman", "hex": [31, 17], "facing": 1, "looks": [1, 1, 1, 1, 1, 0]},
       {"name": "Hill", "type": "enemy_rifleman", "hex": [16, 9], "facing": 0, "route": [[16, 9], [22, 9], [28, 9, 5], [28, 9, 5], [28, 9, 5], [22, 9]]},
-      {"name": "Reserve", "type": "enemy_rifleman", "hex": [11, 12], "facing": 0, "role": "reserve"},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [3, 10], "facing": 0, "role": "reserve"},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 12], "facing": 0, "role": "reserve"}
     ]},
     {"enemies": [
@@ -37,11 +37,11 @@
       {"name": "Hill", "type": "enemy_rifleman", "hex": [14, 5], "facing": 2, "route": [[14, 5, 2], [14, 5, 2], [19, 8, 1], [22, 9, 0], [22, 9, 0], [22, 9, 0], [22, 9, 0], [19, 8, 1]]},
       {"name": "Terrace", "type": "enemy_rifleman", "hex": [12, 21], "facing": 0, "route": [[12, 21, 0], [12, 21, 0], [19, 20, 0], [26, 19, 1], [26, 19, 1], [26, 19, 1], [19, 20, 3]]},
       {"name": "Farm", "type": "enemy_rifleman", "hex": [34, 13], "facing": 2, "looks": [2, 2, 3]},
-      {"name": "Reserve", "type": "enemy_rifleman", "hex": [11, 13], "facing": 0, "role": "reserve"},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [28, 12], "facing": 0, "role": "reserve"},
       {"name": "Corporal", "type": "enemy_rifleman", "hex": [13, 12], "facing": 5, "role": "reserve"}
     ]}
   ],
-  "alarm": {"wave_in": 4, "wave": [
+  "alarm": {"wave": [
     {"name": "Lorry", "type": "enemy_gunner", "hex": [35, 26], "facing": 4, "goal": [24, 16, 2], "group": "lorry 1"},
     {"name": "Lorry", "type": "enemy_rifleman", "hex": [36, 27], "facing": 4, "goal": [28, 19, 2], "group": "lorry 1"},
     {"name": "Lorry", "type": "enemy_rifleman", "hex": [33, 0], "facing": 2, "goal": [22, 14, 2], "group": "lorry 2", "role": "reserve"},
