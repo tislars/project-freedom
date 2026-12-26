@@ -26,6 +26,7 @@ var down_till: int = 0  ## It lies there to be rescued until the end of this tur
 var fate: String = ""  ## "home" when it is out of there, "lost" when it is gone for good.
 var spared: bool = false  ## It was rescued just now: nobody shoots at it until its own side's next turn. Only for yours.
 var exposed: bool = false  ## The enemy knows it is there. Only for yours.
+var gave_away: int = -1  ## The hex from which it attacked last. Until it leaves that, it stays exposed. -1 once it is hidden again. Only for yours.
 var spotted: bool = false  ## You know where it is. Only for theirs, like the next three.
 var last_hex: int = -1  ## Where you saw it last, -1 for never.
 var last_facing: int = 0
@@ -89,6 +90,11 @@ func is_low() -> bool:
 	return pace != "walk" and not attacked
 
 
+## Whether they know the place he attacked from, and he is still there.
+func is_marked() -> bool:
+	return exposed and hex == gave_away
+
+
 ## Not moved and not attacked.
 func is_still() -> bool:
 	return pace == "" and not attacked
@@ -111,7 +117,7 @@ func start_turn() -> void:
 func to_dict() -> Dictionary:
 	return {"side": side, "type": type.id, "name": name, "skill": skill, "hex": hex, "facing": facing, "strength": strength,
 			"pinned": pinned, "uses": uses.duplicate(), "lane": Array(lane), "watching": watching, "attacked_by": Array(attacked_by),
-			"spared": spared, "exposed": exposed, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn,
+			"spared": spared, "exposed": exposed, "gave_away": gave_away, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn,
 			"group": group.name if group else "", "cold": cold, "stowed": stowed, "post": post, "post_facing": post_facing, "stays": stays, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand,
 			"route": route.map(func(stop: Vector2i) -> Array: return [stop.x, stop.y]),
 			"pace": pace, "steps": steps, "again": again, "moved": moved, "acted": acted, "attacked": attacked}
@@ -134,6 +140,7 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.attacked_by = PackedInt32Array(d.attacked_by)
 	s.spared = d.get("spared", false)
 	s.exposed = d.exposed
+	s.gave_away = int(d.gave_away)
 	s.fallen = d.fallen
 	s.down_till = int(d.down_till)
 	s.fate = d.fate

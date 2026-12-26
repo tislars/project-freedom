@@ -25,7 +25,7 @@ const THEIRS := Squad.THEIRS
 
 ## Plays the text of a route on a mission that has started, and lets the commander finish it. With `gives_up` the commander also takes over at the first line that can't be done, as a player would.
 ## With `camps` they lie still for the first turns, see _camp().
-static func of(mission: Mission, text: String, gives_up: bool, camps: bool = false) -> Tally:
+static func of(mission: Mission, text: String, gives_up: bool, camps: String = "") -> Tally:
 	var it := Tally.new()
 	it.m = mission
 	it._note([])
@@ -38,23 +38,24 @@ static func of(mission: Mission, text: String, gives_up: bool, camps: bool = fal
 		if gives_up and not it.problems.is_empty():
 			break
 	it.written = mission.over
-	if camps:
-		it._camp()
+	if camps != "":
+		it._camp(camps == "lie")
 	it._read("fight %d" % maxi(TURNS - mission.turn, 0))
 	return it
 
 
 ## They wait for loners as in the way "wait", but shoot back once somebody knows of them, without going for the job. The commander of "wait" lets himself be shot.
-func _camp() -> void:
+func _camp(stays: bool) -> void:
+	var homes := m.soldiers.map(func(s: Squad) -> int: return s.hex)
 	while m.over == "" and m.turn <= CAMP:
 		var found := m.known(OURS).any(func(s: Squad) -> bool: return s.exposed or (s.side == THEIRS and s.group.mark == "!"))
-		for s: Squad in m.soldiers.duplicate():
-			if m.over == "" and s.side == OURS and not s.is_out():
+		for s in Commander.order(m):
+			if m.over == "" and not s.is_out():
 				var events: Array[Dictionary] = []
 				if not found:
 					events = Commander.wait(m, s)
 				elif not Commander._rescue(m, s, events):
-					Commander.fight(m, s, false, -1, events)
+					Commander.fight(m, s, false, -1, events, homes[s.id] if stays and s.id < homes.size() else -1)
 				_note(events)
 		if m.over == "":
 			_end_turn()

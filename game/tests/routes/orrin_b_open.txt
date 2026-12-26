@@ -33,6 +33,7 @@ turn 7
   Tess towards 26,15
   Harker towards 26,16
   Merrick towards 25,16
+  Brandt towards 33,19
 turn 8
   Harker towards 28,19
 turn 9

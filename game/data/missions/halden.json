@@ -29,10 +29,10 @@
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [9, 15], "facing": 2, "group": "reserve", "role": "reserve"}
     ]}
   ],
-  "alarm": {"wave": [
-    {"name": "Lorry", "type": "enemy_rifleman", "hex": [39, 13], "facing": 3, "goal": [27, 13, 4], "group": "lorry 1"},
+  "alarm": {"wave_in": 6, "wave": [
+    {"name": "Lorry", "type": "enemy_gunner", "hex": [38, 13], "facing": 3, "goal": [25, 14, 3], "group": "lorry 1"},
     {"name": "Lorry", "type": "enemy_rifleman", "hex": [39, 15], "facing": 3, "goal": [27, 15, 2], "group": "lorry 1"},
-    {"name": "Lorry", "type": "enemy_gunner", "hex": [38, 14], "facing": 3, "goal": [25, 14, 3], "group": "lorry 2"},
-    {"name": "Lorry", "type": "enemy_rifleman", "hex": [37, 14], "facing": 3, "goal": [24, 16, 2], "group": "lorry 2"}
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [0, 16], "facing": 0, "goal": [22, 14, 3], "group": "lorry 2", "role": "reserve"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [0, 20], "facing": 0, "goal": [24, 16, 2], "group": "lorry 2", "role": "reserve"}
   ]}
 }

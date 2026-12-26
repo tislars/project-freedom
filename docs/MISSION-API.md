@@ -94,7 +94,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `down` | `id`, `at`, `turns` you have to rescue him. One of yours, for the first time |
 | `rescued` | `id`, `target`, `from`, `at`, `facing`, `strength` he is back with. He can act next turn, and until then nobody shoots at him (`spared`) |
 | `spotted`, `lost` | `id`, `at`. An enemy comes into view (`facing`, `new` 1 for the first time), or goes out of it |
-| `exposed`, `hidden` | `id`, one of yours. They know of him, and no longer |
+| `exposed`, `hidden` | `id`, one of yours. They know of him, and no longer. Who attacked isn't hidden again before he leaves that hex: `Squad.is_marked()` |
 | `noise` | `level`, `at`, `reach`. Yours only |
 | `observe` | `id`, `target`, `from`, `at`, `facing`. Now `orders()` tells |
 | `alarm` | `state`, `flag`. The lamp changes |
@@ -137,7 +137,7 @@ For the screen it also has `briefing` (the job in one sentence), `goal` (the sam
 - An enemy can have `route`, its stops as [column, row] or [column, row, facing], one for each turn, starting where it stands. Or `looks`, a facing for each turn. After the last comes the first.
 - `"stays": true` makes a rifleman an old hand, who never leaves his post (ADR-070). He can have `looks`, but no `route` and no `role`. At most two in a set.
 - Enemies with the same `group` share what they notice.
-- `"alarm": {}`: the enemy calls, reports, misses who is gone and has an alarm. Without it each group is on its own. `"alarm": {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group"}]}` are the reinforcements: they appear on `hex` and go to `goal`. `"signs": 1` starts suspicious, `"early": 1` brings the reinforcements a turn sooner. The campaign adds these two after a rest.
+- `"alarm": {}`: the enemy calls, reports, misses who is gone and has an alarm. Without it each group is on its own. `"alarm": {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group"}]}` are the reinforcements: they appear on `hex` and go to `goal`. With `"role": "reserve"` one comes looking for you instead. `"wave_in"`: how many turns after the call, `alarm.wave` of units.json if not given. `"signs": 1` starts suspicious, `"early": 1` brings the reinforcements a turn sooner. The campaign adds these two after a rest.
 - An enemy with `"role": "reserve"` searches and attacks. A patrol with `"alarm_post": [column, row, facing]` goes there in the alarm, without one it stays where it is.
 - `"open": true`: everyone knows everyone from the start, and nobody can hide.
 - Words for the screen, the rules skip them: `"briefing"` (one sentence before it begins), `"goal"` (a few words, under the lamp), `"won"` and `"lost"` (one sentence when it is over). Every mission of the campaign has them.

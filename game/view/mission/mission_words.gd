@@ -39,7 +39,7 @@ static func chosen(s: Squad, can_move: bool, tags: int, hidden: bool, action: St
 	var home: String = WAY_HOME.get(way_home, "")
 	if s.acted:
 		return "%s is done for this turn%s." % [s.name, home]
-	var state := " is pinned and can only crawl." if s.pinned else " is hidden%s." % home if hidden else ""
+	var state := " is pinned and can only crawl." if s.pinned else " is hidden%s." % home if hidden else " attacked from here, so he stays exposed until he moves." if s.is_marked() else ""
 	var start := s.name + (state if state != "" else ":")
 	if tags > 0 and action != "shoot":
 		return start + (" Tap" if state != "" else " tap") + " who he should %s." % {"observe": "watch", "suppress": "keep down", "rescue": "rescue", "go": "send on", "patch": "patch up"}.get(action, "strike")
