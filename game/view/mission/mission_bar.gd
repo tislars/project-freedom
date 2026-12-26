@@ -34,11 +34,13 @@ func _init() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
 	for i in ACTIONS:
 		var card := BarCard.new()
+		card.by = self
 		card.pressed.connect(func() -> void:
 			if _names[i] != "":
 				action_pressed.emit(_names[i]))
 		_slots.append(card)
 		add_child(card)
+	end.by = self
 	add_child(end)
 	end.fill({"heading": "End turn"})
 	end.pressed.connect(end_pressed.emit)
@@ -47,6 +49,7 @@ func _init() -> void:
 
 func add_soldier(id: int, face: SoldierView, called: String, full: int) -> void:
 	var card := BarCard.new()
+	card.by = self
 	card.fill({"face": face, "heading": called, "full": full, "strength": full})
 	card.pressed.connect(soldier_pressed.emit.bind(id))
 	soldiers[id] = card
@@ -118,3 +121,4 @@ func _draw() -> void:
 		size_ -= 1
 	Paper.write(pen, Vector2(20, 38), line, size_, Paper.of("ink"), Paper.plain)
 	pen.done()
+	BarCard.draw_all(soldiers.values() + _slots + [end], self)
