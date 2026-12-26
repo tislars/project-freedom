@@ -1,0 +1,8 @@
+# Straight in from the south wood. The commander uses no engineer's tools.
+mission corvane
+seed 1
+set 1
+start south
+
+fight 16
+expect won

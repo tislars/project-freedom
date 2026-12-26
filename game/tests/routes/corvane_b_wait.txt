@@ -1,0 +1,7 @@
+# Lies in the barley for eight turns, then goes for the shells by itself.
+mission corvane
+seed 1
+set 1
+start north
+wait 8
+fight 20
