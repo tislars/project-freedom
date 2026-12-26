@@ -490,7 +490,7 @@ func _show_job() -> void:
 	for one: Dictionary in about.get("held", []):
 		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), 60.0), "text": "%s, held here" % one.name})
 	for one: Dictionary in about.get("stray", []):
-		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), 60.0), "text": "%s waits for you" % one.name})
+		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), 60.0), "text": ("%s, held here" if one.has("held") else "%s waits for you") % one.name})
 	var heard := {}  # Whom you only heard of, those in one house together.
 	for one in mission.told() if not busy else []:
 		var where: String = "house %d" % one.inside if one.inside >= 0 else "hex %d" % one.hex

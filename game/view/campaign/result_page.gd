@@ -11,7 +11,7 @@ static func close(c: Campaign, go_on: Callable) -> MissionPage:
 		types[s.name] = s.type.id
 	var gone: Array = []  # Who was met on the way and didn't make it.
 	for one in c.mission.fates().slice(c.came.size()):
-		if one.fate == "lost":
+		if one.fate == "lost" and c.mission.soldiers[one.id].name != c.held_there(c.again).get("name", ""):
 			gone.append(c.mission.soldiers[one.id].name)
 	var page := c.close()
 	CampaignSave.write(c)
@@ -21,6 +21,11 @@ static func close(c: Campaign, go_on: Callable) -> MissionPage:
 	for one: Dictionary in page.soldiers:
 		row.add_child(_card(one, types[one.name]))
 	lines.append(row)
+	for one: Dictionary in page.soldiers:
+		if one.fate == "missing":
+			lines.append("%s was still alive when the others left. They have him now, and perhaps we can free him." % one.name)
+	if not page.found.is_empty():
+		lines.append(of_him(page.found))
 	if page.joined != "":
 		var hurt := c.roster().any(func(s: Dictionary) -> bool: return s.name == page.joined and s.wounded)
 		lines.append("%s joins you%s." % [page.joined, ", wounded" if hurt else ""])
@@ -37,14 +42,19 @@ static func close(c: Campaign, go_on: Callable) -> MissionPage:
 	return MissionPage.make("Won" if page.won else "Lost", lines, [["Go on", go_on]], 760.0)
 
 
+## What became of who was held there.
+static func of_him(found: Dictionary) -> String:
+	return {"held": "Nobody freed %s, who is lost for good.", "lost": "%s was free, but didn't make it home."}.get(found.fate, "%s is free, and back with you.") % found.name
+
+
 static func _card(one: Dictionary, type: String) -> BarCard:
 	var full: int = SquadType.all[type].strength
 	@warning_ignore("integer_division")
-	var left: int = {"home": full, "wounded": (full + 1) / 2, "lost": 0}[one.fate]
+	var left: int = {"home": full, "wounded": (full + 1) / 2, "missing": 0, "lost": 0}[one.fate]
 	var card := BarCard.new()
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.custom_minimum_size = Vector2(158, 112)
 	card.face = SoldierView.new("ours", type, "night" if Paper.colours == Paper.NIGHT else "day")
 	card.tree_exiting.connect(card.face.queue_free)
-	card.fill({"heading": one.name, "full": full, "strength": left, "below": one.fate, "pale": one.fate == "lost", "warn": one.fate != "home"})
+	card.fill({"heading": one.name, "full": full, "strength": left, "below": one.fate, "pale": one.fate in ["missing", "lost"], "warn": one.fate != "home"})
 	return card

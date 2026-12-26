@@ -12,6 +12,7 @@
     {"name": "Brandt", "type": "gunner"},
     {"name": "Marek", "type": "engineer"}
   ],
+  "held": {"hex": [10, 15], "facing": 0, "where": "in the second wagon from the west"},
   "starts": [
     {"id": "west", "name": "The cutting in the west", "text": "Along the wagons. Behind them no lamp reaches.", "hexes": [[3, 12, 0], [1, 11, 0], [1, 12, 0], [2, 11, 0], [2, 12, 0]]},
     {"id": "north", "name": "The hill in the north", "text": "Across the rails between two lamps. Be quiet: the reserve sleeps in the station.", "hexes": [[33, 2, 2], [32, 2, 2], [33, 1, 2], [34, 1, 2], [34, 2, 2]]}
@@ -19,6 +20,7 @@
   "sets": [
     {
       "stray": [{"name": "Edda", "type": "engineer", "hex": [7, 15], "facing": 3}],
+      "guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [12, 15], "facing": 2, "looks": [2, 2, 3]},
       "enemies": [
         {"name": "Platform", "type": "enemy_gunner", "hex": [20, 11], "facing": 2, "looks": [2, 2, 1]},
         {"name": "Truck", "type": "enemy_rifleman", "hex": [22, 20], "facing": 1, "looks": [1, 2, 4, 2]},
@@ -33,6 +35,7 @@
     },
     {
       "stray": [{"name": "Edda", "type": "engineer", "hex": [24, 16], "facing": 1}],
+      "guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [12, 16], "facing": 3, "looks": [3, 3, 2]},
       "enemies": [
         {"name": "Platform", "type": "enemy_rifleman", "hex": [25, 11], "facing": 2, "stays": true, "looks": [2, 2, 1, 2]},
         {"name": "Truck", "type": "enemy_gunner", "hex": [21, 20], "facing": 3, "looks": [3, 2, 3, 5]},

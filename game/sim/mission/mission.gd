@@ -18,7 +18,8 @@ var tanks: Array[Squad] = []  ## Those of the soldiers that are a tank, also as 
 var groups: Dictionary = {}  ## Of the enemy: name -> Group
 var win: Dictionary = {}  ## What has to be done, from its data, see Job. Empty: nothing, and it never ends.
 var job := Job.new()  ## How far that is.
-var stray: Array = []  ## Who can join you on the way, from its data: {"name", "type", "hex", "facing"}. See Job.
+var stray: Array = []  ## Who can join you on the way, from its data: {"name", "type", "hex", "facing"}. See Job. With "held" the enemy has him, see Setup.hold().
+var left: PackedInt32Array = []  ## Yours who were down but alive when the others got away, who went down last first.
 var exits: PackedStringArray = []  ## The edges where yours can leave. Empty: all of the level.
 var is_open: bool = false  ## Everyone knows everyone from the start: "open" in its data. Nobody can hide.
 var alarm: Alarm = null  ## What the enemy does together. Without it each group is on its own.
@@ -41,9 +42,12 @@ var _stops: bool = false  ## Whether the last step brought an enemy into view th
 var _events: Array[Dictionary] = []  ## What has happened in the action that is going on.
 
 
-## Starts a mission from data/missions/. `choice` is where yours start and which routes the enemy has, see Setup.
-static func start(mission_id: String, with_seed: int, choice: Dictionary = {}) -> Mission:
-	var m := from_data(Setup.fill(Setup.read(mission_id), with_seed, choice), with_seed)
+## Starts a mission from data/missions/. `choice` is where yours start and which routes the enemy has, and `held` who of yours was left behind, see Setup.
+static func start(mission_id: String, with_seed: int, choice: Dictionary = {}, held: Dictionary = {}) -> Mission:
+	var data := Setup.fill(Setup.read(mission_id), with_seed, choice)
+	if not held.is_empty():
+		Setup.hold(data, held)
+	var m := from_data(data, with_seed)
 	m.id = mission_id
 	return m
 
@@ -151,7 +155,7 @@ func down() -> Array[Dictionary]:
 
 ## What has to be done and how far it is: "kind", "state" ("", "done" or "failed"), "hexes" it is about, "get_out" 1 if everyone has to leave after it, "exits" where they can, and for each kind its own:
 ## "count" and "over" for break_out, "ready" 1 when the big charge lies there, and "held", who can be freed: {"name", "type", "hex", "facing"}.
-## "hexes" are of all the places it can be while "unsure" is 1, and "held" is empty then. "stray" is who can join you on the way, the same as "held".
+## "hexes" are of all the places it can be while "unsure" is 1, and "held" is empty then. "stray" is who can join you on the way, the same as "held", with "held" 1 for who has a guard.
 func objective() -> Dictionary:
 	var about := {"kind": win.get("kind", ""), "state": job.state, "hexes": job.known_hexes(self), "get_out": 1 if Job.gets_out(self) else 0, "exits": Job.exits(self)}
 	if win.has("among"):
@@ -170,7 +174,10 @@ func objective() -> Dictionary:
 
 
 func _who_waits(d: Dictionary) -> Dictionary:
-	return {"name": d.name, "type": d.type, "hex": level.at(int(d.hex[0]), int(d.hex[1])), "facing": int(d.get("facing", 0))}
+	var who := {"name": d.name, "type": d.type, "hex": level.at(int(d.hex[0]), int(d.hex[1])), "facing": int(d.get("facing", 0))}
+	if d.has("held"):
+		who.held = 1
+	return who
 
 
 ## What became of each of yours: {"id", "fate"}, "home", "wounded" (home, but was down), "lost", or "" for who is still in it.
@@ -490,7 +497,7 @@ func give_up() -> Array[Dictionary]:
 
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
-	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
+	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
 			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
@@ -505,6 +512,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.level_id = d.level
 	m.win = whole(d.win)
 	m.stray = whole(d.get("stray", []))
+	m.left = PackedInt32Array(d.get("left", []))  # Older saves have none.
 	m.job = Job.from_dict(d.job)
 	m.exits = PackedStringArray(d.exits)
 	m.alarm = null if d.alarm.is_empty() else Alarm.from_dict(whole(d.alarm))
@@ -748,8 +756,12 @@ func _check_end() -> void:
 			_finish()
 
 
-## Who is still down is lost.
+## Who is still down is lost. The campaign may find him again, if somebody got away to tell of him.
 func _finish() -> void:
+	if soldiers.any(func(s: Squad) -> bool: return s.side == Squad.OURS and (s.fate == "home" or not s.is_out())):
+		var there := soldiers.filter(func(s: Squad) -> bool: return s.is_down())
+		there.sort_custom(func(a: Squad, b: Squad) -> bool: return a.down_till > b.down_till or a.down_till == b.down_till and a.id < b.id)
+		left = PackedInt32Array(there.map(func(s: Squad) -> int: return s.id))
 	for s in soldiers:
 		if s.is_down():
 			_lose(s)

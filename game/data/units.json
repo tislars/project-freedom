@@ -6,7 +6,7 @@
     {"id": "engineer", "name": "Engineer", "strength": 10, "speed": 10, "range": 8, "damage": [3, 5], "actions": ["shoot", "distract", "rescue", "charge", "open", "knock_out"]},
     {"id": "enemy_rifleman", "name": "Rifleman", "strength": 6, "speed": 10, "range": 12, "damage": [3, 5], "actions": ["shoot"]},
     {"id": "enemy_gunner", "name": "Machine gunner", "strength": 6, "speed": 8, "range": 16, "damage": [3, 5], "actions": ["shoot", "suppress"]},
-    {"id": "enemy_tank", "name": "Tank", "strength": 3, "speed": 5, "range": 16, "damage": [3, 5], "actions": ["shoot", "suppress"], "tank": true}
+    {"id": "enemy_tank", "name": "Tank", "strength": 3, "speed": 5, "range": 12, "damage": [3, 5], "actions": ["shoot", "suppress"], "tank": true}
   ],
   "skills": [
     {"id": "knife", "type": "scout", "name": "Knife", "text": "Throw a knife, once per mission: a takedown from up to 4 hexes, only while hidden."},

@@ -1396,6 +1396,42 @@ The written and scripted ways, 40 games on both sets of all ten missions, stay a
 
 **Consequences:** hiding in the open isn't searched. `camp` and `lie` are no worse than before. On Ostrel nobody finds them in the 12 turns they wait, so there is no alarm at all, and at Halden and Corvane they go on shooting, so the reserve knows where they are. What makes waiting cheap there is not the houses.
 
+## ADR-082: Missing, not lost
+
+**Status:** Proposed
+
+**Context:** the campaign should tell its own stories (#189). Lost is lost, and that must keep its weight.
+
+**Decision:**
+- Who was down and alive when somebody else got away is *missing*, **once in a campaign** (`missing` in `campaign.json`). Whose two turns ran out is lost, as before.
+- He is held in the next mission that has a place for him, with a guard of his own, and joins like a `stray`. There is one chance. The place is the same against both sets of routes, or the briefing would tell which one it is.
+- Half strength, his gun, nothing that runs out. Without a gun he would only be a load.
+- The guard is an old hand (ADR-070): he stays with his prisoner and doesn't join the hunt.
+- **Command doesn't keep his place.** It did at first, and then being missing was worse than being lost.
+
+**Measured,** campaigns won by the simple commander, who doesn't go for him, 80 each. Chance alone makes about 5 points:
+
+| | Mixed | Ambush | Open |
+| --- | --- | --- | --- |
+| Nobody is ever missing | 89% | 78% | 70% |
+| His place is kept | 74% | 70% | 55% |
+| Replaced, the guard hunts too | 79% | 75% | 61% |
+| **Replaced, the guard stays** | 82% | 76% | 60% |
+| Replaced, no guard at all | 86% | 75% | 68% |
+
+In the row "His place is kept" the script sent nobody for him either, so part of that gap is the script. He is missing in 39 to 49% of these campaigns, and never in the quiet ones (40 played before the last changes). Twice in a campaign wasn't tried: it is no longer rare then.
+
+Played by hand at Halden from the north: the scout frees him on turn 4 without a sound, by waiting until the guard looks away. The bridge fell on turn 18 instead of about 10. Most tries that didn't wait ended in the alarm.
+
+A second player, who hadn't built it, played Ostrel, Sorrel, Corvane, Wendrel and Kestrane by hand, both sets, one start each, a few tries per case. He can be freed before the alarm in all ten, on turn 2 to 8:
+
+- Outside Corvane the alarm mostly follows within two turns. After that the simple commander won 47 of 49 games, with 0 to 4 lost. So going for him mostly costs you the quiet way.
+- At Corvane the scout walked up behind the guard and had him free on turn 2, for nothing. The guard now watches that door too. Freeing him without a sound takes until turn 4 or 6.
+- The guard matters also to who leaves him there: some written quiet ways don't work with him in the mission.
+- Kestrane's second set needs a stone at the right place, and is the riskiest.
+
+**Consequences:** old saves have nobody missing, so no version is raised. The extra guard makes that one mission a little harder for who leaves him there. The table is from before the tank came to Brannock. With it, and 80 each, nobody missing against now: mixed 88 and 82%, ambush 75 and 75%, open 59 and 54%. At Brannock he is held far from its road, behind the hut in the north-west: in the wine house, tried first, he was one turn from the southern start. From the west a scout frees him on turn 6 against both sets, if he takes the guard when he looks away. The other places are only checked by tests, not played by hand.
+
 ## ADR-083: Pull in takes the place of Hide body
 
 **Status:** Proposed
@@ -1426,6 +1462,7 @@ The written and scripted ways, 40 games on both sets of all ten missions, stay a
 - What you heard is where he was at that moment. The reserve's place goes off the map once it goes looking.
 
 **Consequences:** `Talk` holds the rule. A test plays the same turns with and without `slips`, and everything the player can ask is the same until he hears it, but for the sign. The simple commander doesn't observe, so its numbers stay. In the second set of Halden the written quiet way already observes the right man, on its way to the inn he tells about: there it is free. Everywhere else it takes a detour or another choice.
+
 ## ADR-085: One tank, with rules of its own
 
 **Status:** Proposed
@@ -1454,6 +1491,16 @@ The written and scripted ways, 40 games on both sets of all ten missions, stay a
 Quiet and open are as before. The ambush costs a little more, because its written way now goes for the tank in the open. Only fighting became easier, because a machine gun went.
 
 Whole campaigns, 40 each before and after, with the same seeds: mixed 88% → 85% won, ambush 83% → 78%, open 63% → 53%. That is within the chance error (about 8), but all three went down. In a campaign fewer and weaker soldiers reach Brannock, and the simple commander doesn't go round a tank by himself.
+
+**It shoots 12 hexes far, not 16.** Measured again with all of v0.12 together, 90 campaigns each. A tired team was finished from across the map, now it can keep away. 12 is as far as a rifle, so there is nothing new to learn. Chance alone makes about 5 points:
+
+| Campaigns won | v0.11 | Without a tank | 16 hexes | 13 | **12** | 10 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mixed | 80% | | 79% | 79% | **82%** | 81% |
+| Ambush | 77% | 72% | 65% | 69% | **73%** | 73% |
+| Open | 63% | 58% | 50% | 52% | **55%** | 56% |
+
+Less damage at 16 hexes hardly helped (68% and 51%). A full, fresh team now has it easy on this set: only fighting costs 0.2 men, only waiting 0.5, and the open way 0.9. That way has a better turn 5 now, before it always cost a man.
 
 **Left out:** a wreck that lights the place (Brannock is by day), pictures by night, a tank of yours, and a gun that breaks walls.
 

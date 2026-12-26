@@ -11,12 +11,14 @@
     {"name": "Brandt", "type": "gunner"},
     {"name": "Marek", "type": "engineer"}
   ],
+  "held": {"hex": [15, 4], "facing": 1, "where": "in the smithy, beside the school"},
   "starts": [
     {"id": "wood", "name": "The west wood", "text": "In the bushes at the edge of the field, halfway between the two villages.", "hexes": [[9, 14, 0], [8, 13, 0], [8, 15, 0], [9, 15, 0], [7, 13, 0], [7, 14, 0]]}
   ],
   "sets": [
     {
       "win": {"kind": "take", "place": "lower", "among": ["upper", "lower"], "get_out": true},
+      "guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [16, 6], "facing": 2, "looks": [2, 2, 0]},
       "enemies": [
         {"name": "Runner", "type": "enemy_rifleman", "hex": [20, 9], "facing": 2, "route": [[20, 9], [21, 15], [21, 22, 0], [21, 15]], "tells": true, "alarm_post": [22, 23, 3]},
         {"name": "Clerk", "type": "enemy_rifleman", "hex": [27, 20], "facing": 0, "looks": [0, 3]},
@@ -29,6 +31,7 @@
     },
     {
       "win": {"kind": "take", "place": "upper", "among": ["upper", "lower"], "get_out": true},
+      "guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [17, 6], "facing": 0, "looks": [0, 2, 2]},
       "enemies": [
         {"name": "Runner", "type": "enemy_rifleman", "hex": [21, 22], "facing": 5, "route": [[21, 22], [21, 15], [20, 9, 3], [21, 15]], "tells": true, "alarm_post": [21, 9, 2]},
         {"name": "Clerk", "type": "enemy_rifleman", "hex": [27, 6], "facing": 3, "looks": [3, 0], "alarm_post": [27, 6, 0]},

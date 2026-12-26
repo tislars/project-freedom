@@ -27,7 +27,7 @@ var _sheet: MissionPage
 var _panel := PanelContainer.new()
 var _box: VBoxContainer
 var _bottom := HBoxContainer.new()
-var _roll := PaperBox.paint(Button.new(), 26)  ## On the map, once somebody is lost.
+var _roll := PaperBox.paint(Button.new(), 26)  ## On the map, once somebody is lost or missing.
 
 const CALL := "+"
 const ROLL := "-"
@@ -107,6 +107,8 @@ func refresh() -> void:
 		_show_call()
 	elif _about == ROLL:
 		_show_roll()
+	elif not campaign.missing.is_empty() and _about == campaign.missing.name:
+		_show_missing()
 	elif cards.has(_about):
 		_show_soldier()
 	elif campaign.node(_about) and _about != campaign.at:
@@ -126,7 +128,7 @@ func _show_cards() -> void:
 		old.queue_free()
 	cards = {}
 	var all := campaign.roster(_which)
-	var wide := minf(CARD.x, (_bottom.size.x - 260) / maxi(all.size(), 1) - 6)
+	var wide := minf(CARD.x, (_bottom.size.x - 260) / maxi(all.size() + (0 if campaign.missing.is_empty() or _which >= 0 else 1), 1) - 6)
 	for s in all:
 		var goes: bool = s.name in chosen
 		var it := _card(s.type, wide)
@@ -134,6 +136,12 @@ func _show_cards() -> void:
 				"more": ("goes" if goes else "stays") if choosing else "New skill" if not s.learns.is_empty() else "%d of %d" % [s.strength, s.full] if s.wounded else _skill(s).get("name", "" if campaign.scars(s.name).is_empty() else "scarred")})
 		it.pressed.connect(_on_card.bind(s.name))
 		cards[s.name] = it
+	if not campaign.missing.is_empty() and _which < 0:
+		var gone := _card(campaign.missing.type, wide)
+		gone.fill({"heading": campaign.missing.name, "full": SquadType.all[campaign.missing.type].strength, "strength": 0, "below": "missing", "pale": true, "warn": true, "chosen": _about == campaign.missing.name})
+		if not choosing:
+			gone.pressed.connect(_on_card.bind(campaign.missing.name))
+			cards[campaign.missing.name] = gone
 	_roll.visible = not campaign.lost.is_empty() and not choosing
 	_roll.text = "Lost: %d" % campaign.lost.size()
 	call_card = null
@@ -207,7 +215,9 @@ func _show_next() -> void:
 	var page := campaign.briefing()
 	_title(page.name, "Next, at %s" % page.place)
 	_text(page.job, 30, Paper.bold)
-	_text(page.text)
+	if page.held.is_empty() or page.rest.is_empty() or not Comfort.is_on("larger_text"):  # Not all of it fits then, and the mission tells it again.
+		_text(page.text)
+	_text_held(page.held)
 	if page.problem != "":
 		_text(page.problem + ".", 27, Paper.bold)
 	elif page.fixed:
@@ -217,6 +227,12 @@ func _show_next() -> void:
 		_show_rest(page.rest)
 	if page.problem == "":
 		_add("Start" if page.fixed else "Choose who goes", _choose.bind(-1), true)
+
+
+## Who of yours is held there, so that you can plan for him.
+func _text_held(held: Dictionary) -> void:
+	if not held.is_empty():
+		_text("They hold %s %s, with a guard. Now or never." % [held.name, held.where], 27, Paper.bold)
 
 
 ## Rest or march, side by side with what each costs.
@@ -246,6 +262,7 @@ func _show_choice() -> void:
 	var page := campaign.briefing(_which)
 	_title(page.name, "Another way" if _which >= 0 else "Who goes?")
 	_text(page.job, 30, Paper.bold)
+	_text_held(page.held)
 	if page.starts.size() > 1:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
@@ -287,7 +304,7 @@ func _show_other_place() -> void:
 		var one: Dictionary = campaign.history[i]
 		_title(it.name, "Won" if one.won else "Failed")
 		_text(it.job, 30, Paper.bold)
-		for fate: String in ["wounded", "lost"]:
+		for fate: String in ["wounded", "missing", "lost"]:
 			var who: Array = one.soldiers.filter(func(s: Dictionary) -> bool: return s.fate == fate).map(func(s: Dictionary) -> String: return s.name)
 			if not who.is_empty():
 				_text("%s: %s." % [fate.capitalize(), MissionWords.list(who)])
@@ -295,6 +312,8 @@ func _show_other_place() -> void:
 			_text("Everyone came home.")
 		if one.joined != "":
 			_text("%s joined you." % one.joined)
+		if not one.get("found", {}).is_empty():
+			_text(ResultPage.of_him(one.found))
 		_push_down()
 		_text("Play it again with who you had then. They walk other routes, and nothing changes on the road.", 24)
 		_add("Play another way", _choose.bind(i))
@@ -325,6 +344,17 @@ func _show_soldier() -> void:
 	for one: Dictionary in s.learns:
 		if one.id == _picked:
 			_add("%s learns this" % s.name, _learn, true)
+	_add("Back", back)
+
+
+## Who was left behind alive.
+func _show_missing() -> void:
+	var held: Dictionary = campaign.briefing().held
+	_title(campaign.missing.name, "Missing")
+	_text("Was down at %s when the others left, and still alive." % campaign.node(campaign.missing.mission).place)
+	_text("They hold him %s, in the mission that comes next." % held.where if not held.is_empty() else "They have taken him along. We don't know where to yet.")
+	_text("To free him, bring somebody next to him. He has half his strength, and must get home like everyone. There is one chance: after that he is lost for good.")
+	_push_down()
 	_add("Back", back)
 
 

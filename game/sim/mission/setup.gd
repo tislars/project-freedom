@@ -41,3 +41,11 @@ static func fill(data: Dictionary, with_seed: int, choice: Dictionary = {}) -> D
 		it.setup.set = posmod(int(choice.get("set", with_seed)), routes.size())
 		it.merge(routes[it.setup.set], true)
 	return it
+
+
+## Puts a soldier who was left behind in a filled mission that has a place for him, with a guard of his own. `who` is {"name", "type", "strength", "skill"}. Without a place it changes nothing.
+static func hold(it: Dictionary, who: Dictionary) -> void:
+	if not it.has("held"):
+		return
+	it.stray = it.get("stray", []) + [who.merged({"hex": it.held.hex, "facing": it.held.facing, "held": 1})]
+	it.enemies = it.enemies + [it.guard]
