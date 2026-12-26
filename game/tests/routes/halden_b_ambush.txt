@@ -10,11 +10,9 @@ turn 1
   Corin sneak 19,28
   Marek towards 16,29
 turn 2
-  Brandt towards 18,29
-  Corin observe Alley
-turn 3
-  Vale shoot best
-  Harker shoot best
+  Vale shoot Alley
+  Harker shoot Alley
+  ? Brandt shoot Alley
 fight 12
 expect won
 expect turns 10

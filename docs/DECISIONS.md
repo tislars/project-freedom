@@ -1225,7 +1225,7 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 
 **Decision:**
 - **Who attacked stays exposed until he leaves that hex.** One sentence, and the line at the bottom says it. The first shot from a good place is still certain, so a plan still beats luck (pillar 3). A takedown, a knock-out or a stone gives no place away. `Squad.gave_away` is saved, so `Mission.VERSION` is 5.
-- **Reinforcements are two pairs from two sides.** The pair with the machine gun goes to the objective, the other joins the reserve and comes to where you were last seen or heard. They come after 5 turns, 6 on Halden and Orrin (`wave_in`), instead of 3. There is still only one wave. Added later: once they are called the lamp names the sides they come from, so the pair behind you is something you plan for.
+- **Reinforcements are two pairs from two sides.** The pair with the machine gun goes to the objective, the other joins the reserve and comes to where you were last seen or heard. They come after 5 turns, 6 on Halden, Orrin and Wendrel (`wave_in`), instead of 3. There is still only one wave. Added later: once they are called the lamp names the sides they come from, so the pair behind you is something you plan for.
 - The simple commander goes with the gunner first, so that the others shoot at men who are pinned, and minds return fire twice as much.
 - The written ways that shot twice from one place were played again. Halden's two open ways and those of Ostrel and Brannock are new. What each must reach is the same, but Halden's first ambush and three open ways are played with another seed, because one game is luck.
 
@@ -1271,6 +1271,7 @@ Part of this is the rule and part is better written open ways. With the rules al
 - Two open routes followed the script for too long. They now hand over to the commander once everyone is in place.
 - On Ostrel lying in wait is still as good as the open way (0.4 lost both).
 - 40 whole campaigns each, before Keldrow, Kestrane and Wendrel were added: the open ways win 72% (was 50%), ambush 68% (60%), mixed 82% (80%). The last two are within luck. Nearly all that fail still end at Brannock.
+- Then the same for two sets that stood out, 40 games of only fighting: Halden's first went from 82% and 2.1 lost to 95% and 1.0, Wendrel's first from 75% and 2.7 to 98% and 1.6. At Halden the bank patrol holds the south bank in the alarm instead of the bridge. At Wendrel the gate patrol begins in the west, the clerk goes to the room next door and the lorries come a turn later.
 
 Saved missions of an older version can't be continued. Whether two men in your back are exciting or unfair is for Lars to feel.
 

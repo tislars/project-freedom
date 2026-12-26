@@ -1,4 +1,4 @@
-# Behind the orchard hedge, through the inn, and down to the bridge.
+# Behind the orchard hedge, past its corner before the bank patrol looks along it. He is taken when he turns to the river again, and then the inn and the bridge fall together.
 mission halden
 seed 1
 set 1
@@ -11,36 +11,37 @@ turn 1
   Brandt towards 11,1
 turn 2
   Corin towards 17,1 ; takedown Orchard
-  Harker sneak 16,0
-  Vale towards 15,1
-  Marek sneak 15,0
-  Brandt towards 14,0
+  Harker move 19,0
+  Vale move 18,0
+  Marek move 17,0
+  Brandt towards 16,0
 turn 3
-  Corin towards 22,1
-  Harker towards 24,0
-  Vale towards 20,1
-  Marek towards 23,1
-  Brandt towards 19,0
+  Harker move 26,0
+  Vale move 25,0
+  Corin move 24,1
+  Marek move 21,1
+  Brandt towards 20,1
 turn 4
-  Corin towards 27,6 ; observe Bridge
-  Harker towards 27,3
-  Marek towards 26,2
-  Vale towards 26,1
-  Brandt towards 23,1
+  Corin observe Bank
+  Harker sneak 27,3
 turn 5
-  Corin sneak 24,10 ; takedown Gun
-  Harker towards 27,8
-  Marek sneak 27,7
+  Corin towards 27,5 ; takedown Bank
+  Harker sneak 27,8
+  Vale move 26,6
+  Marek towards 27,5
   Brandt towards 26,2
 turn 6
-  Harker towards 27,13 ; storm Bridge
+  Vale sneak 25,10 ; knock_out Gun
+  Harker sneak 27,13 ; storm Bridge
   Marek towards 28,13 ; work
-  Brandt towards 27,3
   expect marks 0
 turn 7
-  Corin towards 26,4
+  Vale sneak 23,11 ; knock_out Gun
+  Corin towards 26,1
   Harker towards 27,6
   Marek towards 27,7 ; set_off
 turn 8
+  ? Vale towards 26,3
+turn 9
 expect won
 expect losses 0
