@@ -1,4 +1,4 @@
-# Four shots from the dark field take the gun and the patrol, and everyone ducks into the crops. While they come to look, Marek and Corin shoot the guard in the north field. Then a simple commander plays on.
+# Four shots from the dark field take the gun and the patrol, and everyone ducks into the crops. A stone keeps who comes to look on the wrong side of the road, while Marek and Corin cross. Then a simple commander plays on.
 mission sorrel
 seed 1
 set 1
@@ -25,7 +25,8 @@ turn 4
   Vale sneak 26,4
   Brandt sneak 22,5
 turn 5
-  Marek sneak 12,4 ; shoot Field
+  Marek sneak 13,4
+  Harker distract 22,9
   Corin towards 14,4
   ? Corin shoot Field
 turn 6
