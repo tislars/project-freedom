@@ -1,0 +1,50 @@
+# Two shots from the dark take the gunner at the crossing, and everyone comes to look. By then we are across the road, and a second stone keeps them busy.
+mission sorrel
+seed 1
+set 0
+turn 1
+  Corin move 28,10
+  Harker move 26,18
+  Vale move 27,18
+  Brandt move 28,18
+  Marek move 28,19
+turn 2
+  Corin sneak 28,12 ; takedown Track
+  Harker move 21,18
+  Vale move 22,18
+  Brandt move 23,18
+  Marek move 22,19
+turn 3
+  Harker shoot Post
+  Vale shoot Post
+  Marek towards 20,19
+  Brandt towards 21,19
+  Corin towards 22,20
+turn 4
+  Corin distract 24,15
+  Marek move 14,20
+  Harker move 15,20
+  Vale towards 15,19
+  Brandt towards 16,20
+turn 5
+  Marek towards 10,20
+  Harker towards 11,20
+  Vale towards 9,21
+  Brandt towards 12,19
+  Corin towards 13,18
+turn 6
+  Harker distract 15,14
+  Vale towards 1,18
+  Marek towards 1,21
+  Brandt towards 5,21
+  Lena towards 5,20
+  Corin towards 2,19
+turn 7
+  Vale towards 0,18 ; leave
+  Marek towards 0,21 ; leave
+  Corin towards 0,19 ; leave
+  Harker towards 0,19
+  Brandt towards 0,21
+turn 8
+expect won
+expect losses 0
