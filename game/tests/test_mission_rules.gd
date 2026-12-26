@@ -79,7 +79,6 @@ func test_one_move_one_action_and_no_move_after_it() -> void:
 	same(m.act(s.id, "shoot", enemy.id)[0].kind, "shot", "the action waited")
 	same([m.act(s.id, "shoot", enemy.id).size(), m.preview(s.id, "shoot", enemy.id).problem], [0, "Has acted"], "no second action")
 	same([m.move(other.id, m.level.at(3, 7)).size(), m.reach(other.id).hexes.size()], [0, 0], "no move after an action")
-	same(m.turn_to(other.id, 2).size(), 0, "no turning after an action")
 	var before := text(m)
 	m.move(enemy.id, m.level.at(9, 6))
 	m.act(enemy.id, "shoot", s.id)
@@ -88,13 +87,6 @@ func test_one_move_one_action_and_no_move_after_it() -> void:
 	enemy.hex = m.level.at(0, 0)
 	m.end_turn()
 	same([m.turn, m.side, m.reach(s.id).hexes.is_empty(), m.preview(s.id, "shoot", enemy.id).problem], [2, 0, false, ""], "all again next turn")
-
-
-func test_turning_is_free_before_the_action() -> void:
-	var m := fresh()
-	var s := ours(m, "rifleman", 2, 5)
-	same(m.turn_to(s.id, 4), [{"kind": "turn", "id": s.id, "facing": 4}] as Array[Dictionary], "it turns")
-	yes(m.move(s.id, m.level.at(3, 5)).size() == 1 and m.turn_to(s.id, 1).size() == 1, "before and after moving")
 
 
 func test_nobody_passes_anyone() -> void:

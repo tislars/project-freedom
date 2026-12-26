@@ -362,15 +362,6 @@ func move(soldier: int, hex: int) -> Array[Dictionary]:
 	return _events
 
 
-## Turning is free, before the action.
-func turn_to(soldier: int, facing: int) -> Array[Dictionary]:
-	var s := soldiers[soldier]
-	_events = []
-	if Plans.why_no_action(self, s) == "" and facing >= 0 and facing <= 5:
-		_face(s, facing)
-	return _events
-
-
 ## Does an action of the soldier's type. The target is a soldier or a hex, depending on the action.
 func act(soldier: int, action: String, target: int) -> Array[Dictionary]:
 	var s := soldiers[soldier]
