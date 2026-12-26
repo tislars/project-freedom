@@ -4,7 +4,7 @@ seed 1
 set 0
 start south
 turn 1
-  Corin sneak 24,23 ; observe Wire
+  Corin sneak 24,23
   Marek sneak 23,23
   Harker sneak 22,23
 turn 2
@@ -19,9 +19,19 @@ turn 5
   Corin sneak 23,14 ; takedown Shells
   Marek move 23,13 ; work
 turn 6
-  Marek sneak 23,16
-  Corin sneak 23,17
-  Harker set_off
+  Marek move 24,20
+  Corin sneak 24,18
+  Vale sneak 20,27
+  Brandt sneak 22,27
+  Harker sneak 22,25
 turn 7
+  Marek towards 26,26
+  Corin towards 24,27
+  Harker towards 21,27 ; set_off
+  Vale leave
+  Brandt leave
+turn 8
+  Harker leave
+turn 9
 expect won
 expect losses 0

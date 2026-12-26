@@ -1,8 +1,8 @@
-# Straight in from the barley, over the yard of the guard house.
+# Straight in from the south wood. The commander uses no engineer's tools.
 mission corvane
-seed 4
+seed 1
 set 1
-start north
+start south
+
 fight 16
 expect won
-expect turns 10

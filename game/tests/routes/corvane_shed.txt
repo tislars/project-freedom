@@ -1,0 +1,46 @@
+# Without an engineer. Two men in through the store shed, both guards before the report of turn 8, and out through the gate behind the back of the machine gun.
+mission corvane
+seed 1
+set 0
+start south
+turn 1
+  Corin creep 16,24
+  Vale creep 16,25
+turn 2
+  Corin creep 13,22
+  Vale creep 14,23
+turn 3
+  Corin creep 11,19
+  Vale creep 12,21
+turn 4
+  Corin sneak 13,17
+  Vale sneak 11,19
+turn 5
+  Corin sneak 14,17 ; takedown Shed
+  Vale sneak 13,17
+turn 6
+  Corin sneak 17,14
+  Vale sneak 16,14
+turn 7
+  Corin sneak 22,13 ; takedown Shells
+  Vale move 23,13 ; work
+turn 8
+  Vale work
+  Corin sneak 26,14
+  Harker towards 23,27
+  Brandt towards 22,27
+  Marek towards 21,27
+turn 9
+  Corin towards 32,17
+  Vale towards 31,17
+  Harker set_off
+turn 10
+  Corin towards 31,24
+  Vale towards 30,24
+turn 11
+  Corin towards 29,27 ; leave
+  Vale towards 30,27 ; leave
+  Harker leave
+turn 12
+expect won
+expect losses 0

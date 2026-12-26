@@ -182,6 +182,26 @@ func test_rest_again_for_the_last_mission() -> void:
 		end(c, false)
 
 
+## Saved before the depot was on the road: who had passed it goes on, and who was at the ferry meets it next.
+func test_a_campaign_from_before_the_depot_goes_on() -> void:
+	var old := Campaign.story.duplicate(true)
+	for d: Dictionary in old.missions:
+		d.file = MISSION
+	old.missions = old.missions.filter(func(d: Dictionary) -> bool: return d.id != "corvane")
+	for d: Dictionary in old.missions:
+		if d.won == "corvane":
+			d.won = "brannock"
+			d.failed = "brannock"
+	for count in [3, 4]:
+		var c := Campaign.fresh(7, old)
+		for i in count:
+			play(c, true)
+		var back := Campaign.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())), fresh().data)
+		same(back.at, ["orrin", "brannock"][count - 3], "it stands where it stood")
+		play(back, true)
+		same([back.at if count == 3 else "", back.over], [["corvane", ""], ["", "won"]][count - 3], "and goes on")
+
+
 func test_another_way_starts_as_it_did_then() -> void:
 	var c := hurt()
 	c.rest(true)

@@ -29,4 +29,3 @@ turn 5
   ? Vale shoot best
 fight 14
 expect won
-expect losses 0

@@ -32,10 +32,20 @@ turn 8
   Vale work
 turn 9
   Vale work
-  Corin creep 25,17
+  Corin sneak 26,15
+  Harker towards 3,1
+  Marek towards 4,1
+  Brandt towards 5,1
 turn 10
-  Harker set_off
-  Vale towards 24,18
+  Corin sneak 28,14 ; takedown Gate
+  Vale move 28,15
+  Harker towards 2,3 ; set_off
 turn 11
+  Corin towards 32,22
+  Vale towards 31,23
+turn 12
+  Corin towards 29,27 ; leave
+  Vale towards 30,27 ; leave
+turn 13
 expect won
 expect losses 0
