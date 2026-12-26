@@ -1,10 +1,11 @@
 extends SceneTree
 ## Plays a route and prints its story. Arguments: the file in tests/routes/ without .txt, then "maps" for a map of each turn, "seed=7" for another seed, or "seeds=20" for a line for each of so many seeds.
+## "known" tells only what your side knows. A path that ends in .txt is played from there.
 
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
-	var file := "res://tests/routes/%s.txt" % args[0]
+	var file := args[0] if args[0].ends_with(".txt") else "res://tests/routes/%s.txt" % args[0]
 	var number := -1
 	var many := 0
 	for arg in args:
@@ -17,5 +18,5 @@ func _init() -> void:
 			var route := Route.play(file, i)
 			print("seed %d: %s, problems %d" % [i, route.summary(), route.problems.size()])
 	else:
-		print(Route.play(file, number, "maps" in args).report())
+		print(Route.play(file, number, "maps" in args, "known" in args).report())
 	quit()

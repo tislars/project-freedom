@@ -10,6 +10,7 @@ var m: Mission
 var problems: PackedStringArray = []  ## What couldn't be done as written, and what wasn't as expected.
 var story: PackedStringArray = []  ## What happened, line by line, also what your side doesn't know.
 var maps: bool = false  ## Whether the story has a map of each turn.
+var only_known: bool = false  ## Whether the story and the maps only have what your side knows, to play as a player does.
 var marks: Array[Dictionary] = []  ## Each time a group knew of you for the first time or again: {"turn", "id"}.
 var wonders: int = 0  ## How often one only noticed something.
 var worst: String = "quiet"  ## The highest state of the alarm.
@@ -24,7 +25,7 @@ var _line: int = 0
 
 
 ## Plays a file. With a seed of -1 the one in the file counts.
-static func play(file: String, with_seed: int = -1, with_maps: bool = false) -> Route:
+static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_player: bool = false) -> Route:
 	var text := FileAccess.get_file_as_string(file)
 	var mission := ""
 	var number := with_seed
@@ -37,14 +38,15 @@ static func play(file: String, with_seed: int = -1, with_maps: bool = false) -> 
 			number = words[1].to_int()
 		elif words.size() == 2 and words[0] in ["start", "set"]:
 			choice[words[0]] = words[1] if words[0] == "start" else words[1].to_int()
-	return on(Mission.start(mission, maxi(number, 0), choice), text, with_maps)
+	return on(Mission.start(mission, maxi(number, 0), choice), text, with_maps, as_player)
 
 
 ## Plays the text of a route on a mission that has started.
-static func on(mission: Mission, text: String, with_maps: bool = false) -> Route:
+static func on(mission: Mission, text: String, with_maps: bool = false, as_player: bool = false) -> Route:
 	var it := Route.new()
 	it.m = mission
 	it.maps = with_maps
+	it.only_known = as_player
 	it._note([])
 	it._head()
 	for line in text.split("\n"):
@@ -111,6 +113,8 @@ func _read(line: String) -> void:
 				_wrong("it is turn %d already" % m.turn)
 		"expect":
 			_expect(words.slice(1))
+		"ask":
+			_ask(words)
 		"wait", "fight":  # The commander takes over for some turns.
 			for i in words[1].to_int():
 				for s: Squad in m.soldiers.duplicate():
@@ -259,7 +263,55 @@ func _head() -> void:
 		if s.is_there() and s.side == Squad.OURS:
 			story.append("  %-8s %-8s %2d %s" % [s.name, _at(s.hex), s.strength, "down" if s.is_down() else ("hidden" if Senses.is_hidden(m, s, s.hex, true, true, false) else ("exposed" if s.exposed else "in their red"))])
 	if maps:
-		story.append(draw(m))
+		story.append(draw(m, only_known))
+
+
+## Tells what the first tap would show, and changes nothing: "ask Corin", "ask Corin move 9,8" or "ask Corin shoot #5 9,8" for from there.
+func _ask(words: PackedStringArray) -> void:
+	var s := _named(words[1]) if words.size() > 1 else null
+	if s == null or s.side != Squad.OURS:
+		_wrong("ask whom?")
+		return
+	if words.size() == 2:
+		var reach := m.reach(s.id)
+		var bands := {"sneak": PackedStringArray(), "walk": PackedStringArray()}
+		for hex in reach.hexes:
+			if bands.has(reach.pace(hex)):
+				bands[reach.pace(hex)].append(_at(hex))
+		story.append("  ? %s %s, %d strength, moved %s, acted %s, hidden %s\n    sneak: %s\n    walk: %s" % [s.name, _at(s.hex), s.strength, s.moved, s.acted, m.is_hidden(s.id), " ".join(bands.sneak), " ".join(bands.walk)])
+		for action: Dictionary in m.actions(s.id):
+			story.append("    %s: %s" % [action.name, "can" if action.problem == "" else "%s. %s" % [action.problem, action.tip]])
+		for tag: Dictionary in m.targets(s.id):
+			story.append("    shoot %s: %s" % [_who(tag.id), "%d%%, %s" % [tag.chance, tag.why] if tag.problem == "" else tag.problem])
+		return
+	if words.size() < 4:
+		_wrong("ask what?")
+		return
+	var is_man := words[2] in Plans.BUILT and words[2] not in Plans.ON_GROUND
+	var target := -1
+	if is_man:
+		var other := _named(words[3])
+		target = other.id if other else -1
+	elif words[2] == "lane" and words.size() > 4:
+		target = m.lane_target(_hex(words[3]), words[4].to_int())
+	else:
+		target = _hex(words[3])
+	if target < 0 or (is_man and m.soldiers[target].side == Squad.THEIRS and m.soldiers[target] not in m.known(Squad.OURS)):
+		_wrong("nobody you know is there")
+		return
+	var from := _hex(words[4]) if words.size() > 4 and words[2] != "lane" else -1
+	var shown := m.preview(s.id, words[2], target, from)
+	if shown.problem != "":
+		story.append("  ? %s: %s. %s" % [" ".join(words.slice(1)), shown.problem, shown.tip])
+		return
+	var lines := PackedStringArray(["  ? %s: %s, hidden there %s, %d%% %s%s" % [" ".join(words.slice(1)), shown.pace, shown.hidden, shown.get("chance", 100), shown.get("why", ""), ", if unseen" if shown.get("if_unseen", 0) == 1 else ""]])
+	for eye: Dictionary in shown.eyes:
+		lines.append("    %s at %s by %s" % ["seen" if eye.sees == 1 else "noticed", _at(eye.at), _who(eye.id)])
+	for threat: Dictionary in shown.watchers + shown.threats:
+		lines.append("    %s can shoot at him: %d%%%s" % [_who(threat.id), threat.chance, ", on the way" if threat.has("at") else (", but won't know" if threat.get("knows", 1) == 0 else "")])
+	if not shown.hears.is_empty():
+		lines.append("    heard by %s" % ", ".join(Array(shown.hears).map(func(id: int) -> String: return _who(id))))
+	story.append("\n".join(lines))
 
 
 ## Writes down what happened, and what changed that isn't told.
@@ -287,8 +339,10 @@ func _note(events: Array[Dictionary]) -> void:
 		if e.kind in ["storm", "takedown", "grenade", "suppress", "shot", "stone", "charge", "blast", "work", "rescued", "observe", "open", "lane"] and e.id >= 0 and m.soldiers[e.id].side == Squad.OURS:
 			_acts += 1
 	for s in m.soldiers:
-		if s.side == Squad.OURS:
+		if s.side == Squad.OURS or (only_known and not s.is_out() and s not in m.known(Squad.OURS)):
 			continue
+		if only_known and s.is_out() and _where.get(s.id, -1) < 0:
+			continue  # He fell where nobody of yours has ever seen him.
 		if _where.get(s.id, s.hex) != s.hex and not s.is_out():
 			story.append("     %s goes %s to %s" % [_who(s.id), _at(_where[s.id]), _at(s.hex)])
 		_where[s.id] = s.hex
@@ -329,11 +383,15 @@ func _at(hex: int) -> String:
 
 ## A map in letters, four wide for each hex. Yours with three letters, small when hidden. Theirs with their number, and an arrow where they look.
 ## : and ' are where one sees and notices you. | and - are what you can't walk through. @ is a thing, * where the job is, $ a charge.
-static func draw(m: Mission) -> String:
+## With only_known just the enemies your side sees now, and with a number and a dot where it saw one before.
+static func draw(m: Mission, only_known: bool = false) -> String:
 	var level := m.level
 	var red := {}
 	var who := {}
+	var known := m.known(Squad.OURS)
 	for s in m.soldiers:
+		if only_known and s.side == Squad.THEIRS and s not in known:
+			continue
 		if s.is_there():
 			who[s.hex] = s
 		if s.side == Squad.THEIRS and not s.is_out():
@@ -342,7 +400,11 @@ static func draw(m: Mission) -> String:
 				red[hex] = red.get(hex, "'")
 			for hex: int in it.dark:
 				red[hex] = ":"
-	var goal := Job.hexes(m)
+	var goal: PackedInt32Array = m.objective().hexes if only_known else Job.hexes(m)
+	var before := {}
+	if only_known:
+		for old: Dictionary in m.remembered():
+			before[old.hex] = old.id
 	var rows := PackedStringArray(["     " + "".join(range(level.cols).map(func(c: int) -> String: return "%-4d" % c))])
 	for r in level.rows:
 		var row := "%-4d%s" % [r, "  " if r & 1 else ""]
@@ -355,6 +417,8 @@ static func draw(m: Mission) -> String:
 			if m.charges.any(func(charge: Dictionary) -> bool: return charge.hex == hex):
 				ground = "$"
 			var text: String = red.get(hex, " ") + ground + " "
+			if before.has(hex) and not who.has(hex):
+				text = "%-3s" % ("%d." % before[hex])
 			if who.has(hex):
 				var s: Squad = who[hex]
 				text = "%-3s" % s.name.left(3)

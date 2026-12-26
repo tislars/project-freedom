@@ -177,3 +177,5 @@ expect losses 0
 - `fight 5`: for at most 5 turns a simple commander plays, who knows only what your side knows and does the job if he can. `wait 5`: he only waits, and takes loners in silence.
 
 `game/tools/route.sh halden_quiet maps` tells the whole story, with a map in letters for each turn. Also what your side doesn't know, because it is for making missions. `seed=8` tries another seed, `seeds=20` gives one line for each of 20.
+
+**Playing by text, as a player sees it.** `game/tools/route.sh /path/to/my.txt maps known` plays a file from anywhere, and tells and draws only what your side knows. `ask Corin` lists his reach, actions and targets. `ask Corin move 9,8`, `ask Corin shoot #5` and `ask Corin takedown #5 9,8` (from there) tell what the first tap would show, and change nothing. Add a turn, play again, and read on: with the same seed the start stays the same.
