@@ -4,9 +4,9 @@ extends RefCounted
 ## What a sense makes of someone is in Senses. A group reacts when an action is over, see settle().
 
 
-## Whether an enemy is in view of any of yours.
+## Whether an enemy is in view of any of yours. A tank is heard from everywhere.
 static func _is_in_view(m: Mission, s: Squad) -> bool:
-	return m.is_open or m.soldiers.any(func(o: Squad) -> bool: return o.side == Squad.OURS and not o.is_out() and m.sees(o.hex, s.hex, s.is_low()))
+	return m.is_open or s.type.is_tank or m.soldiers.any(func(o: Squad) -> bool: return o.side == Squad.OURS and not o.is_out() and m.sees(o.hex, s.hex, s.is_low()))
 
 
 ## Takes in an enemy that is in view. True when you never saw it before.
@@ -116,7 +116,7 @@ static func suspect(m: Mission, g: Group, place: int) -> void:
 		return
 	g.noticed = m.turn
 	for s in m.soldiers:
-		if s.group == g:
+		if s.group == g and not s.type.is_tank:  # That drives on.
 			s.errand = "" if s.stays else "go"
 	m._turning[g] = true
 	if g.mark != "?":
@@ -130,14 +130,14 @@ static func say_mark(m: Mission, g: Group) -> void:
 			m._say({"kind": "mark", "id": s.id, "mark": g.mark, "at": s.hex})
 
 
-## After an action: who noticed something reacts, and turns to it.
+## After an action: who noticed something reacts, and turns to it. A tank turns in its own turn.
 static func settle(m: Mission) -> void:
 	for g: Group in m._noticed:
 		suspect(m, g, m._noticed[g])
 	m._noticed = {}
 	for g: Group in m._turning:
 		for s in m.soldiers:
-			if s.group == g and not s.is_out():
+			if s.group == g and not s.is_out() and not s.type.is_tank:
 				m._aim(s, g.place, true)
 	m._turning = {}
 
@@ -165,7 +165,7 @@ static func expose(m: Mission, s: Squad) -> void:
 
 ## With `lures`, for a stone, also who has a ! turns to it, unless he has one of yours in view.
 static func noise(m: Mission, noise: int, at: int, by: Squad, lures: bool = false) -> void:
-	if noise == 0 or m.is_open:
+	if noise == 0 or m.is_open or Tank.drowns(m, noise, at):
 		return
 	m._say({"kind": "noise", "level": noise, "at": at, "reach": Senses.carries(noise)})
 	for other in m._enemies():

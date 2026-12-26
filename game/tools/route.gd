@@ -414,10 +414,14 @@ static func draw(m: Mission, only_known: bool = false) -> String:
 	var level := m.level
 	var red := {}
 	var who := {}
+	var tanks := {}
 	var known := m.known(Squad.OURS)
 	for s in m.soldiers:
 		if only_known and s.side == Squad.THEIRS and s not in known:
 			continue
+		if s.type.is_tank:
+			for hex in Tank.hexes(level, s, s.hex):
+				tanks[hex] = true
 		if s.is_there():
 			who[s.hex] = s
 		if s.side == Squad.THEIRS and not s.is_out():
@@ -442,7 +446,7 @@ static func draw(m: Mission, only_known: bool = false) -> String:
 				ground = "*"
 			if m.charges.any(func(charge: Dictionary) -> bool: return charge.hex == hex):
 				ground = "$"
-			var text: String = red.get(hex, " ") + ground + " "
+			var text: String = red.get(hex, " ") + ("T" if tanks.has(hex) else ground) + " "
 			if before.has(hex) and not who.has(hex):
 				text = "%-3s" % ("%d." % before[hex])
 			if who.has(hex):

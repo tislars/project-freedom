@@ -1,4 +1,4 @@
-# A stone brings the loaders, the man at the post and the corporal to the wire, two grenades wait for them, and only when it is quiet at the guns the engineer goes.
+# A stone brings four of them to the wire, two grenades wait there. Then Harker runs round the tank, that has turned to the noise, and throws his last one under it from the side.
 mission brannock
 seed 1
 start west
@@ -20,24 +20,27 @@ turn 3
   Harker distract 15,16
   Ansel sneak 11,18
 turn 4
-  Harker grenades 15,16
+  Harker sneak 13,15 ; grenades 15,16
   Vale grenades 15,16
   Marek sneak 14,16
 turn 5
-  Brandt towards 14,15 ; shoot best
-  Corin towards 14,16
-  Vale towards 16,14 ; shoot best
-  Harker towards 11,18
+  Vale towards 16,15 ; shoot Crew
+  Harker towards 22,17 ; grenades 22,15
+  Brandt sneak 13,16
+  Corin sneak 14,17
 turn 6
-  ? Brandt shoot best
-  ? Vale shoot best
+  ? Corin towards 16,16 ; rescue Vale
+  ? Vale shoot Crew
+  Brandt shoot best
+  ? Harker shoot best
   ? Corin shoot best
   Marek towards 19,12 ; work
 turn 7
-  Brandt towards 11,17
   Marek towards 13,17
-  Vale towards 11,19
-  Corin towards 11,16
+  ? Harker towards 13,19
+  ? Vale towards 11,19
+  ? Corin towards 11,18
+  Brandt towards 11,17
   Ansel set_off
 turn 8
 expect won

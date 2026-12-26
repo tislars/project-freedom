@@ -150,7 +150,7 @@ static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
 		var stops: Array = [[next.hex, next.facing]]
 		for i in range(1, next.path.size()):
 			stops.append([next.path[i], m.level.direction(next.path[i - 1], next.path[i])])
-		if stops.any(func(stop: Array) -> bool: return Senses.perceives(m, other, path[-1], still, low, stop[1], stop[0]) != Senses.NOTHING):
+		if next.path.size() > 1 and Array(next.path).any(func(hex: int) -> bool: return m.level.distance(hex, path[-1]) <= Tank.wide(other) and other.type.is_tank) or stops.any(func(stop: Array) -> bool: return Senses.perceives(m, other, path[-1], still, low, stop[1], stop[0]) != Senses.NOTHING):
 			found.later.append(next.id)
 	return found
 
@@ -216,7 +216,7 @@ static func noise_of(m: Mission, action: String, target: int, from: int) -> Vect
 
 
 static func _noise(m: Mission, s: Squad, noise: int, at: int, result: Dictionary, lures: bool = false) -> void:
-	if noise == 0:
+	if noise == 0 or Tank.drowns(m, noise, at):
 		return
 	result.noise.append({"level": noise, "at": at, "reach": Senses.carries(noise)})
 	for other in m.foes(s):
@@ -236,6 +236,8 @@ static func of(m: Mission, s: Squad, action: String, target: int, from: int, kno
 		why = "None left"
 	if why != "":
 		return _no(plan, 0, why, _tip(m, s, action, why))
+	if action in Tank.HARMLESS and target >= 0 and target < m.soldiers.size() and m.soldiers[target].type.is_tank:
+		return _no(plan, 2, "Armoured", Tank.TIP)
 	if action in Skills.ALL:
 		return Skills.plan(m, s, action, plan, target, from)
 	if action == "grenades":
@@ -321,6 +323,8 @@ static func _in_view(m: Mission, s: Squad, plan: Dictionary, from: int, at: int,
 	var far := m.level.distance(from, at)
 	if far > s.type.reach:
 		_no(plan, 2, "Too far", "%d away, range %d." % [far, s.type.reach])
+	elif s.type.is_tank and not m.level.in_front(from, s.facing, at):
+		_no(plan, 3, "Not in front", "It has to turn first.")
 	elif not m.sees(from, at, is_low):
 		_no(plan, 3, "No view", "%s can't see him from there. Go round what is in between." % s.name)
 	return plan.problem == ""
@@ -339,12 +343,17 @@ static func _suppress(m: Mission, s: Squad, plan: Dictionary, other: Squad, from
 
 ## Everyone that Suppress pins: the enemies within its blast that no wall protects.
 static func burst(m: Mission, s: Squad, hex: int) -> Array[Squad]:
-	return blast(m, hex, SquadType.number("suppress", "blast")).filter(func(other: Squad) -> bool: return other.side != s.side and not other.spared)
+	return blast(m, hex, SquadType.number("suppress", "blast")).filter(func(other: Squad) -> bool: return other.side != s.side and not other.spared and not other.type.is_tank)
 
 
 ## Everyone within so many hexes, except behind the wall of a house.
 static func blast(m: Mission, hex: int, far: int) -> Array[Squad]:
 	return m.soldiers.filter(func(s: Squad) -> bool: return not s.is_out() and m.level.distance(hex, s.hex) <= far and m.level.clear(hex, s.hex))
+
+
+## Everyone a grenade hurts that someone throws from a hex.
+static func grenade_hits(m: Mission, hex: int, from: int) -> Array[Squad]:
+	return blast(m, hex, SquadType.number("grenades", "blast")).filter(func(other: Squad) -> bool: return not other.type.is_tank or Tank.is_open_to(m, other, from))
 
 
 static func _storm(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: int) -> Dictionary:
@@ -421,12 +430,15 @@ static func _grenades(m: Mission, s: Squad, plan: Dictionary, target: int, from:
 		return _no(plan, 3, "No view", "A wall is in between. Throw through a window or a door.")
 	plan.chance = 100
 	plan.why = "always"
-	for other in blast(m, target, SquadType.number("grenades", "blast")):
+	for other in grenade_hits(m, target, from):
 		if other == s:
 			if m.level.distance(target, from) <= SquadType.number("grenades", "blast"):
 				_harm(plan, s, SquadType.number("grenades", "damage"), SquadType.number("grenades", "damage"), false)
 		elif other in m.known(s.side):
 			_harm(plan, other, SquadType.number("grenades", "damage"), SquadType.number("grenades", "damage"), false)
+	var tank := Tank.at(m, target)
+	if plan.hits.is_empty() and tank and not tank.is_out():
+		return _no(plan, 3, "Armoured", Tank.TIP)
 	return plan
 
 
@@ -443,7 +455,7 @@ static func _lane(m: Mission, s: Squad, plan: Dictionary, target: int, from: int
 		if m.level.distance(from, hex) > s.type.reach:
 			return _no(plan, 2, "Too far", "All of the lane must lie within %d hexes." % s.type.reach)
 	for hex in hexes:
-		if hex == from or not m.level.clear(from, hex):
+		if hex == from or not m.sees(from, hex, false):
 			return _no(plan, 3, "No view", "%s must see all of the lane." % s.name)
 	plan.chance = 100
 	plan.why = "always"
@@ -464,7 +476,7 @@ static func places(m: Mission, s: Squad, action: String, from: int, one: bool = 
 	elif action == "lane" and why_no_action(m, s) == "" and action in s.type.actions:
 		var good := PackedByteArray()
 		for hex in m.level.count:
-			good.append(1 if hex != from and m.level.distance(from, hex) <= s.type.reach and m.level.clear(from, hex) else 0)
+			good.append(1 if hex != from and m.level.distance(from, hex) <= s.type.reach and m.sees(from, hex, false) else 0)
 		for hex in m.level.count:
 			if good[hex] == 0:
 				continue
@@ -496,7 +508,7 @@ static func touching(m: Mission, s: Squad, action: String, from: int) -> PackedI
 			continue
 		var noise := noise_of(m, action, hex, from).x
 		for other in foes:
-			if Senses.hears(m, other, noise, hex) if action == "distract" else m.level.distance(hex, other.hex) <= SquadType.number(action, "blast") and m.level.clear(hex, other.hex):
+			if Senses.hears(m, other, noise, hex) if action == "distract" else m.level.distance(hex, other.hex) <= SquadType.number(action, "blast") and m.level.clear(hex, other.hex) and (not other.type.is_tank or Tank.is_open_to(m, other, from)):
 				list.append(hex)
 				break
 	return list

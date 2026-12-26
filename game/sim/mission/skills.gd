@@ -82,7 +82,7 @@ static func _climb(m: Mission, s: Squad, it: Dictionary, target: int, from: int)
 		lines = m.level.between(from, target)
 	if lines.is_empty() or not lines.all(func(line: Barrier) -> bool: return line.kind in LOW):
 		return Plans._no(it, 1, "Nothing there", tip(s, "climb"))
-	if m.known(s.side).any(func(o: Squad) -> bool: return o != s and o.hex == target) or m.soldiers.any(func(o: Squad) -> bool: return o.is_down() and o.hex == target):
+	if m.known(s.side).any(func(o: Squad) -> bool: return o != s and o.hex == target) or m.soldiers.any(func(o: Squad) -> bool: return o.is_down() and o.hex == target) or Tank.at(m, target):
 		return Plans._no(it, 2, "No room", "Someone is there already.")
 	return Works._sure(it)
 
@@ -111,7 +111,7 @@ static func body_at(m: Mission, hex: int, from: int) -> Squad:
 	if hex != from and not m.level.is_next(from, hex):
 		return null
 	for s in m.soldiers:
-		if s.side == Squad.THEIRS and s.is_out() and not s.stowed and s.hex == hex:
+		if s.side == Squad.THEIRS and s.is_out() and not s.stowed and not s.type.is_tank and s.hex == hex:
 			return s
 	return null
 
@@ -194,9 +194,9 @@ static func do(m: Mission, s: Squad, action: String, target: int) -> void:
 ## An enemy steps on a tripwire. True when there was one.
 static func spring(m: Mission, s: Squad) -> bool:
 	for trap in m.traps:
-		if s.side == Squad.THEIRS and trap.hex == s.hex:
+		if s.side == Squad.THEIRS and m.level.distance(trap.hex, s.hex) <= Tank.wide(s):
 			m.traps.erase(trap)
-			m._say({"kind": "trap_fires", "at": s.hex})
+			m._say({"kind": "trap_fires", "at": trap.hex})
 			for other in Plans.blast(m, trap.hex, SquadType.number("grenades", "blast")):
 				m._hurt(other, SquadType.number("trap", "damage"))
 			if Works.breaks_telephone(m, trap.hex):

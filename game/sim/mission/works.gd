@@ -19,7 +19,7 @@ static func _charge_at(m: Mission, s: Squad, hex: int) -> Dictionary:
 static func plan_charge(m: Mission, s: Squad, plan: Dictionary, target: int, from: int, what: String = "A charge") -> Dictionary:
 	if not m.level.is_next(from, target):
 		return Plans._no(plan, 2, "Not near", "%s goes on a hex next to %s, with nothing in between." % [what, s.name])
-	if m.known(s.side).any(func(o: Squad) -> bool: return o.hex == target) or (m.charges + m.traps).any(func(c: Dictionary) -> bool: return c.hex == target):
+	if m.known(s.side).any(func(o: Squad) -> bool: return o.hex == target) or (m.charges + m.traps).any(func(c: Dictionary) -> bool: return c.hex == target) or Tank.at(m, target):
 		return Plans._no(plan, 2, "No room", "Something is there already.")
 	return _sure(plan)
 

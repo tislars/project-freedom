@@ -583,6 +583,8 @@ func _move(e: Dictionary, who: SoldierView, theirs: bool) -> void:
 		who.ground = way[-1]
 		await pause(0.3)
 	elif who.position.distance_to(LevelProjection.to_picture(way[-1])) > 1.0:
+		if who.is_tank():
+			sound.make("engine")
 		who.walk(way, e.pace == "sneak")
 		while who.walking():
 			await _tick
@@ -627,11 +629,12 @@ func _shot(e: Dictionary, who: SoldierView) -> void:
 		who.take("shoot")
 	sound.make(MissionSound.GUNS[who.kind] if who else "rifles")
 	var way := (to - from).normalized()
+	var out := who.muzzle() if who else 40.0
 	if e.from >= 0:
-		effects.add("flash", from + way * 40, {"way": way})
+		effects.add("flash", from + way * out, {"way": way})
 	var miss := Vector2(way.y, -way.x) * 60 + way * 70 if e.hit == 0 else Vector2.ZERO
 	for i in 3:
-		effects.add("tracer", from + way * 60, {"to": to + miss + Vector2(randf_range(-10, 10), randf_range(-10, 10)), "age": -0.07 * i})
+		effects.add("tracer", from + way * (out + 20), {"to": to + miss + Vector2(randf_range(-10, 10), randf_range(-10, 10)), "age": -0.07 * i})
 	await pause(0.16)
 	if at_us and e.from >= 0:
 		shots.append({"from": from, "to": to + miss - way * (50.0 if e.hit == 1 else 0.0), "hit": e.hit == 1})
@@ -665,11 +668,12 @@ func _burst(e: Dictionary, who: SoldierView) -> void:
 	var from := _breast(e.from)
 	var to := _breast(e.at, 60.0)
 	var way := (to - from).normalized()
+	var out := who.muzzle() if who else 40.0
 	for i in 5:
-		effects.add("flash", from + way * 40, {"way": way})
+		effects.add("flash", from + way * out, {"way": way})
 		for j in 2:
 			var off := Vector2(randf_range(-120, 120), randf_range(-60, 60))
-			effects.add("tracer", from + way * 60, {"to": to + off, "age": -0.05 * j})
+			effects.add("tracer", from + way * (out + 20), {"to": to + off, "age": -0.05 * j})
 			effects.add("splinter", to + off + Vector2(0, 40), {"age": -0.1, "life": 0.35})
 		await pause(0.13)
 	if who:
@@ -736,7 +740,7 @@ func _stone(e: Dictionary, who: SoldierView) -> void:
 func _hurt(e: Dictionary, who: SoldierView) -> void:
 	screen.shown[e.id].strength = e.strength
 	changed.emit()
-	if who:
+	if who and not who.is_tank():
 		effects.add("word", who.position - Vector2(0, 110), {"text": "-%d" % e.damage, "size": 46, "colour": who.side if who.side == "ours" else "theirs"})
 		if who.pose not in SoldierView.LYING:
 			who.take("hit")

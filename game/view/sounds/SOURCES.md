@@ -1,6 +1,6 @@
 # Sources
 
-Every sound is cut, layered and levelled by `game/tools/sounds.py` from recordings under CC0 1.0 (public domain, checked on each page on 24 December 2026). All pages are at `https://opengameart.org/content/`.
+Every sound but `engine_1`, which the script makes by itself, is cut, layered and levelled by `game/tools/sounds.py` from recordings under CC0 1.0 (public domain, checked on each page on 24 December 2026). All pages are at `https://opengameart.org/content/`.
 
 | File | Made from | Page | Author |
 | --- | --- | --- | --- |
