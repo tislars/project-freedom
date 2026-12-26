@@ -4,7 +4,7 @@ extends RefCounted
 ## Each action returns what happened, as events that a screen plays one after another (docs/MISSION-API.md). An action that isn't allowed returns none and changes nothing.
 ## What an action would do is worked out in Plans, and what the enemy does in Guards.
 
-const VERSION := 4  ## One more when a saved mission can no longer be read as it is.
+const VERSION := 5  ## One more when a saved mission can no longer be read as it is.
 
 var id: String  ## Its file in data/missions/.
 var name: String
@@ -424,8 +424,9 @@ func end_turn() -> Array[Dictionary]:
 			Notice.follow(self, s)
 			Notice.sense(self, s)
 		for s in soldiers:
-			if s.exposed and not s.is_out() and not _in_red.has(s.id) and not is_open:
+			if s.exposed and not s.is_out() and not _in_red.has(s.id) and not s.is_marked() and not is_open:
 				s.exposed = false
+				s.gave_away = -1
 				for g: Group in groups.values():
 					g.knows.erase(s.id)
 				_say({"kind": "hidden", "id": s.id})

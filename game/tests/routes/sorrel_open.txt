@@ -1,4 +1,4 @@
-# Two shots from the dark take the gunner at the crossing, and everyone comes to look. By then we are across the road, and a second stone keeps them busy.
+# Four shots from the edge of the field take the gun and the guard, and everyone ducks into the crops. Two more for who comes to look, and three of us run for the west.
 mission sorrel
 seed 1
 set 0
@@ -10,41 +10,39 @@ turn 1
   Marek move 28,19
 turn 2
   Corin sneak 28,12 ; takedown Track
-  Harker move 21,18
-  Vale move 22,18
-  Brandt move 23,18
-  Marek move 22,19
+  Brandt move 24,20
+  Marek move 23,21
 turn 3
   Harker shoot Post
   Vale shoot Post
-  Marek towards 20,19
-  Brandt towards 21,19
-  Corin towards 22,20
+  Corin towards 23,21 ; shoot South
+  Brandt shoot South
+  Marek sneak 21,20
 turn 4
-  Corin distract 24,15
-  Marek move 14,20
-  Harker move 15,20
-  Vale towards 15,19
-  Brandt towards 16,20
+  Marek towards 15,20
+  ? Brandt sneak 25,22
+  Corin sneak 23,22
+  Harker sneak 25,20
+  Vale sneak 26,20
 turn 5
-  Marek towards 10,20
-  Harker towards 11,20
-  Vale towards 9,21
-  Brandt towards 12,19 ; distract 17,19
-  Corin towards 13,18
+  Harker shoot #11
+  Vale shoot #11
+  Marek towards 11,20
+  Corin towards 14,20
 turn 6
-  Harker towards 5,20
-  Vale towards 1,18
-  Marek towards 1,21
-  Brandt towards 5,21
-  Lena towards 5,20
-  Corin towards 2,19
+  Lena towards 4,20
+  Marek towards 1,19
+  Corin towards 4,20
+  Harker towards 26,21
+  Vale sneak 26,22
+  ? Brandt towards 34,23
 turn 7
-  Vale towards 0,18 ; leave
-  Marek towards 0,21 ; leave
+  Marek towards 0,18 ; leave
   Corin towards 0,19 ; leave
-  Harker towards 0,19
-  Brandt towards 0,21
+  Lena towards 0,21 ; leave
+  Harker towards 33,24
+  Vale towards 34,24
 turn 8
+fight 6
 expect won
 expect losses 0

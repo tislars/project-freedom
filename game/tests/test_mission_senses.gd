@@ -156,6 +156,7 @@ func test_hidden_again_after_an_enemy_turn_in_nobodys_red() -> void:
 	m.act(s.id, "shoot", guard.id)
 	m.end_turn()
 	yes(s.exposed, "still in its red")
+	m.move(s.id, m.level.at(5, 5))  # Not where he shot from.
 	guard.facing = 0
 	guard.pinned = Squad.PINNED
 	m.end_turn()
@@ -164,6 +165,25 @@ func test_hidden_again_after_an_enemy_turn_in_nobodys_red() -> void:
 	s.exposed = true
 	yes("hidden" in kinds(m.end_turn()), "a turn behind its back")
 	yes(m.is_hidden(s.id), "hidden again")
+
+
+func test_who_attacked_stays_exposed_until_he_leaves_that_hex() -> void:
+	for goes in 2:
+		var m := fresh()
+		var s := ours(m, "rifleman", 1, 5)
+		theirs(m, "enemy_rifleman", 12, 5).strength = 50
+		m.look_round()
+		m.act(s.id, "shoot", 1)
+		m.end_turn()
+		yes(s.exposed, "nobody sees him, but they know where the shot came from")
+		m = Mission.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())), m.level)
+		s = m.soldiers[0]
+		if goes == 1:
+			m.move(s.id, m.level.at(0, 5))
+		m.end_turn()
+		same([s.exposed, m.is_hidden(s.id)], [goes == 0, goes == 1], "goes away: %d" % goes)
+		if goes == 0:
+			yes(m.preview(s.id, "shoot", 1).why != "hidden", "so no sure shot either")
 
 
 func test_walking_through_dark_red_exposes() -> void:
