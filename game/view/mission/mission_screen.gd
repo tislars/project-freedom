@@ -39,11 +39,18 @@ var target: int = NONE  ## A soldier, a hex or a lane, depending on the action.
 var studied: int = NONE  ## An enemy that was tapped to look at.
 var turning: bool = false
 var ending: bool = false  ## End turn was tapped once.
+var running: bool = false  ## Turns run by themselves, see _on_ahead.
+var ahead := BarCard.new()  ## Above End turn once that was tapped, while it is quiet.
 var busy: bool = false
 var lamp_now: Dictionary = {}  ## What the lamp shows, from Mission.lamp(). Empty without an alarm.
 var plan: Dictionary = {}  ## What the rules say about what is shown now.
 
 var _clock: float = 0.0
+var _news: String = ""  ## The last thing the playback told.
+var _stopped: bool = false  ## A tap while turns run.
+var _slowest: float = 0.0  ## Of the last enemy turn, in ms, and the most draw calls: to read out from the tablet (#158).
+var _most_calls: int = 0
+var _drawn_at: int = 0
 var _shown_at: float = 0.0  ## When the preview came that a second tap would carry out.
 var _ghost_view: SoldierView
 var _before: Dictionary = {}  ## hex -> the houses that hide it
@@ -86,7 +93,7 @@ func _ready() -> void:
 	var over := CanvasLayer.new()
 	over.layer = 1
 	add_child(over)
-	for layer: Control in [signs, effects, big, bar, lamp, menu]:
+	for layer: Control in [signs, effects, big, bar, lamp, menu, ahead]:
 		over.add_child(layer)
 	effects.view = view
 	signs.view = view
@@ -103,7 +110,10 @@ func _ready() -> void:
 	playback.ink = ink
 	playback.sound = sound
 	add_child(playback)
-	playback.said.connect(func(text: String) -> void: bar.line = text)
+	playback.said.connect(func(text: String) -> void:
+		_news = text
+		if not running:
+			bar.line = text)
 	playback.changed.connect(_show_people)
 	for s in mission.soldiers:
 		_remember(s)
@@ -112,6 +122,8 @@ func _ready() -> void:
 	bar.soldier_pressed.connect(_on_portrait)
 	bar.action_pressed.connect(_on_action)
 	bar.end_pressed.connect(_on_end_turn)
+	ahead.fill({"heading": "Ahead", "below": "while quiet"})
+	ahead.pressed.connect(_on_ahead)
 	big.pressed.connect(_on_big)
 	view.tapped.connect(_on_tap)
 	view.moved.connect(_on_moved)
@@ -126,6 +138,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _drawn_at > 0:  # The first frame of it only starts the clock.
+		_slowest = maxf(_slowest, (Time.get_ticks_usec() - _drawn_at) / 1000.0)
+		_most_calls = maxi(_most_calls, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		_drawn_at = Time.get_ticks_usec()
 
 
 func _place() -> void:
@@ -141,6 +157,9 @@ func _place() -> void:
 	menu.size = Vector2(120, Paper.TOUCH) * k
 	menu.position = Vector2(all.x - 14 - menu.size.x, 14)
 	signs.free = room()
+	ahead.scale = bar.scale
+	ahead.size = bar.end.size
+	ahead.position = bar.position + (bar.end.position - Vector2(0, MissionBar.LINE + ahead.size.y + 10)) * k
 	signs.panels = [Rect2(lamp.position, lamp.size * k), Rect2(menu.position, menu.size)]
 	_on_moved()
 
@@ -513,6 +532,10 @@ func _refresh() -> void:
 	_show_people()
 	var left := _able().size()
 	bar.end.fill({"below": "tap again" if ending else "%d left" % left if left > 0 else "all done", "chosen": ending or (left == 0 and not busy), "pale": busy})
+	ahead.visible = ending and not busy and mission.ahead() == ""
+	signs.panels.resize(2)
+	if ahead.visible:
+		signs.panels.append(ahead.get_global_rect())
 	_place_big()
 	_show_hint()
 
@@ -900,7 +923,7 @@ func _preview() -> void:
 
 func _on_portrait(id: int) -> void:
 	if busy:
-		playback.hurry()
+		_hurry()
 		return
 	var was := selected
 	select(id)
@@ -953,7 +976,7 @@ func _show_squad(who: Array) -> void:
 
 func _on_action(which: String) -> void:
 	if busy:
-		playback.hurry()
+		_hurry()
 		return
 	if selected == NONE:
 		return
@@ -985,7 +1008,7 @@ func _on_action(which: String) -> void:
 
 func _on_end_turn() -> void:
 	if busy:
-		playback.hurry()
+		_hurry()
 		return
 	if mission.over != "":
 		return
@@ -1000,16 +1023,53 @@ func _on_end_turn() -> void:
 	_preview()
 
 
+## A tap while something plays: faster, and no more turns by themselves after this one.
+func _hurry() -> void:
+	playback.hurry()
+	_stopped = true
+
+
+## Turns run by themselves while it is quiet. The rules say when that ends.
+func _on_ahead() -> void:
+	if busy:
+		_hurry()
+		return
+	if not ending or not _is_again() or mission.ahead() != "":
+		return
+	running = true
+	_stopped = false
+	playback.least = 2.0
+	var why := ""
+	while why == "":
+		bar.line = "Turn %d. Tap anywhere to stop." % mission.turn
+		selected = NONE
+		_news = ""
+		var events := mission.end_turn()
+		await _play(events, true)
+		_after()
+		if mission.over != "" or not _is_kept:
+			break
+		why = "You stopped here" if _stopped else mission.ahead(events)
+		if why == "Something changed" and _news != "":
+			why = _news
+	playback.least = 1.0
+	running = false
+	if mission.over == "" and _is_kept:
+		_show_squad(_able().map(func(s: Squad) -> SoldierView: return views[s.id]))
+		_refresh()
+		bar.line = "Turn %d. %s. Your turn." % [mission.turn, why]
+
+
 func _on_big() -> void:
 	if busy:
-		playback.hurry()
+		_hurry()
 	elif target != NONE and _is_again():
 		_act()
 
 
 func _on_tap(ground: Vector2, picture: Vector2) -> void:
 	if busy:
-		playback.hurry()
+		_hurry()
 		return
 	if mission.over != "":
 		return
@@ -1225,7 +1285,12 @@ func _play(events: Array[Dictionary], theirs: bool = false) -> void:
 	var kept := action
 	_forget()
 	_refresh()
+	if theirs:
+		_slowest = 0.0
+		_most_calls = 0
+		_drawn_at = Time.get_ticks_usec()
 	await playback.play(events, theirs)
+	_drawn_at = 0
 	busy = false
 	_sync()
 	selected = who
@@ -1401,6 +1466,8 @@ func _open_menu() -> void:
 		_place()
 		_refresh()
 		_open_menu())
+	if _slowest > 0.0:
+		lines.append(Paper.label("Last enemy turn: slowest frame %d ms, at most %d draw calls." % [roundi(_slowest), _most_calls], 21, Paper.plain, "faint"))
 	if campaign:
 		open_sheet(MissionPage.make("Menu", lines + ["Everything you do is saved at once."], [["Continue", _close_sheet], ["Leave", closed.emit], ["Break off", _ask_to_break_off]], 860.0))
 	else:

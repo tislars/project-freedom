@@ -67,7 +67,7 @@ The level is larger than the screen.
 - **One line of text** about what is selected. Never two.
 - **Portraits:** face, name, strength, state. Names have at most 8 letters.
 - **At most 6 actions,** always in the same place. One that can't be used says why in two words, "not pinned". A tap on it says what to do about it: *"Storm needs a pinned enemy. Brandt can pin him."*
-- ***End turn*,** and later *Ahead*: turns run by themselves while it is quiet, until something changes.
+- ***End turn*:** tap twice. While it is quiet, the first tap also shows *Ahead* above it: turns run by themselves until something changes, or until you tap. The line of text then says why it stopped.
 
 ## 5. The level answers one question at a time
 

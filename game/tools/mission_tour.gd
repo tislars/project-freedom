@@ -68,7 +68,39 @@ func play_jobs() -> void:
 func play_road() -> void:
 	for file: String in ["ostrel_quiet", "sorrel_quiet", "orrin_quiet", "orrin_ambush"]:
 		await _by_file(file)
+	await _ahead()
 	_limits()
+
+
+## Turns by themselves: until something changes, and until a tap.
+func _ahead() -> void:
+	trial("ostrel")
+	await f.wait(0.5)
+	await f.press(s._sheet.buttons["Start"])
+	await f.wait(0.3)
+	await f.press(s.bar.end)
+	await f.wait(0.35)
+	check(s.ahead.visible and s.mission.turn == 1, "while it is quiet, End turn also offers Ahead")
+	await picture("ahead")
+	await f.press(s.ahead)
+	await f.wait(0.2)
+	await f.tap(s.room().get_center())
+	await _until_it_stops()
+	check(s.mission.turn == 2 and "You stopped" in s.bar.line, "a tap stops it after this turn: " + s.bar.line)
+	await f.press(s.bar.end)
+	await f.wait(0.35)
+	await f.press(s.ahead)
+	await _until_it_stops()
+	check(s.mission.turn > 3 and s.mission.over == "" and not s.busy and s.bar.line.begins_with("Turn %d. " % s.mission.turn), "turns run by themselves, and it says why they stop: " + s.bar.line)
+	await picture("ahead-stops")
+	await f.press(s.menu)
+	await picture("ahead-menu")
+
+
+func _until_it_stops() -> void:
+	RenderingServer.render_loop_enabled = false
+	while s.running:
+		await tour.process_frame
 
 
 func _by_file(file: String) -> void:
