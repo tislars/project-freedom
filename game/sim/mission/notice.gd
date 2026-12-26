@@ -142,12 +142,12 @@ static func settle(m: Mission) -> void:
 	m._turning = {}
 
 
-## The friends of an enemy that falls, or is knocked out: its own group, and who sees it.
+## An enemy falls, or is knocked out: who sees it knows, and so does his group. Not a man of his own group who looks the other way.
 static func miss(m: Mission, fallen: Squad) -> void:
 	for other in m._enemies():
 		if other == fallen or other.is_cold():
 			continue
-		if other.group == fallen.group or sees_fall(m, other, fallen):
+		if sees_fall(m, other, fallen):
 			know(m, other.group, fallen.hex)
 
 

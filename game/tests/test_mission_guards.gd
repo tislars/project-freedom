@@ -168,6 +168,22 @@ func test_what_makes_it_know_at_once() -> void:
 	same([witness.group.mark, other.group.mark], ["!", ""], "who sees him fall knows")
 
 
+func test_a_man_of_his_own_group_has_to_see_it_too() -> void:
+	for facing: int in [3, 0]:  # He looks away, or at his friend.
+		var m := fresh()
+		var s := ours(m, "scout", 15, 7)
+		var guard := theirs(m, "enemy_rifleman", 14, 7, 3, "pair")
+		var friend := theirs(m, "enemy_rifleman", 9, 7, facing, "pair")
+		m.look_round()
+		var plan := m.preview(s.id, "takedown", guard.id)
+		if facing == 0:
+			m._fall(guard)
+		else:
+			same([plan.problem, Array(plan.seen_by)], ["", []], "nobody sees it")
+			m.act(s.id, "takedown", guard.id)
+		same([guard.is_out(), friend.group.mark], [true, "!" if facing == 0 else ""], "facing %d" % facing)
+
+
 func test_the_preview_says_who_would_see_him_fall() -> void:
 	var m := fresh()
 	var s := ours(m, "scout", 15, 7)
