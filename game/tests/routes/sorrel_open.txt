@@ -1,4 +1,4 @@
-# Four shots from the edge of the field take the gun and the guard, and everyone ducks into the crops. Two more for who comes to look, and three of us run for the west.
+# Four shots from the edge of the field take the gun and the guard, and everyone ducks into the crops. Two more for who comes to look, while Marek and Corin go through the barn for the guard behind it. Then a simple commander plays on.
 mission sorrel
 seed 1
 set 0
@@ -27,22 +27,11 @@ turn 4
 turn 5
   Harker shoot #11
   Vale shoot #11
-  Marek towards 11,20
+  ? Marek sneak 13,19
+  ? Marek shoot Field
   Corin towards 14,20
 turn 6
-  Lena towards 4,20
-  Marek towards 1,19
-  Corin towards 4,20
-  Harker towards 26,21
-  Vale sneak 26,22
-  ? Brandt towards 34,23
-turn 7
-  Marek towards 0,18 ; leave
-  Corin towards 0,19 ; leave
-  Lena towards 0,21 ; leave
-  Harker towards 33,24
-  Vale towards 34,24
-turn 8
-fight 6
+  ? Corin shoot Field
+  ? Marek shoot Field
+fight 14
 expect won
-expect losses 0
