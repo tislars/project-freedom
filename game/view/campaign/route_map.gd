@@ -168,7 +168,7 @@ func _draw_signs() -> void:
 				continue
 			var from := _spot(one)
 			var to := _spot(spots[next]) if next != "" else Vector2(34, from.y - 60)
-			var walked: bool = done and (one.won == one.failed or one.state == way)
+			var walked: bool = done and (one.won == one.failed or one.state == way) and (next == "" or spots[next].state != "passed")  # The road of an older save went past it.
 			var open: bool = one.state in ["now", "ahead"] and (next == "" or spots[next].state in ["ahead", "now"])
 			_way(pen, from, to, walked, open)
 			if next == "":
