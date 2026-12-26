@@ -21,6 +21,8 @@ func _init() -> void:
 
 
 func add(kind: String, at: Vector2, more: Dictionary = {}) -> void:
+	if kind == "flash" and Comfort.is_calm():
+		return
 	var one := {"kind": kind, "at": at, "age": 0.0, "life": LIFE.get(kind, 0.5), "seed": _going.size() * 7 + int(at.x)}
 	one.merge(more, true)
 	_going.append(one)
@@ -83,7 +85,7 @@ func _draw() -> void:
 			"blow":
 				_star(at, 34 * s * (0.6 + 0.4 * t), 8, one.seed, Paper.of("sheet"))
 			"blast":
-				if t < 0.35:
+				if t < 0.35 and not Comfort.is_calm():
 					_star(at, 130 * s * (0.4 + t * 1.8), 11, one.seed, Color("ffd23e"))
 					_star(at, 74 * s * (0.4 + t * 1.8), 9, one.seed + 5, Color("fff8df"))
 				for i in 9:
@@ -101,7 +103,7 @@ func _draw() -> void:
 				pen.draw_circle(now, 5 * s, Paper.of("sheet"))
 			"word":
 				var rise := 1.0 - pow(1.0 - minf(1.0, t * 2.5), 3.0)
-				var size_ := int(one.get("size", 34) * (1.0 + 0.5 * maxf(0.0, 1.0 - t * 7.0)))
+				var size_ := int(Comfort.letters(one.get("size", 34)) * (1.0 + (0.0 if Comfort.is_calm() else 0.5) * maxf(0.0, 1.0 - t * 7.0)))
 				var ink := Paper.of(one.get("colour", "ink"), minf(1.0, (1.0 - t) * 4.0))
 				var where := at - Vector2(0, (20 + 34 * rise))
 				pen.draw_text(Paper.bold, where - Vector2(Paper.wide(one.text, size_) / 2, 0), one.text, size_, ink, 12, Paper.of("sheet", ink.a))

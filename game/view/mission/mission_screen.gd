@@ -130,25 +130,30 @@ func _process(delta: float) -> void:
 
 func _place() -> void:
 	var all := get_viewport_rect().size
-	bar.position = Vector2(0, all.y - MissionBar.HIGH)
-	bar.size = Vector2(all.x, MissionBar.HIGH)
+	var k := Comfort.size()
+	bar.scale = Vector2.ONE * k
+	bar.position = Vector2(0, all.y - MissionBar.HIGH * k)
+	bar.size = Vector2(all.x / k, MissionBar.HIGH)
+	bar.arrange()
+	lamp.scale = Vector2.ONE * k
 	lamp.position = Vector2(14, 14)
-	menu.size = Vector2(120, Paper.TOUCH)
-	menu.position = Vector2(all.x - 134, 14)
+	PaperBox.paint(menu)
+	menu.size = Vector2(120, Paper.TOUCH) * k
+	menu.position = Vector2(all.x - 14 - menu.size.x, 14)
 	signs.free = room()
-	signs.panels = [Rect2(lamp.position, lamp.size), Rect2(menu.position, menu.size)]
+	signs.panels = [Rect2(lamp.position, lamp.size * k), Rect2(menu.position, menu.size)]
 	_on_moved()
 
 
 ## The part of the screen where the level can be seen.
 func room() -> Rect2:
 	var all := get_viewport_rect().size
-	return Rect2(0, 0, all.x, all.y - MissionBar.HIGH)
+	return Rect2(0, 0, all.x, all.y - MissionBar.HIGH * Comfort.size())
 
 
 ## Where to look so that this place comes in the middle of the part that isn't under the bar.
 func centred(ground: Vector2) -> Vector2:
-	return LevelProjection.to_ground(LevelProjection.to_picture(ground) + Vector2(0, MissionBar.HIGH / 2 / view.zoom()))
+	return LevelProjection.to_ground(LevelProjection.to_picture(ground) + Vector2(0, MissionBar.HIGH * Comfort.size() / 2 / view.zoom()))
 
 
 ## All of yours, and the nearest enemy if it fits: the first thing you see is somebody to deal with.
@@ -396,7 +401,7 @@ func _show_people() -> void:
 		lamp.goal = MissionWords.job(mission, _place_names)
 	if data.has("goal") and mission.objective().state == "":  # Afterwards there is something else to do.
 		lamp.goal = data.goal % out if "%d" in data.goal else data.goal
-	signs.panels[0] = Rect2(lamp.position, lamp.size)
+	signs.panels[0] = Rect2(lamp.position, lamp.size * Comfort.size())
 	_show_job()
 
 
@@ -856,8 +861,8 @@ func _place_big() -> void:
 		near = Rect2(view.to_screen(LevelProjection.to_picture(Vector2(mission.level.centre(hex)))), Vector2.ZERO).grow(46)
 	elif views.has(target):
 		near = signs.body(views[target]).grow_side(SIDE_TOP, 22)
-	var found := signs.find_place(near, big.size, signs.obstacles())
-	big.position = found[0].position
+	var found := signs.find_place(near, big.size * Comfort.size(), signs.obstacles())
+	big.position = found[0].get_center() - big.size / 2.0  # It grows round its middle.
 	signs.big = found[0]
 	signs.queue_redraw()
 
@@ -1392,11 +1397,14 @@ func back() -> void:
 
 
 func _open_menu() -> void:
-	var volumes := SettingsPage.volumes(_open_menu)
+	var lines := SettingsPage.lines(func() -> void:
+		_place()
+		_refresh()
+		_open_menu())
 	if campaign:
-		open_sheet(MissionPage.make("Menu", [volumes, "Everything you do is saved at once."], [["Continue", _close_sheet], ["Leave", closed.emit], ["Break off", _ask_to_break_off]], 760.0))
+		open_sheet(MissionPage.make("Menu", lines + ["Everything you do is saved at once."], [["Continue", _close_sheet], ["Leave", closed.emit], ["Break off", _ask_to_break_off]], 860.0))
 	else:
-		open_sheet(MissionPage.make("Menu", [volumes, "Breaking off ends the trial. It isn't saved."], [["Continue", _close_sheet], ["Break off", closed.emit]], 760.0))
+		open_sheet(MissionPage.make("Menu", lines + ["Breaking off ends the trial. It isn't saved."], [["Continue", _close_sheet], ["Break off", closed.emit]], 860.0))
 
 
 ## It can't be undone, so it says first what it costs.

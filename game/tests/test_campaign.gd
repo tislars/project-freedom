@@ -131,6 +131,15 @@ func test_wounds() -> void:
 	yes(c.roster()[2].wounded, "hurt again")
 
 
+func test_scars_stay() -> void:
+	var c := fresh()
+	play(c, true, {"Corin": "wounded"})
+	same(c.scars("Corin"), ["millbrook"], "where he was hurt")
+	play(c, true)
+	same(c.scars("Corin"), ["millbrook"], "rested, but the scar stays")
+	same(c.scars("Harker"), [], "he was never hurt")
+
+
 func test_lost_is_lost_and_command_sends_four() -> void:
 	var c := fresh()
 	same(c.can_call().size(), 0, "nobody is missing")

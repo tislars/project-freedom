@@ -150,6 +150,8 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - **Briefing:** one page. The map, the job in one sentence, three ways in as arrows with three words each, your units, *Start*.
 - **End:** what changed on the road, who is hurt, lost or marked. No statistics.
 - **In a mission:** *Settings*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.
+- **Settings:** how loud, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).
+- **The lost:** a button on the road map once somebody is, with a name, what he was, and where he stayed. Who came home wounded keeps a scar on his card, and his page says from where.
 - **Teaching:** at most one hint at a time, at most 10 words, at a place on the map, gone by doing it. No page to read.
 
 ## 9. Tests in the tour

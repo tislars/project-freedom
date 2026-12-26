@@ -6,6 +6,7 @@ var face: SoldierView  ## Only for a soldier.
 var heading: String
 var below: String
 var more: String  ## A third line, on a card that is high enough.
+var scars: int = 0  ## How often he came home wounded.
 var strength: int = 0
 var full: int = 0
 var chosen: bool = false
@@ -58,6 +59,12 @@ func _draw_soldier(rect: Rect2, ink: Color) -> void:
 		pen.draw_rect(into, Paper.of("wash"))
 	pen.done()
 	face.draw_face(self, into, 0.45 if strength <= 0 else 1.0)
+	for i in mini(scars, 4):  # Each a stitched cut, below his face.
+		var at := Vector2(into.position.x + 9, into.end.y - 12 - i * 15)
+		pen.draw_line(at, at + Vector2(26, -5), Paper.of("wash"), 12.0)
+		pen.draw_line(at, at + Vector2(26, -5), Paper.of("ink"), 2.0)
+		for k in 3:
+			pen.draw_line(at + Vector2(5 + k * 8, -6 - k * 1.6), at + Vector2(7 + k * 8, 4 - k * 1.6), Paper.of("ink"), 1.6)
 	var x := into.end.x + 5
 	var room := rect.end.x - x - 7
 	_fit(Vector2(x, rect.position.y + 30), heading, 27, ink, Paper.bold, room)
@@ -85,6 +92,9 @@ func _fit(at: Vector2, text: String, high: int, ink: Color, font: Font, room: fl
 
 func _draw_action(rect: Rect2, ink: Color, paper: Color) -> void:
 	var middle := rect.get_center().x
+	var small := 22
+	while Paper.wide(below, small, Paper.plain) > rect.size.x - 8 and small > 14:
+		small -= 1
 	var size_ := 26
 	while Paper.wide(heading, size_) > rect.size.x - 12:
 		size_ -= 1
@@ -95,4 +105,4 @@ func _draw_action(rect: Rect2, ink: Color, paper: Color) -> void:
 		pen.draw_rect(box, ink)
 		Paper.write(pen, Vector2(middle, rect.position.y + 78), below, 25, paper, Paper.bold, true)
 	else:
-		Paper.write(pen, Vector2(middle, rect.position.y + 77), below, 22, ink, Paper.plain, true)
+		Paper.write(pen, Vector2(middle, rect.position.y + 77), below, small, ink, Paper.plain, true)

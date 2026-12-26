@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 		return
 	if _age < 0.14:
 		_age += delta
-		scale = Vector2.ONE * lerpf(0.8, 1.0, minf(1.0, _age / 0.14))
+		scale = Vector2.ONE * Comfort.size() * lerpf(1.0 if Comfort.is_calm() else 0.8, 1.0, minf(1.0, _age / 0.14))
 	if _held >= 0.0:
 		_held += delta
 		queue_redraw()

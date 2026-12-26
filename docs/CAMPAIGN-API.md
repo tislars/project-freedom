@@ -26,6 +26,7 @@ if c.mission.over != "": var page := c.close()   # then write again
 | `can_call()` | The types command can send now, empty when none. `replacements` is how many are left |
 | `lost` | Who is gone: `name, type, mission` |
 | `history` | What was played: `id, won, soldiers` (`name, fate`), `joined`. Don't show `setup.set`: that would tell which routes the enemy walks |
+| `scars(name)` | The ids of the missions this soldier came home wounded from |
 
 `which` is a place in `history`, for *Play another way*.
 
