@@ -39,8 +39,8 @@ They report every 4 turns. Five turns after an alarm two lorries bring four men,
 | **Quiet,** second set | 40 of 40 | 9 | 0 |
 | **Ambush,** second set | 40 of 40 | 7.2 | 0.3 |
 | **Open,** second set | 40 of 40 | 9.3 | 0.9 |
-| *Only fighting,* second set | 39 of 40 | 6.7 | 0.6 |
-| *Only waiting,* second set | 40 of 40 | 14.4 | 0.6 |
+| *Only fighting,* second set | 80 of 80 | 6.3 | 0.2 |
+| *Only waiting,* second set | 80 of 80 | 14.2 | 0.5 |
 
 **Past it.** On the second set Corin takes the loader on turn 5, just as the tank has gone, and Marek lays the charge on turn 6.
 

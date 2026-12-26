@@ -162,8 +162,8 @@ func test_it_shoots_only_to_its_front_and_turning_takes_its_turn() -> void:
 	yes("shot" in kinds(events), "and does")
 
 
-func test_ten_hexes_away_it_harms_nobody() -> void:
-	for far: int in [10, 11]:
+func test_it_shoots_as_far_as_a_rifle() -> void:
+	for far: int in [12, 13]:
 		var m := fresh()
 		m.alarm = Alarm.new()
 		m.alarm.state = Alarm.ALARM
@@ -175,7 +175,7 @@ func test_ten_hexes_away_it_harms_nobody() -> void:
 		t.group.knows = {0: harker.hex}
 		t.group.place = harker.hex
 		m.look_round()
-		same(m.preview(0, "distract", m.level.at(5 + far, 7)).threats.size(), 1 if far == 10 else 0, "%d hexes away" % far)
+		same(m.preview(0, "distract", m.level.at(5 + far, 7)).threats.size(), 1 if far == 12 else 0, "%d hexes away" % far)
 
 
 func test_its_gun_pins_two() -> void:

@@ -1492,14 +1492,15 @@ Quiet and open are as before. The ambush costs a little more, because its writte
 
 Whole campaigns, 40 each before and after, with the same seeds: mixed 88% → 85% won, ambush 83% → 78%, open 63% → 53%. That is within the chance error (about 8), but all three went down. In a campaign fewer and weaker soldiers reach Brannock, and the simple commander doesn't go round a tank by himself.
 
-**It shoots 10 hexes far, not 16.** Measured again with all of v0.12 together, 90 campaigns each. A tired team was finished from across the map, now it can keep away. Chance alone makes about 5 points:
+**It shoots 12 hexes far, not 16.** Measured again with all of v0.12 together, 90 campaigns each. A tired team was finished from across the map, now it can keep away. 12 is as far as a rifle, so there is nothing new to learn. Chance alone makes about 5 points:
 
-| Campaigns won | v0.11 | Without a tank | 16 hexes | **10 hexes** | 8 hexes | 16, but damage 2 to 4 |
+| Campaigns won | v0.11 | Without a tank | 16 hexes | 13 | **12** | 10 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Ambush | 77% | 72% | 65% | **73%** | 73% | 68% |
-| Open | 63% | 58% | 50% | **56%** | 56% | 51% |
+| Mixed | 80% | | 79% | 79% | **82%** | 81% |
+| Ambush | 77% | 72% | 65% | 69% | **73%** | 73% |
+| Open | 63% | 58% | 50% | 52% | **55%** | 56% |
 
-Who only waits gains by it too: 0.6 lost on average on this set, against 0.9 for the open way. That way has a better turn 5 now, before it always cost a man.
+Less damage at 16 hexes hardly helped (68% and 51%). A full, fresh team now has it easy on this set: only fighting costs 0.2 men, only waiting 0.5, and the open way 0.9. That way has a better turn 5 now, before it always cost a man.
 
 **Left out:** a wreck that lights the place (Brannock is by day), pictures by night, a tank of yours, and a gun that breaks walls.
 

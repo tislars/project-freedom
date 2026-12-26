@@ -171,7 +171,7 @@ Your units have no overwatch: waiting for the enemy to walk into a shot is what 
 **The tank.** You hear it, so you always see where it is and where it drives. Its engine drowns noise 1 and 2 within 5 hexes, for everyone.
 
 - **It fills its hex and the six around it,** also as a wreck. Nobody sees or shoots through it: cover for who is behind it. It drives only where all seven are free, so never into a house, and never over anyone. It stops before who is in its way, and knows him.
-- **It sees and shoots only to its front,** as a machine gunner, but only up to 10 hexes. Turning takes its whole turn.
+- **It sees and shoots only to its front,** as a machine gunner, but only as far as a rifle: 12 hexes. Turning takes its whole turn.
 - **Bullets, knives and lanes do nothing to it** (*Armoured*). A charge up to 2 hexes from its middle destroys it, a tripwire it drives over, or a grenade by someone right beside or behind it. So a team without an engineer has a way too.
 - At **?** it drives on. In the alarm it goes to its post. A tank that is gone is a missed report.
 
