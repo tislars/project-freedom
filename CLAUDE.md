@@ -28,4 +28,4 @@ Read `docs/GAME-DESIGN.md` before changing how the game plays, and `docs/DECISIO
 
 Everything runs in Docker: `make test`, `make tour` (plays the real screen, pictures in `out/`), `make levels` (draws the levels again with Blender, needed after changing a file in `data/levels/`), `make web`, `make apk`. Run `test` and `tour` before every commit that touches `game/`.
 
-GitHub Actions runs `test` and every part of the tour on each pull request. Long runs can go there too, see `.github/workflows/checks.yml`. Build the APK here: the signing key is only here.
+GitHub Actions runs `test` and every part of the tour on each pull request. Long runs can go there too, see `.github/workflows/checks.yml`. A release is made there as well: start `release.yml` by hand, first without `publish` as a try. It signs with the secret `ANDROID_KEYSTORE`, the same key as `make apk` on the computer of Lars. Publish only when Lars says so.
