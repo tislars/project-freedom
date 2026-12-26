@@ -158,6 +158,7 @@ func _draw_signs() -> void:
 		return
 	var pen := Ink.on(_signs)
 	var spots := {}
+	var words := {}  ## Where the two ways on are named, written over all the roads.
 	for one in _road:
 		spots[one.id] = one
 	for one in _road:
@@ -175,7 +176,11 @@ func _draw_signs() -> void:
 				Paper.write_on_map(pen, to + Vector2(46, -22), "Our lines", Comfort.letters(26), Paper.of("ours"))
 				pen.draw_colored_polygon(PackedVector2Array([to + Vector2(-16, 0), to + Vector2(8, -13), to + Vector2(8, 13)]), Paper.of("ours"))
 			elif one.won != one.failed and one.state == "now":  # Only where you stand now, or the words cover each other.
-				Paper.write_on_map(pen, from.lerp(to, 0.62) + (to - from).orthogonal() * 0.09 + Vector2(0, 34 if to.y > from.y else 8), "if it works" if way == "won" else "if it fails", Comfort.letters(23), Paper.of("ink"), Paper.plain)
+				words["if it works" if way == "won" else "if it fails"] = from.lerp(to, 0.62) + (to - from).orthogonal() * 0.09 + Vector2(0, 34 if to.y > from.y else 8)
+	for text: String in words:
+		var wide := Paper.wide(text, Comfort.letters(23))
+		pen.draw_rect(Rect2(words[text] - Vector2(wide / 2 + 3, 21 * Comfort.size()), Vector2(wide + 6, 27 * Comfort.size())), Paper.of("sheet"))
+		Paper.write_on_map(pen, words[text], text, Comfort.letters(23), Paper.of("ink"), Paper.plain)
 	for one in _road:
 		_draw_place(pen, one)
 	pen.done()
@@ -219,4 +224,5 @@ func _draw_place(pen: Ink, one: Dictionary) -> void:
 		Paper.sheet(pen, tag, Paper.of("dark") if one.id == _chosen else Paper.of("sheet"), Paper.of("ink"), 2.5, true)
 		Paper.write(pen, Vector2(tag.position.x + 12, tag.position.y + 28 * Comfort.size()), name_, Comfort.letters(26), Paper.of("on_dark" if one.id == _chosen else "ink"))
 	else:
+		pen.draw_rect(tag.grow_individual(-8, -3, -8, -5), Paper.of("sheet"))  # No road or tree runs through a name.
 		Paper.write_on_map(pen, Vector2(tag.get_center().x, tag.position.y + 26 * Comfort.size()), name_, Comfort.letters(25), ink, Paper.plain if passed else Paper.bold)
