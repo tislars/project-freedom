@@ -13,6 +13,8 @@ var work: Dictionary = {}  ## Who works on the big charge: id -> [hex, how many 
 var freed: PackedInt32Array = []  ## Who was held and is yours now.
 var learned: bool = false  ## You know which of the places it is.
 var too_near: Dictionary = {}  ## Who was hidden but too near an enemy to slip away, after the enemy's last turn: id -> his hex.
+var _near_when: int = 0  ## The mission as it was when _near_then was worked out. Neither is saved.
+var _near_then: Array = []
 
 
 static func gets_out(m: Mission) -> bool:
@@ -162,8 +164,19 @@ static func _clear_then(m: Mission) -> int:
 
 
 ## Where those your side knows will be after their turn, as far as you can know, when that can keep someone from slipping away. Without who is still out cold then.
+## The screen asks this for everyone after every tap, so the answer is kept as long as nothing in the mission changes.
 static func _near(m: Mission) -> Array:
-	return [] if _clear_then(m) == 0 else m.ghosts().filter(func(g: Dictionary) -> bool: return m.soldiers[g.id].cold <= m.turn).map(func(g: Dictionary) -> int: return g.hex)
+	if _clear_then(m) == 0:
+		return []
+	var now := hash(m.to_dict())
+	if m.job._near_when != now:
+		m.job._near_when = now
+		m.job._near_then = _look_ahead(m)
+	return m.job._near_then
+
+
+static func _look_ahead(m: Mission) -> Array:
+	return m.ghosts().filter(func(g: Dictionary) -> bool: return m.soldiers[g.id].cold <= m.turn).map(func(g: Dictionary) -> int: return g.hex)
 
 
 ## The hexes from which nobody will slip away because of an enemy your side knows.
