@@ -1,0 +1,21 @@
+# The orders are in the inn. Corin goes round behind it, takes the patrol in the back yard and the clerk in the room.
+mission ostrel
+seed 1
+set 0
+turn 1
+  Corin sneak 15,14 ; observe Runner
+turn 2
+  Corin creep 18,14 ; observe Gun
+turn 3
+  Corin move 27,14
+turn 4
+  Corin observe Chapel
+turn 5
+  Corin sneak 31,16 ; takedown Garden
+turn 6
+  Corin sneak 28,20 ; takedown Clerk
+turn 7
+expect job done
+turn 8
+expect won
+expect losses 0

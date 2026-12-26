@@ -1,0 +1,31 @@
+# The runner does not come back. The reserve goes to look where he was last, and finds four men in the crops.
+mission ostrel
+seed 1
+set 0
+turn 1
+  Corin sneak 15,14 ; observe Runner
+  Harker move 14,12
+  Vale move 14,13
+  Brandt move 14,15
+  Marek move 13,14
+turn 2
+  Corin sneak 20,15 ; takedown Runner
+turn 3
+  Corin move 27,14
+  Brandt sneak 16,14
+  Harker sneak 17,12
+  Vale sneak 18,13
+turn 4
+  Corin observe Chapel
+turn 5
+  Corin sneak 31,16 ; takedown Garden
+  Harker shoot #10
+  Vale shoot #10
+  Brandt suppress #11
+turn 6
+  Corin sneak 28,20 ; takedown Clerk
+turn 7
+  Vale creep 14,13
+turn 8
+expect won
+expect losses 0

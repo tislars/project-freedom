@@ -1,0 +1,39 @@
+# Corin gets into the school. The moment he takes the clerk, the three in the crops shoot the runner who comes by and hold down the gunner, so that nobody stands between him and the wood.
+mission ostrel
+seed 1
+set 1
+turn 1
+  Corin sneak 15,14
+  Harker move 14,14
+  Vale move 14,15
+  Brandt move 14,13
+  Marek move 13,14
+turn 2
+  Corin sneak 18,14 ; observe Runner
+  Harker sneak 17,15
+  Vale sneak 16,15
+  Brandt sneak 16,14
+turn 3
+  Corin move 26,13
+  Harker sneak 18,14
+  Vale sneak 18,13
+  Brandt sneak 17,14
+turn 4
+  Corin sneak 25,11 ; observe Gun
+turn 5
+  Corin sneak 24,7
+turn 6
+  Corin sneak 26,5 ; takedown Clerk
+  Harker shoot Gun
+  Vale shoot Gun
+  Brandt suppress Runner
+turn 7
+  Corin creep 22,4
+  Harker creep 14,14
+  Vale creep 14,13
+  Brandt suppress Runner
+turn 8
+  Brandt creep 14,12
+turn 9
+expect won
+expect losses 0
