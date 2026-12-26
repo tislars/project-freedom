@@ -265,3 +265,41 @@ func test_break_out_that_cant_succeed() -> void:
 func test_a_wounded_soldier_can_start_at_half_strength() -> void:
 	var m := Mission.from_data({"name": "Test", "soldiers": [{"name": "Corin", "type": "scout", "hex": [1, 1], "facing": 0, "strength": 4}, {"name": "Vale", "type": "rifleman", "hex": [1, 2], "facing": 0}], "enemies": []}, 1, fresh({}).level)
 	same(m.soldiers.map(func(s: Squad) -> int: return s.strength), [4, 10], "as its data says, otherwise full")
+
+
+## The orders are in one of two places. Observing who knows tells which, and so does going there.
+func test_finding_out_where_it_is() -> void:
+	var win := {"kind": "take", "place": "spot", "among": ["other", "spot"]}
+	var parts := {"places": [{"id": "spot", "hexes": [[10, 5], [11, 5]]}, {"id": "other", "hexes": [[10, 9]]}]}
+	for way: String in ["observe", "look", "there"]:
+		var m := fresh(win, parts)
+		var s := ours(m, "scout", 6, 6)
+		var runner := theirs(m, 14, 6)
+		var friend := theirs(m, 14, 9)
+		runner.group.tells = true
+		m.look_round()
+		same([m.objective().unsure, Array(m.objective().hexes)], [1, [m.level.at(10, 9), m.level.at(10, 5), m.level.at(11, 5)]], "it can be in two places")
+		same(kinds(m.act(s.id, "observe", friend.id)).has("learned"), false, "not everyone knows")
+		m.end_turn()
+		var events := m.act(s.id, "observe", runner.id) if way == "observe" else m.move(s.id, m.level.at(10, 9) if way == "look" else m.level.at(10, 5))
+		same(Array(one(events, "learned").get("hexes", [])), Array(Job.hexes(m)), way)
+		same([m.objective().unsure, Array(m.objective().hexes)], [0, Array(Job.hexes(m))], "now you know")
+		through_json(m)
+		m.end_turn()
+		same(m.over, "won" if way == "there" else "", "only the right place counts")
+
+
+## Someone who was lost joins who comes next to him, but not through a wall.
+func test_a_lost_soldier_joins() -> void:
+	var m := fresh({"kind": "break_out", "edge": "west", "count": 2}, {"lines": [{"kind": "wall", "points": [[2920, 0], [2920, 1967]]}, {"kind": "hedge", "points": [[1400, 600], [1400, 900]]}]})
+	m.stray = [{"name": "Lena", "type": "rifleman", "hex": [7, 5], "facing": 3}]
+	var s := ours(m, "rifleman", 12, 5)
+	theirs(m)
+	same(m.objective().stray, [{"name": "Lena", "type": "rifleman", "hex": m.level.at(7, 5), "facing": 3}], "she waits there")
+	through_json(m)
+	same(one(m.move(s.id, m.level.at(8, 5)), "freed"), {}, "not through a hedge")
+	m.end_turn()
+	var event := one(m.move(s.id, m.level.at(7, 4)), "freed")
+	same(event.name, "Lena", "she joins")
+	yes(not m.objective().has("stray") and m.reach(event.id).hexes.size() > 0, "and can go at once")
+	through_json(m)

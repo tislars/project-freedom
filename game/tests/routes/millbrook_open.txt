@@ -1,0 +1,22 @@
+# Pin and storm: the guard in the field in silence, then the gun holds the yard down and the rifle runs in.
+mission millbrook
+seed 1
+set 0
+turn 1
+  Corin sneak 6,17; takedown Field
+  Brandt move 6,12
+  Harker move 6,13
+  expect Harker hidden
+  expect Brandt hidden
+turn 2
+  Brandt suppress Gate
+  Harker move 11,9; storm Gate
+  Corin towards 13,14
+turn 3
+  Brandt suppress Porch
+  Harker move 14,8; storm Porch
+turn 4
+  Harker move 15,7
+turn 5
+expect won
+expect losses 0

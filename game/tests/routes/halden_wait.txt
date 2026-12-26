@@ -1,0 +1,7 @@
+# Only waits and takes loners, and then has to go in after all.
+mission halden
+seed 1
+set 0
+start south
+wait 9
+fight 14

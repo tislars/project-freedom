@@ -1,0 +1,38 @@
+{
+  "name": "Halden bridge", "level": "halden", "win": {"kind": "blow_up", "place": "bridge"},
+  "briefing": "Blow up the bridge at Halden, the road to their whole southern front, and get out.",
+  "goal": "Blow up the bridge", "won": "The bridge lies in the river.", "lost": "Nobody came back. The bridge still carries their lorries.",
+  "soldiers": [{"name": "Corin", "type": "scout"}, {"name": "Harker", "type": "rifleman"}, {"name": "Vale", "type": "rifleman"}, {"name": "Brandt", "type": "gunner"}, {"name": "Marek", "type": "engineer"}],
+  "starts": [
+    {"id": "south", "name": "The south wood", "text": "Past the field and the boathouse, to the river bank.", "hexes": [[13, 29, 0], [14, 28, 0], [11, 29, 0], [12, 27, 0], [11, 28, 0]]},
+    {"id": "north", "name": "The north wood", "text": "Behind the orchard hedge, to the back of the inn.", "hexes": [[10, 3, 0], [10, 2, 0], [11, 2, 0], [5, 3, 0], [6, 2, 0]]}
+  ],
+  "sets": [
+    {"enemies": [
+      {"name": "Bridge", "type": "enemy_rifleman", "hex": [28, 14], "facing": 0, "looks": [0, 0, 0, 3]},
+      {"name": "Bank", "type": "enemy_rifleman", "hex": [27, 18], "facing": 5, "route": [[27, 18, 5], [27, 23], [27, 23, 3], [27, 18, 5]], "alarm_post": [27, 17, 2]},
+      {"name": "Orchard", "type": "enemy_rifleman", "hex": [24, 5], "facing": 3, "route": [[24, 5], [18, 3], [14, 3, 0], [18, 3]], "alarm_post": [23, 12, 5]},
+      {"name": "Street", "type": "enemy_rifleman", "hex": [20, 14], "facing": 3, "route": [[20, 14], [12, 15], [4, 16], [12, 15]], "alarm_post": [21, 14, 3]},
+      {"name": "Path", "type": "enemy_rifleman", "hex": [20, 28], "facing": 0, "looks": [0, 0, 3, 0]},
+      {"name": "Gun", "type": "enemy_gunner", "hex": [17, 19], "facing": 2},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 13], "facing": 3, "group": "reserve", "role": "reserve"},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [18, 12], "facing": 2, "group": "reserve", "role": "reserve"}
+    ]},
+    {"enemies": [
+      {"name": "Bridge", "type": "enemy_rifleman", "hex": [28, 14], "facing": 0, "looks": [0, 0, 3, 0]},
+      {"name": "Bank", "type": "enemy_rifleman", "hex": [27, 10], "facing": 5, "route": [[27, 10], [27, 18], [27, 23], [27, 28], [27, 28, 0], [27, 23], [27, 18]], "alarm_post": [27, 17, 2]},
+      {"name": "Orchard", "type": "enemy_rifleman", "hex": [18, 1], "facing": 0, "looks": [0, 0, 3, 0]},
+      {"name": "Alley", "type": "enemy_rifleman", "hex": [20, 19], "facing": 2, "route": [[20, 19, 2], [21, 26], [17, 29, 3], [21, 26]], "alarm_post": [20, 17, 3]},
+      {"name": "Street", "type": "enemy_rifleman", "hex": [4, 16], "facing": 0, "route": [[4, 16], [12, 15], [20, 14], [12, 15]], "alarm_post": [21, 14, 3]},
+      {"name": "Gun", "type": "enemy_gunner", "hex": [24, 11], "facing": 1},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 14], "facing": 3, "group": "reserve", "role": "reserve"},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [9, 15], "facing": 2, "group": "reserve", "role": "reserve"}
+    ]}
+  ],
+  "alarm": {"wave": [
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [39, 13], "facing": 3, "goal": [27, 13, 4], "group": "lorry 1"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [39, 15], "facing": 3, "goal": [27, 15, 2], "group": "lorry 1"},
+    {"name": "Lorry", "type": "enemy_gunner", "hex": [38, 14], "facing": 3, "goal": [25, 14, 3], "group": "lorry 2"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [37, 14], "facing": 3, "goal": [24, 16, 2], "group": "lorry 2"}
+  ]}
+}

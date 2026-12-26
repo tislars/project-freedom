@@ -273,6 +273,8 @@ In this order: is the alarm still on · calls · reports · reinforcements arriv
 - **Slip away.** Once the job is done, every unit that is hidden at the end of the next turn of the enemy is home. The others break contact first, or walk off the map. Nobody slips away while a friend is down and can still be rescued.
 - Leaving is an action, on a hex of the edge.
 - **Leaving is always possible** over a marked edge, for the rest of the mission. If everyone leaves and the job isn't done, the mission has failed. So it has when nobody comes home, or when so many are lost that the job is no longer possible. The others can then still walk off.
+- **Someone may wait on the way.** A lost soldier joins as soon as one of yours stands next to him, and can move and act at once.
+- **You may not know where.** If the job can be in more than one place, you learn which by observing the enemy who knows, or by going there.
 - **Who stays behind is lost.** So the last question is often: go back for Corin, or not?
 
 ### Rules for a mission map

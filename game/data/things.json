@@ -25,6 +25,8 @@
     "cart": {"stand": false, "cover": "light", "words": "behind a cart"},
     "barrel": {"stand": false, "cover": "light", "words": "behind a barrel"},
     "table": {"stand": false, "cover": "light", "words": "behind a table"},
-    "lamp": {}, "sign": {}, "bench": {}
+    "gun": {"stand": false, "cover": "heavy", "words": "behind a gun"},
+    "shells": {"stand": false, "cover": "light", "words": "behind the shells"},
+    "lamp": {}, "sign": {}, "bench": {}, "wheel": {}, "ferry": {}
   }
 }

@@ -1,0 +1,9 @@
+# Doing nothing costs nothing, and brings nothing.
+mission halden
+seed 1
+set 0
+start south
+turn 21
+expect going
+expect marks 0
+expect losses 0
