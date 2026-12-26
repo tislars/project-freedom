@@ -114,7 +114,7 @@ Never below 5 or above 100. So: at someone behind a low wall 45%, from his side 
 
 - One of your units at 0 strength is **down** for two of your turns. Nobody shoots at it, and nobody can walk over it.
 - A friend next to it can **rescue** it: it is back with 3 strength and can act next turn. **Nobody shoots at it until then.** **Lars** chose that: a rescue in sight of the enemy was worse than none.
-- **Too late means gone for good. So does going down twice in one mission,** and being down when the mission ends. Only when the job is done and no enemy is left in the fight, a friend who is down is carried home, wounded.
+- **Too late means gone for good. So does going down twice in one mission,** and being down when the mission ends. Only when the job is done and no enemy is left in the fight, a friend who is down is carried home, wounded. Who was down but alive when others got away can be *missing* instead (section 9).
 - An enemy at 0 is out, and leaves a body.
 
 ## 6. Units and actions
@@ -345,6 +345,10 @@ This is the first version: ten missions made, seven played.
 - **Your task force** starts with six and has at most nine: Corin (scout), Harker and Vale (riflemen), Brandt (machine gunner), Marek and Ansel (engineers). For each mission you choose who comes: at least three, and at most one scout. To the mill go Corin, Harker and Brandt.
 - **The last mission** is played until it is won, each time against the other routes. So losses are what ends a campaign.
 - **Breaking off** a mission counts as failed. Who is down stays behind, whom they know of gets away wounded, and the others get home.
+- **Missing, not lost.** Once in a campaign: who was down and still alive when somebody else got away is not lost yet. With more than one, it is who went down last. Whose two turns ran out is lost, as ever.
+  - In the next mission that has a place for him he is held there, with a guard of his own, an old hand who never leaves him. The briefing says where. At the ferry and the brickworks there is none, so he waits.
+  - To free him, bring somebody next to him. He can act at once, with half his strength. He has his gun, but nothing that runs out, and going down again is the end. He must get home like everyone, and is wounded after it. He keeps his name and skill.
+  - Not freed there: lost for good. Also when the campaign ends before that. Command can send someone in his place, and then you may have one more.
 - **Strength is full again** before each mission. A unit that was down is wounded: it rests one mission, or comes along at half strength (rounded up). After that one mission it is well again, unless it went down once more.
 - **Rest or march.** Only when someone is wounded, and only before a mission with an alarm. *March:* as above, and they know nothing. *Rest:* all are well, but the mission starts *suspicious* with one of the two signs, and reinforcements come one turn sooner. You see both sides before you choose, and can change your mind until the mission begins. It holds for one mission: at Brannock you choose again each time.
 - **Veterans.** After it came home from two missions, won or failed, a unit chooses one of two skills, for good. A skill is something new to do, never a better chance. Kills count for nothing.

@@ -18,9 +18,13 @@ static func make(called: String, of_type: String) -> Soldier:
 
 ## What he would start a mission with: all, or half of it, rounded up.
 func strength() -> int:
-	var full: int = SquadType.all[type].strength
+	return hurt(type) if is_wounded else int(SquadType.all[type].strength)
+
+
+## Half the strength of a type, rounded up.
+static func hurt(of_type: String) -> int:
 	@warning_ignore("integer_division")
-	return (full + 1) / 2 if is_wounded else full
+	return (int(SquadType.all[of_type].strength) + 1) / 2
 
 
 func to_dict() -> Dictionary:

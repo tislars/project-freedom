@@ -403,7 +403,7 @@ func test_breaking_off_counts_as_failed() -> void:
 	m._hurt(m.soldiers[1], 20)
 	var events := m.give_up()
 	same([events[-1].kind, m.over, m.give_up().size()], ["end", "lost", 0], "it is over")
-	same(c.close().soldiers.map(func(d: Dictionary) -> String: return d.fate), ["wounded", "lost", "home"], "who they know of gets away hurt, and who is down doesn't")
+	same(c.close().soldiers.map(func(d: Dictionary) -> String: return d.fate), ["wounded", "missing", "home"], "who they know of gets away hurt, and who is down stays behind")
 
 
 func test_nothing_is_told_of_the_routes() -> void:

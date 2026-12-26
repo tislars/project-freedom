@@ -12,12 +12,14 @@
     {"name": "Brandt", "type": "gunner"},
     {"name": "Marek", "type": "engineer"}
   ],
+  "held": {"hex": [13, 16], "facing": 0, "where": "in the stable, on the west side of the yard"},
   "starts": [
     {"id": "west", "name": "The wood in the west", "text": "Through the orchard, to the hole in the wall behind the stable. They closed it with wire.", "hexes": [[2, 9, 0], [1, 9, 0], [1, 8, 0], [1, 7, 0], [2, 8, 0]]},
     {"id": "east", "name": "The wood in the north-east", "text": "Along the kitchen garden, to the back door.", "hexes": [[35, 3, 3], [36, 2, 3], [37, 3, 3], [37, 4, 3], [36, 3, 3]]}
   ],
   "sets": [
-    {"enemies": [
+    {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [15, 16], "facing": 5, "looks": [5, 5, 3]},
+      "enemies": [
       {"name": "Clerk", "type": "enemy_rifleman", "hex": [21, 6], "facing": 0, "route": [[21, 6, 0], [21, 6, 2], [21, 6, 0], [21, 6, 0], [18, 7, 3], [18, 7, 3], [18, 7, 3]], "alarm_post": [18, 7, 3]},
       {"name": "Stable", "type": "enemy_gunner", "hex": [14, 14], "facing": 3},
       {"name": "Yard", "type": "enemy_rifleman", "hex": [20, 11], "facing": 3, "route": [[20, 11, 3], [20, 11, 3], [22, 16, 1], [22, 16, 2], [22, 16, 1], [22, 16, 2]]},
@@ -28,7 +30,8 @@
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [27, 15], "facing": 1, "role": "reserve"},
       {"name": "Road", "type": "enemy_rifleman", "hex": [28, 20], "facing": 3, "looks": [3, 3, 2, 3]}
     ]},
-    {"enemies": [
+    {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [15, 13], "facing": 1, "looks": [1, 1, 2]},
+      "enemies": [
       {"name": "Clerk", "type": "enemy_rifleman", "hex": [22, 6], "facing": 0, "stays": true, "looks": [0, 3, 3, 3, 3, 3, 0]},
       {"name": "Yard", "type": "enemy_gunner", "hex": [22, 12], "facing": 2, "looks": [2, 2, 1, 2]},
       {"name": "Garden", "type": "enemy_rifleman", "hex": [29, 6], "facing": 3, "looks": [3, 3, 5, 5, 0, 3]},

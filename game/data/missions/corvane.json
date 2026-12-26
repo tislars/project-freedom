@@ -11,12 +11,14 @@
     {"name": "Brandt", "type": "gunner"},
     {"name": "Marek", "type": "engineer"}
   ],
+  "held": {"hex": [33, 19], "facing": 2, "where": "in the cottage by the river, east of the wire"},
   "starts": [
     {"id": "south", "name": "The south wood", "text": "The shells are near, but the wire is in between. The store shed in the west has a door on both sides.", "hexes": [[21, 25, 5], [23, 24, 5], [20, 25, 5], [22, 26, 5], [22, 25, 5]]},
     {"id": "north", "name": "The barley in the north", "text": "Along the wire to the store shed, or past the guard house, where they sleep.", "hexes": [[5, 8, 0], [4, 7, 0], [4, 8, 0], [5, 7, 0], [6, 8, 0]]}
   ],
   "sets": [
-    {"enemies": [
+    {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [32, 20], "facing": 3, "looks": [3, 3, 2]},
+      "enemies": [
       {"name": "Gate", "type": "enemy_gunner", "hex": [29, 12], "facing": 0},
       {"name": "Shells", "type": "enemy_rifleman", "hex": [22, 14], "facing": 2, "looks": [2, 1, 2, 2, 4]},
       {"name": "Wire", "type": "enemy_rifleman", "hex": [27, 19], "facing": 3, "route": [[27, 19], [19, 19], [19, 19], [27, 19]]},
@@ -26,7 +28,8 @@
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [18, 6], "facing": 2, "role": "reserve"},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [21, 4], "facing": 3, "role": "reserve"}
     ]},
-    {"enemies": [
+    {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [32, 19], "facing": 2, "looks": [2, 3, 2]},
+      "enemies": [
       {"name": "Gate", "type": "enemy_rifleman", "hex": [29, 14], "facing": 0, "looks": [0, 0, 2], "stays": true},
       {"name": "Gun", "type": "enemy_gunner", "hex": [25, 14], "facing": 2, "looks": [2, 2, 2, 1]},
       {"name": "Yard", "type": "enemy_rifleman", "hex": [20, 14], "facing": 1, "route": [[20, 14, 1], [17, 9, 3], [17, 9, 3], [20, 14, 1], [20, 14, 1], [17, 9, 3], [17, 9, 3], [17, 9, 3]]},

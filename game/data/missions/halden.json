@@ -3,12 +3,14 @@
   "briefing": "Blow up the bridge at Halden, the road to their whole southern front, and get out.",
   "goal": "Blow up the bridge", "won": "The bridge lies in the river.", "lost": "The bridge still carries their lorries.",
   "soldiers": [{"name": "Corin", "type": "scout"}, {"name": "Harker", "type": "rifleman"}, {"name": "Vale", "type": "rifleman"}, {"name": "Brandt", "type": "gunner"}, {"name": "Marek", "type": "engineer"}],
+  "held": {"hex": [4, 10], "facing": 2, "where": "behind the farm, at the west end of the village"},
   "starts": [
     {"id": "south", "name": "The south wood", "text": "Past the field and the boathouse, to the river bank.", "hexes": [[13, 29, 0], [14, 28, 0], [11, 29, 0], [12, 27, 0], [11, 28, 0]]},
     {"id": "north", "name": "The north wood", "text": "Behind the orchard hedge, to the back of the inn.", "hexes": [[10, 3, 0], [10, 2, 0], [11, 2, 0], [5, 3, 0], [6, 2, 0]]}
   ],
   "sets": [
-    {"enemies": [
+    {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [4, 12], "facing": 2, "looks": [2, 2, 5]},
+      "enemies": [
       {"name": "Bridge", "type": "enemy_rifleman", "hex": [28, 14], "facing": 0, "looks": [0, 0, 0, 3]},
       {"name": "Bank", "type": "enemy_rifleman", "hex": [27, 18], "facing": 5, "route": [[27, 18, 5], [27, 23], [27, 23, 3], [27, 18, 5]], "alarm_post": [27, 23, 3]},
       {"name": "Orchard", "type": "enemy_rifleman", "hex": [24, 5], "facing": 3, "route": [[24, 5], [18, 3], [14, 3, 0], [18, 3]], "alarm_post": [23, 12, 5]},
@@ -18,7 +20,8 @@
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 13], "facing": 3, "group": "reserve", "role": "reserve"},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [18, 12], "facing": 2, "group": "reserve", "role": "reserve"}
     ]},
-    {"enemies": [
+    {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [4, 11], "facing": 5, "looks": [5, 2, 2]},
+      "enemies": [
       {"name": "Bridge", "type": "enemy_rifleman", "hex": [28, 14], "facing": 0, "looks": [0, 0, 3, 0]},
       {"name": "Bank", "type": "enemy_rifleman", "hex": [27, 10], "facing": 5, "route": [[27, 10], [27, 8], [27, 5, 0], [27, 5, 3], [27, 5, 0], [27, 10], [27, 18], [27, 23], [27, 28], [27, 28, 0], [27, 23], [27, 18]], "alarm_post": [27, 23, 3]},
       {"name": "Orchard", "type": "enemy_rifleman", "hex": [18, 1], "facing": 0, "looks": [0, 0, 3, 0]},

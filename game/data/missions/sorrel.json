@@ -12,11 +12,13 @@
     {"name": "Marek", "type": "engineer"}
   ],
   "stray": [{"name": "Lena", "type": "gunner", "hex": [12, 20], "facing": 3}],
+  "held": {"hex": [24, 11], "facing": 2, "where": "in the cottage at the track"},
   "starts": [
-    {"id": "copse", "name": "The copse", "text": "In the bushes at the track, before the empty cottage.", "hexes": [[32, 13, 3], [33, 13, 3], [33, 14, 3], [32, 14, 3], [33, 15, 3]]}
+    {"id": "copse", "name": "The copse", "text": "In the bushes at the track, before the cottage.", "hexes": [[32, 13, 3], [33, 13, 3], [33, 14, 3], [32, 14, 3], [33, 15, 3]]}
   ],
   "sets": [
-    {"enemies": [
+    {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [24, 14], "facing": 4, "looks": [4, 5, 5]},
+      "enemies": [
       {"name": "Post", "type": "enemy_gunner", "hex": [18, 12], "facing": 0},
       {"name": "North", "type": "enemy_rifleman", "hex": [18, 3], "facing": 1, "route": [[18, 3], [18, 9], [18, 9], [18, 3]]},
       {"name": "South", "type": "enemy_rifleman", "hex": [18, 17], "facing": 1, "route": [[18, 17], [18, 25], [18, 25], [18, 17]]},
@@ -28,6 +30,7 @@
     ]},
     {
       "stray": [{"name": "Lena", "type": "gunner", "hex": [15, 2], "facing": 0}],
+      "guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [25, 14], "facing": 4, "looks": [4, 4, 5]},
       "enemies": [
         {"name": "Post", "type": "enemy_gunner", "hex": [18, 13], "facing": 0},
         {"name": "North", "type": "enemy_rifleman", "hex": [18, 8], "facing": 1, "route": [[18, 8], [18, 1], [18, 1], [18, 8]]},

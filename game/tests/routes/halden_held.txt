@@ -1,0 +1,45 @@
+# Corin first goes the other way, for a man who is held behind the farm. He waits until the guard looks away, and nobody notices. It costs eight turns.
+mission halden
+seed 7
+start north
+set 0
+held Ansel engineer
+turn 1
+  Corin sneak 7,5
+turn 2
+  Corin move 6,6
+turn 4
+  Corin sneak 3,9
+  Ansel creep 3,8
+turn 5
+  Ansel creep 6,6
+  Corin sneak 5,7
+turn 8
+  Corin creep 10,3
+  Ansel creep 5,4
+turn 9
+  Corin creep 11,3
+  Ansel creep 5,2
+turn 11
+  Corin sneak 13,3 ; takedown Orchard
+  Harker towards 15,1
+  Vale towards 16,0
+  Marek towards 13,0
+  Brandt towards 12,2
+  Ansel towards 9,0
+turn 12
+  Vale towards 22,1
+  Harker towards 21,1
+  Marek towards 20,1
+  Brandt towards 17,1
+  Corin sneak 14,1
+  Ansel towards 7,1
+turn 13
+  ? Brandt shoot best
+  ? Harker shoot best
+  Vale towards 25,3 ; shoot best
+  Marek towards 27,3
+fight 14
+expect won
+expect losses 0
+expect turns 18

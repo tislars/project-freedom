@@ -1371,3 +1371,32 @@ Saved missions of an older version can't be continued. Whether two men in your b
 That is about where it was with five missions (82, 68 and 72%). After the last changes to Halden and Wendrel, 60 each: mixed 80%, ambush 77%, open 63%, with 6 to 7 men lost in a campaign. Most that fail, fail at Brannock. With eight it was 90, 87 and 72%, but those runs rest with two wounded, and losing somebody hardly mattered. Resting with two wounded gave 85, 72 and 65% with six.
 
 **Consequences:** a campaign saved halfway keeps the number it had left. A person plans better than the script, and may fight worse than it at the start: Lars has to feel whether six is right.
+
+## ADR-082: Missing, not lost
+
+**Status:** Proposed
+
+**Context:** the campaign should tell its own stories (#189). Lost is lost, and that must keep its weight.
+
+**Decision:**
+- Who was down and alive when somebody else got away is *missing*, **once in a campaign** (`missing` in `campaign.json`). Whose two turns ran out is lost, as before.
+- He is held in the next mission that has a place for him, with a guard of his own, and joins like a `stray`. There is one chance. The place is the same against both sets of routes, or the briefing would tell which one it is.
+- Half strength, his gun, nothing that runs out. Without a gun he would only be a load.
+- The guard is an old hand (ADR-070): he stays with his prisoner and doesn't join the hunt.
+- **Command doesn't keep his place.** It did at first, and then being missing was worse than being lost.
+
+**Measured,** campaigns won by the simple commander, who doesn't go for him, 80 each. Chance alone makes about 5 points:
+
+| | Mixed | Ambush | Open |
+| --- | --- | --- | --- |
+| Nobody is ever missing | 89% | 78% | 70% |
+| His place is kept | 74% | 70% | 55% |
+| Replaced, the guard hunts too | 79% | 75% | 61% |
+| **Replaced, the guard stays** | 82% | 76% | 60% |
+| Replaced, no guard at all | 86% | 75% | 68% |
+
+In the row "His place is kept" the script sent nobody for him either, so part of that gap is the script. He is missing in 39 to 49% of these campaigns, and never in the quiet ones (40 played before the last changes). Twice in a campaign wasn't tried: it is no longer rare then.
+
+Played by hand at Halden from the north: the scout frees him on turn 4 without a sound, by waiting until the guard looks away. The bridge fell on turn 18 instead of about 10. Most tries that didn't wait ended in the alarm.
+
+**Consequences:** old saves have nobody missing, so no version is raised. The extra guard makes that one mission a little harder for who leaves him there. The other places are only checked by tests, not played by hand.

@@ -30,6 +30,7 @@ static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_
 	var mission := ""
 	var number := with_seed
 	var choice := {}
+	var held := {}
 	for line in text.split("\n"):
 		var words := line.get_slice("#", 0).split(" ", false)
 		if words.size() == 2 and words[0] == "mission":
@@ -38,7 +39,9 @@ static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_
 			number = words[1].to_int()
 		elif words.size() == 2 and words[0] in ["start", "set"]:
 			choice[words[0]] = words[1] if words[0] == "start" else words[1].to_int()
-	return on(Mission.start(mission, maxi(number, 0), choice), text, with_maps, as_player)
+		elif words.size() == 3 and words[0] == "held":
+			held = {"name": words[1], "type": words[2], "strength": Soldier.hurt(words[2])}
+	return on(Mission.start(mission, maxi(number, 0), choice, held), text, with_maps, as_player)
 
 
 ## Plays the text of a route on a mission that has started.
@@ -103,7 +106,7 @@ func _wrong(what: String) -> void:
 
 func _read(line: String) -> void:
 	var words := line.split(" ", false)
-	if words.is_empty() or words[0] in ["mission", "seed", "start", "set"]:
+	if words.is_empty() or words[0] in ["mission", "seed", "start", "set", "held"]:
 		return
 	match words[0]:
 		"turn":
@@ -262,6 +265,8 @@ func _end_turn() -> void:
 func _head() -> void:
 	_turn = m.turn
 	story.append("== Turn %d%s" % [m.turn, "" if m.alarm == null else ", %s, signs %d%s" % [m.alarm.state, m.alarm.signs, ", reinforcements on turn %d" % m.alarm.due if m.alarm.due >= m.turn else ""]])
+	for d: Dictionary in m.objective().get("stray", []):
+		story.append("  %s %s at %s" % [d.name, "is held" if d.has("held") else "waits", _at(d.hex)])
 	for s in m.soldiers:
 		if s.is_there() and s.side == Squad.OURS:
 			story.append("  %-8s %-8s %2d %s" % [s.name, _at(s.hex), s.strength, "down" if s.is_down() else ("hidden" if Senses.is_hidden(m, s, s.hex, true, true, false) else ("exposed" if s.exposed else "in their red"))])
