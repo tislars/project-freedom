@@ -96,6 +96,7 @@ The level is larger than the screen.
 | Yours and theirs | A thin ring on the ground, and a different outline and colour of the soldier himself |
 | Route | A pencil line, one dot per turn |
 | **?** and **!** | Hand-drawn above the head, never covered |
+| A man who knows something | A small red speech balloon beside his strength. A tap says from how near a scout must observe him. What he let slip stays on the map as a name on a board: *Reserve*, *Machine gunner* |
 | The telephone | A red telephone in a round above its pole. Struck out once it is dead. A tap says what it does |
 | Where they think you are | One pale flag |
 | Too near them to slip away | Inside one red line, only when the job is done and it is an alarm |

@@ -25,7 +25,7 @@
       {"name": "Wire", "type": "enemy_rifleman", "hex": [27, 19], "facing": 0, "route": [[27, 19, 0], [27, 19, 0], [20, 19], [18, 20, 3], [18, 20, 3], [18, 20, 3], [18, 20, 3], [20, 19]]},
       {"name": "Terrace", "type": "enemy_rifleman", "hex": [12, 21], "facing": 0, "route": [[12, 21, 0], [12, 21, 0], [12, 21, 0], [12, 21, 0], [12, 21, 0], [12, 21, 0], [12, 21, 0], [19, 20]]},
       {"name": "Track", "type": "enemy_rifleman", "hex": [31, 17], "facing": 1, "looks": [1, 1, 1, 1, 1, 0]},
-      {"name": "Hill", "type": "enemy_rifleman", "hex": [16, 9], "facing": 0, "route": [[16, 9], [22, 9], [28, 9, 5], [28, 9, 5], [28, 9, 5], [22, 9]]},
+      {"name": "Hill", "slips": "Reserve", "type": "enemy_rifleman", "hex": [16, 9], "facing": 0, "route": [[16, 9], [22, 9], [28, 9, 5], [28, 9, 5], [28, 9, 5], [22, 9]]},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [3, 10], "facing": 0, "role": "reserve"},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 12], "facing": 0, "role": "reserve"}
     ]},
@@ -36,7 +36,7 @@
       {"name": "Post", "type": "enemy_rifleman", "hex": [21, 17], "facing": 2, "looks": [2, 2, 2, 1, 1, 1, 1, 2]},
       {"name": "Hill", "type": "enemy_rifleman", "hex": [14, 5], "facing": 2, "route": [[14, 5, 2], [14, 5, 2], [19, 8, 1], [22, 9, 0], [22, 9, 0], [22, 9, 0], [22, 9, 0], [19, 8, 1]]},
       {"name": "Terrace", "type": "enemy_rifleman", "hex": [12, 21], "facing": 0, "route": [[12, 21, 0], [12, 21, 0], [19, 20, 0], [26, 19, 1], [26, 19, 1], [26, 19, 1], [19, 20, 3]]},
-      {"name": "Farm", "type": "enemy_rifleman", "hex": [34, 13], "facing": 2, "looks": [2, 2, 3]},
+      {"name": "Farm", "slips": "Corporal", "type": "enemy_rifleman", "hex": [34, 13], "facing": 2, "looks": [2, 2, 3]},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [28, 12], "facing": 0, "role": "reserve"},
       {"name": "Corporal", "type": "enemy_rifleman", "hex": [13, 12], "facing": 5, "role": "reserve"}
     ]}

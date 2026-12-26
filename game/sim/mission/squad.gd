@@ -31,6 +31,7 @@ var spotted: bool = false  ## You know where it is. Only for theirs, like the ne
 var last_hex: int = -1  ## Where you saw it last, -1 for never.
 var last_facing: int = 0
 var last_turn: int = 0
+var told: bool = false  ## You heard where it is, and haven't seen it since, see Talk.
 var group: Group = null  ## Only for theirs, like the rest.
 var cold: int = 0  ## Knocked out: it lies there, pinned, and notices nothing, until the enemy's turn with this number. 0 when it is awake.
 var post: int  ## Where it belongs.
@@ -116,7 +117,7 @@ func start_turn() -> void:
 func to_dict() -> Dictionary:
 	return {"side": side, "type": type.id, "name": name, "skill": skill, "hex": hex, "facing": facing, "strength": strength,
 			"pinned": pinned, "uses": uses.duplicate(), "lane": Array(lane), "watching": watching, "attacked_by": Array(attacked_by),
-			"spared": spared, "exposed": exposed, "gave_away": gave_away, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn,
+			"spared": spared, "exposed": exposed, "gave_away": gave_away, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn, "told": told,
 			"group": group.name if group else "", "cold": cold, "post": post, "post_facing": post_facing, "stays": stays, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand,
 			"route": route.map(func(stop: Vector2i) -> Array: return [stop.x, stop.y]),
 			"pace": pace, "steps": steps, "again": again, "moved": moved, "acted": acted, "attacked": attacked}
@@ -147,6 +148,7 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.last_hex = int(d.last_hex)
 	s.last_facing = int(d.last_facing)
 	s.last_turn = int(d.last_turn)
+	s.told = d.get("told", false)
 	s.cold = int(d.get("cold", 0))
 	s.post = int(d.post)
 	s.post_facing = int(d.post_facing)

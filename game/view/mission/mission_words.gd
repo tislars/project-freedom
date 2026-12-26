@@ -16,7 +16,7 @@ const BRINGS := {"knock_out": "wakes after your next turn", "suppress": "they ca
 const WAY_HOME := {"slip": ", and can slip away", "near": ", but too near them to slip away", "again": ", but someone is too near to slip away"}
 
 ## What to know when something happens for the first time, the most urgent first. At most 10 words.
-const FIRST_TIMES := {"down": "Bring a friend next to him, to rescue him.", "knows": "He knows. Stop him, or get out of his sight.", "wonder": "He noticed something and comes to look. Stay hidden.", "report": "They report every %d turns. A missing man is noticed."}
+const FIRST_TIMES := {"down": "Bring a friend next to him, to rescue him.", "knows": "He knows. Stop him, or get out of his sight.", "wonder": "He noticed something and comes to look. Stay hidden.", "report": "They report every %d turns. A missing man is noticed.", "talks": "He knows something. Observe him from near by."}
 
 
 ## `lamp` is that of the mission: someone who knows can still call the others while there is no alarm.
@@ -111,6 +111,26 @@ static func orders(o: Dictionary) -> String:
 	elif o.alarm_post >= 0:
 		text += ". The flag is his post in the alarm"
 	return text
+
+
+## What he let slip, from the event. Those men are on the map now.
+static func slipped(m: Mission, e: Dictionary) -> String:
+	if e.about.is_empty():
+		return "He knows of nobody who is still there"
+	var s := m.soldiers[e.about[0]]
+	var inside: bool = m.level.house[e.hexes[0]] >= 0
+	if s.group.role == "reserve":
+		return "He lets slip where the reserve waits"
+	if inside and s.route.size() < 2:
+		return "He lets slip that a %s is in that house" % s.type.name.to_lower()
+	return "He lets slip the round of another" if s.route.size() > 1 else "He lets slip where another stands"
+
+
+## The name on the map of men you only heard of, in one house.
+static func hearsay(m: Mission, ids: Array) -> String:
+	var s := m.soldiers[ids[0]]
+	var who: String = "Reserve" if s.group.role == "reserve" else s.type.name
+	return who if ids.size() == 1 else "%s: %d men" % [who, ids.size()]
 
 
 ## One of yours who lies there.

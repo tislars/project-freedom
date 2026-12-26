@@ -136,7 +136,7 @@ func _guess(step: Array) -> float:
 			return 1.1
 		"work", "charge", "trap", "fuse", "open", "observe", "knife", "job", "wave", "alarm", "blast":
 			return 0.7
-		"sign", "ready", "opened", "freed", "learned", "call", "report", "home", "too_near", "go", "climb", "cut_down", "trap_fires":
+		"sign", "ready", "opened", "freed", "learned", "slipped", "call", "report", "home", "too_near", "go", "climb", "cut_down", "trap_fires":
 			return 0.45
 		"hurt", "out", "end", "down", "dragged":
 			return 0.45
@@ -391,6 +391,11 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			effects.add("word", _breast(e.hexes[0], 150.0), {"text": "Here", "size": 44, "colour": "ours"})
 			sound.make("paper")
 			await pause(0.7)
+		"slipped":
+			await _go_to(Array(e.hexes).map(_at) if not e.hexes.is_empty() else [_at(screen.mission.soldiers[e.id].hex)])
+			said.emit(MissionWords.slipped(screen.mission, e))
+			sound.make("paper")
+			await pause(0.8)
 		"freed":
 			await _go_to([_at(e.at)])
 			screen.join(e.id)

@@ -10,7 +10,7 @@ const FAR := 0.62  ## The zoom at which everything has its normal size.
 var view: LevelView
 var free := Rect2()  ## The part of the screen that no panel covers.
 var panels: Array[Rect2] = []
-var people: Array[Dictionary] = []  ## {"id", "view", "ours", "strength", "full", "sure", "may", "hidden", "mark", "hears", "pinned", "cold", "name", "way_home"}
+var people: Array[Dictionary] = []  ## {"id", "view", "ours", "strength", "full", "sure", "may", "hidden", "mark", "hears", "pinned", "cold", "talks", "name", "way_home"}
 var tags: Array[Dictionary] = []  ## {"id", "view", "text", "more", "sure", "back"}. `text` is his chance, `back` that of the enemy.
 var steps: Array[Dictionary] = []  ## Eyes on a path: {"at": place in the picture, "sees"}
 var ghost: SoldierView
@@ -387,6 +387,8 @@ func _draw_signs(one: Dictionary, s: float) -> void:
 	if one.get("cold", false):
 		Paper.write_on_map(pen, Vector2(rect.get_center().x, at.y - 12 * s), "Out cold", int(27 * s), colour)
 		_draw_stamp("knock_out", at + Vector2(wide + 15 * s, 4 * s), s)
+	if one.get("talks", false):
+		_draw_stamp("talk", at + Vector2(-17, 4) * s, s, "theirs")
 	if one.hears:
 		var ear := _ear(one, s)
 		pen.draw_circle(ear, 18 * s, Paper.of("sheet", 0.95))

@@ -59,6 +59,7 @@ func play_bridge() -> void:
 ## The jobs, the alarm and getting out, on the level of the bridge guard.
 func play_jobs() -> void:
 	await _orders()
+	await _he_talks()
 	await _alarm_and_wave()
 	await _blow_the_bridge()
 	await _get_out()
@@ -740,6 +741,34 @@ func _orders() -> void:
 	check(s.studied == 5 and s.signs.orders.size() == 1 and s.signs.orders[0].stops.size() == 4, "his round is drawn, a dot for each turn: " + s.bar.line)
 	check("Report" in s.lamp.facts, "and now you know when they report: " + s.lamp.facts)
 	await picture("orders")
+
+
+## Who carries the sign lets something slip, but only to who is near.
+func _he_talks() -> void:
+	for large: bool in [false, true]:
+		Comfort.turn("larger_text", large)
+		var data := Setup.fill(Setup.read("halden"), 0, {"start": "south", "set": 0})
+		data.soldiers[0].merge({"hex": [27, 15] if not large else [25, 16], "facing": 3}, true)
+		var m := Mission.from_data(data, 5)
+		m.id = "halden"
+		await _open(m)
+		var man := m.soldiers.filter(func(one: Squad) -> bool: return one.group != null and one.group.slips != "")[0] as Squad
+		var gun := m.soldiers.filter(func(one: Squad) -> bool: return one.name == "Gun")[0] as Squad
+		check(s.signs.people.filter(func(one: Dictionary) -> bool: return one.talks).map(func(one: Dictionary) -> int: return one.id) == [man.id], "one has the sign")
+		check(s.signs.notes.size() == 1, "nothing is told yet")
+		await f.show(man.hex)
+		await f.tap(f.body(man.id))
+		check("knows something" in s.bar.line, "a tap says so: " + s.bar.line)
+		await picture("talks" + ("-large" if large else ""))
+		await strike(0, "observe", man.id)
+		if not large:
+			check(s.studied == man.id and m.told().is_empty() and m.knows_something(man.id), "from afar only his orders: " + s.bar.line)
+			continue
+		check(m.told().size() == 1 and s.signs.notes.any(func(note: Dictionary) -> bool: return note.text == "Machine gunner") and "in that house" in s.bar.line, "now you know who is inside: " + s.bar.line)
+		check(s.signs.orders.size() == 2 and not s.views.has(gun.id), "his orders are drawn, and he isn't in view")
+		await f.show(gun.hex)
+		await picture("talked-large")
+	Comfort.turn("larger_text", false)
 
 
 func _alarm_and_wave() -> void:

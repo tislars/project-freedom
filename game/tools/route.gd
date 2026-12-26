@@ -272,6 +272,9 @@ func _head() -> void:
 	for s in m.soldiers:
 		if s.is_there() and s.side == Squad.OURS:
 			story.append("  %-8s %-8s %2d %s" % [s.name, _at(s.hex), s.strength, "down" if s.is_down() else ("hidden" if Senses.is_hidden(m, s, s.hex, true, true, false) else ("exposed" if s.exposed else "in their red"))])
+	for s in m.soldiers:
+		if only_known and m.knows_something(s.id):
+			story.append("  %s at %s knows something" % [_who(s.id), _at(s.hex)])
 	if maps:
 		story.append(draw(m, only_known))
 
@@ -358,6 +361,8 @@ func _note(events: Array[Dictionary]) -> void:
 			"suppress", "storm", "takedown", "pull", "dragged", "knock_out", "cold", "woke", "grenade", "stone", "lane_fires", "blast", "work", "lane":
 				if e.get("id", -1) < 0 or m.soldiers[e.id].side == Squad.THEIRS or story.is_empty() or not story[-1].begins_with("  " + m.soldiers[e.id].name):
 					story.append("     %s: %s %s" % [_who(e.id), e.kind, _at(e.get("at", -1))])
+			"slipped":
+				story.append("     %s lets slip where %s" % [_who(e.id), ", ".join(Array(e.about).map(func(id: int) -> String: return "%s is, at %s" % [_who(id), _at(m.soldiers[id].hex)])) if not e.about.is_empty() else "nobody is"])
 			"alarm":
 				story.append("     The alarm is now: " + e.state)
 			"sign", "wave", "job", "opened":

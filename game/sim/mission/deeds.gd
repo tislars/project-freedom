@@ -73,6 +73,8 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 				m.alarm.reports_known = true
 			m._aim(s, other.hex)
 			m._say({"kind": "observe", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing})
+			if Talk.is_heard(m, other, s.hex):
+				Talk.hear(m, other)
 		"knife", "pull", "climb", "trap", "cut_down", "go", "fuse", "patch":
 			Skills.do(m, s, action, target)
 		"charge":

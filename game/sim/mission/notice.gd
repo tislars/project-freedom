@@ -19,6 +19,7 @@ static func look_at(m: Mission, s: Squad) -> bool:
 	s.last_hex = s.hex
 	s.last_facing = s.facing
 	s.last_turn = m.turn
+	s.told = false
 	if not was and not m.is_open:
 		m._say({"kind": "spotted", "id": s.id, "at": s.hex, "facing": s.facing, "new": 1 if is_new else 0})
 	return is_new

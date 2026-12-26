@@ -427,7 +427,7 @@ func _show_people() -> void:
 		if (now.strength > 0 or now.down > 0) and now.known and not now.home:
 			var hurt: Array = harm.get(s.id, [0, 0])
 			people.append({"id": s.id, "view": views[s.id], "ours": s.side == Squad.OURS, "strength": now.strength, "full": s.type.strength, "sure": hurt[0], "may": hurt[1],
-					"hidden": now.hidden, "mark": now.mark, "pinned": now.pinned and not now.cold, "cold": now.cold, "hears": s.id in plan.get("hears", []), "name": s.name if s.id == selected or now.down > 0 else "Runner" if s.group and s.group.tells and not now.cold else "", "down": now.down,
+					"hidden": now.hidden, "mark": now.mark, "talks": mission.knows_something(s.id), "pinned": now.pinned and not now.cold, "cold": now.cold, "hears": s.id in plan.get("hears", []), "name": s.name if s.id == selected or now.down > 0 else "Runner" if s.group and s.group.tells and not now.cold else "", "down": now.down,
 					"way_home": mission.way_home(s.id) if s.side == Squad.OURS and not busy else ""})
 		if s.side == Squad.OURS and bar.soldiers.has(s.id):
 			_show_card(s, now)
@@ -491,6 +491,12 @@ func _show_job() -> void:
 		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), 60.0), "text": "%s, held here" % one.name})
 	for one: Dictionary in about.get("stray", []):
 		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), 60.0), "text": "%s waits for you" % one.name})
+	var heard := {}  # Whom you only heard of, those in one house together.
+	for one in mission.told() if not busy else []:
+		var where: String = "house %d" % one.inside if one.inside >= 0 else "hex %d" % one.hex
+		heard[where] = heard.get(where, []) + [one]
+	for where: String in heard:
+		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(heard[where][0].hex)), 150.0), "text": MissionWords.hearsay(mission, heard[where].map(func(one: Dictionary) -> int: return one.id))})
 	if signs.notes.map(func(note: Dictionary) -> String: return note.text) != notes.map(func(note: Dictionary) -> String: return note.text):
 		signs.notes = notes
 	ink.queue_redraw()
@@ -615,6 +621,8 @@ func _show_overview() -> void:
 			bar.line = "%s: strength %d, shoots up to %d hexes. Hatched: sees you. Dots: notices something." % [called(studied, true), shown[studied].strength, mission.soldiers[studied].type.reach]
 		else:
 			bar.line = "%s %s." % [called(studied, true), MissionWords.orders(orders)]
+		if mission.knows_something(studied) and not shown[studied].cold:
+			bar.line = "%s knows something. Observe him from within %d hexes to hear it." % [called(studied, true), SquadType.number("observe", "near")]
 	elif _able().is_empty():
 		bar.line = "Everyone is done. End the turn."
 	else:
@@ -955,6 +963,8 @@ func _show_target(s: Squad) -> void:
 		bar.line = MissionWords.cut_line(mission, action)
 	elif not plan.seen_by.is_empty() and friends.is_empty():
 		bar.line = "%s him fall, and will know. Tap again to do it anyway." % ("%s sees" % called(plan.seen_by[0], true) if plan.seen_by.size() == 1 else "%d of them see" % plan.seen_by.size())
+	elif action == "observe" and mission.knows_something(target):
+		bar.line = "He is near enough to hear what the man knows. Tap again to observe him." if plan.hears_it == 1 else "Tap again to learn his orders. Within %d hexes he also hears what the man knows." % SquadType.number("observe", "near")
 	elif action == "pull":
 		bar.line = "His body will lie where %s is. Tap again to pull him in." % s.name
 	if action == "rescue":
@@ -1424,11 +1434,15 @@ func _act() -> void:
 				bar.line = "Something changed on the way. %s waits for you." % mission.soldiers[selected].name
 			return
 	_learnt(3)
-	await _play(mission.act(selected, what, at))
+	var events := mission.act(selected, what, at)
+	await _play(events)
 	_after()
 	if what == "observe" and mission.over == "":  # That is what he did it for.
-		studied = at
+		var slips := events.filter(func(e: Dictionary) -> bool: return e.kind == "slipped")
+		studied = at if slips.is_empty() else NONE
 		_refresh()
+		if not slips.is_empty():
+			bar.line = MissionWords.slipped(mission, slips[0]) + "."
 
 
 func _after() -> void:
@@ -1639,7 +1653,8 @@ func _learnt(step: int) -> void:
 func _find_news() -> Dictionary:
 	if _told.size() >= MissionWords.FIRST_TIMES.size():
 		return {}
-	var who := {"down": mission.down().map(func(one: Dictionary) -> int: return one.id), "report": Array(_reporters), "knows": [], "wonder": []}
+	var who := {"down": mission.down().map(func(one: Dictionary) -> int: return one.id), "report": Array(_reporters), "knows": [], "wonder": [],
+			"talks": _foes().filter(func(s: Squad) -> bool: return mission.knows_something(s.id) and not s.is_cold()).map(func(s: Squad) -> int: return s.id) if _able().any(func(s: Squad) -> bool: return s.can("observe")) else []}
 	if not mission.soldiers.any(func(s: Squad) -> bool: return s.side == Squad.OURS and not s.is_out()):
 		who.down = []  # Nobody is left to rescue him.
 	for s in _foes():

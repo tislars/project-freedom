@@ -1386,3 +1386,19 @@ That is about where it was with five missions (82, 68 and 72%). After the last c
 - It is an action of its own in the bar, not a change of *Takedown*. You choose each time where the body lies.
 
 **Consequences:** a body is never hidden for good any more. An old save with *Hide body* has *Pull in* instead. The saved mission is version 6, so one that was halfway begins again from its briefing. The simple commander uses no skills, so its numbers stay. In 18 written ways with a takedown, *Pull in* instead of each one gave the same result in 17, and lost a man in one, where a neighbour heard it. So it isn't simply a better takedown: it is for windows, and for a body in the way of a patrol.
+
+
+## ADR-084: What he lets slip
+
+**Status:** Proposed
+
+**Context:** *Observe* told only about the man himself, while the scout could mostly see that already. In Ostrel and Keldrow a runner tells where the job is, and that was the best use of it (#189).
+
+**Decision:**
+- An enemy can know about another: `slips` in the data, for each set of routes. Observing him within 6 hexes tells where that other is now, and his orders. That one rule gives three kinds: who is in a house, where the reserve waits, and the round of a patrol. The next report isn't one of them: observing anyone already tells it.
+- A small sign shows that he knows something, only while he is in view. It doesn't say what, or about whom.
+- Within 6 hexes, because *Observe* has no range. Without it you would hear everything from the first hedge. So it costs a detour, or a turn near him.
+- In five missions: Halden, Orrin, Corvane, Wendrel and Brannock. Not in Ostrel and Keldrow, which have their runner. Another man in each set, and nobody a scout can sneak up to in his first turn.
+- What you heard is where he was at that moment. The reserve's place goes off the map once it goes looking.
+
+**Consequences:** `Talk` holds the rule. A test plays the same turns with and without `slips`, and everything the player can ask is the same until he hears it, but for the sign. The simple commander doesn't observe, so its numbers stay. In the second set of Halden the written quiet way already observes the right man, on its way to the inn he tells about: there it is free. Everywhere else it takes a detour or another choice.

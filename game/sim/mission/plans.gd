@@ -397,10 +397,12 @@ static func _rescue(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: 
 
 
 static func _observe(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: int) -> Dictionary:
-	if other.group.observed:
-		return _no(plan, 2, "Known already", "You know what he does.")
+	var heard := Talk.is_heard(m, other, from)
+	if other.group.observed and not heard:
+		return _no(plan, 2, "Too far" if Talk.knows_something(m, other) else "Known already", "You know what he does." + (" Within %d hexes %s also hears what he knows." % [SquadType.number("observe", "near"), s.name] if Talk.knows_something(m, other) else ""))
 	if not m.sees(from, other.hex, other.is_low()):
 		return _no(plan, 3, "No view", "%s must see him." % s.name)
+	plan.hears_it = 1 if heard else 0
 	return Works._sure(plan)
 
 
