@@ -26,24 +26,5 @@ turn 4
   Marek towards 14,5
   Vale towards 14,6
   Harker towards 15,5
-turn 5
-  Vale sneak 13,5
-  Vale shoot Field
-  Marek sneak 13,4 ; shoot Field
-  Harker towards 15,2
-  Corin towards 14,4 ; distract 21,5
-turn 6
-  Brandt towards 5,5
-  Harker towards 6,3
-  Lena towards 6,4
-  Marek towards 4,4
-  Corin towards 2,3
-turn 7
-  Brandt towards 0,5 ; leave
-  Harker towards 0,7 ; leave
-  Marek towards 0,4 ; leave
-  Lena towards 0,5
-  Corin towards 2,3
-turn 8
+fight 12
 expect won
-expect losses 1

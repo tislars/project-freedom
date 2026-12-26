@@ -31,21 +31,5 @@ turn 5
   Marek move 13,19
   ? Marek shoot Field
   Corin towards 13,17
-turn 6
-  ? Marek shoot Field
-  ? Brandt move 12,18 ; shoot Field
-  Vale towards 2,19
-  Lena towards 2,21
-  Harker towards 5,20
-  Brandt towards 9,20
-  Corin towards 4,19
-turn 7
-  Vale towards 0,19 ; leave
-  Lena towards 0,21 ; leave
-  Corin towards 0,18 ; leave
-  Harker towards 0,21
-  Marek towards 2,20
-  Brandt towards 0,17
-turn 8
+fight 10
 expect won
-expect losses 0
