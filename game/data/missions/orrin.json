@@ -3,7 +3,7 @@
   "win": {"kind": "free", "place": "cell", "soldiers": [{"name": "Merrick", "type": "rifleman", "strength": 6, "hex": [25, 15], "facing": 3}, {"name": "Tess", "type": "gunner", "strength": 6, "hex": [25, 16], "facing": 3}]},
   "briefing": "Two of a tank crew of ours sit in the boathouse at the ferry, and the boat will take them across the river.",
   "goal": "Free the tank crew and get out",
-  "won": "They have lost their tank, but not their nerve. They walk with us.",
+  "won": "They have lost their tank, but not their nerve. They take the hill path home.",
   "lost": "The boat has gone, and they were on it.",
   "soldiers": [
     {"name": "Corin", "type": "scout"},

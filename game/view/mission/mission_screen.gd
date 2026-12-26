@@ -215,7 +215,7 @@ static func sheets(m: Mission) -> Array[String]:
 	for s in m.soldiers:
 		files.append(SoldierView.sheet("ours" if s.side == Squad.OURS else "enemy", look_of(s), time))
 	var about := m.objective()
-	for one: Dictionary in about.get("held", []) + about.get("stray", []):
+	for one: Dictionary in m.win.get("soldiers", []) + about.get("stray", []):
 		files.append(SoldierView.sheet("ours", one.type, time))
 	return files
 

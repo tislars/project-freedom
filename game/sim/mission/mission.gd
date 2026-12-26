@@ -145,7 +145,7 @@ func down() -> Array[Dictionary]:
 
 ## What has to be done and how far it is: "kind", "state" ("", "done" or "failed"), "hexes" it is about, "get_out" 1 if everyone has to leave after it, "exits" where they can, and for each kind its own:
 ## "count" and "over" for break_out, "ready" 1 when the big charge lies there, and "held", who can be freed: {"name", "type", "hex", "facing"}.
-## "hexes" are of all the places it can be while "unsure" is 1. "stray" is who can join you on the way, the same as "held".
+## "hexes" are of all the places it can be while "unsure" is 1, and "held" is empty then. "stray" is who can join you on the way, the same as "held".
 func objective() -> Dictionary:
 	var about := {"kind": win.get("kind", ""), "state": job.state, "hexes": job.known_hexes(self), "get_out": 1 if Job.gets_out(self) else 0, "exits": Job.exits(self)}
 	if win.has("among"):
@@ -159,7 +159,7 @@ func objective() -> Dictionary:
 		"blow_up":
 			about.ready = 1 if charges.any(func(c: Dictionary) -> bool: return c.job == 1) else 0
 		"free":
-			about.held = win.soldiers.map(_who_waits) if job.freed.is_empty() else []
+			about.held = win.soldiers.map(_who_waits) if job.freed.is_empty() and not job.is_unsure(self) else []
 	return about
 
 

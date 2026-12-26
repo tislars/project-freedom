@@ -83,6 +83,13 @@ func play_comfort() -> void:
 	it.refresh()
 	await f.wait(0.2)
 	await hand.picture("comfort-rest")
+	for one: Array in [["Lena", "gunner"], ["Ivo", "rifleman"], ["Edda", "engineer"], ["Wren", "rifleman"]]:
+		if it.campaign.team.size() < int(Campaign.story.most):
+			it.campaign.team.append(Soldier.make(one[0], one[1]))
+	it.refresh()
+	await f.wait(0.2)
+	await hand.picture("comfort-nine")
+	check(it._bottom.get_combined_minimum_size().x <= it._bottom.size.x + 1, "nine soldiers fit in large letters: %d" % it.campaign.team.size())
 	check(it._box.get_combined_minimum_size().y <= it._panel.size.y and it._panel.get_global_rect().end.y <= it.size.y, "rest or march fits in large letters")
 	for what: String in SettingsPage.CHOICES:
 		Comfort.turn(what, false)
