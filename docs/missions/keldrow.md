@@ -25,7 +25,7 @@ Mission 5B: the road when the ferry failed. Level `game/data/levels/keldrow.json
 | South door of the kiln, (18,5) | Straight into the room of the crew |
 | Rows of bricks, columns 23 to 33 | You can't see or shoot past them. Every gap is an ambush, for both sides |
 | Crops in the south-west | A slow, hidden way round to the south shed |
-| Edge of the clay pit | The way from the south-east. A patrol walks it |
+| Edge of the clay pit | The way from the south-east. A patrol walks it. In the first set he looks along the south bank, but turns his back on it twice in his round |
 
 ## The enemy: 9 groups, two sets
 
@@ -36,7 +36,7 @@ Mission 5B: the road when the ferry failed. Level `game/data/levels/keldrow.json
 | Jailers | Two in the west room, one with a machine gun | A machine gun in the east room |
 | Yard | Machine gun, between the sheds and the kiln | Machine gun, looks into the rows |
 | Rows and track | Patrol through the rows | Two men, one with a machine gun, along the track |
-| Pit | Patrol, west of the water | Patrol, north of the water |
+| Pit | Patrol, west of the water. Two turns out of six he looks away from the south bank | Patrol, north of the water |
 | West | Patrol, from the track to the wood | The same, another round |
 | Reserve | One at the office, one in the north shed | Two in the south shed |
 

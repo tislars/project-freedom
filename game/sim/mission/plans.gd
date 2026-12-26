@@ -98,7 +98,7 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 		result.watchers = result.watchers + _watchers(m, s, step, pace)
 		result.hidden = 1 if hides and result.eyes.is_empty() else 0
 		from = target
-	if result.problem == "" and (Works.breaks_telephone(m, target) if action in ["grenades", "charge", "set_off", "trap", "fuse"] else action == "open" and Works.is_telephone(m, from, target)):
+	if result.problem == "" and (Works.breaks_telephone(m, target) if action in ["grenades", "charge", "trap", "fuse"] else Works.set_off_breaks(m, s, target) if action == "set_off" else action == "open" and Works.is_telephone(m, from, target)):
 		result.telephone = 1
 	var attacks := action in ATTACKS
 	result.threats = threats(m, s, from, result.pace != "walk" and not s.attacked and not attacks)
@@ -126,7 +126,7 @@ static func _hides(m: Mission, s: Squad, hex: int, known_only: bool) -> bool:
 ## What a preview can't promise, see Mission.risks.
 static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
 	var found := {"lost": PackedInt32Array(), "later": PackedInt32Array()}
-	if m.is_open or s.side != Squad.OURS or s.is_out() or s.exposed:
+	if m.is_open or s.side != Squad.OURS or s.is_out() or (s.exposed and plan.is_empty()):
 		return found
 	var path: PackedInt32Array = plan.get("path", PackedInt32Array([s.hex]))
 	var low: bool = plan.get("pace", s.pace) != "walk" and not s.attacked
@@ -550,6 +550,8 @@ static func bar(m: Mission, s: Squad, from: int) -> Array[Dictionary]:
 static func threats(m: Mission, s: Squad, hex: int, is_low: bool) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for other in m.foes(s):
+		if other.cold > m.turn:
+			continue  # He sleeps through their turn.
 		# Who began this turn pinned gets up at its end.
 		var plan := shot(m, other, other.hex, s, hex, is_low, s.pinned == Squad.PINNED)
 		if plan.problem == "":

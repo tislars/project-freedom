@@ -1,0 +1,32 @@
+# From the clay pit along the south bank, in the two turns that the patrol turns his back on it. Played by hand.
+mission keldrow
+seed 21
+set 0
+start pit
+turn 1
+  Corin sneak 31,24 ; observe Pit
+turn 2
+  Corin sneak 29,27
+turn 3
+turn 4
+turn 5
+  Corin sneak 24,26
+turn 6
+  Corin sneak 19,24
+turn 7
+  Corin sneak 15,25 ; observe Door
+turn 8
+  Corin sneak 13,24
+turn 9
+turn 10
+  Corin sneak 16,22
+turn 11
+  Corin sneak 15,20 ; takedown Door
+turn 12
+  Corin sneak 13,19
+turn 13
+turn 14
+  Tess sneak 13,20
+turn 15
+expect won
+expect losses 0

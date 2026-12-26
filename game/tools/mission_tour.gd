@@ -737,6 +737,7 @@ func _alarm_and_wave() -> void:
 	if s.mission.lamp().state != "alarm":
 		await end_turn()
 	check(s.lamp.state == "alert" and s.lamp.words.begins_with("Alarm") and "Reinforcements" in s.lamp.facts, "the alarm: %s, %s" % [s.lamp.words, s.lamp.facts])
+	check(s.lamp.facts.ends_with(", north"), "and it says from where they come")
 	check(s.signs.flags.size() == 1, "a flag shows where they think you are")
 	await picture("alarm")
 	await choose(0)
