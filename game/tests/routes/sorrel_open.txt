@@ -27,24 +27,25 @@ turn 4
   Vale towards 15,19
   Brandt towards 16,20
 turn 5
-  Marek towards 10,20
-  Harker towards 11,20
-  Vale towards 9,21
-  Brandt towards 12,19 ; distract 17,19
-  Corin towards 13,18
+  Vale towards 12,20 ; shoot Field
+  Marek move 13,19
+  ? Marek shoot Field
+  Corin towards 13,17
 turn 6
+  ? Marek shoot Field
+  ? Brandt move 12,18 ; shoot Field
+  Vale towards 2,19
+  Lena towards 2,21
   Harker towards 5,20
-  Vale towards 1,18
-  Marek towards 1,21
-  Brandt towards 5,21
-  Lena towards 5,20
-  Corin towards 2,19
+  Brandt towards 9,20
+  Corin towards 4,19
 turn 7
-  Vale towards 0,18 ; leave
-  Marek towards 0,21 ; leave
-  Corin towards 0,19 ; leave
-  Harker towards 0,19
-  Brandt towards 0,21
+  Vale towards 0,19 ; leave
+  Lena towards 0,21 ; leave
+  Corin towards 0,18 ; leave
+  Harker towards 0,21
+  Marek towards 2,20
+  Brandt towards 0,17
 turn 8
 expect won
 expect losses 0

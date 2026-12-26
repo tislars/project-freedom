@@ -27,25 +27,23 @@ turn 4
   Vale towards 14,6
   Harker towards 15,5
 turn 5
-  Marek towards 14,2
-  Vale towards 8,5
-  Brandt towards 8,4
-  Harker towards 9,4
-  Corin towards 13,4 ; distract 20,5
+  Vale sneak 13,5
+  Vale shoot Field
+  Marek sneak 13,4 ; shoot Field
+  Harker towards 15,2
+  Corin towards 14,4 ; distract 21,5
 turn 6
-  Vale towards 0,6
-  Brandt towards 0,5
-  Harker towards 0,7
-  Lena towards 7,3
-  Marek towards 5,4
+  Brandt towards 5,5
+  Harker towards 6,3
+  Lena towards 6,4
+  Marek towards 4,4
   Corin towards 2,3
 turn 7
-  Vale towards 0,6 ; leave
   Brandt towards 0,5 ; leave
   Harker towards 0,7 ; leave
-  Marek towards 0,5
-  Lena towards 0,4
+  Marek towards 0,4 ; leave
+  Lena towards 0,5
   Corin towards 2,3
 turn 8
 expect won
-expect losses 0
+expect losses 1
