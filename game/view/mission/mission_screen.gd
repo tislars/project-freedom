@@ -5,6 +5,7 @@ extends Control
 
 signal closed
 signal again
+signal ended  ## Only in the campaign: the player broke off, or it is won or lost and all of it has been shown.
 
 const AGAIN := 0.3  ## Seconds. A second tap sooner than this doesn't count.
 const NONE := -1
@@ -14,6 +15,7 @@ const NO_CHANCE: Array[String] = ["observe", "go", "patch"]  ## It says nothing 
 const BLAST := {"grenades": "blast", "trap": "blast", "charge": "blast_far", "fuse": "blast_far", "set_off": "blast_far"}
 
 var mission: Mission
+var campaign: Campaign  ## The campaign it belongs to. null for a mission on its own, which isn't saved.
 var data: Dictionary
 var view := LevelView.new()
 var map: GroundMap
@@ -52,6 +54,7 @@ var _places: PackedInt32Array = []  ## Where the chosen action can aim, when tha
 var _sheet: MissionPage  ## The menu, or a page over the map.
 var _held: Dictionary = {}  ## Name -> SoldierView of who can be freed.
 var _ways: Dictionary = {}  ## Soldier id -> the line of his round, in the picture.
+var _is_kept: bool = true  ## Whether the last save worked.
 var _hints: int = MissionSound.setting("hints", 0)  ## How many of the three hints have been done.
 
 
@@ -117,7 +120,8 @@ func _ready() -> void:
 	_sync()
 	_refresh()
 	_first_look()
-	_brief()
+	if campaign == null:  # Its briefing was on the route map.
+		_brief()
 
 
 func _process(delta: float) -> void:
@@ -202,7 +206,11 @@ func _welcome(s: Squad) -> void:
 	bar.add_soldier(s.id, views[s.id], s.name, s.type.strength)
 
 
-## Someone who was held is one of yours now.
+func place_name(id: String) -> String:
+	return _place_names.get(id, "that place")
+
+
+## Someone who was held, or waited on the way, is one of yours now.
 func join(id: int) -> void:
 	var s := mission.soldiers[id]
 	_remember(s)
@@ -296,7 +304,8 @@ func _way_off(hex: int) -> Vector2:
 
 ## Who can be freed sits there, in our colour.
 func _show_held() -> void:
-	for one: Dictionary in mission.objective().get("held", []):
+	var about := mission.objective()
+	for one: Dictionary in about.get("held", []) + about.get("stray", []):
 		if not _held.has(one.name):
 			var who := SoldierView.new("ours", one.type, view.time)
 			view.add_soldier(who)
@@ -402,11 +411,14 @@ func _show_job() -> void:
 	var about := mission.objective()
 	ink.places = []
 	if about.state == "" and mission.win.has("place"):
-		var middle := Vector2.ZERO
-		for hex: int in about.hexes:
-			ink.places.append(Vector2(mission.level.centre(hex)))
-			middle += Vector2(mission.level.centre(hex)) / about.hexes.size()
-		notes.append({"at": LevelProjection.to_picture(middle, 0.0), "text": _place_names.get(mission.win.place, "Here")})
+		var unsure: bool = about.get("unsure", 0) == 1  # Then it can be each of these: never say which.
+		for id: String in mission.win.among if unsure else [mission.win.place]:
+			var hexes: PackedInt32Array = mission.level.places.get(id, about.hexes)
+			var middle := Vector2.ZERO
+			for hex: int in hexes:
+				ink.places.append(Vector2(mission.level.centre(hex)))
+				middle += Vector2(mission.level.centre(hex)) / hexes.size()
+			notes.append({"at": LevelProjection.to_picture(middle, 0.0), "text": str(_place_names.get(id, "Here")) + ("?" if unsure else "")})
 	ink.exits = []
 	if about.get_out == 1 and (about.state != "" or about.kind == "break_out"):
 		for id: String in mission.level.edges:
@@ -419,6 +431,8 @@ func _show_job() -> void:
 			notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(hexes[hexes.size() / 2]))), "text": "Way out" if mission.level.edges.size() == 1 else "Way out, %s" % id})
 	for one: Dictionary in about.get("held", []):
 		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), 60.0), "text": "%s, held here" % one.name})
+	for one: Dictionary in about.get("stray", []):
+		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), 60.0), "text": "%s waits for you" % one.name})
 	if signs.notes.map(func(note: Dictionary) -> String: return note.text) != notes.map(func(note: Dictionary) -> String: return note.text):
 		signs.notes = notes
 	ink.queue_redraw()
@@ -693,6 +707,10 @@ func _show_senses() -> void:
 	for hex: int in at:
 		steps.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(hex))), "sees": at[hex]})
 	signs.steps = steps
+	ink.seen = {}
+	for i: int in plan.path.size():
+		if at.has(plan.path[i]):
+			ink.seen[i] = at[plan.path[i]]
 	ink.noises = []
 	for one: Dictionary in plan.noise:
 		if one.level < 3:
@@ -1161,6 +1179,7 @@ func _best_lane(hex: int) -> int:
 
 func _play(events: Array[Dictionary], theirs: bool = false) -> void:
 	busy = true
+	_keep()
 	effects.lines.clear()
 	for s in mission.soldiers:  # Who came during this: the events show them.
 		if not shown.has(s.id):
@@ -1177,6 +1196,11 @@ func _play(events: Array[Dictionary], theirs: bool = false) -> void:
 	action = kept
 	if theirs:
 		effects.lines = playback.shots.duplicate()
+
+
+## Before anything of it is shown, so that nothing can be undone by closing the game (ADR-061).
+func _keep() -> void:
+	_is_kept = campaign == null or CampaignSave.write(campaign)
 
 
 func _move() -> void:
@@ -1224,6 +1248,8 @@ func _after() -> void:
 	action = "shoot"
 	_shown_at = _clock
 	_refresh()
+	if not _is_kept:
+		bar.line = "This couldn't be saved. Is the tablet full?"
 	_keep_in_view()
 
 
@@ -1242,7 +1268,7 @@ func _end_turn() -> void:
 # --- Pages ---
 
 
-func _open_sheet(page: MissionPage) -> void:
+func open_sheet(page: MissionPage) -> void:
 	_close_sheet()
 	_sheet = page
 	_show_hint()
@@ -1279,7 +1305,7 @@ func _brief() -> void:
 				lines.append(one.text)
 		lines.insert(1, row)
 	lines.append("This is a trial: it isn't saved.")
-	_open_sheet(MissionPage.make(mission.name, lines, [["Start", _close_sheet], ["Back", closed.emit]], 760.0))
+	open_sheet(MissionPage.make(mission.name, lines, [["Start", _close_sheet], ["Back", closed.emit]], 760.0))
 
 
 ## Another place to start from, before the first move.
@@ -1299,6 +1325,9 @@ func _start_from(id: String) -> void:
 
 ## How it ended: who is hurt and who is lost, and no other numbers than the turn.
 func _finish() -> void:
+	if campaign:
+		ended.emit()
+		return
 	var lost: Array = []
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -1317,7 +1346,7 @@ func _finish() -> void:
 	if won:
 		text += " It took %d turns." % mission.turn if mission.turn > 1 else ""
 		text += " Everyone comes home." if lost.is_empty() else " %s won't come home." % MissionWords.list(lost)
-	_open_sheet(MissionPage.make("Won" if won else "Lost", [text, row], [["Again", again.emit], ["Back", closed.emit]]))
+	open_sheet(MissionPage.make("Won" if won else "Lost", [text, row], [["Again", again.emit], ["Back", closed.emit]]))
 
 
 ## The Android back button.
@@ -1331,18 +1360,23 @@ func back() -> void:
 
 
 func _open_menu() -> void:
-	var volumes := HBoxContainer.new()
-	volumes.add_theme_constant_override("separation", 10)
-	volumes.add_child(Paper.label("Sound", 30))
-	for step: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
-		var b := PaperBox.paint(Button.new(), 26, is_equal_approx(step, MissionSound.volume()))
-		b.text = "Off" if step == 0.0 else "%d%%" % roundi(step * 100)
-		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.pressed.connect(func() -> void:
-			MissionSound.set_volume(step)
-			_open_menu())
-		volumes.add_child(b)
-	_open_sheet(MissionPage.make("Menu", [volumes, "Breaking off ends the trial. It isn't saved."], [["Continue", _close_sheet], ["Break off", closed.emit]], 760.0))
+	var volumes := SettingsPage.volumes(_open_menu)
+	if campaign:
+		open_sheet(MissionPage.make("Menu", [volumes, "Everything you do is saved at once."], [["Continue", _close_sheet], ["Leave", closed.emit], ["Break off", _ask_to_break_off]], 760.0))
+	else:
+		open_sheet(MissionPage.make("Menu", [volumes, "Breaking off ends the trial. It isn't saved."], [["Continue", _close_sheet], ["Break off", closed.emit]], 760.0))
+
+
+## It can't be undone, so it says first what it costs.
+func _ask_to_break_off() -> void:
+	var text := "It counts as failed. Who is down stays behind, and whom they know of comes home wounded."
+	if campaign.again >= 0:
+		text = "You played this one before, so it changes nothing."
+	open_sheet(MissionPage.make("Break off?", [text], [["Go on", _close_sheet], ["Break off", func() -> void:
+		mission.give_up()
+		_keep()
+		_close_sheet()
+		ended.emit()]], 760.0))
 
 
 # --- Hints ---

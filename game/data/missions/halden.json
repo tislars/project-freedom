@@ -1,7 +1,7 @@
 {
   "name": "Halden bridge", "level": "halden", "win": {"kind": "blow_up", "place": "bridge"},
   "briefing": "Blow up the bridge at Halden, the road to their whole southern front, and get out.",
-  "goal": "Blow up the bridge", "won": "The bridge lies in the river.", "lost": "Nobody came back. The bridge still carries their lorries.",
+  "goal": "Blow up the bridge", "won": "The bridge lies in the river.", "lost": "The bridge still carries their lorries.",
   "soldiers": [{"name": "Corin", "type": "scout"}, {"name": "Harker", "type": "rifleman"}, {"name": "Vale", "type": "rifleman"}, {"name": "Brandt", "type": "gunner"}, {"name": "Marek", "type": "engineer"}],
   "starts": [
     {"id": "south", "name": "The south wood", "text": "Past the field and the boathouse, to the river bank.", "hexes": [[13, 29, 0], [14, 28, 0], [11, 29, 0], [12, 27, 0], [11, 28, 0]]},

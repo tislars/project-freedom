@@ -1,15 +1,16 @@
 extends SceneTree
 ## Plays a scripted battle through the real screen with real touches, and saves pictures to out/.
 
-var main: Control
+var start: Control  ## The game.
+var main: Control  ## The old battles and the trials in it.
 var out := "res://../out/"
 
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://battle.json")
 	Weather.set_calm(false)
-	main = load("res://main.tscn").instantiate()
-	root.add_child(main)
+	start = load("res://main.tscn").instantiate()
+	root.add_child(start)
 	_tour()
 
 
@@ -339,8 +340,8 @@ func _menu() -> void:
 	check(button(main, "Continue") == null, "nothing to continue at first")
 	await shot("0-start")
 	var pages := main.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
-	check(pages == ["New: trial", "Battles", "How to play", "Settings"], "the first page leads to: %s" % [pages])
-	for page: String in pages:
+	check(pages == ["New: trial", "Battles", "How to play", "Settings", "The new game"], "the first page leads to: %s" % [pages])
+	for page: String in pages.slice(0, 4):
 		await press(button(main, page))
 		var left: bool = main._page != "home"
 		await press(button(main, "Back"))
@@ -479,6 +480,8 @@ func move_finger(p: Vector2) -> void:
 
 func _tour() -> void:
 	await wait(0.5)
+	start.old()
+	main = start._screen
 	if "mission" in OS.get_cmdline_user_args():
 		await MissionTour.new(self, main).play()
 		quit()
@@ -493,6 +496,10 @@ func _tour() -> void:
 		return
 	if "skills" in OS.get_cmdline_user_args():
 		await MissionTour.new(self, main).play_skills()
+		quit()
+		return
+	if "campaign" in OS.get_cmdline_user_args():
+		await CampaignTour.new(self, start).play()
 		quit()
 		return
 	if "stealth" in OS.get_cmdline_user_args():

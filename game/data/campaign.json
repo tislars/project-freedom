@@ -1,6 +1,8 @@
 {
   "name": "The long way home",
   "intro": "This spring they crossed the river. In one night the front moved sixty kilometres, and passed over your heads. You are six soldiers behind their lines. Every bridge, depot and gun you take away on your way home makes the road shorter for the army that must come back.",
+  "home": "The road is open, and your own lines are behind the last hill. You went out as six, and brought back more than anyone asked for.",
+  "end": "Too few are left to go on. Those who can walk hide until the front comes back. What you broke stays broken.",
   "least": 3, "most": 8, "replacements": 4, "veteran": 2,
   "team": [
     {"name": "Corin", "type": "scout"},

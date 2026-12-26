@@ -181,16 +181,22 @@ func _do(s: Squad, words: PackedStringArray) -> String:
 	return ""
 
 
+## The hex he can reach now that is nearest to another, along the way there.
+static func nearest(m: Mission, s: Squad, to: int, sneaking: bool = false) -> int:
+	var nobody := PackedByteArray()
+	nobody.resize(m.level.count)
+	var way := Reach.find(m.level, to, m.level.count, 0, nobody).steps
+	var reach := m.reach(s.id)
+	var best := s.hex
+	for hex in reach.hexes:
+		if way[hex] >= 0 and way[hex] < way[best] and (not sneaking or reach.pace(hex) == "sneak"):
+			best = hex
+	return best
+
+
 func _move(s: Squad, verb: String, to: int) -> String:
 	if verb in ["towards", "creep"]:
-		var nobody := PackedByteArray()
-		nobody.resize(m.level.count)
-		var way := Reach.find(m.level, to, m.level.count, 0, nobody).steps
-		var reach := m.reach(s.id)
-		to = s.hex
-		for hex in reach.hexes:
-			if way[hex] >= 0 and way[hex] < way[to] and (verb == "towards" or reach.pace(hex) == "sneak"):
-				to = hex
+		to = nearest(m, s, to, verb == "creep")
 	for again in 5:  # Someone he didn't know of stops him, and then he goes on.
 		if s.hex == to:
 			return ""

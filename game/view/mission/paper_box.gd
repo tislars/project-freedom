@@ -35,4 +35,5 @@ static func paint(b: Button, size: int = 26, main_one: bool = false) -> Button:
 		b.add_theme_stylebox_override(state, make(fill.darkened(0.12) if state == "pressed" else fill, Paper.of("ink"), 14))
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(state, Paper.of("on_dark" if main_one else "ink"))
+	b.add_theme_color_override("font_disabled_color", Paper.of("faint"))
 	return b

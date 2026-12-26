@@ -735,6 +735,48 @@ func _skills_two() -> void:
 	await picture("hole")
 
 
+## Plays a written way (tests/routes) with fingers, up to but not including this turn. 0: to the end.
+func follow(file: String, until: int = 0, since: int = 1) -> void:
+	var turn := 1
+	for line in FileAccess.get_file_as_string("res://tests/routes/%s.txt" % file).split("\n"):
+		var words := line.strip_edges().split(" ", false)
+		if words.is_empty() or words[0] in ["#", "mission", "seed", "set", "start", "expect"] or s.mission.over != "":
+			continue
+		if words[0] == "turn":
+			turn = words[1].to_int()
+			while turn >= since and s.mission.turn < turn and s.mission.over == "":
+				await end_turn()
+			if turn == until:
+				return
+			continue
+		if turn < since:
+			continue
+		var id := f.called(words[0])
+		for part in " ".join(words.slice(1)).split(";", false):
+			await _follow_one(id, part.split(" ", false))
+
+
+func _follow_one(id: int, words: PackedStringArray) -> void:
+	var who := s.mission.soldiers[id]
+	var verb := words[0]
+	var level := s.mission.level
+	if verb in ["move", "sneak", "towards", "creep"]:
+		var to := level.at(words[1].get_slice(",", 0).to_int(), words[1].get_slice(",", 1).to_int())
+		if verb in ["towards", "creep"]:
+			to = Route.nearest(s.mission, who, to, verb == "creep")
+		for again in 5:  # Someone he didn't know of can stop him, and then he goes on.
+			if to == who.hex:
+				break
+			await go(id, level.column(to), level.row(to))
+		check(who.hex == to, "and %s is there" % who.name)
+	elif verb in Plans.ON_GROUND:
+		var at := who.hex if verb == "work" else s.mission.places(id, verb)[0] if words.size() < 2 else level.at(words[1].get_slice(",", 0).to_int(), words[1].get_slice(",", 1).to_int())
+		await aim(id, verb, at)
+		await confirm()
+	else:
+		await strike(id, verb, f.called(words[1]))
+
+
 func aim_here(hex: int) -> void:
 	await f.show(hex)
 	await f.tap(f.hex_at(hex))

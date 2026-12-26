@@ -41,8 +41,10 @@ static func job(m: Mission, places: Dictionary) -> String:
 	var about := m.objective()
 	if about.state != "" and about.get_out == 1:
 		return "Done. Get everyone out" if about.state == "done" else "It failed. Get everyone out"
-	var there: String = places.get(m.win.get("place", ""), "")
-	there = there.left(1).to_lower() + there.substr(1)
+	var names: Array = (m.win.among if about.get("unsure", 0) == 1 else [m.win.get("place", "")]).map(func(id: String) -> String:
+		var name: String = places.get(id, "")
+		return name.left(1).to_lower() + name.substr(1))
+	var there := " or ".join(PackedStringArray(names))
 	match about.kind:
 		"all_out":
 			return "Take them all out"
@@ -110,6 +112,10 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		text += ". %s can shoot at him" % ("One" if aware.size() == 1 else str(aware.size()))
 	elif plan.hidden == 1:
 		text += ", and is hidden"
+	elif plan.eyes.any(func(eye: Dictionary) -> bool: return eye.at == plan.path[-1] and eye.sees == 1):
+		text += ", and stands in view there"
+	if m.level.is_night and not m.level.is_dark(plan.path[-1]):
+		text += ", in the light"
 	return text + ". Tap again to go."
 
 

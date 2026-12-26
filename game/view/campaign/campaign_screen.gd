@@ -1,0 +1,366 @@
+class_name CampaignScreen
+extends Control
+## Between two missions: the map of the way home, what comes next, and your soldiers. Here you choose who goes, give a veteran a skill, and call for replacements.
+## It asks Campaign and shows what that says. Every change is saved before it is shown.
+
+signal started  ## A mission has begun, in campaign.mission.
+signal closed
+
+const EDGE := 16.0
+const SIDE := 452.0  ## The panel on the right.
+const CARD := Vector2(158, 150)
+const KINDS := {"scout": "Scout", "rifleman": "Rifleman", "gunner": "Gunner", "engineer": "Engineer"}  ## Short enough for a card.
+
+var campaign: Campaign
+var map := RouteMap.new()
+var cards: Dictionary = {}  ## Name -> BarCard
+var call_card: BarCard  ## Command can send someone. null when it can't.
+var buttons: Dictionary = {}  ## Text -> Button, of what is in the panel now.
+var chosen: Array = []  ## Names of who goes.
+var from: String = ""  ## The start that is chosen.
+var choosing: bool = false
+
+var _which: int = -1  ## The one of the history that is played another way.
+var _about: String = ""  ## What the panel is about: "" is what comes next, else the id of a mission, the name of a soldier, or CALL.
+var _picked: String = ""  ## A skill or a type that was tapped once.
+var _sheet: MissionPage
+var _panel := PanelContainer.new()
+var _box: VBoxContainer
+var _bottom := HBoxContainer.new()
+
+const CALL := "+"
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	Paper.set_time("day")
+	var table := ColorRect.new()
+	table.color = Paper.of("wash")
+	add_child(table)
+	table.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_panel.add_theme_stylebox_override("panel", PaperBox.make(Paper.of("sheet"), Paper.of("ink"), 24, 3.0))
+	_bottom.add_theme_constant_override("separation", 6)
+	for it: Control in [map, _panel, _bottom]:
+		add_child(it)
+	map.picked.connect(_on_place)
+	resized.connect(_place)
+	_place()
+	if campaign.mission and campaign.mission.over != "":  # It was closed before the result could be shown.
+		_sheet = ResultPage.close(campaign, _close_sheet)
+		add_child(_sheet)
+		_sheet.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	refresh()
+
+
+func _place() -> void:
+	var low := size.y - EDGE - CARD.y
+	map.position = Vector2(EDGE, EDGE)
+	map.size = Vector2(size.x - SIDE - EDGE * 3, low - EDGE * 2)
+	_panel.position = Vector2(size.x - SIDE - EDGE, EDGE)
+	_panel.size = Vector2(SIDE, low - EDGE * 2)
+	_bottom.position = Vector2(EDGE, low)
+	_bottom.size = Vector2(size.x - EDGE * 2, CARD.y)
+
+
+func refresh() -> void:
+	map.show_road(campaign.road(), _about if campaign.node(_about) else campaign.history[_which].id if _which >= 0 else campaign.at)
+	_show_cards()
+	if _box:
+		_box.hide()
+		_box.queue_free()
+	_box = VBoxContainer.new()
+	_box.add_theme_constant_override("separation", 14)
+	_panel.add_child(_box)
+	buttons = {}
+	if choosing:
+		_show_choice()
+	elif _about == CALL:
+		_show_call()
+	elif cards.has(_about):
+		_show_soldier()
+	elif campaign.node(_about) and _about != campaign.at:
+		_show_other_place()
+	elif campaign.over != "":
+		_show_end()
+	else:
+		_show_next()
+
+
+# --- The soldiers, below ---
+
+
+func _show_cards() -> void:
+	for old in _bottom.get_children():
+		old.hide()
+		old.queue_free()
+	cards = {}
+	for s in campaign.roster(_which):
+		var goes: bool = s.name in chosen
+		var it := _card(s.type)
+		it.fill({"heading": s.name, "full": s.full, "strength": s.strength, "below": KINDS[s.type], "chosen": goes if choosing else _about == s.name, "pale": choosing and not goes,
+				"more": ("goes" if goes else "stays") if choosing else "New skill" if not s.learns.is_empty() else "%d of %d" % [s.strength, s.full] if s.wounded else _skill(s).get("name", "")})
+		it.pressed.connect(_on_card.bind(s.name))
+		cards[s.name] = it
+	call_card = null
+	if not campaign.can_call().is_empty() and not choosing:
+		call_card = _button(120, "Call", "%d left" % campaign.replacements, _on_card.bind(CALL))
+		call_card.chosen = _about == CALL
+	var space := Control.new()
+	space.size_flags_horizontal = SIZE_EXPAND_FILL
+	space.mouse_filter = MOUSE_FILTER_IGNORE
+	_bottom.add_child(space)
+	_button(120, "Home", "it is saved", closed.emit)
+
+
+func _card(type: String) -> BarCard:
+	var it := BarCard.new()
+	it.custom_minimum_size = CARD
+	it.face = SoldierView.new("ours", type)
+	it.tree_exiting.connect(it.face.queue_free)
+	_bottom.add_child(it)
+	return it
+
+
+func _button(wide: float, heading: String, below: String, does: Callable) -> BarCard:
+	var it := BarCard.new()
+	it.custom_minimum_size = Vector2(wide, CARD.y)
+	it.fill({"heading": heading, "below": below})
+	it.pressed.connect(does)
+	_bottom.add_child(it)
+	return it
+
+
+static func _skill(s: Dictionary) -> Dictionary:
+	for one in Skills.of_type(s.type):
+		if one.id == s.skill:
+			return one
+	return {}
+
+
+# --- The panel ---
+
+
+func _title(text: String, above: String) -> void:
+	_box.add_child(Paper.label(above, 26, Paper.bold, "faint"))
+	_text(text, 42, Paper.title)
+
+
+func _text(text: String, high: int = 27, font: Font = Paper.plain) -> void:
+	var it := Paper.label(text, high, font)
+	it.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_box.add_child(it)
+
+
+## Buttons come at the bottom of the panel, so that they stay where they are.
+func _push_down() -> void:
+	var space := Control.new()
+	space.size_flags_vertical = SIZE_EXPAND_FILL
+	_box.add_child(space)
+
+
+func _add(text: String, does: Callable, main_one: bool = false, high: float = 76.0) -> Button:
+	var b := PaperBox.paint(Button.new(), 30, main_one)
+	b.text = text
+	b.custom_minimum_size.y = high
+	b.pressed.connect(does)
+	_box.add_child(b)
+	buttons[text] = b
+	return b
+
+
+func _show_next() -> void:
+	var page := campaign.briefing()
+	_title(page.name, "Next, at %s" % page.place)
+	_text(page.job, 30, Paper.bold)
+	_text(page.text)
+	if page.problem != "":
+		_text(page.problem + ".", 27, Paper.bold)
+	elif page.fixed:
+		_text("%s go." % MissionWords.list(page.proposed))
+	_push_down()
+	if page.problem == "":
+		_add("Start" if page.fixed else "Choose who goes", _choose.bind(-1), true)
+
+
+func _show_choice() -> void:
+	var page := campaign.briefing(_which)
+	_title(page.name, "Another way" if _which >= 0 else "Who goes?")
+	_text(page.job, 30, Paper.bold)
+	if page.starts.size() > 1:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		_text("Where do they start?", 26)
+		_box.add_child(row)
+		for one: Dictionary in page.starts:
+			var b := PaperBox.paint(Button.new(), 25, one.id == from)
+			b.text = one.name
+			b.size_flags_horizontal = SIZE_EXPAND_FILL
+			b.pressed.connect(func() -> void:
+				from = one.id
+				refresh())
+			row.add_child(b)
+			buttons[one.name] = b
+			if one.id == from:
+				_text(one.text)
+	_text("Tap your soldiers below. %d to %d can go." % [page.least, page.most] if page.least < page.most else "Tap your soldiers below. %d can go." % page.most)
+	_push_down()
+	var why := campaign.problem(chosen, _which)
+	_text(why + "." if why != "" else "%s go." % MissionWords.list(cards.keys().filter(func(one: String) -> bool: return one in chosen)), 27, Paper.bold)
+	var go := _add("Start", _begin, why == "")
+	go.disabled = why != ""
+	go.modulate.a = 1.0 if why == "" else 0.45
+	_add("Back", back)
+
+
+func _show_other_place() -> void:
+	var it := campaign.node(_about)
+	var i := campaign.history.rfind_custom(func(one: Dictionary) -> bool: return one.id == _about)
+	if i < 0:
+		var is_ahead: bool = campaign.road().any(func(one: Dictionary) -> bool: return one.id == _about and one.state == "ahead")
+		_title(it.name, it.place)
+		_text(it.job, 30, Paper.bold)
+		_text("Still ahead of you." if is_ahead else "The road went another way.")
+		_push_down()
+	else:
+		var one: Dictionary = campaign.history[i]
+		_title(it.name, "Won" if one.won else "Failed")
+		_text(it.job, 30, Paper.bold)
+		for fate: String in ["wounded", "lost"]:
+			var who: Array = one.soldiers.filter(func(s: Dictionary) -> bool: return s.fate == fate).map(func(s: Dictionary) -> String: return s.name)
+			if not who.is_empty():
+				_text("%s: %s." % [fate.capitalize(), MissionWords.list(who)])
+		if one.soldiers.all(func(s: Dictionary) -> bool: return s.fate == "home"):
+			_text("Everyone came home.")
+		if one.joined != "":
+			_text("%s joined you." % one.joined)
+		_push_down()
+		_text("Play it again with who you had then. They walk other routes, and nothing changes on the road.", 24)
+		_add("Play another way", _choose.bind(i))
+	_add("Back", back)
+
+
+func _show_soldier() -> void:
+	var s: Dictionary = campaign.roster().filter(func(one: Dictionary) -> bool: return one.name == _about)[0]
+	_title(s.name, SquadType.all[s.type].name)
+	_text("Came home from %d mission%s." % [s.missions, "" if s.missions == 1 else "s"] if s.missions > 0 else "Has not been on a mission yet.")
+	if s.wounded:
+		_text("Wounded: can rest one mission, or come along with %d of %d." % [s.strength, s.full], 27, Paper.bold)
+	var has := _skill(s)
+	if not has.is_empty():
+		_text(has.name, 30, Paper.bold)
+		_text(has.text)
+	elif s.learns.is_empty():
+		_text("Can choose a skill after %d missions." % campaign.data.veteran)
+	else:
+		_text("A veteran. Choose one skill, for good.", 27, Paper.bold)
+		for one: Dictionary in s.learns:
+			_add(one.name, _pick.bind(one.id), one.id == _picked, Paper.TOUCH)
+			_text(one.text, 24)
+	_push_down()
+	for one: Dictionary in s.learns:
+		if one.id == _picked:
+			_add("%s learns this" % s.name, _learn, true)
+	_add("Back", back)
+
+
+func _show_call() -> void:
+	_title("Call for someone", "Command")
+	_text("They are green: they fight as well as anyone, but have no skill. Command has %d left for the whole road." % campaign.replacements)
+	for type in campaign.can_call():
+		_add(SquadType.all[type].name, _pick.bind(type), type == _picked, Paper.TOUCH)
+	_push_down()
+	if _picked != "":
+		_add("Send the %s" % (SquadType.all[_picked].name as String).to_lower(), _call, true)
+	_add("Back", back)
+
+
+func _show_end() -> void:
+	_title("Home" if campaign.over == "won" else "The end", campaign.data.name)
+	_text(campaign.data.home if campaign.over == "won" else campaign.data.end)
+	if not campaign.lost.is_empty():
+		_text("Lost on the way: %s." % MissionWords.list(campaign.lost.map(func(one: Dictionary) -> String: return one.name)))
+	_push_down()
+	_add("Home", closed.emit, true)
+
+
+# --- What you tap ---
+
+
+func _on_place(id: String) -> void:
+	if choosing:
+		return
+	_look_at("" if id == campaign.at else id)
+
+
+func _on_card(name_: String) -> void:
+	if not choosing:
+		_look_at("" if _about == name_ else name_)
+		return
+	if name_ in chosen:
+		chosen.erase(name_)
+	else:
+		chosen.append(name_)
+	refresh()
+
+
+func _look_at(what: String) -> void:
+	_about = what
+	_picked = ""
+	refresh()
+
+
+func _pick(what: String) -> void:
+	_picked = what
+	refresh()
+
+
+func _choose(which: int) -> void:
+	var page := campaign.briefing(which)
+	_which = which
+	_about = ""
+	chosen = page.proposed.duplicate()
+	from = page.starts[0].id if not page.starts.is_empty() else ""
+	if page.fixed:
+		_begin()
+		return
+	choosing = true
+	refresh()
+
+
+func _begin() -> void:
+	if campaign.begin(chosen, from, _which) != "":
+		refresh()
+		return
+	CampaignSave.write(campaign)
+	started.emit()
+
+
+func _learn() -> void:
+	if campaign.learn(_about, _picked):
+		CampaignSave.write(campaign)
+	_pick("")
+
+
+func _call() -> void:
+	var name_ := campaign.call_in(_picked)
+	if name_ != "":
+		CampaignSave.write(campaign)
+	_look_at(name_)
+
+
+func _close_sheet() -> void:
+	if is_instance_valid(_sheet):
+		_sheet.queue_free()
+	_sheet = null
+
+
+## One step back.
+func back() -> void:
+	if is_instance_valid(_sheet):
+		_close_sheet()
+	elif choosing or _about != "":
+		choosing = false
+		_which = -1
+		_look_at("")
+	else:
+		closed.emit()
