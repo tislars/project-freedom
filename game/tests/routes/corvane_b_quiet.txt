@@ -1,0 +1,41 @@
+# Down the west side behind the patrol, in by the one door of the store shed and out by the other. Nobody uses an engineer's tools: Vale needs two turns for the charge, and the reserve goes to look in the shed.
+mission corvane
+seed 1
+set 1
+start north
+turn 1
+  Corin sneak 4,13
+  Vale creep 5,9
+turn 2
+  Corin sneak 5,17 ; observe Barley
+  Vale creep 4,14
+turn 3
+  Vale creep 5,16
+turn 4
+  Corin sneak 8,17 ; observe Shed
+  Vale creep 7,20
+turn 5
+  Corin sneak 11,19
+  Corin takedown Shed
+  Vale creep 11,20
+turn 6
+  Corin creep 20,15
+  Vale creep 15,17
+turn 7
+  Corin creep 20,15
+  Corin observe Gun
+  Vale creep 19,15
+turn 8
+  Corin creep 24,14
+  Corin takedown Gun
+  Vale creep 22,13
+  Vale work
+turn 9
+  Vale work
+  Corin creep 25,17
+turn 10
+  Harker set_off
+  Vale towards 24,18
+turn 11
+expect won
+expect losses 0

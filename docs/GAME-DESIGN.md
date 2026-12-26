@@ -307,11 +307,11 @@ The first full mission is [Halden bridge](missions/halden.md).
 > This spring they crossed the river. In one night the front moved sixty kilometres, and passed over your heads. You are six soldiers behind their lines, with a radio that works on dry days. Every bridge, depot and gun you take away on your way home makes the road shorter for the army that must come back.
 
 ```
-1 Millbrook ── 2 Halden ──won──> 3A Ostrel ──┬──> 4 Orrin ──> 7 Brannock
+1 Millbrook ── 2 Halden ──won──> 3A Ostrel ──┬──> 4 Orrin ──> 5 Corvane ──> 7 Brannock
                    └────failed──> 3B Sorrel ─┘
 ```
 
-This is the first version: six missions made, five played. Later, four more come between Orrin and Brannock.
+This is the first version: seven missions made, six played. Later, three more come between Orrin and Brannock.
 
 | Mission | Job |
 | --- | --- |
@@ -320,6 +320,7 @@ This is the first version: six missions made, five played. Later, four more come
 | **3A Two villages** (Ostrel) | Take the orders, in one of two villages. Observe a runner to learn which |
 | **3B The gap** (Sorrel) | Break out with three units. More patrols, because they are looking for you |
 | **4 The ferry** (Orrin) | Free a tank crew. Whether they bring the tank is decided in phase E |
+| **5 The depot** ([Corvane](missions/corvane.md)) | At night, blow up the shells in a ring of wire, and get out. The engineer's short way is through the wire; without him there are the gate and the store shed |
 | **7 The road home** (Brannock) | Blow up the guns that close the road |
 
 - **A failed mission changes the road.** The way on is harder, but there is a lost soldier on it who can join you.

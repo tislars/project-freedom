@@ -1,0 +1,46 @@
+{
+  "name": "The depot", "level": "corvane", "win": {"kind": "blow_up", "place": "shells"},
+  "briefing": "The shells for their guns lie in a ring of wire at Corvane. Tonight nobody has come to fetch them yet.",
+  "goal": "Blow up the shells and get out",
+  "won": "It burns until morning. For a week their guns have nothing to say.",
+  "lost": "In the morning they count the shells, and none are missing.",
+  "soldiers": [
+    {"name": "Corin", "type": "scout"},
+    {"name": "Harker", "type": "rifleman"},
+    {"name": "Vale", "type": "rifleman"},
+    {"name": "Brandt", "type": "gunner"},
+    {"name": "Marek", "type": "engineer"}
+  ],
+  "starts": [
+    {"id": "south", "name": "The south wood", "text": "The shells are near, but the wire is in between. The store shed in the west has a door on both sides.", "hexes": [[21, 25, 5], [23, 24, 5], [20, 25, 5], [22, 25, 5], [22, 26, 5]]},
+    {"id": "north", "name": "The barley in the north", "text": "Along the wire to the store shed, or past the guard house, where they sleep.", "hexes": [[5, 8, 0], [4, 7, 0], [4, 8, 0], [5, 7, 0], [6, 8, 0]]}
+  ],
+  "sets": [
+    {"enemies": [
+      {"name": "Gate", "type": "enemy_gunner", "hex": [29, 12], "facing": 0},
+      {"name": "Shells", "type": "enemy_rifleman", "hex": [22, 14], "facing": 2, "looks": [2, 2, 2, 2, 4]},
+      {"name": "Wire", "type": "enemy_rifleman", "hex": [27, 19], "facing": 3, "route": [[27, 19], [19, 19], [19, 19], [27, 19]]},
+      {"name": "Shed", "type": "enemy_rifleman", "hex": [15, 18], "facing": 0, "looks": [0, 0, 3]},
+      {"name": "Round", "type": "enemy_rifleman", "hex": [8, 13], "facing": 2, "route": [[8, 13, 2], [9, 21], [15, 20], [15, 20], [9, 21], [8, 13]]},
+      {"name": "Corner", "type": "enemy_rifleman", "hex": [10, 7], "facing": 4},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [18, 5], "facing": 2, "role": "reserve"},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [21, 5], "facing": 2, "role": "reserve"}
+    ]},
+    {"enemies": [
+      {"name": "Gate", "type": "enemy_rifleman", "hex": [29, 14], "facing": 0, "looks": [0, 0, 2]},
+      {"name": "Gun", "type": "enemy_gunner", "hex": [25, 14], "facing": 2, "looks": [2, 2, 2, 1]},
+      {"name": "Yard", "type": "enemy_rifleman", "hex": [20, 14], "facing": 1, "route": [[20, 14, 1], [17, 9, 3], [17, 9, 3], [20, 14, 1], [20, 14, 1], [17, 9, 3], [17, 9, 3], [17, 9, 3]]},
+      {"name": "Shed", "type": "enemy_rifleman", "hex": [12, 18], "facing": 0, "looks": [0, 1]},
+      {"name": "Round", "type": "enemy_rifleman", "hex": [30, 17], "facing": 1, "route": [[30, 17], [26, 21], [17, 21], [26, 21]]},
+      {"name": "Barley", "type": "enemy_rifleman", "hex": [9, 10], "facing": 2, "route": [[9, 10, 2], [8, 17, 2], [8, 17, 2], [9, 10, 2]]},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [17, 5], "facing": 2, "role": "reserve"},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [21, 4], "facing": 3, "role": "reserve"}
+    ]}
+  ],
+  "alarm": {"wave": [
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [39, 13], "facing": 3, "goal": [22, 14, 2], "group": "lorry 1"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [39, 14], "facing": 3, "goal": [25, 14, 2], "group": "lorry 1"},
+    {"name": "Lorry", "type": "enemy_gunner", "hex": [38, 13], "facing": 3, "goal": [20, 13, 2], "group": "lorry 2"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [38, 14], "facing": 3, "goal": [18, 14, 3], "group": "lorry 2"}
+  ]}
+}

@@ -1,0 +1,7 @@
+# Straight in from the south wood. Nobody has the time to cut the wire, so they go round.
+mission corvane
+seed 1
+set 0
+fight 16
+expect won
+expect turns 10

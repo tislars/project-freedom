@@ -1,0 +1,23 @@
+# The patrol walks past the wood into two rifles. Then noise costs nothing any more, and Marek blows a hole in the wire where nobody looks.
+mission corvane
+seed 1
+set 1
+start south
+turn 1
+  Harker creep 23,23
+  Vale creep 21,24
+  Corin creep 22,24
+  Marek creep 21,23
+turn 2
+  Harker shoot Round
+  Vale move 24,23 ; shoot Round
+  Marek move 21,21 ; charge 21,20
+turn 3
+  Marek move 21,24 ; set_off
+  ? Harker shoot best
+  ? Vale shoot best
+  ? Corin shoot best
+  ? Brandt shoot best
+fight 14
+expect won
+expect losses 0
