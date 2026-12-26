@@ -334,7 +334,7 @@ func test_what_the_lamp_tells() -> void:
 	var m := fresh()
 	ours(m, "rifleman", 5, 5)
 	theirs(m, 36, 2, 0)
-	same(m.lamp(), {"state": "quiet", "signs": 0, "signs_most": 2, "report": -1, "wave": -1, "unseen": -1, "unseen_most": 3, "flag": -1, "cut": 0}, "at first nothing")
+	same(m.lamp(), {"state": "quiet", "signs": 0, "signs_most": 2, "report": -1, "wave": -1, "unseen": -1, "unseen_most": 3, "flag": -1, "cut": 0, "from": PackedStringArray()}, "at first nothing")
 	for t in 4:
 		m.end_turn()
 	same(m.lamp().report, -1, "you didn't see them report")
@@ -533,3 +533,21 @@ func test_a_telephone_that_broke_in_the_alarm_is_no_sign_later() -> void:
 	m.turn = 4
 	m.alarm._take_reports(m)
 	same(m.alarm.signs, 0, "they knew")
+
+
+## The lamp names the sides once they are called, not before.
+func test_the_lamp_tells_from_where_they_come() -> void:
+	var wave := [{"type": "enemy_gunner", "hex": [18, 12], "facing": 5, "goal": [20, 5, 3], "group": "track"}, {"type": "enemy_rifleman", "hex": [19, 13], "facing": 5, "goal": [21, 5, 3], "group": "track"},
+			{"type": "enemy_rifleman", "hex": [39, 1], "facing": 3, "goal": [30, 5, 3], "group": "lorry"}, {"type": "enemy_rifleman", "hex": [36, 2], "facing": 3, "goal": [30, 6, 3], "group": "lorry"}]
+	var m := fresh({"wave": wave})
+	ours(m, "rifleman", 5, 5)
+	same(Array(m.lamp().from), [], "nobody has called them")
+	theirs(m, 9, 5).group.mark = "!"
+	m.alarm.due = m.turn + 5
+	m.alarm.state = Alarm.ALARM
+	same(Array(m.lamp().from), ["east", "south"], "a pair counts as one, by the edge it is nearest to")
+	yes("Reinforcements in 5 turns, east and south" in MissionWords.lamp(m.lamp())[1], "and the words: " + MissionWords.lamp(m.lamp())[1])
+	m.alarm.due = m.turn
+	yes("Reinforcements come now, east and south" in MissionWords.lamp(m.lamp())[1], "in the last turn too: " + MissionWords.lamp(m.lamp())[1])
+	m.alarm.wave = m.alarm.wave.slice(2)
+	yes(MissionWords.lamp(m.lamp())[1].ends_with("come now, east"), "one side")

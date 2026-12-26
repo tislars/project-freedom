@@ -82,7 +82,7 @@ static func lamp(now: Dictionary) -> Array[String]:
 	if now.state == "alarm":
 		facts.append("{hidden} Hidden %s{to}{wonder}" % _steps(now.unseen, now.unseen_most))
 		if now.wave >= 0:
-			facts.append("{men} Reinforcements %s" % ("come now" if now.wave == 0 else "in %d turn%s" % [now.wave, "" if now.wave == 1 else "s"]))
+			facts.append("{men} Reinforcements %s" % ("come now" if now.wave == 0 else "in %d turn%s" % [now.wave, "" if now.wave == 1 else "s"]) + (", " + list(Array(now.from)) if not now.from.is_empty() else ""))
 		elif now.cut == 1:
 			facts.append("{phone_cut} No reinforcements")
 	else:
@@ -136,6 +136,8 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 	var aware: Array = plan.threats.filter(func(one: Dictionary) -> bool: return one.knows == 1)
 	if not aware.is_empty():
 		text += ". %s can shoot at him" % ("One" if aware.size() == 1 else str(aware.size()))
+		if not risks.lost.is_empty():
+			text += ", and one you lost sight of was looking there"
 	elif not risks.lost.is_empty():
 		text += ". One you lost sight of was looking there"
 	elif not risks.later.is_empty():

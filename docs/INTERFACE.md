@@ -101,7 +101,7 @@ The level is larger than the screen.
 
 The red lies on the ground, under everything that stands on it. Colour never stands alone.
 
-**The lamp**, top left, is the only panel over the map: *Quiet, Men missed*, a round for each and an arrow to **!**, and *Report in 3 turns*. In the alarm: *Hidden*, a round for each turn and an arrow to **?**, and *Reinforcements in 2 turns*. Once their telephone is dead it has a struck telephone, and in the alarm *No reinforcements*.
+**The lamp**, top left, is the only panel over the map: *Quiet, Men missed*, a round for each and an arrow to **!**, and *Report in 3 turns*. In the alarm: *Hidden*, a round for each turn and an arrow to **?**, and *Reinforcements in 2 turns, east and south*: the sides of the map they come from. Once their telephone is dead it has a struck telephone, and in the alarm *No reinforcements*.
 
 **Symbols** (`Symbols`) mean one thing each, everywhere: the closed eye is hidden, the ear is heard, the struck ear is silent, the arrow on a line is pinned, the skull is out for good. They come beside a word or a number, or take the place of one that comes back all the time. *Menu > Symbols* explains them on one page, with the other signs that come without a word: both blues, both reds, the ring of noise, the dark tag, strength that goes, the flag, a round and the pale figures.
 

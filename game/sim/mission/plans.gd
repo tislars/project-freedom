@@ -126,7 +126,7 @@ static func _hides(m: Mission, s: Squad, hex: int, known_only: bool) -> bool:
 ## What a preview can't promise, see Mission.risks.
 static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
 	var found := {"lost": PackedInt32Array(), "later": PackedInt32Array()}
-	if m.is_open or s.side != Squad.OURS or s.is_out() or s.exposed:
+	if m.is_open or s.side != Squad.OURS or s.is_out() or (s.exposed and plan.is_empty()):
 		return found
 	var path: PackedInt32Array = plan.get("path", PackedInt32Array([s.hex]))
 	var low: bool = plan.get("pace", s.pace) != "walk" and not s.attacked

@@ -48,7 +48,25 @@ static func report_in(turn: int) -> int:
 func lamp(m: Mission) -> Dictionary:
 	return {"state": state, "signs": signs, "signs_most": int(numbers.signs), "report": report_in(m.turn) if reports_known else -1,
 			"wave": maxi(due - m.turn, 0) if due > 0 and not wave.is_empty() else -1, "unseen": maxi(m.turn - 1 - heard, 0) if is_on() else -1, "unseen_most": int(numbers.calm), "flag": flag,
-			"cut": 1 if m.level.is_cut_off and due == 0 and not wave.is_empty() else 0}
+			"cut": 1 if m.level.is_cut_off and due == 0 and not wave.is_empty() else 0, "from": sides(m.level) if due > 0 else PackedStringArray()}
+
+
+## The sides of the map the reinforcements come from, each once. Who come together count as one, by the edge that one of them is nearest to.
+func sides(level: Level) -> PackedStringArray:
+	var nearest := {}
+	for i in wave.size():
+		var c := level.column(wave[i].hex)
+		var r := level.row(wave[i].hex)
+		var far := {"north": r, "east": level.cols - 1 - c, "south": level.rows - 1 - r, "west": c}
+		var together: String = wave[i].group if wave[i].group != "" else str(i)
+		for side: String in far:
+			if not nearest.has(together) or far[side] < nearest[together][0]:
+				nearest[together] = [far[side], side]
+	var found := PackedStringArray()
+	for side: String in ["north", "east", "south", "west"]:
+		if nearest.values().any(func(one: Array) -> bool: return one[1] == side):
+			found.append(side)
+	return found
 
 
 ## The start of the enemy's turn, before anyone moves.
