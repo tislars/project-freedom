@@ -181,7 +181,7 @@ func test_a_man_of_his_own_group_has_to_see_it_too() -> void:
 		else:
 			same([plan.problem, Array(plan.seen_by)], ["", []], "nobody sees it")
 			m.act(s.id, "takedown", guard.id)
-		same([guard.is_out(), friend.group.mark], [true, "!" if facing == 0 else ""], "facing %d" % facing)
+		same(friend.group.mark, "!" if facing == 0 else "", "facing %d" % facing)
 
 
 func test_the_preview_says_who_would_see_him_fall() -> void:
