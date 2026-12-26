@@ -1,6 +1,5 @@
 """Shapes made of flat faces. Everything in the art sample is built from these."""
 import math, random
-import numpy as np
 import bpy
 from mathutils import Vector as V, Matrix
 
@@ -113,25 +112,3 @@ def ico(sub):
         bm.verts.ensure_lookup_table()
         _ico[sub] = ([v.co.copy() for v in bm.verts], [tuple(v.index for v in f.verts) for f in bm.faces]); bm.free()
     return _ico[sub]
-
-
-def quads(name, centres, normals, size, mats, mat, seed=1, stretch=1.0):
-    """Many loose leaves at once."""
-    g = np.random.default_rng(seed); n = len(centres)
-    normals = normals + g.normal(0, .45, (n, 3)); normals /= np.linalg.norm(normals, axis=1)[:, None]
-    t = np.cross(normals, g.normal(size=(n, 3))); t /= np.linalg.norm(t, axis=1)[:, None]
-    b = np.cross(normals, t); s = (size * g.uniform(.6, 1.3, n))[:, None]
-    v = np.stack([centres - t * s * stretch, centres - b * s * .6, centres + t * s * stretch, centres + b * s * .6], 1).reshape(-1, 3)
-    return raw(name, v, np.arange(4 * n).reshape(-1, 4), np.repeat(g.random(n), 1), mats(mat))
-
-
-def raw(name, v, f, r, mat):
-    me = bpy.data.meshes.new(name); k = f.shape[1]
-    me.vertices.add(len(v)); me.vertices.foreach_set('co', v.astype('f').ravel())
-    me.loops.add(f.size); me.loops.foreach_set('vertex_index', f.astype('i').ravel())
-    me.polygons.add(len(f)); me.polygons.foreach_set('loop_start', np.arange(0, f.size, k, dtype='i'))
-    me.update(calc_edges=True); me.validate()
-    me.materials.append(mat)
-    at = me.attributes.new('rnd', 'FLOAT', 'FACE'); at.data.foreach_set('value', r.astype('f'))
-    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
-    return ob

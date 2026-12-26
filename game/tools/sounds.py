@@ -87,8 +87,6 @@ def main():
         hit = load("NenadSimic*.wav", 0, None, p)
         hit = band(np.tanh(hit / np.abs(hit).max() * 5), 110, 1200)  # The overtones carry it on a small speaker.
         save(f"drum_{i + 1}", fade(hit, 0.004, 0.8))
-    for i, p in enumerate([1.0, 0.85, 1.2]):
-        save(f"distant_{i + 1}", band(fade(load("explosion_somewhere_far.mp3", 0, None, p), 0.05, 1.0), 70, 900))
     save("paper_1", fade(load("snd_use_map.wav", 0.1, 1.2), 0.01, 0.4))
     save("paper_2", fade(load("snd_close_map.wav", 0.3, 1.4), 0.01, 0.4))
     for i, a in enumerate([0.05, 0.45, 0.85]):

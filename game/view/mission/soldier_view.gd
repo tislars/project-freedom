@@ -4,7 +4,6 @@ extends Node2D
 ## Add him with LevelView.add_soldier, which also hides him behind what stands in front.
 
 signal stepped(index: int)  ## He reached this point of his path.
-signal arrived
 
 const FOLDER := "res://view/mission/soldiers/"
 const LYING: Array[String] = ["pinned", "down", "fallen"]
@@ -171,7 +170,6 @@ func _walk(distance: float) -> void:
 func _arrive() -> void:
 	_path.clear()
 	take("crouch" if _sneaking else "stand")
-	arrived.emit()
 
 
 func _draw() -> void:

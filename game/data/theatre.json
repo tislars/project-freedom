@@ -1,5 +1,4 @@
 {
-  "look": "summer",
   "rows": [
     "..............h....ffff~.hh.........",
     "f...........hh.....ffff~h...........",
@@ -30,13 +29,5 @@
     "...hf.f.................~...........",
     "..hhfff...............f.~~..........",
     "...h..f...............fff~.........."
-  ],
-  "places": [
-    {"name": "Kestrel", "landmark": "church", "hexes": [[6, 6]]},
-    {"name": "Corvane", "landmark": "manor", "hexes": [[17, 7]]},
-    {"name": "Sorrel", "landmark": "mill", "hexes": [[29, 6]]},
-    {"name": "Brannock", "landmark": "tower", "hexes": [[7, 18]]},
-    {"name": "Ostrel", "landmark": "church", "hexes": [[18, 17]]},
-    {"name": "Halden", "landmark": "manor", "hexes": [[28, 18]]}
   ]
 }
