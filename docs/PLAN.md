@@ -29,7 +29,7 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 
 **To decide after playing**
 
-- A thrown stone draws everyone within 10 hexes. That seems too strong. Changing it means tuning the ambushes again.
+- A thrown stone drew everyone within 10 hexes. Now 7, not through walls, and old hands don't come for it (ADR-070). Lars has to feel whether that is right.
 - **Waiting pays too well.** Lying still and only shooting back when found won Halden in 60 of 60 games, with fewer men lost than going in. Lars didn't wait when he played, so it is no hurry. In the other missions waiting wins 78 to 100%, at twice the turns. So rule 6 for a map isn't met.
 - The curve isn't smooth: for who fights, Halden and Orrin are harder than Brannock, and Sorrel is no harder than Ostrel.
 - When the job is done, hidden soldiers slip home by themselves, so the way out is hardly played.

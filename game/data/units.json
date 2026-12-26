@@ -19,7 +19,7 @@
   ],
   "actions": {
     "shoot": {"noise": 3},
-    "distract": {"range": 8, "noise": 2},
+    "distract": {"range": 8, "noise": 2, "noise_near": 1},
     "rescue": {"range": 1, "strength": 3, "turns": 2, "noise": 0},
     "storm": {"range": 1, "damage": 6, "noise": 2},
     "grenades": {"uses": 2, "range": 6, "blast": 1, "damage": 3, "noise": 3},
@@ -42,7 +42,7 @@
     "patch": {"uses": 2, "strength": 3, "noise": 0},
     "open": {"range": 1, "turns": 1, "noise": 0, "noise_door": 2}
   },
-  "senses": {"dark": 4, "light": 8, "noise": [0, 4, 10, 999]},
+  "senses": {"dark": 4, "light": 8, "noise": [0, 4, 7, 999]},
   "alarm": {"report": 4, "signs": 2, "calm": 3, "wave": 3, "apart": 4},
   "moving": {"walk": {"noise": 1}, "sneak": {"noise": 0}, "crawl": {"noise": 0, "most": 2}},
   "odds": {

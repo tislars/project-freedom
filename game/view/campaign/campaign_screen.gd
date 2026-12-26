@@ -70,6 +70,7 @@ func _next_pictures() -> Array[String]:
 		var time: String = LevelView.read_index(level).time
 		for type: String in SquadType.all:
 			files.append(SoldierView.sheet("enemy" if type.begins_with("enemy_") else "ours", type.trim_prefix("enemy_"), time))
+		files.append(SoldierView.sheet("enemy", "old_hand", time))
 	return files
 
 

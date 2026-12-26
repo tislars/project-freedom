@@ -181,6 +181,43 @@ func test_who_finds_you_in_its_own_turn_waits_with_shooting() -> void:
 	same(shots(m.end_turn()), 1, "the next turn it does")
 
 
+func test_an_old_hand_turns_but_never_leaves_his_post() -> void:
+	var m := fresh()
+	var s := ours(m, "scout", 3, 1)
+	var hand := theirs(m, "enemy_rifleman", 14, 7, 0)
+	hand.stays = true
+	m.look_round()
+	var stone := m.level.at(10, 4)
+	m.act(s.id, "distract", stone)
+	same([hand.group.mark, hand.facing], ["?", m.level.direction(hand.hex, stone)], "he turns to a stone, as anyone")
+	same([m.ghosts()[0].hex, m.ghosts()[0].facing], [hand.hex, 0], "but his ghost stays, and looks back")
+	s.hex = m.level.at(0, 13)
+	same(kinds(m.end_turn()).count("move"), 0, "he doesn't walk")
+	same([hand.hex, hand.facing, hand.group.mark], [m.level.at(14, 7), 0, ""], "in his own turn he looks back")
+	m.act(s.id, "distract", m.level.at(5, 13))
+	same(hand.group.mark, "", "too far away to hear")
+	m.end_turn()
+	s.hex = m.level.at(3, 1)
+	m.act(s.id, "distract", stone)
+	same(hand.group.mark, "!", "the second time he knows, as anyone")
+	same(Mission.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())), m.level).soldiers[1].stays, true, "and it is saved")
+
+
+func test_an_old_hand_stays_in_the_alarm_and_under_fire() -> void:
+	var m := fresh({"lines": [{"kind": "low_wall", "points": [[2360, 800], [2360, 1000]]}]})
+	m.alarm = Alarm.new()
+	var gun := ours(m, "gunner", 1, 7)
+	var hand := theirs(m, "enemy_rifleman", 15, 7, 3)
+	hand.stays = true
+	hand.strength = 50
+	m.look_round()
+	for t in 6:
+		m.act(gun.id, ["shoot", "suppress"][t % 2], hand.id)
+		m.end_turn()
+		same(hand.hex, m.level.at(15, 7), "turn %d: he is where he was" % t)
+	same(m.alarm.state, "alarm", "he does call")
+
+
 func test_a_guard_stays_within_15_hexes_of_its_post() -> void:
 	var m := fresh()
 	var guard := theirs(m, "enemy_rifleman", 2, 7, 0)
