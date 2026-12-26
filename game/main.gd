@@ -30,6 +30,7 @@ var _ask: Control  ## The question before a saved battle is given up.
 
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE  # So a tap beside the panels reaches the level of a mission.
 	RenderingServer.set_default_clear_color(Color("4d4f36"))
 	get_tree().quit_on_go_back = false
 	if SpeedTest.wanted():
@@ -49,6 +50,8 @@ func back() -> void:
 		_ask.queue_free()
 	elif _screen is BattleScreen:
 		(_screen as BattleScreen).back()
+	elif _screen is MissionScreen:
+		(_screen as MissionScreen).back()
 	elif _page == "home":
 		get_tree().quit()
 	else:
@@ -78,6 +81,16 @@ func open(id: String, seed_value: int, saved: Dictionary = {}) -> void:
 	b.start(id, seed_value, saved)
 
 
+## The trial of the new game (#147).
+func trial(with_seed: int = randi() % 100000 + 1) -> void:
+	_page = "trial"
+	var it := MissionScreen.new()
+	it.start("village_fight", with_seed)
+	_swap(it)
+	it.closed.connect(home)
+	it.again.connect(func() -> void: trial())
+
+
 # --- Pages ---
 
 
@@ -99,7 +112,8 @@ func home() -> void:
 		var sorry := Look.label("The rules have changed since your last battle, so it can't be continued. Please start a new one.", 22, Look.plain, LIGHT)
 		sorry.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		page.add_child(sorry)
-	_home_button(page, "Battles", battles, saved.is_empty())
+	_home_button(page, "New: trial", func() -> void: trial(), saved.is_empty())
+	_home_button(page, "Battles", battles)
 	_home_button(page, "How to play", help)
 	_home_button(page, "Settings", settings)
 

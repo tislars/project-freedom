@@ -47,12 +47,20 @@ def ground(m, level):
             for x, y in spots(160, 85):
                 q = P((x, y)); m.box((q.x, q.y, z + .004), (1.62, .10, .004), 'furrow', r=.3)
         if kind == 'water':
-            for x, y in spots(230, 170): q = P((x + rng.uniform(-90, 90), y + rng.uniform(-60, 60))); m.box((q.x, q.y, z + .004), (rng.uniform(.6, 2.0), .07, .004), 'ripple', r=.3)
+            dry = [q['points'] for q in level['ground'][i + 1:] if q['kind'] != 'water']; wet = lambda x, y: L.inside((x, y), pts) and not any(L.inside((x, y), q) for q in dry)
+            for x, y in spots(230, 170):
+                x, y, long = x + rng.uniform(-90, 90), y + rng.uniform(-60, 60), rng.uniform(60, 200)
+                if all(wet(x + long * f, y) for f in (-.6, 0, .6)): q = P((x, y)); m.box((q.x, q.y, z + .004), (long / 100, .07, .004), 'ripple', r=.3)
             for a, b in zip(pts, pts[1:] + pts[:1]):
-                if not ((a[0] == b[0] and a[0] in (0, w)) or (a[1] == b[1] and a[1] in (0, h))): m.beam(P(on(a)), P(on(b)), .45, .16, 'bank')
+                if (a[0] == b[0] and a[0] in (0, w)) or (a[1] == b[1] and a[1] in (0, h)): continue
+                for a, b in shore(on(a), on(b), [q['points'] for q in level['ground'][i + 1:] if q['kind'] in ('bridge', 'ford')]): m.beam(P(a), P(b), .45, .16, 'bank')
         if kind == 'bridge':
             for a, b in zip(pts, pts[1:] + pts[:1]):
                 if math.dist(a, b) > 1.2 * min(x1 - x0, y1 - y0): m.beam(P(a) + V((0, 0, .5)), P(b) + V((0, 0, .5)), .25, 1.0, 'stone')
+            across = x1 - x0 >= y1 - y0; n = round((x1 - x0 if across else y1 - y0) / 45)    # planks across the way you walk
+            for k in range(1, n):
+                q = P((x0 + (x1 - x0) * k / n, (y0 + y1) / 2) if across else ((x0 + x1) / 2, y0 + (y1 - y0) * k / n))
+                m.box((q.x, q.y, z + .004), (.05, (y1 - y0) / 100, .004) if across else ((x1 - x0) / 100, .05, .004), 'plank', r=.3)
         if kind == 'crops':
             for x, y in spots(128, 112): q = P((x, y)); m.box((q.x, q.y, .42), (1.12, .74, .84 + rng.uniform(-.08, .08)), 'corn', r=rng.random())
         if kind == 'bushes':
@@ -63,6 +71,17 @@ def ground(m, level):
         if any(L.inside((x, y), g['points']) for g in level.get('ground', [])) or any(q['x'] - 80 < x < q['x'] + q['w'] + 80 and q['y'] - 80 < y < q['y'] + q['d'] + 80 for q in level.get('houses', [])): continue
         q = P((x, y))
         for k in range(3): m.beam(q + V((.16 * k, 0, 0)), q + V((.16 * k + .05, 0, .38 - .05 * k)), .07, .04, 'ink')
+
+
+def shore(a, b, over):
+    """The pieces of a bank that no bridge or ford covers."""
+    n = max(1, round(math.dist(a, b) / 10)); at = [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]; start = None
+    for k, p in enumerate(at):
+        free = not any(L.inside(p, q) for q in over)
+        if free and start is None: start = p
+        if start and (not free or k == n):
+            if at[k - (not free)] != start: yield start, at[k - (not free)]
+            start = None
 
 
 def ball(m, c, s, r):
@@ -88,7 +107,7 @@ def line(m, l):
         elif kind == 'sandbags':
             n = max(2, round(long / .66))
             for k in range(3):
-                for i in range(n - k % 2): p = a + along * (long / n) * (i + .5 + .5 * (k % 2)); m.box((p.x, p.y, .19 + k * .34), (.62, .46, .33), 'stone', turn, jitter=.03)
+                for i in range(n - k % 2): p = a + along * (long / n) * (i + .5 + .5 * (k % 2)); m.box((p.x, p.y, .19 + k * .34), (.62, .46, .33), 'bank', turn, jitter=.05)
         elif kind == 'wire':
             n = max(1, round(long / 1.6)); side = along.cross(V((0, 0, 1)))
             for i in range(n + 1):

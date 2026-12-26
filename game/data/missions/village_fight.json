@@ -1,5 +1,7 @@
 {
   "name": "The village fight", "level": "village", "win": {"kind": "all_out"},
+  "briefing": "Four of them hold the village. Take them all out, one by one or all at once.", "goal": "Out: %d of 4",
+  "won": "The village is quiet.", "lost": "All four are out. The village stays theirs.",
   "soldiers": [
     {"name": "Corin", "type": "scout", "hex": [6, 21], "facing": 0},
     {"name": "Harker", "type": "rifleman", "hex": [4, 20], "facing": 0},

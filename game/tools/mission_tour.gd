@@ -1,0 +1,542 @@
+class_name MissionTour
+extends RefCounted
+## The tour's parts `mission` (fingers, taps, tags and the actions) and `stealth` (hiding, being seen, winning and losing): plays the screen of the new game with real touches, checks what docs/INTERFACE.md promises (section 9), and takes pictures.
+## Most scenes put a few soldiers where they are needed, in the real village. Runs with --fixed-fps, so seconds are those of the game.
+
+const LEVEL := "village"
+const CALLS := 100  ## The limit of #158.
+
+var tour: SceneTree  ## tools/tour.gd
+var main: Control
+var f: Fingers
+var s: MissionScreen
+var slowest: float = 0.0  ## Of your own actions.
+var slowest_turn: float = 0.0
+var most_calls: int = 0
+
+
+func _init(tour_: SceneTree, main_: Control) -> void:
+	tour = tour_
+	main = main_
+	f = Fingers.new(tour)
+	f.out = "res://../out/tour-20-"
+
+
+func check(ok: bool, what: String) -> void:
+	tour.check(ok, what)
+
+
+func play() -> void:
+	await _first_minute()
+	await _fingers_and_taps()
+	await _three_in_a_row()
+	await _pin_and_storm()
+	await _ground_actions()
+	_limits()
+
+
+func play_stealth() -> void:
+	await _silent()
+	await _into_the_red()
+	await _nothing_unknown()
+	await _rescue()
+	await _pages()
+	_limits()
+
+
+## What docs/INTERFACE.md and ADR-064 promise about speed.
+func _limits() -> void:
+	check(slowest <= 3.0, "in control again within 3 s after an action: %.1f at most" % slowest)
+	check(slowest_turn <= 10.0, "and within 10 s after End turn: %.1f at most" % slowest_turn)
+	check(most_calls <= CALLS, "the busiest picture takes %d draw calls, of at most %d" % [most_calls, CALLS])
+
+
+# --- Helpers ---
+
+
+func state() -> String:
+	return JSON.stringify(s.mission.to_dict())
+
+
+## Everything the player can read or see, apart from the drawing itself.
+func seen() -> String:
+	return str([s.map.shown(0), s.map.shown(1), s.bar.line, s.lamp.words, s.lamp.goal, s.lamp.state, s.signs.tags.map(func(tag: Dictionary) -> Array: return [tag.id, tag.text, tag.more, tag.back]),
+			s.signs.people.map(func(one: Dictionary) -> Array: return [one.id, one.strength, one.mark, one.hidden, one.hears]), s.signs.steps, s.ink.routes, s._pale.size(), s.big.ask])
+
+
+func picture(name: String) -> void:
+	await f.picture(name)
+	most_calls = maxi(most_calls, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+
+
+func spot(column: int, row: int) -> int:
+	return s.mission.level.at(column, row)
+
+
+## A scene in the village: [type, column, row, facing, name] for each. Yours have a name.
+func scene(people: Array, with_seed: int = 1, change: Callable = Callable()) -> void:
+	var m := Mission.on(Level.named(LEVEL), with_seed)
+	m.id = "village_fight"
+	m.name = "The village fight"
+	m.level_id = LEVEL
+	m.win = {"kind": "all_out"}
+	for one: Array in people:
+		m.add(Squad.OURS if one.size() > 4 else Squad.THEIRS, one[0], m.level.at(one[1], one[2]), one[3], one[4] if one.size() > 4 else "")
+	if change.is_valid():
+		change.call(m)
+	m.look_round()
+	await _open(m)
+
+
+func _open(m: Mission) -> void:
+	s = MissionScreen.new()
+	s.open(m)
+	main._swap(s)
+	s.closed.connect(main.home)
+	s.again.connect(func() -> void: main.trial())
+	f.screen = s
+	await f.wait(0.3)
+	if s._sheet.buttons.has("Start"):
+		await f.press(s._sheet.buttons["Start"])
+
+
+## Waits for the playback of your own action.
+func done() -> void:
+	slowest = maxf(slowest, await f.ready())
+
+
+func choose(id: int) -> void:
+	await f.press(s.bar.soldiers[id])
+	await f.wait(0.4)
+
+
+func end_turn() -> void:
+	await f.press(s.bar.end)
+	await f.wait(0.35)
+	await f.press(s.bar.end)
+	slowest_turn = maxf(slowest_turn, await f.ready())
+
+
+## Whether every tag shows the number that the rules use, from where he would stand.
+func honest() -> bool:
+	var tags := s.signs.tags.filter(func(tag: Dictionary) -> bool: return tag.text != "")
+	return not tags.is_empty() and tags.all(func(tag: Dictionary) -> bool:
+		var chance: int = s.mission.preview(s.selected, s.action, tag.id, s.ghost).chance
+		return tag.text == ("SURE" if chance == 100 else "%d%%" % chance))
+
+
+## Whether no tag lies over a soldier, a ? or !, a panel or another tag.
+func apart() -> bool:
+	var rects: Array[Rect2] = []
+	for tag in s.signs.tags:
+		if s.signs.tag_rect(tag.id).has_area():
+			rects.append(s.signs.tag_rect(tag.id))
+	if s.big.visible:
+		rects.append(s.big.get_global_rect())
+	for i in rects.size():
+		for other: Rect2 in s.signs.bodies() + s.signs.mark_rects() + s.signs.panels + rects.slice(i + 1):
+			if rects[i].grow(-2).intersects(other):
+				print("     covers: ", rects[i], other)
+				return false
+	return true
+
+
+# --- The scenes ---
+
+
+## From the home page into the real mission, with the three hints.
+func _first_minute() -> void:
+	var texts := main.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+	check(texts.find("New: trial") >= 0 and texts.find("New: trial") < texts.find("Battles"), "the trial is above the battles on the home page")
+	main.trial(7)
+	s = main._screen
+	f.screen = s
+	await f.wait(0.4)
+	await picture("brief")
+	check(s._sheet.buttons.has("Start"), "a briefing of one sentence comes first")
+	await f.press(s._sheet.buttons["Start"])
+	await picture("start")
+	check(s.signs.hint.get("text", "").begins_with("Tap"), "hint 1: " + s.signs.hint.get("text", ""))
+	check(s._foes().any(func(foe: Squad) -> bool: return s.room().has_point(f.body(foe.id))), "the first look has an enemy in it")
+	await choose(f.called("Harker"))
+	check(s.signs.hint.has("tag"), "hint 3, as he has somebody to shoot at: " + s.signs.hint.get("text", ""))
+	check(s.signs.hint.text.split(" ").size() <= 10, "of at most 10 words")
+	await picture("selected")
+
+
+## What a finger may and may not do.
+func _fingers_and_taps() -> void:
+	var before := state()
+	var middle := s.room().get_center()
+	s._on_tap(Vector2(-5000, -5000), Vector2(-9000, -9000))  # Lets go of Harker.
+	var looked := s.view.looks_at()
+	for from: Vector2 in [middle, f.body(1), f.body(6)]:
+		await f.swipe(from, from + Vector2(-160, -60))
+		await f.swipe(from, from + Vector2(150, 70))
+	var zoom := s.view.zoom()
+	await f.pinch(middle, 120, 260)
+	check(s.view.zoom() > zoom and s.view.looks_at() != looked, "one finger moves the view, two zoom")
+	check(state() == before and s.selected == -1 and s.target == -1 and s.ghost == -1, "and never select, move or shoot")
+	s.view.zoom_to(zoom)
+	s._first_look()
+	# One tap, and two quick ones.
+	var harker := f.called("Harker")
+	await f.tap(f.body(harker))
+	check(s.selected == harker, "a tap on a soldier selects him")
+	await f.wait(0.4)
+	var hex := spot(8, 18)
+	var at := f.hex_at(hex)
+	await f.tap(at)
+	check(s.ghost == hex and s.ink.path.size() > 1, "a tap on a hex shows a ghost there, and the path")
+	await f.tap(at)
+	await f.tap(at)
+	check(state() == before, "more taps within 0.3 s change nothing")
+	check(honest(), "the tags show the chances from the ghost, as the rules have them")
+	await picture("ghost")
+	await f.tap(f.body(6))
+	check(s.target == 6 and s.big.visible, "a tap on an enemy opens the large tag")
+	await f.tap(f.body(6))
+	check(state() == before, "and a quick second tap doesn't fire")
+	await f.wait(0.4)
+	await f.tap(at)
+	check(s.target == -1 and s.ghost == hex and state() == before, "back to the ghost, still nothing has happened")
+	# Move in three taps: him, the place, again.
+	s._on_tap(Vector2(-5000, -5000), Vector2(-9000, -9000))
+	s._on_tap(Vector2(-5000, -5000), Vector2(-9000, -9000))
+	check(s.selected == -1, "a tap beside everything lets go")
+	await f.wait(0.4)
+	await f.tap(f.body(harker))
+	await f.wait(0.4)
+	await f.tap(at)
+	await f.tap_again(at)
+	await f.wait(0.5)
+	await picture("sneaks")
+	check((s.views[harker] as SoldierView).pose == "sneak", "he sneaks along the path")
+	await done()
+	check(s.mission.soldiers[harker].hex == hex and s.selected == harker, "three taps: he has moved, and stays selected")
+	check(honest(), "the tags show the chances from here")
+	# Shoot in three taps, of which the first was his selection.
+	await f.tap(f.body(6))
+	await f.wait(0.2)
+	await picture("large-tag")
+	check(apart(), "the large tag covers nobody")
+	check(s.big.ask.chance == "SURE" and s.big.ask.unseen, "from hiding it is sure, if unseen")
+	var strength := s.mission.soldiers[6].strength
+	await f.tap_again(f.body(6))
+	check(s.busy and s.mission.soldiers[6].strength < strength, "the second tap fires")
+	await f.wait(0.42)
+	await picture("shot")
+	var going := state()
+	await f.tap(f.body(6))
+	check(state() == going and s.playback.hurried, "a tap while something plays only makes it faster")
+	await done()
+	check(s.mission.soldiers[harker].acted and s.selected == -1, "and he is done")
+	await f.wait(0.4)
+	await picture("after")
+	# End turn says who is left.
+	before = state()
+	await f.press(s.bar.end)
+	await f.press(s.bar.end)
+	check(state() == before and "Corin" in s.bar.line and "Harker" not in s.bar.line, "End turn first says who can still act: " + s.bar.line)
+	await f.wait(0.35)
+	await f.press(s.bar.end)
+	slowest_turn = maxf(slowest_turn, await f.ready())
+	check(s.mission.turn == 2, "and then ends it")
+	await f.wait(0.4)
+	await picture("turn-2")
+
+
+## Three enemies side by side, in the open and in the know: tags, a hit and a miss.
+func _three_in_a_row() -> void:
+	for with_seed in range(1, 30):  # A seed with a miss first and then a hit.
+		var probe := Mission.on(Level.named(LEVEL), with_seed)
+		probe.is_open = true
+		probe.win = {}
+		probe.add(Squad.OURS, "rifleman", probe.level.at(12, 17), 0, "Harker")
+		probe.add(Squad.OURS, "rifleman", probe.level.at(12, 18), 0, "Vale")
+		probe.add(Squad.THEIRS, "enemy_rifleman", probe.level.at(18, 17), 3)
+		var first: Dictionary = probe.act(0, "shoot", 2).filter(func(e: Dictionary) -> bool: return e.kind == "shot")[0]
+		var next: Dictionary = probe.act(1, "shoot", 2).filter(func(e: Dictionary) -> bool: return e.kind == "shot")[0]
+		if first.hit == 0 and next.hit == 1:
+			await scene([["rifleman", 12, 17, 0, "Harker"], ["rifleman", 12, 18, 0, "Vale"], ["enemy_rifleman", 18, 16, 3], ["enemy_rifleman", 18, 17, 3], ["enemy_rifleman", 18, 18, 3]], with_seed,
+					func(m: Mission) -> void: m.is_open = true)
+			break
+	await choose(0)
+	await f.show(spot(15, 17))
+	await f.wait(0.1)
+	await picture("three")
+	check(s.signs.tags.size() == 3 and honest(), "three enemies, three honest tags")
+	check(apart(), "that cover nobody and not each other")
+	await f.tap(f.hex_at(spot(14, 17)))
+	await picture("three-ghost")
+	check(s.signs.tags.all(func(tag: Dictionary) -> bool: return tag.back != "") and honest(), "from a ghost they also say who can shoot back")
+	check(apart(), "and still cover nothing")
+	await f.wait(0.4)
+	s._on_tap(Vector2(-5000, -5000), Vector2(-9000, -9000))
+	await choose(0)
+	await f.tap(f.body(3))
+	await f.wait(0.4)
+	var before := state()
+	await f.tap(f.body(4))
+	check(state() == before and s.target == 4, "a second tap on another enemy is a new preview")
+	await f.tap_again(f.body(4))
+	await f.wait(0.75)
+	await picture("miss")
+	await done()
+	check(s.mission.soldiers[4].strength == 6, "a miss")
+	await choose(1)
+	await f.tap(f.body(3))
+	await f.tap_again(f.body(3))
+	await f.wait(0.75)
+	await picture("hit")
+	await done()
+	check(s.mission.soldiers[3].strength < 6, "a hit")
+	await end_turn()
+	await f.wait(0.4)
+	await picture("shot-at")
+	check(not s.effects.lines.is_empty(), "the shots at you stay on the map")
+
+
+## Brandt pins, Harker storms. And what can't be done says why.
+func _pin_and_storm() -> void:
+	await scene([["rifleman", 14, 18, 0, "Harker"], ["gunner", 10, 18, 0, "Brandt"], ["scout", 9, 20, 0, "Corin"], ["enemy_rifleman", 17, 18, 3], ["enemy_rifleman", 28, 22, 3]], 3, func(m: Mission) -> void:
+		for one in m.soldiers:
+			one.exposed = one.side == Squad.OURS
+		for g: Group in m.groups.values():
+			g.mark = "!")
+	var silent := 0
+	for id in 3:
+		await choose(id)
+		for one in s.mission.actions(id):
+			if one.problem != "":
+				await f.press(s.bar.actions[one.action])
+				if s.bar.line != one.tip or one.tip == "" or one.problem.split(" ").size() > 2:
+					silent += 1
+	check(silent == 0, "every action that can't be used says why in two words, and what helps")
+	await choose(0)
+	await f.press(s.bar.actions["storm"])
+	check("Brandt can pin him" in s.bar.line, "such as: " + s.bar.line)
+	await picture("why-not")
+	# Four taps: him, the action (its one target shows at once), again.
+	await choose(1)
+	await f.press(s.bar.actions["suppress"])
+	if s.target == -1:
+		await f.tap(f.body(3))
+	check(s.target == 3 and s.big.visible, "Suppress shows what it does")
+	await f.wait(0.35)
+	await picture("suppress")
+	await f.tap(s.big.get_global_rect().get_center())
+	check(s.busy, "the large tag is itself a button")
+	await f.wait(0.5)
+	await picture("suppressing")
+	await done()
+	check(s.mission.soldiers[3].pinned != Squad.FREE, "Brandt has pinned him")
+	await choose(0)
+	await f.tap(f.hex_at(spot(16, 18)))
+	await f.wait(0.4)
+	await f.press(s.bar.actions["storm"])
+	check(s.target == 3 and s.big.ask.chance == "SURE", "from the ghost next to him the storm is sure")
+	await f.wait(0.35)
+	await picture("storm")
+	await f.tap(s.big.get_global_rect().get_center())
+	await f.wait(1.0)
+	await picture("storming")
+	await done()
+	check(s.view._roofs[s.mission.level.houses[s.mission.level.house[spot(17, 21)]]].pale, "the roof before them is pale")
+	check(s.mission.soldiers[3].is_out() and s.mission.soldiers[0].hex == spot(17, 18), "Harker goes there, storms, and stands on his hex")
+	await picture("stormed")
+
+
+## A lane, a grenade near a friend, turning, and the roof of a house.
+func _ground_actions() -> void:
+	await scene([["gunner", 11, 18, 0, "Brandt"], ["rifleman", 17, 21, 0, "Harker"], ["rifleman", 13, 19, 0, "Vale"], ["enemy_rifleman", 15, 18, 3]], 5)
+	await choose(1)
+	await f.wait(0.3)
+	check(s.view._roofs[s.mission.level.houses[s.mission.level.house[spot(17, 21)]]].open, "the roof is off where Harker is")
+	await picture("inside")
+	await choose(0)
+	await f.press(s.bar.actions["lane"])
+	var lane := spot(16, 16)
+	await f.tap(f.hex_at(lane))
+	check(s.target >= 0 and not s.signs.wedges.is_empty(), "a tap shows a lane, with arrows to turn it")
+	await f.wait(0.35)
+	await picture("lane")
+	var was := s.target
+	var way: int = s.signs.wedges.ways[0]
+	await f.tap(s.view.to_screen(LevelProjection.to_picture(s.signs.wedges.at + Vector2.from_angle(way * TAU / 6) * 220.0)))
+	check(s.target != was and s.target % 6 == way, "an arrow turns it")
+	await f.wait(0.35)
+	await f.tap(f.hex_at(Plans.lane_hexes(s.mission, s.target)[0]))
+	await done()
+	check(s.mission.soldiers[0].lane.size() == 6, "and a tap on it lays it")
+	await picture("lane-lies")
+	await choose(2)
+	await f.press(s.bar.actions["grenades"])
+	await f.wait(0.35)
+	await picture("grenades")
+	var close := -1
+	for hex in s._places:
+		if s.mission.level.distance(hex, spot(13, 19)) == 1:
+			close = hex
+	await f.tap(f.hex_at(close))
+	check(not s.big.ask.friends.is_empty(), "the tag says that it hits a friend: " + s.bar.line)
+	await f.wait(0.35)
+	await picture("friend")
+	var before := state()
+	await f.tap(f.hex_at(close))
+	await f.tap(s.big.get_global_rect().get_center())
+	check(state() == before, "a tap isn't enough for that")
+	f.touch(0, s.big.get_global_rect().get_center(), true)
+	await f.wait(0.6)
+	f.touch(0, s.big.get_global_rect().get_center(), false)
+	check(s.busy, "holding the tag for half a second is")
+	await f.wait(0.45)
+	await picture("grenade")
+	await done()
+	await choose(1)
+	await f.tap(f.body(1))
+	check(s.turning, "a tap on the selected soldier shows six arrows")
+	await f.wait(0.35)
+	await picture("turning")
+	await f.tap(s.view.to_screen(LevelProjection.to_picture(s.signs.wedges.at + Vector2.from_angle(2 * TAU / 6) * 200.0)))
+	await done()
+	check(s.mission.soldiers[1].facing == 2, "and an arrow turns him")
+
+
+## A guard looks the other way. Corin sneaks up and takes him down, and nobody notices.
+func _silent() -> void:
+	await scene([["scout", 13, 18, 0, "Corin"], ["enemy_rifleman", 17, 18, 0], ["enemy_rifleman", 19, 15, 0]], 9)
+	await choose(0)
+	var next := spot(16, 18)
+	await f.tap(f.hex_at(next))
+	check(s.plan.hidden == 1 and s.plan.hears.is_empty() and s.plan.eyes.is_empty(), "the preview: sneaks, unseen and unheard")
+	await f.wait(0.4)
+	await picture("sneak-up")
+	await f.tap(f.hex_at(next))
+	await done()
+	await f.press(s.bar.actions["takedown"])
+	check(s.target == 1 and s.big.ask.noise == "Silent" and s.big.ask.chance == "SURE", "a sure takedown, and silent")
+	await f.wait(0.35)
+	await picture("takedown")
+	s.sound.made.clear()
+	await f.tap(f.body(1))
+	await f.wait(0.3)
+	await picture("takes-down")
+	await done()
+	check(s.mission.soldiers[1].is_out() and s.mission.is_hidden(0) and s.shown[2].mark == "", "he is out, and nobody knows")
+	check(not ("rifles" in s.sound.made or "mg" in s.sound.made or "burst" in s.sound.made), "no shot was heard")
+	await picture("silence")
+
+
+## On purpose into the red. The preview says who sees him, and that is what happens.
+func _into_the_red() -> void:
+	await scene([["scout", 11, 18, 0, "Corin"], ["rifleman", 9, 17, 0, "Harker"], ["enemy_rifleman", 19, 18, 3], ["enemy_rifleman", 27, 16, 3], ["enemy_rifleman", 22, 12, 2]], 4)
+	await picture("red")
+	await _grey("red")
+	await choose(0)
+	var hex := spot(16, 18)
+	await f.tap(f.hex_at(hex))
+	var foretold: Array = s.plan.eyes.filter(func(eye: Dictionary) -> bool: return eye.sees == 1).map(func(eye: Dictionary) -> int: return eye.id)
+	check(2 in foretold and not s.signs.steps.is_empty(), "the preview has eyes on the steps in red: " + s.bar.line)
+	await picture("into-red")
+	await f.tap_again(f.hex_at(hex))
+	await done()
+	check(s.shown[2].mark == "!" and s.mission.groups.values().any(func(g: Group) -> bool: return g.knows.has(0)), "he saw him, as foretold")
+	await picture("seen")
+	await _grey("seen")
+	await choose(1)
+	await f.press(s.bar.actions["distract"])
+	await end_turn()
+	await f.wait(0.4)
+	await picture("found")
+	s.view.look_at_ground(Vector2(400, 2900))
+	await f.wait(0.1)
+	await picture("arrows")
+
+
+func _grey(name: String) -> void:
+	var image := tour.root.get_texture().get_image()
+	image.convert(Image.FORMAT_L8)
+	image.save_png(ProjectSettings.globalize_path(f.out + name + "-grey.png"))
+
+
+## The same scene with an enemy that nobody has seen, at two places. The screen may not differ.
+func _nothing_unknown() -> void:
+	var told: Array[String] = []
+	for column in [31, 34]:
+		await scene([["scout", 11, 18, 0, "Corin"], ["enemy_rifleman", 19, 18, 3], ["enemy_rifleman", column, 5, 3]], 4)
+		check(s.mission.known(Squad.OURS).size() == 2, "an enemy at column %d that nobody sees" % column)
+		var all := seen()
+		await choose(0)
+		all += seen()
+		for hex: int in [spot(15, 17), spot(14, 20)]:
+			await f.tap(f.hex_at(hex))
+			await f.wait(0.35)
+			all += seen()
+		await f.tap(f.body(1))
+		all += seen()
+		for action: String in ["distract", "takedown"]:
+			await f.press(s.bar.actions[action])
+			all += seen()
+		told.append(all)
+		check(not s.views.has(2) and s.signs.people.size() == 2, "isn't drawn")
+	check(told[0] == told[1], "and changes nothing on the screen")
+
+
+## One of yours goes down. The screen says so, and a friend rescues him.
+func _rescue() -> void:
+	await scene([["rifleman", 9, 18, 0, "Harker"], ["scout", 14, 18, 0, "Corin"], ["enemy_rifleman", 17, 18, 3]], 2, func(m: Mission) -> void:
+		m.soldiers[1].strength = 1
+		m.is_open = true)
+	await end_turn()
+	await f.wait(0.4)
+	check(s.mission.soldiers[1].is_down() and s.shown[1].down == 2 and s.mission.over == "", "Corin is down, with 2 turns to rescue him")
+	await picture("down")
+	await f.tap(f.body(1))
+	check("down" in s.bar.line and s.target == -1, "a tap on him says what it takes: " + s.bar.line)
+	await choose(0)
+	await f.tap(f.hex_at(spot(13, 18)))
+	await f.wait(0.4)
+	await f.tap(f.body(1))
+	check(s.action == "rescue" and s.big.visible, "with someone next to him a tap on him is a rescue")
+	await f.wait(0.35)
+	await picture("rescue")
+	await f.tap(s.big.get_global_rect().get_center())
+	await done()
+	check(not s.mission.soldiers[1].is_out() and s.shown[1].strength > 0, "and he is back")
+	await picture("rescued")
+
+
+## How it ends: a win, Again, a loss, Back. And the menu.
+func _pages() -> void:
+	await scene([["scout", 13, 18, 0, "Corin"], ["enemy_rifleman", 14, 18, 0]], 9)
+	await choose(0)
+	await f.press(s.bar.actions["takedown"])
+	await f.wait(0.35)
+	await f.tap(f.body(1))
+	await done()
+	await f.wait(0.2)
+	check(s.mission.over == "won" and is_instance_valid(s._sheet) and s._sheet.buttons.keys() == ["Again", "Back"], "won, with Again and Back")
+	await picture("won")
+	await f.press(s._sheet.buttons["Again"])
+	await f.wait(0.3)
+	s = main._screen
+	f.screen = s
+	check(s.mission.turn == 1 and s.mission.over == "" and s._sheet.buttons.has("Start"), "Again starts it from the briefing")
+	await f.press(s._sheet.buttons["Start"])
+	await f.press(s.menu)
+	await f.wait(0.1)
+	await picture("menu")
+	main.back()
+	check(not is_instance_valid(s._sheet) or s._sheet == null, "the back button closes the menu")
+	await scene([["scout", 14, 18, 0, "Corin"], ["enemy_rifleman", 17, 18, 3], ["enemy_gunner", 17, 16, 3]], 2, func(m: Mission) -> void:
+		m.soldiers[0].strength = 1
+		m.is_open = true)
+	for i in 6:
+		if s.mission.over == "":
+			await end_turn()
+	await f.wait(0.2)
+	check(s.mission.over == "lost" and s._sheet.buttons.has("Again"), "lost, with a page")
+	await picture("lost")
+	await f.press(s._sheet.buttons["Back"])
+	check(main._page == "home", "Back leads home")

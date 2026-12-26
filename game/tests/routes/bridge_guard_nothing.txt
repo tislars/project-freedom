@@ -1,0 +1,6 @@
+# Nobody does anything for twenty turns: nothing is won, and nothing breaks.
+mission bridge_guard
+seed 1
+turn 21
+expect going
+expect losses 0

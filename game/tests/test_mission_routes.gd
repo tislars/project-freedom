@@ -112,6 +112,17 @@ func test_the_ways_through_each_mission() -> void:
 			yes(route.cost() < ways[mission + "_wait"].cost(), "%s %s does better than waiting: %s" % [mission, way, route.summary()])
 
 
+## A mission can begin in more than one way, and a saved one remembers how.
+func test_where_yours_start_and_which_routes_they_walk() -> void:
+	var data := {"name": "Test", "level": "test_yard", "soldiers": [{"name": "Corin", "type": "scout"}], "starts": [{"id": "west", "name": "West", "hexes": [[1, 1, 2], [2, 1, 0]]}, {"id": "east", "name": "East", "hexes": [[3, 1, 4]]}],
+			"sets": [{"enemies": [{"type": "enemy_rifleman", "hex": [5, 1], "facing": 0}]}, {"enemies": []}]}
+	for want: Array in [[4, {}, 1, 2, 1, "west", 0], [5, {}, 1, 2, 0, "west", 1], [5, {"start": "east", "set": 0}, 3, 4, 1, "east", 0], [4, {"start": "nowhere", "set": 3}, 1, 2, 0, "west", 1]]:
+		var m := Mission.from_data(Setup.fill(data, want[0], want[1]), want[0])
+		same([m.level.column(m.soldiers[0].hex), m.soldiers[0].facing, m.soldiers.size() - 1, m.setup], [want[2], want[3], want[4], {"start": want[5], "set": want[6]}], "seed %d, %s" % [want[0], want[1]])
+		same(Mission.from_dict(JSON.parse_string(JSON.stringify(m.to_dict()))).setup, m.setup, "saved")
+	yes(not data.has("setup") and not data.soldiers[0].has("hex"), "the data stays as it was")
+
+
 ## Places, posts and stops that a mission names must be there.
 func test_all_missions_name_what_is_there() -> void:
 	for file in DirAccess.get_files_at("res://data/missions"):
@@ -130,9 +141,10 @@ func test_all_missions_name_what_is_there() -> void:
 		for edge: String in data.get("exits", []):
 			yes(level.edges.has(edge), "%s: exit %s" % [file, edge])
 		var spots: Array = win.get("soldiers", []).map(func(d: Dictionary) -> Array: return d.hex)
-		for d: Dictionary in data.enemies:
-			yes(d.get("role", "") in ["", "reserve"], file + ": a role that exists")
-			spots.append_array(d.get("route", []) + ([d.alarm_post] if d.has("alarm_post") else []))
+		for enemies: Array in [data.get("enemies", [])] + data.get("sets", []).map(func(one: Dictionary) -> Array: return one.enemies):
+			for d: Dictionary in enemies:
+				yes(d.get("role", "") in ["", "reserve"], file + ": a role that exists")
+				spots.append_array(d.get("route", []) + ([d.alarm_post] if d.has("alarm_post") else []))
 		for d: Dictionary in data.get("alarm", {}).get("wave", []):
 			spots.append_array([d.hex, d.goal])
 		for spot: Array in spots:

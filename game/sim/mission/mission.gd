@@ -6,6 +6,7 @@ extends RefCounted
 
 var id: String  ## Its file in data/missions/.
 var name: String
+var setup: Dictionary = {}  ## How it began: "start" and "set", when there was a choice. Give it to start() to play the same again.
 var level_id: String
 var level: Level
 var soldiers: Array[Squad] = []
@@ -31,9 +32,9 @@ var _stops: bool = false  ## Whether the last step brought an enemy into view th
 var _events: Array[Dictionary] = []  ## What has happened in the action that is going on.
 
 
-## Starts a mission from data/missions/.
-static func start(mission_id: String, with_seed: int) -> Mission:
-	var m := from_data(JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/%s.json" % mission_id)), with_seed)
+## Starts a mission from data/missions/. `choice` is where yours start and which routes the enemy has, see Setup.
+static func start(mission_id: String, with_seed: int, choice: Dictionary = {}) -> Mission:
+	var m := from_data(Setup.fill(Setup.read(mission_id), with_seed, choice), with_seed)
 	m.id = mission_id
 	return m
 
@@ -43,6 +44,7 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 	var m := on(on_level if on_level else Level.named(data.level), with_seed)
 	m.name = data.name
 	m.level_id = data.get("level", "")
+	m.setup = whole(data.get("setup", {}))
 	m.win = whole(data.get("win", {}))
 	m.is_open = data.get("open", false)
 	m.exits = PackedStringArray(data.get("exits", []))
@@ -378,7 +380,7 @@ func end_turn() -> Array[Dictionary]:
 
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
-	return {"version": 2, "id": id, "name": name, "level": level_id, "win": win.duplicate(true), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
+	return {"version": 2, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
 			"charges": charges.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
@@ -389,6 +391,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	var m := on(on_level if on_level else Level.named(d.level), (d.seed as String).to_int())
 	m.id = d.id
 	m.name = d.name
+	m.setup = whole(d.get("setup", {}))
 	m.level_id = d.level
 	m.win = whole(d.win)
 	m.job = Job.from_dict(d.job)

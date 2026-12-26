@@ -104,6 +104,8 @@ New rules add new kinds, so skip a kind you don't know.
 
 `game/data/missions/<id>.json`: `name`, `level` (a file in `data/levels/`), `win` (below), `soldiers` and `enemies`, each with `type`, `hex` [column, row] and `facing`, and yours with a `name`, and a `strength` if that isn't full.
 
+For the screen it also has `briefing` (the job in one sentence), `goal` (the same in a few words, for under the lamp, `%d` is how many enemies are out) and `won` and `lost` (what the last page says).
+
 | `win` | Won when |
 | --- | --- |
 | `{"kind": "all_out"}` | all enemies are out |
@@ -121,6 +123,21 @@ New rules add new kinds, so skip a kind you don't know.
 - `"alarm": {}`: the enemy calls, reports, misses who is gone and has an alarm. Without it each group is on its own. `"alarm": {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group"}]}` are the reinforcements: they appear on `hex` and go to `goal`.
 - An enemy with `"role": "reserve"` searches and attacks. A patrol with `"alarm_post": [column, row, facing]` goes there in the alarm, without one it stays where it is.
 - `"open": true`: everyone knows everyone from the start, and nobody can hide.
+
+**Where yours start, and which routes the enemy walks.** Both are left out when there is nothing to choose.
+
+```json
+"starts": [
+  {"id": "south", "name": "The south wood", "text": "Along the bank.", "hexes": [[12, 25, 0], [10, 26, 0]]},
+  {"id": "north", "name": "The north wood", "text": "Behind the church.", "hexes": [[10, 3, 1], [9, 4, 1]]}
+],
+"sets": [{"enemies": [...]}, {"enemies": [...]}]
+```
+
+- `starts`: `hexes` has [column, row, facing] for each soldier, in the order of `soldiers`, who then need no `hex` and `facing` of their own. It may have more than there are soldiers. The first start is the one to propose.
+- `sets`: each has its own `enemies`, and may have its own `alarm`. They take the place of those of the mission.
+- `Mission.start("halden", seed, {"start": "north", "set": 1})` begins with that choice. Without `start` it is the first one, without `set` the seed decides. `m.setup` says what it became, also after loading. Give it to `start()` for *Again*, and with `set` one higher for *Play another way*.
+- To ask before the mission starts: `Setup.starts("halden")` gives `id, name, text, hexes` (hexes as numbers, for the map) and `Setup.sets("halden")` how many sets there are.
 
 ## A way through a mission, as a test
 
@@ -142,6 +159,7 @@ expect won
 expect losses 0
 ```
 
+- `start north` and `set 1` under `mission` choose how it begins. The routes against the second set of Halden are called `halden_b_quiet` and so on.
 - `turn 3` ends turns until it is turn 3. After `#` and a space comes a remark.
 - **Going:** `move 9,8` goes there, `sneak 9,8` too but it is wrong if that is a walk, `towards 9,8` and `creep 9,8` go as far as they can this turn, `face 3` turns.
 - **Doing:** any action by the name it has in the rules: `shoot`, `suppress`, `storm`, `takedown`, `observe`, `rescue` with a soldier, `grenades`, `distract`, `charge`, `open` with a hex, `lane 9,8 0` with a direction, `work`, `leave`, and `set_off` with or without a hex.

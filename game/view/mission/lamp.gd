@@ -1,0 +1,44 @@
+class_name Lamp
+extends Control
+## The only panel over the map, top left: a lamp that says how much they know, the turn, and the job. The alarm gets its place here.
+
+var state: String = "quiet":  ## quiet, wonder or alert
+	set(value):
+		state = value
+		queue_redraw()
+var words: String = "":
+	set(value):
+		words = value
+		_fit()
+var goal: String = "":
+	set(value):
+		goal = value
+		_fit()
+
+
+var pen: Ink  ## Only while drawing.
+
+
+func _init() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+
+
+func _fit() -> void:
+	size = Vector2(maxf(Paper.wide(words, 30), Paper.wide(goal, 23, Paper.plain)) + 84, 78)
+	queue_redraw()
+
+
+func _draw() -> void:
+	pen = Ink.on(self)
+	Paper.sheet(pen, Rect2(Vector2.ZERO, size), Paper.of("sheet"), Paper.of("ink"))
+	var at := Vector2(35, 39)
+	pen.draw_circle(at, 18, Paper.of("theirs") if state == "alert" else Color("f2c14b") if state == "wonder" else Paper.of("wash"))
+	pen.draw_circle(at, 18, Paper.of("ink"), false, 3.0)
+	if state != "quiet":
+		for i in 8:
+			var way := Vector2.from_angle(i * TAU / 8)
+			pen.draw_line(at + way * 22, at + way * (28 if i % 2 == 0 else 26), Paper.of("ink"), 2.5)
+		Paper.write(pen, at + Vector2(0, 10), "!" if state == "alert" else "?", 28, Paper.of("sheet" if state == "alert" else "ink"), Paper.title, true)
+	Paper.write(pen, Vector2(68, 34), words, 30, Paper.of("ink"))
+	Paper.write(pen, Vector2(68, 62), goal, 23, Paper.of("ink"), Paper.plain)
+	pen.done()
