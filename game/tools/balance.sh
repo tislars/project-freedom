@@ -1,0 +1,23 @@
+#!/bin/sh
+# Plays every mission many times with the real rules and prints how it went, one process for each mission and way.
+# GAMES=40 is the number of games each, 20 if not given. FROM=1 is the first seed, JOBS=3 how many at once.
+# MAPS="halden halden_b" are the missions, "_b" with the second set of routes. MAPS=campaign plays whole campaigns.
+# WAYS="quiet fight": quiet, ambush, open, wait, fight for the commander alone, or camp to lie still and only shoot back first. For a campaign also mixed.
+# TUNE="senses.noise.2=6" tries other numbers of units.json, only for this run.
+# The games are kept in out/balance/, or in OUT. "balance.sh sum FILE..." adds up files, also of several shards.
+cd "$(dirname "$0")/.." || exit 1
+play() { godot --headless --path . -s res://tools/balance.gd -- "$@"; }
+if [ "$1" = sum ]; then
+	shift
+	play sum "$@" | grep -v "^Godot Engine"
+	exit
+fi
+export GAMES="${GAMES:-20}" FROM="${FROM:-1}" OUT="${OUT:-$PWD/../out/balance}"
+MAPS=${MAPS:-millbrook millbrook_b halden halden_b ostrel ostrel_b sorrel sorrel_b orrin orrin_b brannock brannock_b}
+WAYS=${WAYS:-quiet ambush open wait fight}
+mkdir -p "$OUT"
+for map in $MAPS; do for way in $WAYS; do echo "$map $way"; done; done |
+	xargs -P "${JOBS:-3}" -L 1 sh -c 'godot --headless --path . -s res://tools/balance.gd -- "$0" "$1" "$GAMES" "$FROM" | grep "^{" > "$OUT/$0-$1-$FROM.txt"'
+set --
+for map in $MAPS; do for way in $WAYS; do set -- "$@" "$OUT/$map-$way-$FROM.txt"; done; done
+play sum "$@" | grep -v "^Godot Engine"

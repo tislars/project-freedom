@@ -53,7 +53,7 @@ They report every 4 turns. A missing group draws the reserve to where it last re
 | **Open,** second set, from the north | 28 of 40 | 8.1 | 2.3 | 32 |
 | *Only waiting,* second set | 0 of 40 | | 5 | 48 |
 
-Turns are those of the missions that were won. Strength is out of 48. *Only waiting* stays put for nine turns, takes loners who come by, and then goes in.
+Turns are those of the missions that were won. Strength is out of 48. *Only waiting* stays put for nine turns, takes loners who come by, and then goes in. It never shoots back in those nine turns, and that is why it always loses. *Camp* does shoot back once it is found: it won 60 of 60, with 0.5 men lost (`game/tools/balance.sh`, v0.9).
 
 **Quiet, first set.** T2: Corin takes the guard at the hedge. T4: he is missed, and the reserve goes there, while you slip through the boathouse. T5: Corin takes the patrol on the bank. T6: he takes the guard on the bridge, and Marek places the charge. T7: blow it.
 
