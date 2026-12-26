@@ -1593,7 +1593,7 @@ func _show_hint() -> void:
 		_news_since = _clock
 	if not news.is_empty():
 		_saw_down = _saw_down or news.key == "down"
-		signs.hint = {"text": news.text, "near": views[news.id], "above": 78 if news.key == "report" else 20}  # The word "Reports" is still there.
+		signs.hint = {"text": news.text, "near": views[news.id], "above": 78 if news.key in ["report", "down"] else 20}  # The word "Reports" or "Down" is still there.
 		return
 	if _hints >= 3:
 		return
