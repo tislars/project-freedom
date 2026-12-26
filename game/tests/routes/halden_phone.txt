@@ -1,0 +1,27 @@
+# The telephone on the square calls the lorries. A grenade is heard by everyone, but the alarm that follows stays without them. Then shoot who came to look for the guard.
+mission halden
+seed 14
+set 0
+start north
+turn 2
+  Corin observe Orchard
+turn 3
+  Corin sneak 13,3 ; takedown Orchard
+  Marek towards 12,2
+  Harker towards 14,1
+  Vale towards 14,1
+  Brandt towards 11,2
+turn 4
+  Corin sneak 15,0
+  Marek towards 18,1
+  Harker towards 20,1
+  Vale towards 18,1
+  Brandt towards 15,1
+turn 5
+  Marek shoot #11
+  Vale shoot #11
+  Harker move 20,5 ; grenades 20,11
+  Brandt shoot #12
+  Corin shoot #12
+fight 14
+expect won

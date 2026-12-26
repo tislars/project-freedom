@@ -34,6 +34,8 @@ var house: PackedInt32Array = []  ## The house each hex is in, or -1.
 var houses: PackedStringArray = []  ## Their ids.
 var places: Dictionary = {}  ## id -> PackedInt32Array of hexes
 var edges: Dictionary = {}  ## id -> PackedInt32Array of hexes
+var telephone: int = -1  ## The hex where the telephone stands that calls the reinforcements, or -1.
+var is_cut_off: bool = false  ## It is broken.
 var next: PackedInt32Array = []  ## Six for each hex: where a step in that direction ends, or -1.
 
 var _from: Level = null  ## The level this one was changed from.
@@ -82,10 +84,10 @@ static func from_data(data: Dictionary) -> Level:
 
 
 ## This level after something in it was opened or broken. A change is {"kind", "x", "y"}: "cut" makes a hole in wire and hedges, "unlock" opens a locked door there, "blast" breaks every wall and line around it.
-## {"kind": "gone", "hexes"} takes away a bridge. It uses again what was worked out before, so this is fast.
+## {"kind": "gone", "hexes"} takes away a bridge, and "telephone" is the end of that. It uses again what was worked out before, so this is fast.
 func changed(change: Dictionary) -> Level:
 	var it := Level.new()
-	for field: String in ["name", "cols", "rows", "count", "centres", "house", "houses", "places", "edges", "_openings", "_has_door", "_polygons", "is_night", "_lights", "_warm"]:
+	for field: String in ["name", "cols", "rows", "count", "centres", "house", "houses", "places", "edges", "_openings", "_has_door", "_polygons", "is_night", "_lights", "_warm", "telephone", "is_cut_off"]:
 		it.set(field, get(field))
 	it._from = self
 	it.barriers = barriers.duplicate()
@@ -95,7 +97,9 @@ func changed(change: Dictionary) -> Level:
 	it._stand = _stand.duplicate()
 	it._seen.resize(count * count)
 	var hexes := {}  # Where the steps may be different.
-	if change.kind == "gone":
+	if change.kind == "telephone":
+		it.is_cut_off = true
+	elif change.kind == "gone":
 		for hex: int in change.hexes:
 			if ground[hex] == "bridge":
 				it.ground[hex] = "water"
@@ -460,6 +464,9 @@ func _read_hexes(data: Dictionary) -> void:
 			var p := centres[hex]
 			if p.x >= low.x and p.x <= high.x and p.y >= low.y and p.y <= high.y:
 				_near[hex].append(i)
+	for d: Dictionary in data.get("things", []):
+		if d.kind == "telephone":
+			telephone = hex_at(Vector2i(int(d.x), int(d.y)))
 	house.resize(count)
 	house.fill(-1)
 	_stand.resize(count)

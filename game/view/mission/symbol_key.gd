@@ -2,7 +2,7 @@ class_name SymbolKey
 extends Control
 ## The page in the menu with every sign that comes without a word beside it, and what it means.
 
-const HIGH := 47.0
+const HIGH := 41.0
 const MEANS: Array[Array] = [
 	["near", "Dark blue: he sneaks there", "ours"], ["hatched", "Red lines: they see you here", "theirs"],
 	["far", "Light blue: he walks there", "ours"], ["dotted", "Red dots: they notice you here", "theirs"],
@@ -16,6 +16,7 @@ const MEANS: Array[Array] = [
 	["out", "A hit puts him out for good", "ink"], ["round", "His round, a dot for each turn", "theirs"],
 	["pin", "Pinned: crawls, hardly hits", "ink"], ["next", "Pale: where he goes next", "theirs"],
 	["knock_out", "Out cold: he will wake up", "ink"], ["last", "Pale in a ring: last seen here", "theirs"],
+	["phone_cut", "Cut: no reinforcements can come", "ink"], ["phone", "Telephone: calls reinforcements", "theirs"],
 	["leave", "Done, hidden: can slip away", "ours"], ["line", "Inside it: too near to slip away", "theirs"]]
 
 

@@ -43,7 +43,8 @@
     {"kind": "gun", "x": 2480, "y": 1748, "turn": 180},
     {"kind": "shells", "x": 2480, "y": 1470},
     {"kind": "wheel", "x": 2700, "y": 420},
-    {"kind": "ferry", "x": 2860, "y": 1300}
+    {"kind": "ferry", "x": 2860, "y": 1300},
+    {"kind": "telephone", "x": 3040, "y": 219}
   ],
   "edges": [{"id": "west", "hexes": [[0, 5], [0, 6], [0, 7], [0, 8]]}],
   "places": [{"id": "mill", "name": "The mill", "hexes": [[11, 3]]}, {"id": "far_bank", "name": "The far bank", "hexes": [[19, 6]]}]

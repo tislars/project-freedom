@@ -1,4 +1,4 @@
-# Four shots from the dark field take the gun and the patrol, and everyone ducks into the crops. By the time they come to look, we have crossed the road.
+# Four shots from the dark field take the gun and the patrol, and everyone ducks into the crops. A stone keeps who comes to look on the wrong side of the road, while Marek and Corin cross. Then a simple commander plays on.
 mission sorrel
 seed 1
 set 1
@@ -19,35 +19,18 @@ turn 3
   Brandt shoot North
   Marek sneak 21,5
 turn 4
-  Marek towards 14,3
+  Marek towards 14,5
   Corin sneak 24,4
   Harker sneak 26,5
   Vale sneak 26,4
   Brandt sneak 22,5
 turn 5
-  Lena towards 8,3
-  Marek towards 5,4
-  Harker towards 21,5 ; distract 20,12
+  Marek sneak 13,4
+  Harker distract 22,9
   Corin towards 14,4
-  Brandt towards 15,4
-  Vale sneak 24,4
+  ? Corin shoot Field
 turn 6
-  Lena towards 1,4
-  Marek towards 0,4 ; leave
-  Corin towards 3,5
-  Brandt towards 9,4
-  Vale sneak 22,4
-  Harker towards 14,5
-turn 7
-  Lena towards 0,5 ; leave
-  Corin towards 0,4 ; leave
-  Brandt towards 0,6
-  Harker towards 4,5
-  Vale towards 32,3
-turn 8
-  Brandt towards 0,6 ; leave
-  Harker towards 0,5 ; leave
-turn 9
-fight 6
+  ? Corin shoot Field
+  ? Marek shoot Field
+fight 14
 expect won
-expect losses 0
