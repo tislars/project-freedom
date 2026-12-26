@@ -19,8 +19,8 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 | B | The village fight, the bridge guard, the speed test | Lars plays both ([#147](https://github.com/tislars/project-freedom/issues/147), [#151](https://github.com/tislars/project-freedom/issues/151)), and the speed on the tablet ([#158](https://github.com/tislars/project-freedom/issues/158)) |
 | C | Halden, with two starts and two sets of routes. *Ahead*, and the slowest frame in the menu | Gate C ([#152](https://github.com/tislars/project-freedom/issues/152)), 30 frames per second ([#52](https://github.com/tislars/project-freedom/issues/52)) |
 | D | The new home page, and the old game is gone | Gate D ([#153](https://github.com/tislars/project-freedom/issues/153)) |
-| E | Six missions, the road, wounds, skills, replacements, saving | Gate E, what a tank does, names for the two countries ([#154](https://github.com/tislars/project-freedom/issues/154)) |
-| F | Night, larger text, a calm picture, left-handed, scars and the roll of the lost, the depot ([Corvane](missions/corvane.md)), the brickworks ([Keldrow](missions/keldrow.md)), the farm ([Wendrel](missions/wendrel.md)), the halt ([Kestrane](missions/kestrane.md)) | Smoke, weather ([#155](https://github.com/tislars/project-freedom/issues/155)). Only what the gates ask for |
+| E | Six missions, the road, wounds, resting, skills, replacements, saving, names for the two countries | Gate E, and whether the tank at Orrin should do anything ([#154](https://github.com/tislars/project-freedom/issues/154)) |
+| F | All ten missions of the road, seven played in one campaign. Night, larger text, a calm picture, left-handed, scars and the roll of the lost. New: the depot ([Corvane](missions/corvane.md)), the brickworks ([Keldrow](missions/keldrow.md)), the farm ([Wendrel](missions/wendrel.md)) and the halt ([Kestrane](missions/kestrane.md)) | Gate F. Smoke and weather ([#155](https://github.com/tislars/project-freedom/issues/155)), only if the gates ask for them |
 
 **What Lars found in v0.9, and what came of it.** Thirteen games by hand and 2,400 by script went with it.
 
@@ -28,7 +28,7 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 - The telephone at Halden, that calls the lorries until somebody breaks it (ADR-077). It takes the place of a second wave.
 - His to decide: the issues of [#191](https://github.com/tislars/project-freedom/issues/191).
 
-**To decide after playing**
+**To decide after playing.** It was all measured with scripts and played by agents, never by a person and never on a tablet.
 
 - A thrown stone drew everyone within 10 hexes. Now 7, not through walls, and old hands don't come for it (ADR-070). Lars has to feel whether that is right.
 - **Lying still and shooting back** won Halden with fewer men lost than going in. Now who shot stays exposed until he moves, and two of the reinforcements come for you (ADR-068). Going in is now better on nine of the ten sets, and on Ostrel's first it is a toss-up. Lars has to feel whether moving after a shot is fun, and whether two men in your back are fair.

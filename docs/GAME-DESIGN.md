@@ -334,11 +334,11 @@ This is the first version: ten missions made, seven played.
 | **2 Halden bridge** | Blow up the bridge |
 | **3A Two villages** (Ostrel) | Take the orders, in one of two villages. Observe a runner to learn which |
 | **3B The gap** (Sorrel) | Break out with three units. More patrols, because they are looking for you |
-| **4 The ferry** (Orrin) | Free a tank crew. Whether they bring the tank is decided in phase E |
+| **4 The ferry** (Orrin) | Free a tank crew. They take the hill path home, without the tank |
 | **5A The depot** ([Corvane](missions/corvane.md)) | At night, blow up the shells in a ring of wire, and get out. The engineer's short way is through the wire; without him there are the gate and the store shed |
 | **5B The brickworks** (Keldrow) | Free the crew you left at the ferry, from the kiln or the south shed. Observe the man with the bread to learn which |
 | **6A The farm** (Wendrel) | Take the maps from a walled farm. The reserve comes back through one gate |
-| **6B The halt** (Kestrane) | Blow up a train of ammunition. Dark lanes between long rows of wagons, and lit ones beside them. Edda, an engineer, hides in one of them. |
+| **6B The halt** (Kestrane) | Blow up a train of ammunition. Dark lanes between long rows of wagons, and lit ones beside them. Edda, an engineer, hides in one of them |
 | **7 The road home** (Brannock) | Blow up the guns that close the road |
 
 - **A failed mission changes the road.** The way on is harder, but there is a lost soldier on it who can join you.
