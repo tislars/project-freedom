@@ -86,6 +86,13 @@ func test_every_mission_that_has_a_file_fits_the_campaign() -> void:
 					places[s.hex] = true
 
 
+func test_the_level_that_comes_next() -> void:
+	var c := Campaign.fresh(7)
+	same(c.next_level(), Setup.read(c.node(c.at).get("file", c.at)).level, "the pictures that are read beforehand")
+	c.over = "end"
+	same(c.next_level(), "", "after the end")
+
+
 func test_the_first_mission_is_for_three() -> void:
 	var c := fresh()
 	var page := c.briefing()

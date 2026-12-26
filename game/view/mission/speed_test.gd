@@ -7,7 +7,7 @@ signal closed
 
 const LEVEL := "village"
 const OURS: Array[String] = ["rifleman", "gunner", "scout", "engineer"]
-const THEIRS: Array[String] = ["rifleman", "rifleman", "gunner", "rifleman", "scout", "rifleman", "engineer", "rifleman", "gunner", "rifleman"]
+const THEIRS: Array[String] = ["rifleman", "rifleman", "gunner", "rifleman", "gunner", "rifleman", "rifleman", "rifleman", "gunner", "rifleman"]
 const POSES: Array[String] = ["stand", "aim", "shoot", "throw", "work", "crouch", "pinned", "strike", "hit", "down"]
 const WINDOW := 5.0  ## Seconds that count for the slowest frame.
 const ROOF_EVERY := 3.0
@@ -23,6 +23,7 @@ var _recent: Array[Vector2] = []  ## When, and how long that frame took.
 var _frames: int = 0
 var _seconds: float = 0.0
 var _most_calls: int = 0
+var opening: int = 0  ## Milliseconds it took to read and pack the pictures, 0 if they were there already.
 var _roof: int = -1
 var _until_roof: float = ROOF_EVERY
 var _max_fps: int = Engine.max_fps
@@ -32,12 +33,21 @@ static func wanted() -> bool:
 	return OS.has_feature("speed_test") or "--speed-test" in OS.get_cmdline_user_args()
 
 
+static func sheets() -> Array[String]:
+	var files: Array[String] = []
+	for kind in OURS:
+		files.append(SoldierView.sheet("ours", kind, "day"))
+	for kind in THEIRS:
+		files.append(SoldierView.sheet("enemy", kind, "day"))
+	return files
+
+
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_random.seed = 158
 	add_child(view)
-	view.show_level(LEVEL)
+	view.show_level(LEVEL, sheets())
 	view.on_ground.draw.connect(_draw_rings)
 	for i in OURS.size():
 		_add("ours", OURS[i], _level.places.start[i])
@@ -139,9 +149,9 @@ func _measure(delta: float) -> void:
 		slowest = maxf(slowest, frame.y)
 	var calls := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	_most_calls = maxi(_most_calls, calls)
-	_label.text = "%d frames a second, %d on average over %d s%s\nslowest in 5 s: %d ms\n%d draw calls, at most %d\n%d MB of textures, zoom %.2f" % [
+	_label.text = "%d frames a second, %d on average over %d s%s\nslowest in 5 s: %d ms\n%d draw calls, at most %d\n%d MB of textures, zoom %.2f\nread and packed in %d ms, %s" % [
 		Engine.get_frames_per_second(), roundi(_frames / _seconds), int(_seconds), ", held at 30" if Engine.max_fps == 30 else "", ceili(slowest * 1000), calls, _most_calls,
-		roundi(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0), view.zoom()]
+		roundi(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0), view.zoom(), opening, Pictures.how()]
 
 
 ## A thin ring under each of yours, on the ground.

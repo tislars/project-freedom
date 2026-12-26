@@ -60,7 +60,7 @@ func _behind() -> void:
 	_put("ours", "scout", 1280, 3277, 0, "stand")  # In the crops.
 	_put("ours", "rifleman", 1880, 3000, 3, "stand")  # Behind the hedge.
 	_put("enemy", "rifleman", 4720, 636, 1, "stand")  # Behind the low wall.
-	_put("enemy", "scout", 4880, 775, 1, "stand")  # In front of it.
+	_put("enemy", "gunner", 4880, 775, 1, "stand")  # In front of it.
 	_put("enemy", "rifleman", 4160, 2860, 0, "fallen")
 	_put("ours", "rifleman", 3920, 2026, 3, "pinned")
 	_test._soldiers.assign(_view.people.get_children())
@@ -84,7 +84,7 @@ func _poses() -> void:
 	var kinds := ["rifleman", "gunner", "scout", "engineer"]
 	for side: String in ["ours", "enemy"]:
 		for i in poses.size():
-			for k in kinds.size():
+			for k in kinds.size() if side == "ours" else 2:
 				var at := LevelProjection.to_ground(Vector2(i * 190.0, k * 220.0))
 				_put(side, kinds[k], int(at.x), int(at.y), 1 if i % 2 == 0 else 0, poses[i])
 		for child in _view._world.get_children():

@@ -36,11 +36,25 @@ func _swap(to: Control) -> void:
 	add_child(to)
 
 
+## Has the pictures of a level ready before `then` is called, with how long it took. If that takes a while there is a page meanwhile, and `leave` is the way back from it.
+func _unfold(title: String, level: String, sheets: Array[String], leave: Callable, then: Callable) -> void:
+	var paths := LevelView.pictures(level) + sheets
+	if not OpeningPage.is_needed(paths):
+		then.call(0)
+		return
+	var page := OpeningPage.new(title, LevelView.read_index(level).time, paths)
+	_swap(page)
+	page.closed.connect(leave)
+	page.opened.connect(func() -> void: then.call(page.took))
+
+
 ## Does the tablet draw fast enough (#158)? From the trials, or at once in a build made for it.
 func speed_test(after: Callable = trials) -> void:
-	var test := SpeedTest.new()
-	_swap(test)
-	test.closed.connect(after)
+	_unfold("Speed test", SpeedTest.LEVEL, SpeedTest.sheets(), after, func(took: int) -> void:
+		var test := SpeedTest.new()
+		test.opening = took
+		_swap(test)
+		test.closed.connect(after))
 
 
 func home() -> void:
@@ -66,11 +80,13 @@ func trials() -> void:
 
 ## A mission on its own, which isn't saved. `choice` is where yours start, see Setup.
 func trial(id: String, with_seed: int = randi() % 100000 + 1, choice: Dictionary = {}) -> void:
-	var it := MissionScreen.new()
-	it.start(id, with_seed, choice)
-	_swap(it)
-	it.closed.connect(trials)
-	it.again.connect(func() -> void: trial(id, randi() % 100000 + 1, {"start": it.mission.setup.get("start", "")}))
+	var m := Mission.start(id, with_seed, choice)
+	_unfold(Setup.read(id).name, m.level_id, MissionScreen.sheets(m), trials, func(_took: int) -> void:
+		var it := MissionScreen.new()
+		it.open(m)
+		_swap(it)
+		it.closed.connect(trials)
+		it.again.connect(func() -> void: trial(id, randi() % 100000 + 1, {"start": it.mission.setup.get("start", "")})))
 
 
 # --- The campaign ---
@@ -102,9 +118,11 @@ func road() -> void:
 
 
 func mission() -> void:
-	var it := MissionScreen.new()
-	it.campaign = _campaign
-	it.open(_campaign.mission)
-	_swap(it)
-	it.closed.connect(home)
-	it.ended.connect(func() -> void: it.open_sheet(ResultPage.close(_campaign, road)))
+	var m := _campaign.mission
+	_unfold(Setup.read(m.id).name, m.level_id, MissionScreen.sheets(m), home, func(_took: int) -> void:
+		var it := MissionScreen.new()
+		it.campaign = _campaign
+		it.open(m)
+		_swap(it)
+		it.closed.connect(home)
+		it.ended.connect(func() -> void: it.open_sheet(ResultPage.close(_campaign, road))))

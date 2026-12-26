@@ -42,13 +42,17 @@ var _walked: float = 0.0
 func _init(side_: String, kind_: String, time: String = "day") -> void:
 	side = side_
 	kind = kind_
-	var name_ := "%s-%s-%s" % [side, kind, time]
-	_sheet = load(FOLDER + name_ + ".webp")
-	_frames = data().sheets[name_]
+	_sheet = Pictures.one(sheet(side, kind, time))
+	_frames = data().sheets["%s-%s-%s" % [side, kind, time]]
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_shader.shader = preload("res://view/mission/soldier.gdshader")
 	_shader.set_shader_parameter("shape", SHAPES[side])
 	material = _shader
+
+
+## The file with his pictures, for Pictures.need().
+static func sheet(side_: String, kind_: String, time: String) -> String:
+	return FOLDER + "%s-%s-%s.webp" % [side_, kind_, time]
 
 
 ## Where every frame is on its sheet: x, y, width, height, and the feet in it. Then the same for his shadow, which is kept at half size.

@@ -19,6 +19,13 @@ func wait(seconds: float) -> void:
 	await tree.process_frame
 
 
+## Waits while the pictures of a mission are read.
+func unfolded(main: Control) -> void:
+	while main._screen is OpeningPage:
+		await tree.process_frame
+	await tree.process_frame
+
+
 func picture(name: String) -> void:
 	RenderingServer.render_loop_enabled = true
 	for i in 3:

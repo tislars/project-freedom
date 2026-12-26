@@ -85,6 +85,11 @@ func is_made(id: String) -> bool:
 	return FileAccess.file_exists("res://data/missions/%s.json" % file) and FileAccess.file_exists("res://data/levels/%s.json" % Setup.read(file).level)
 
 
+## The level of the mission that comes next, "" if there is none.
+func next_level() -> String:
+	return Setup.read(_file(node(at))).level if over == "" and is_made(at) else ""
+
+
 ## Your soldiers: {"name", "type", "strength" he would start with, "full", "wounded", "missions", "skill", "learns"}, the skills he can choose from now, as in Skills.of_type().
 func roster(which: int = -1) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []

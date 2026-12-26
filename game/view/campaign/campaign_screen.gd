@@ -43,6 +43,11 @@ func _ready() -> void:
 	for it: Control in [map, _panel, _bottom]:
 		add_child(it)
 	map.picked.connect(_on_place)
+	var faces: Array[String] = []
+	for type: String in KINDS:
+		faces.append(SoldierView.sheet("ours", type, "day"))
+	Pictures.need(faces)
+	Pictures.begin(faces + _next_pictures())
 	resized.connect(_place)
 	_place()
 	if campaign.mission and campaign.mission.over != "":  # It was closed before the result could be shown.
@@ -50,6 +55,22 @@ func _ready() -> void:
 		add_child(_sheet)
 		_sheet.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	refresh()
+
+
+## Those of the mission that comes next, so it starts at once.
+func _next_pictures() -> Array[String]:
+	var files: Array[String] = []
+	var level := campaign.next_level()
+	if level != "":
+		files = LevelView.pictures(level)
+		var time: String = LevelView.read_index(level).time
+		for type: String in SquadType.all:
+			files.append(SoldierView.sheet("enemy" if type.begins_with("enemy_") else "ours", type.trim_prefix("enemy_"), time))
+	return files
+
+
+func _process(_delta: float) -> void:
+	Pictures.go_on()
 
 
 func _place() -> void:
