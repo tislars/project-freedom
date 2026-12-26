@@ -1,0 +1,12 @@
+# From the clay pit. The patrol at the water falls without a sound, and then it is a fight from row to row.
+mission keldrow
+seed 1
+set 1
+start pit
+turn 1
+  Corin creep 34,20
+turn 2
+  Corin creep 33,20 ; takedown Pit
+turn 3
+fight 20
+expect won
