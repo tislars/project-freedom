@@ -35,5 +35,6 @@ turn 7
 turn 8
   Brandt creep 14,12
 turn 9
+fight 12
 expect won
 expect losses 0

@@ -1,6 +1,6 @@
 # Four shots at once from the crops: the gunner and the runner go down in the upper street before anyone has called. Then two men storm the school, and are gone before the lorries come.
 mission ostrel
-seed 1
+seed 27
 set 1
 turn 1
   Corin sneak 15,14
@@ -29,5 +29,6 @@ turn 6
   Harker creep 24,4
   Vale creep 24,5
 turn 7
+fight 12
 expect won
 expect losses 0

@@ -39,5 +39,10 @@ turn 7
   ? Merrick towards 28,18
   ? Harker towards 28,17
 turn 8
+  Merrick towards 37,18
+  Tess towards 36,18
+  Harker towards 35,18
+turn 9
+fight 12
 expect won
 expect losses 0

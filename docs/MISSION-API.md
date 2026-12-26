@@ -40,6 +40,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `ahead(events = [])` | "" when the next turn may run by itself, otherwise why not in a few words. Give it the events of the last `end_turn()` |
 | `down()` | Yours who lie there and can be rescued: `id, hex, turns` that are left, with this one. He is `is_out()`, but his hex is taken |
 | `is_hidden(id)` | Whether one of yours is hidden, as far as you can know |
+| `way_home(id, plan)` | Whether he slips away after the enemy's next turn, as far as you can know, from where he stands or with the preview of a move: "slip", "near" (a known enemy will be too near), "again" (someone was too near him on this hex a turn ago), "seen", "friend" (one is down), or "" when nobody can now. An enemy you don't know can still keep him there |
+| `too_near()` | The hexes too near a known enemy to slip away from, for the red line. Empty when that doesn't matter |
 | `red(id)` | The red of an enemy you know: `dark` (sees you in the open) and `light` (notices you), lists of hexes. Changes when it turns, moves or gets a **!** |
 | `ghosts()` | Where each enemy you know will be after its next turn if nothing disturbs it: `id, path, hex, facing` |
 
@@ -79,6 +81,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `freed` | `id` of a new soldier of yours, `at`, `name`. Who was held, or was lost and joins you |
 | `learned` | `place`, `hexes`: now you know where the job is |
 | `home` | `id`, `at`, `how`: "edge", he walked off, "slip", he slipped away, or "carried": he was down, the job is done and no enemy is left. Nobody slips away while a friend can still be rescued. He is `is_out()` now |
+| `too_near` | `id`, `at` (his own hex): the job is done and he is hidden, but in the alarm an enemy is within `actions.leave.clear` hexes. It never says who or where |
 | `knife`, `go`, `patch` | `id`, `target`, `from`, `at`, `facing`, `left`. `patch` also has the `strength` he has now |
 | `stow`, `climb`, `trap`, `cut_down`, `fuse` | `id`, `from`, `at` (hex), `facing`, `left`. `stow` also has the `body`, the number of the enemy who isn't drawn any more. After `climb` comes a `move`, after `cut_down` an `opened`, and a fuse ends in a `blast` |
 | `trap_fires` | `at`. A tripwire goes off. Those that lie there are in `m.traps` (`hex`) |

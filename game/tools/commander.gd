@@ -134,11 +134,30 @@ static func _search(m: Mission, s: Squad) -> int:
 	return goal
 
 
+## Goes where he is hidden and nobody he knows is too near to slip away, the nearest to a way out.
+static func _get_clear(m: Mission, s: Squad, events: Array[Dictionary]) -> bool:
+	var goal := _goal(m, s)
+	if goal < 0 or Plans.why_no_move(m, s) != "":
+		return false
+	var nobody := PackedByteArray()
+	nobody.resize(m.level.count)
+	var way := Reach.find(m.level, goal, m.level.count, 0, nobody).steps
+	var near := Job.near_known(m)
+	var best := -1
+	for hex in m.reach(s.id).hexes:
+		if hex not in near and way[hex] >= 0 and (best < 0 or way[hex] < way[best]) and Plans._hides(m, s, hex, true):
+			best = hex
+	if best >= 0:
+		events.append_array(m.move(s.id, best))
+	return best >= 0
+
+
 ## Does what the job asks when he can do it now.
 static func _do_job(m: Mission, s: Squad, events: Array[Dictionary]) -> bool:
 	var job := m.objective()
-	if job.state == "done" and m.is_hidden(s.id):
-		return true  # He slips away.
+	var home := m.way_home(s.id)
+	if home == "slip" or (home == "friend" and m.is_hidden(s.id)):
+		return true
 	if m.job.work.has(s.id) and m.job.work[s.id][0] == s.hex:
 		if m.job.work[s.id][1] > 0:
 			events.append_array(m.act(s.id, "work", s.hex))
@@ -161,6 +180,8 @@ static func _do_job(m: Mission, s: Squad, events: Array[Dictionary]) -> bool:
 			if m.preview(s.id, one[0], hex, hex).problem == "":
 				_go_and_act(m, s, hex, one[0], hex, events)
 				return true
+	if home in ["near", "again", "seen"]:
+		return _get_clear(m, s, events)
 	if job.kind in ["take", "free"] and job.state == "":
 		for hex: int in reach:
 			if hex in job.hexes:  # From there he shoots at the best he can.

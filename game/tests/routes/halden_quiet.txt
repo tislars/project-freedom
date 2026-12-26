@@ -34,10 +34,16 @@ turn 5
 turn 6
   Corin sneak 27,14 ; takedown Bridge
   Marek towards 28,15 ; work
+  Vale towards 27,19
+  Harker towards 27,20
+  Brandt towards 27,21
   expect marks 0
 turn 7
-  Corin towards 26,11
+  Corin towards 27,16
   Marek move 27,17 ; set_off
+  Vale towards 28,16
+  Harker towards 27,18
+  Brandt towards 27,19
 turn 8
 expect won
 expect losses 0

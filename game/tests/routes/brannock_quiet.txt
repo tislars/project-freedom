@@ -27,5 +27,10 @@ turn 8
   Marek towards 27,25
   Ansel set_off
 turn 9
+  Harker towards 23,27 ; leave
+  Vale towards 25,27 ; leave
+  Brandt towards 24,27 ; leave
+  Marek towards 27,27 ; leave
+  Ansel towards 22,27 ; leave
 expect won
 expect losses 0
