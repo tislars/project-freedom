@@ -86,7 +86,7 @@ func test_every_mission_that_has_a_file_fits_the_campaign() -> void:
 					places[s.hex] = true
 
 
-## The farm came later between Orrin and Brannock.
+## Four missions came later between Orrin and Brannock.
 func test_a_campaign_saved_before_a_mission_was_added() -> void:
 	var c := Campaign.fresh(7)
 	c.at = "brannock"
@@ -95,7 +95,8 @@ func test_a_campaign_saved_before_a_mission_was_added() -> void:
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(c.to_dict()))
 	yes(Campaign.fits(saved), "it still fits")
 	var again := Campaign.from_dict(saved)
-	same(again.road().map(func(d: Dictionary) -> String: return "%s %s" % [d.id, d.state]).slice(-3), ["orrin won", "wendrel passed", "brannock now"], "the farm is passed by")
+	for one in again.road():
+		same(one.state, "won" if one.id in ["millbrook", "halden", "ostrel", "orrin"] else "now" if one.id == "brannock" else "passed", "%s: who is at Brannock passes it by" % one.id)
 	same(again.begin(Array(again.briefing().proposed)), "", "and it goes on")
 
 
