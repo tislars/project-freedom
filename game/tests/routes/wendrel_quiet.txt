@@ -1,0 +1,33 @@
+# Over the wire behind the stable while the yard guard is at the gate. The clerk goes to his bed, and the maps are gone before he looks again.
+mission wendrel
+seed 1
+set 0
+start west
+turn 1
+  Corin sneak 7,8 ; observe Orchard
+  Marek creep 9,8
+  Harker creep 9,7
+  Vale creep 9,7
+  Brandt creep 9,7
+turn 2
+  Corin sneak 11,8 ; takedown Orchard
+  Marek towards 12,9
+  Harker towards 12,7
+  Vale towards 11,7
+  Brandt towards 11,6
+turn 3
+  Marek sneak 16,10 ; open 17,10
+  Harker creep 15,6
+  Vale creep 14,7
+  Brandt creep 14,6
+  Corin sneak 16,9
+turn 4
+  Marek sneak 15,7
+  Corin sneak 19,9
+turn 5
+  Corin sneak 20,5
+  Vale distract 9,1
+turn 6
+  Corin sneak 22,8
+turn 7
+expect won

@@ -1,0 +1,48 @@
+{
+  "name": "The farm", "level": "wendrel",
+  "win": {"kind": "take", "place": "maps", "get_out": true},
+  "briefing": "The staff of a whole army corps has moved into the farm at Wendrel. The maps on the table in the hall show every gun on our way home.",
+  "goal": "Take the maps and get out",
+  "won": "Every gun, every wire, every sentry, in their own handwriting. Now we know the last road better than they do.",
+  "lost": "They have burned the maps and moved on. We must take the last road blind.",
+  "soldiers": [
+    {"name": "Corin", "type": "scout"},
+    {"name": "Harker", "type": "rifleman"},
+    {"name": "Vale", "type": "rifleman"},
+    {"name": "Brandt", "type": "gunner"},
+    {"name": "Marek", "type": "engineer"}
+  ],
+  "starts": [
+    {"id": "west", "name": "The wood in the west", "text": "Through the orchard, to the hole in the wall behind the stable. They closed it with wire.", "hexes": [[2, 9, 0], [1, 9, 0], [1, 8, 0], [1, 7, 0], [2, 8, 0]]},
+    {"id": "east", "name": "The wood in the north-east", "text": "Along the kitchen garden, to the back door.", "hexes": [[35, 3, 3], [36, 2, 3], [37, 3, 3], [37, 4, 3], [36, 3, 3]]}
+  ],
+  "sets": [
+    {"enemies": [
+      {"name": "Clerk", "type": "enemy_rifleman", "hex": [21, 6], "facing": 0, "route": [[21, 6, 0], [21, 6, 2], [21, 6, 0], [21, 6, 0], [18, 7, 3], [18, 7, 3], [18, 7, 3]]},
+      {"name": "Stable", "type": "enemy_gunner", "hex": [14, 14], "facing": 3},
+      {"name": "Yard", "type": "enemy_rifleman", "hex": [20, 11], "facing": 3, "route": [[20, 11, 3], [20, 11, 3], [22, 16, 1], [22, 16, 2], [22, 16, 1], [22, 16, 2]]},
+      {"name": "Gate", "type": "enemy_rifleman", "hex": [21, 19], "facing": 1, "route": [[21, 19, 1], [21, 19, 1], [12, 19, 3], [12, 19, 3], [21, 19, 1], [21, 19, 1]]},
+      {"name": "Orchard", "type": "enemy_rifleman", "hex": [10, 9], "facing": 1, "route": [[10, 9, 1], [10, 9, 1], [10, 14, 1], [10, 14, 4]]},
+      {"name": "Garden", "type": "enemy_rifleman", "hex": [30, 8], "facing": 5, "looks": [5, 5, 0, 5, 5, 0]},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [27, 11], "facing": 1, "role": "reserve"},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [27, 15], "facing": 1, "role": "reserve"},
+      {"name": "Road", "type": "enemy_rifleman", "hex": [28, 20], "facing": 3, "looks": [3, 3, 2, 3]}
+    ]},
+    {"enemies": [
+      {"name": "Clerk", "type": "enemy_rifleman", "hex": [22, 6], "facing": 0, "stays": true, "looks": [0, 3, 3, 3, 3, 3, 0]},
+      {"name": "Yard", "type": "enemy_gunner", "hex": [22, 12], "facing": 2, "looks": [2, 2, 1, 2]},
+      {"name": "Garden", "type": "enemy_rifleman", "hex": [29, 6], "facing": 3, "looks": [3, 3, 5, 5, 0, 3]},
+      {"name": "Orchard", "type": "enemy_rifleman", "hex": [14, 10], "facing": 3, "route": [[14, 10, 3], [14, 10, 3], [8, 14, 2], [8, 14, 3], [9, 9, 3], [9, 9, 4]]},
+      {"name": "Gate", "type": "enemy_rifleman", "hex": [21, 19], "facing": 2, "route": [[21, 19, 2], [21, 19, 1], [14, 19, 3], [14, 19, 3]]},
+      {"name": "Road", "type": "enemy_rifleman", "hex": [30, 18], "facing": 0, "route": [[30, 18, 0], [30, 18, 0], [37, 19, 0], [37, 19, 3]]},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [27, 11], "facing": 1, "role": "reserve"},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [27, 15], "facing": 1, "role": "reserve"}
+    ]}
+  ],
+  "alarm": {"wave_in": 5, "wave": [
+    {"name": "Lorry", "type": "enemy_gunner", "hex": [0, 19], "facing": 0, "goal": [21, 15, 4], "group": "lorry 1"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [1, 18], "facing": 0, "goal": [22, 11, 3], "group": "lorry 1"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [39, 19], "facing": 3, "goal": [24, 17, 3], "group": "lorry 2", "role": "reserve"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [38, 18], "facing": 3, "goal": [28, 19, 3], "group": "lorry 2", "role": "reserve"}
+  ]}
+}

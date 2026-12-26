@@ -127,10 +127,11 @@ func _read(line: String) -> void:
 				if m.over == "":
 					_end_turn()
 		_:
-			if m.over != "":
-				_wrong("it is over: " + m.over)
-				return
 			var may_fail := words[0] == "?"
+			if m.over != "":
+				if not may_fail:  # Some are home a turn earlier with one seed than with another.
+					_wrong("it is over: " + m.over)
+				return
 			var who := _named(words[1] if may_fail else words[0])
 			if who == null:
 				_wrong("nobody is called " + words[0])
