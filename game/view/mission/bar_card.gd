@@ -5,6 +5,7 @@ extends Button
 var face: SoldierView  ## Only for a soldier.
 var heading: String
 var below: String
+var more: String  ## A third line, on a card that is high enough.
 var strength: int = 0
 var full: int = 0
 var chosen: bool = false
@@ -52,19 +53,34 @@ func _draw() -> void:
 
 
 func _draw_soldier(rect: Rect2, ink: Color) -> void:
+	var into := Rect2(rect.position + Vector2(5, 6), Vector2(minf(56, rect.size.x * 0.36), rect.size.y - 12))
+	if chosen:  # So that he doesn't drown in his own colour.
+		pen.draw_rect(into, Paper.of("wash"))
 	pen.done()
-	face.draw_face(self, Rect2(rect.position + Vector2(5, 6), Vector2(56, rect.size.y - 12)), 0.45 if strength <= 0 else 1.0)
-	var x := rect.position.x + 65
-	Paper.write(pen, Vector2(x, rect.position.y + 30), heading, 27, ink)
-	var wide := (rect.end.x - x - 9) / maxi(full, 1)
+	face.draw_face(self, into, 0.45 if strength <= 0 else 1.0)
+	var x := into.end.x + 5
+	var room := rect.end.x - x - 7
+	_fit(Vector2(x, rect.position.y + 30), heading, 27, ink, Paper.bold, room)
+	var wide := (room - 2) / maxi(full, 1)
 	for i in full:
 		var pip := Rect2(x + i * wide, rect.position.y + 42, wide - 1.8, 13)
 		pen.draw_rect(pip, ink if i < strength else Color(ink, 0.22))
 	var y := rect.position.y + 84
+	var left := x
 	if hidden_now:
-		Paper.eye(pen, Vector2(x + 14, y - 13), 17, ink, 0.0)
-		x += 34
-	Paper.write(pen, Vector2(x, y), below, 22, ink, Paper.bold if warn else Paper.plain)
+		var eye := 17.0 if room > 80 else 13.0
+		Paper.eye(pen, Vector2(x + eye * 0.8, y - 13), eye, ink, 0.0)
+		left += eye * 1.9
+	_fit(Vector2(left, y), below, 22, ink, Paper.bold if warn else Paper.plain, room - left + x)
+	if more != "":
+		_fit(Vector2(x, y + 32), more, 22, ink, Paper.bold, room)
+
+
+## Writes as large as fits.
+func _fit(at: Vector2, text: String, high: int, ink: Color, font: Font, room: float) -> void:
+	while Paper.wide(text, high, font) > room and high > 14:
+		high -= 1
+	Paper.write(pen, at, text, high, ink, font)
 
 
 func _draw_action(rect: Rect2, ink: Color, paper: Color) -> void:

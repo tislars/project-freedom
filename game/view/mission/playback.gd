@@ -128,7 +128,7 @@ func _guess(step: Array) -> float:
 			return 1.1
 		"work", "charge", "trap", "fuse", "open", "stow", "observe", "knife", "job", "wave", "alarm", "blast":
 			return 0.7
-		"sign", "ready", "opened", "freed", "call", "report", "home", "go", "climb", "cut_down", "trap_fires":
+		"sign", "ready", "opened", "freed", "learned", "call", "report", "home", "go", "climb", "cut_down", "trap_fires":
 			return 0.45
 		"hurt", "out", "end", "down":
 			return 0.45
@@ -363,11 +363,18 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			screen.lamp.goal = "Get everyone out"
 			screen.lamp.pop()
 			await pause(0.7)
+		"learned":
+			await _go_to([_at(e.hexes[0])])
+			said.emit("Now you know: it is in %s" % screen.place_name(e.place))
+			effects.add("word", _breast(e.hexes[0], 150.0), {"text": "Here", "size": 44, "colour": "ours"})
+			sound.make("paper")
+			await pause(0.7)
 		"freed":
 			await _go_to([_at(e.at)])
 			screen.join(e.id)
-			said.emit("%s is free, and one of yours" % e.name)
-			effects.add("word", _breast(e.at, 170.0), {"text": "Free", "colour": "ours"})
+			var held: bool = screen.mission.win.get("kind", "") == "free" and screen.mission.win.soldiers.any(func(one: Dictionary) -> bool: return one.name == e.name)
+			said.emit(("%s is free, and one of yours" if held else "%s joins you") % e.name)
+			effects.add("word", _breast(e.at, 170.0), {"text": "Free" if held else "Joins you", "colour": "ours"})
 			sound.make("paper")
 			changed.emit()
 			await pause(0.5)
