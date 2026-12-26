@@ -232,6 +232,7 @@ This is what stops you from waiting in a wood and taking them one by one.
 - **Each group that is gone gives one sign:** when it misses its report, or when its body is found. Whichever comes first.
 - **One sign: suspicious.** The reserve goes to look where the lost group last reported.
 - **Two signs, or a call: alarm.**
+- **After a rest** (section 9) they start with one sign. The reserve waits, because nobody knows yet where to look. The first who is missed is then the alarm. Once an alarm has passed, all is as always, except that the reinforcements were called sooner.
 - Who finds a body goes to look as after a stone, and tells of it at the start of the next enemy turn, like a call. So you can still stop him. The reserve then goes to the body.
 
 *Example.* You take a patrol on turn 2. On turn 4 it doesn't report, and two men come looking. If you take them too, two more reports are missing on turn 8, and that is the alarm. By turn 11 fresh troops stand at the objective. You have won four small fights, and the real one has become harder.
@@ -313,7 +314,7 @@ The first full mission is [Halden bridge](missions/halden.md).
 
 ## 9. The campaign: *The long way home*
 
-> This spring they crossed the river. In one night the front moved sixty kilometres, and passed over your heads. You are six soldiers behind their lines, with a radio that works on dry days. Every bridge, depot and gun you take away on your way home makes the road shorter for the army that must come back.
+> This spring Dravern crossed the river. In one night the front moved sixty kilometres, and passed over your heads. You are six soldiers of Tolmark, behind their lines, with a radio that works on dry days. Every bridge, depot and gun you take away on your way home makes the road shorter for the army that must come back.
 
 ```
 1 Millbrook ── 2 Halden ──won──> 3A Ostrel ──┬──> 4 Orrin ──> 7 Brannock
@@ -336,6 +337,7 @@ This is the first version: six missions made, five played. Later, four more come
 - **The last mission** is played until it is won, each time against the other routes. So losses are what ends a campaign.
 - **Breaking off** a mission counts as failed. Who is down stays behind, whom they know of gets away wounded, and the others get home.
 - **Strength is full again** before each mission. A unit that was down is wounded: it rests one mission, or comes along at half strength (rounded up). After that one mission it is well again, unless it went down once more.
+- **Rest or march.** Only when someone is wounded, and only before a mission with an alarm. *March:* as above, and they know nothing. *Rest:* all are well, but the mission starts *suspicious* with one of the two signs, and reinforcements come one turn sooner. You see both sides before you choose, and can change your mind until the mission begins. It holds for one mission: at Brannock you choose again each time.
 - **Veterans.** After it came home from two missions, won or failed, a unit chooses one of two skills, for good. A skill is something new to do, never a better chance. Kills count for nothing.
 
 | Type | Skill | Rule | Noise |
@@ -351,9 +353,9 @@ This is the first version: six missions made, five played. Later, four more come
 
 - **Replacements.** Command can send four green units in the whole campaign. They fight as well as anyone, but have no skill and no history. You choose their type. They only come in the place of someone who is lost, so until there are six again.
 - **It ends badly** only with fewer than three units, also counting the replacements that are left.
-- **Play another way.** A finished mission can be played again with the units you had then, as they were then, against other routes. You choose again who goes. It changes nothing in the campaign.
+- **Play another way.** A finished mission can be played again with the units you had then, as they were then, against other routes. If they had rested, it starts suspicious again. You choose again who goes. It changes nothing in the campaign.
 
-Names of countries are chosen before phase E, and checked against real places.
+**Names.** The enemy's country is **Dravern**, yours is **Tolmark**. The texts use them sparingly: "they" and "we" stay the rule. A web search found no country, region, people, brand, known game or book with either name, and no bad meaning. Nearest: the river Drava, and Draven, a surname used in films and games. Dropped: Vastmark (a novel), Averland (Warhammer). The names of villages aren't checked: some, such as Halden, are real towns too.
 
 ## 10. On the screen
 

@@ -31,6 +31,25 @@ static func gone(s: Squad) -> void:
 	s.strength = 0
 
 
+# A mission that starts suspicious
+
+
+func test_one_sign_at_the_start() -> void:
+	var m := fresh({"signs": 1, "early": 1, "wave": [{"type": "enemy_rifleman", "hex": [39, 13], "facing": 3, "goal": [30, 5]}]})
+	ours(m, "rifleman", 2, 12)
+	var gone_one := theirs(m, 10, 2)
+	var reserve := theirs(m, 30, 5, 3, "reserve")
+	same([m.alarm.state, m.alarm.signs, m.alarm.lamp(m).signs, m.alarm.lamp(m).flag], ["suspicious", 1, 1, -1], "on the lamp from turn 1")
+	for t in 3:
+		m.end_turn()
+	same([m.alarm.state, reserve.hex, reserve.errand, reserve.group.mark], ["suspicious", reserve.post, "", ""], "nobody knows where to look, so the reserve waits")
+	gone(gone_one)
+	m.end_turn()
+	same([m.alarm.state, m.alarm.due], ["alarm", 4 + int(Alarm.numbers.wave) - 1], "the first who is missing is the second sign, and the lorries were ready")
+	m.alarm._calm_down(m)
+	same([m.alarm.state, m.alarm.signs], ["suspicious", 0], "after that it is as always")
+
+
 # Calls
 
 
