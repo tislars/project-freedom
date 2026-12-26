@@ -87,7 +87,7 @@ func _where() -> String:
 	if campaign.over != "":
 		return Campaign.story.home if campaign.over == "won" else Campaign.story.end
 	if campaign.mission and campaign.mission.over == "":
-		return "You are in %s, turn %d." % [campaign.mission.name, campaign.mission.turn]
+		return "%s, turn %d." % [campaign.mission.name, campaign.mission.turn]
 	return "%d soldiers, on the way to %s." % [campaign.team.size(), campaign.node(campaign.at).place]
 
 
