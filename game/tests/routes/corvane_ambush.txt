@@ -1,0 +1,31 @@
+# Corin takes the man in the corner. Two walk out of the guard house to see where he has gone, and Brandt has laid his lane before the only door on the yard.
+mission corvane
+seed 3
+set 0
+start north
+turn 1
+  Corin sneak 7,9
+  Corin observe Corner
+  Marek sneak 8,9 ; open 9,9
+  Harker sneak 6,9
+  Vale sneak 5,9
+  Brandt sneak 7,8
+turn 2
+  Marek sneak 10,10
+  Corin sneak 10,8 ; takedown Corner
+  Brandt sneak 9,9
+  Vale sneak 8,9
+  Harker sneak 8,10
+turn 3
+  Brandt sneak 10,9
+  Marek sneak 10,12
+  Harker sneak 11,9
+  Vale sneak 10,10
+turn 4
+  Brandt lane 12,7 0
+  Harker sneak 12,9
+turn 5
+  Harker towards 17,8 ; storm Reserve
+  ? Vale shoot best
+fight 14
+expect won

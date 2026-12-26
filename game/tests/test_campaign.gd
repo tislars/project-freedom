@@ -196,6 +196,25 @@ func test_rest_again_for_the_last_mission() -> void:
 		end(c, false)
 
 
+## Saved before the depot was on the road: who had passed it goes on, and who was at the ferry meets it next.
+func test_a_campaign_from_before_the_depot_goes_on() -> void:
+	var old := Campaign.story.duplicate(true)
+	for d: Dictionary in old.missions:
+		d.file = MISSION
+	old.missions = old.missions.filter(func(d: Dictionary) -> bool: return d.id != "corvane")
+	for d: Dictionary in old.missions:
+		if d.won == "corvane":
+			d.won = "wendrel"
+	for count in [3, 4]:
+		var c := Campaign.fresh(7, old)
+		for i in count:
+			play(c, true)
+		var back := Campaign.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())), fresh().data)
+		same(back.at, ["orrin", "wendrel"][count - 3], "it stands where it stood")
+		play(back, true)
+		same(back.at, ["corvane", "brannock"][count - 3], "and goes on")
+
+
 func test_another_way_starts_as_it_did_then() -> void:
 	var c := hurt()
 	c.rest(true)
@@ -265,9 +284,9 @@ func test_a_veteran_chooses_one_skill_for_good() -> void:
 func test_the_roads() -> void:
 	var c := fresh()
 	play(c, true)
-	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "now", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead"], "both roads are open")
+	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "now", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead"], "both roads are open")
 	same(play(c, true).next, "ostrel", "won")
-	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "won", "now", "passed", "ahead", "ahead", "ahead", "ahead", "ahead"], "the other one isn't taken")
+	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "won", "now", "passed", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead"], "the other one isn't taken")
 	for won in 2:
 		c = fresh()
 		play(c, false)
@@ -279,11 +298,18 @@ func test_a_failed_ferry_leads_to_the_brickworks() -> void:
 	for won in 2:
 		var c := fresh()
 		c.at = "orrin"
-		same(play(c, won == 1).next, "wendrel" if won == 1 else "keldrow", "won %d" % won)
+		same(play(c, won == 1).next, "corvane" if won == 1 else "keldrow", "won %d" % won)
 	for won in 2:
 		var c := fresh()
 		c.at = "keldrow"
 		same(play(c, won == 1).next, "wendrel" if won == 1 else "kestrane", "and on, won %d" % won)
+
+
+func test_a_lost_depot_leads_to_the_halt() -> void:
+	for won in 2:
+		var c := fresh()
+		c.at = "corvane"
+		same(play(c, won == 1).next, "wendrel" if won == 1 else "kestrane", "won %d" % won)
 
 
 func test_there_is_room_for_all_who_can_join() -> void:
@@ -318,7 +344,7 @@ func test_a_soldier_to_win() -> void:
 
 func test_the_last_mission_until_it_is_won() -> void:
 	var c := fresh()
-	for i in 5:
+	for i in 6:
 		play(c, true)
 	same(c.at, "brannock", "the last one")
 	c.begin(Array(c.briefing().proposed))

@@ -20,7 +20,7 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 | C | Halden, with two starts and two sets of routes. *Ahead*, and the slowest frame in the menu | Gate C ([#152](https://github.com/tislars/project-freedom/issues/152)), 30 frames per second ([#52](https://github.com/tislars/project-freedom/issues/52)) |
 | D | The new home page, and the old game is gone | Gate D ([#153](https://github.com/tislars/project-freedom/issues/153)) |
 | E | Six missions, the road, wounds, skills, replacements, saving | Gate E, what a tank does, names for the two countries ([#154](https://github.com/tislars/project-freedom/issues/154)) |
-| F | Night, larger text, a calm picture, left-handed, scars and the roll of the lost, the brickworks ([Keldrow](missions/keldrow.md)), the farm ([Wendrel](missions/wendrel.md)), the halt ([Kestrane](missions/kestrane.md)) | One more mission, smoke, weather ([#155](https://github.com/tislars/project-freedom/issues/155)). Only what the gates ask for |
+| F | Night, larger text, a calm picture, left-handed, scars and the roll of the lost, the depot ([Corvane](missions/corvane.md)), the brickworks ([Keldrow](missions/keldrow.md)), the farm ([Wendrel](missions/wendrel.md)), the halt ([Kestrane](missions/kestrane.md)) | Smoke, weather ([#155](https://github.com/tislars/project-freedom/issues/155)). Only what the gates ask for |
 
 **What Lars found in v0.9, and what came of it.** Thirteen games by hand and 2,400 by script went with it.
 
@@ -31,8 +31,8 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 **To decide after playing**
 
 - A thrown stone drew everyone within 10 hexes. Now 7, not through walls, and old hands don't come for it (ADR-070). Lars has to feel whether that is right.
-- **Lying still and shooting back** won Halden with fewer men lost than going in. Now who shot stays exposed until he moves, and two of the reinforcements come for you (ADR-068). Going in is now better on eight of the ten sets, not on Ostrel's first, and on Orrin's second it is a toss-up. Lars has to feel whether moving after a shot is fun, and whether two men in your back are fair.
-- The curve is smoother, not smooth: Sorrel is now harder than Ostrel, but Orrin is still a peak for who only fights.
+- **Lying still and shooting back** won Halden with fewer men lost than going in. Now who shot stays exposed until he moves, and two of the reinforcements come for you (ADR-068). Going in is now better on nine of the ten sets, and on Ostrel's first it is a toss-up. Lars has to feel whether moving after a shot is fun, and whether two men in your back are fair.
+- The curve for who only fights now goes up in men lost: Ostrel 0.4, Sorrel 1.0, Orrin 1.1, Brannock 1.4. In games won it doesn't: Sorrel is the lowest with 85%. On the open way Orrin costs more than Brannock.
 - In the alarm hidden soldiers now only slip home 8 hexes clear of the enemy (ADR-076). Lars has to feel whether the way out is exciting, or too hard after a loud way in.
 - The mill takes 5 or 6 turns by its written ways, and who only waits for eight turns first loses a man or two. Who runs straight in still wins in 2 or 3. Is that right for a first lesson?
 
