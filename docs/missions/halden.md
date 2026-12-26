@@ -48,7 +48,7 @@ They report every 4 turns. A missing group draws the reserve to where it last re
 | Way | Won | Turns | Lost | Strength lost |
 | --- | --- | --- | --- | --- |
 | **Quiet,** from the south | 40 of 40 | 7 | 0 | 0 |
-| **Ambush,** from the north | 39 of 40 | 10.1 | 0.3 | 12 |
+| **Ambush,** from the north | 38 of 40 | 10 | 0.3 | 12 |
 | **Open,** from the south | 35 of 40 | 7.3 | 1.2 | 24 |
 | **Telephone,** from the north, with a grenade | 40 of 40 | 10.2 | 0.0 | 9 |
 | The same without the grenade | 39 of 40 | 10.7 | 0.8 | 14 |
