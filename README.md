@@ -4,7 +4,7 @@
 
 You lead a handful of soldiers behind enemy lines, in a fictional war between the 1920s and 1950s. They don't know you are there. Sneak past, set an ambush or walk in shooting: every mission can be done in several ways.
 
-**Status:** the first campaign can be played from start to finish, and waits for its tests on the tablet, see the [plan](docs/PLAN.md). The latest release is v0.9. The old game, in which both sides plan in secret, is only at tag `v0.8`. `make help` lists the build commands (needs Docker).
+**Status:** the first campaign can be played from start to finish, and waits for its tests on the tablet, see the [plan](docs/PLAN.md). The latest release is v0.10. The old game, in which both sides plan in secret, is only at tag `v0.8`. `make help` lists the build commands (needs Docker).
 
 | Document | Contents |
 | --- | --- |
