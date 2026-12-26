@@ -128,7 +128,7 @@ func _guess(step: Array) -> float:
 			return 1.0 if int(e.chance) >= 100 else 1.45
 		"suppress", "grenade":
 			return 1.1
-		"storm", "takedown", "stone", "lane_fires":
+		"storm", "takedown", "knock_out", "stone", "lane_fires":
 			return 0.7
 		"side":
 			return 0.45
@@ -266,7 +266,7 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			await _shot(e, who)
 		"suppress", "lane_fires":
 			await _burst(e, who)
-		"storm", "takedown":
+		"storm", "takedown", "knock_out":
 			await _strike(e, who)
 		"grenade":
 			await _grenade(e, who)
@@ -288,6 +288,14 @@ func _one(e: Dictionary, theirs: bool) -> void:
 					effects.add("word", who.position - Vector2(0, 60), {"text": "Pinned", "size": 28, "colour": "ink"})
 			changed.emit()
 			await pause(0.12)
+		"cold", "woke":
+			screen.shown[e.id].cold = e.kind == "cold"
+			screen.shown[e.id].pinned = e.kind == "cold"
+			if who:
+				who.take(screen.rest_pose(e.id))
+			said.emit("%s %s" % [screen.called(e.id, true), "is out cold" if e.kind == "cold" else "wakes up"])
+			changed.emit()
+			await pause(0.35)
 		"out":
 			if who:
 				who.take("fallen")
@@ -657,8 +665,8 @@ func _burst(e: Dictionary, who: SoldierView) -> void:
 ## Storm and takedown: he leaps at him. The takedown is silent, and that is the reward.
 func _strike(e: Dictionary, who: SoldierView) -> void:
 	await _go_to([_at(e.at)])
-	said.emit("%s %s %s" % [screen.called(e.id, true), "storms" if e.kind == "storm" else "takes down", screen.called(e.target)])
-	sound.hush(e.kind == "takedown")
+	said.emit("%s %s %s" % [screen.called(e.id, true), {"storm": "storms", "takedown": "takes down"}.get(e.kind, "finishes" if e.get("ends", 0) == 1 else "knocks out"), screen.called(e.target)])
+	sound.hush(e.kind != "storm")
 	who.turn(e.facing)
 	who.take("strike")
 	var rest := _at(e.from)

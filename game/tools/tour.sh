@@ -1,7 +1,7 @@
 #!/bin/sh
 # Plays the game on the real screen under virtual displays, all parts at the same time. Pictures go to out/tour-*.png.
 # PARTS="home campaign" plays only those.
-PARTS=${PARTS:-mission stealth bridge jobs skills campaign road ending comfort home}
+PARTS=${PARTS:-mission stealth close bridge jobs skills campaign road ending comfort home}
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p ../out && rm -f ../out/tour*
 part() {  # The game doesn't draw while it waits, so with fixed frames game time runs faster than real time.

@@ -29,6 +29,8 @@ var side: int = Squad.OURS  ## Whose turn it is.
 var seed_number: int
 var drawn: int = 0  ## How many numbers of the seed are used.
 
+var round_key: Array = []  ## See Plans._round(), which keeps its last answer here. Not saved.
+var round_way: Reach = null
 var _noticed: Dictionary = {}  ## Groups that noticed something in this action, and where. They react when it is over.
 var _turning: Dictionary = {}  ## Groups that turn to something when the action is over.
 var _in_red: Dictionary = {}  ## Who of yours was in someone's red during this turn of the enemy.
@@ -188,10 +190,15 @@ func red(soldier: int) -> Dictionary:
 	return Senses.red(self, s)
 
 
-## The enemies of a soldier that he can do something with. For yours who you know, for theirs who its own group knows and has in view.
+## The houses your side looks into, and the hexes in them that nobody sees: {"house", "unseen"}. With a soldier and a hex as if he stood there.
+func rooms(soldier: int = -1, hex: int = -1) -> Array[Dictionary]:
+	return Rooms.looked_into(self, soldiers[soldier] if soldier >= 0 else null, hex)
+
+
+## The enemies of a soldier that he can do something with. For yours who you know, for theirs who its own group knows and has in view, but nobody who was rescued just now.
 func foes(of: Squad) -> Array[Squad]:
 	return known(of.side).filter(func(s: Squad) -> bool:
-		return s.side != of.side and (of.side == Squad.OURS or is_open or (knows(of, s) and _group_sees(of.group, s))))
+		return s.side != of.side and (of.side == Squad.OURS or not s.spared and (is_open or (knows(of, s) and _group_sees(of.group, s)))))
 
 
 ## Whether the group of an enemy knows of one of yours.
@@ -240,6 +247,8 @@ func ahead(events: Array[Dictionary] = []) -> String:
 	for e in events:
 		if e.kind not in ["side", "move", "turn", "lost", "report"]:
 			return "Something changed"
+	if _enemies().any(func(s: Squad) -> bool: return s.is_cold() and s.spotted):
+		return "He won't stay out"
 	var mine := soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS and s.is_there())
 	for s: Squad in mine:
 		if s.is_down() or s.pinned or not is_hidden(s.id):
@@ -259,7 +268,8 @@ func sees(a: int, b: int, b_is_low: bool) -> bool:
 
 
 ## Where a soldier can move to. Nobody can pass a hex where someone stands.
-func reach(soldier: int) -> Reach:
+## With `shuns` he goes round those hexes too.
+func reach(soldier: int, shuns: PackedInt32Array = []) -> Reach:
 	var s := soldiers[soldier]
 	var taken := PackedByteArray()
 	taken.resize(level.count)
@@ -271,6 +281,8 @@ func reach(soldier: int) -> Reach:
 	for other in soldiers:
 		if other.is_down():
 			taken[other.hex] = 1
+	for hex in shuns:
+		taken[hex] = 1
 	var far := 0
 	var gone := s.steps - s.again
 	var quiet := s.type.sneak() - gone
@@ -285,6 +297,13 @@ func preview(soldier: int, action: String, target: int, from: int = -1) -> Dicti
 	return Plans.preview(self, soldiers[soldier], action, target, from)
 
 
+## What may go wrong in the enemy's turn although a preview calls him hidden, as far as you can know: {"lost", "later"}, lists of enemy ids.
+## `lost` are those you lost sight of, who looked at his way when you saw them last. `later` are those whose ghost comes to see or notice him.
+## With a preview he does that first, without it is about where he stands now.
+func risks(soldier: int, plan: Dictionary = {}) -> Dictionary:
+	return Plans.risks(self, soldiers[soldier], plan)
+
+
 ## Every enemy its side knows, or for "rescue" every friend who is down, with what the action would do from a hex. For the tags on the enemies.
 func targets(soldier: int, from: int = -1, action: String = "shoot") -> Array[Dictionary]:
 	var s := soldiers[soldier]
@@ -295,6 +314,21 @@ func targets(soldier: int, from: int = -1, action: String = "shoot") -> Array[Di
 		plan.erase("stage")
 		list.append(plan)
 	return list
+
+
+## For close combat (Plans.CLOSE): whom he can do it to if he moves first, and from where: enemy id -> hex. He sneaks there when that is enough, by the shortest way.
+func within_reach(soldier: int, action: String) -> Dictionary:
+	var s := soldiers[soldier]
+	var found := {}
+	if action not in Plans.CLOSE or Plans.why_no_move(self, s) != "" or not s.can(action):
+		return found
+	var way := reach(soldier)
+	for other in foes(s):
+		for pace: String in ["sneak", "walk"]:
+			for hex in way.hexes:
+				if not found.has(other.id) and way.pace(hex) == pace and level.is_next(hex, other.hex) and Plans.of(self, s, action, other.id, hex).problem == "":
+					found[other.id] = hex
+	return found
 
 
 ## The targets that make sense for an action aimed at the ground: hexes, or for a fire lane its line (see lane_target).
@@ -366,6 +400,7 @@ func end_turn() -> Array[Dictionary]:
 		Notice.sense(self, s)
 	if alarm:
 		alarm.begin(self)
+	Guards.wake(self)
 	for s in acting:
 		if over == "" and not s.is_out():
 			Guards.act(self, s)
@@ -558,6 +593,11 @@ func _say(event: Dictionary) -> void:
 	_events.append(event)
 
 
+## Whether someone of a group can still call or report.
+func _is_awake(g: Group) -> bool:
+	return soldiers.any(func(s: Squad) -> bool: return s.group == g and not s.is_out() and not s.is_cold())
+
+
 func _is_alive(g: Group) -> bool:
 	return soldiers.any(func(s: Squad) -> bool: return s.group == g and not s.is_out())
 
@@ -583,6 +623,7 @@ func _face(s: Squad, facing: int) -> void:
 func _attacked(target: Squad, by: Squad) -> void:
 	if target.is_out():
 		return
+	target.cold = 0  # That wakes him.
 	if target.side == Squad.THEIRS:
 		Notice.know(self, target.group, by.hex, by)
 	if by.id not in target.attacked_by:
@@ -650,7 +691,7 @@ func _end_side() -> void:
 	for s in soldiers:
 		if side == Squad.OURS and s.is_down() and turn >= s.down_till:
 			_lose(s)
-		if s.side == side and s.pinned == Squad.LAST_TURN:
+		if s.side == side and s.pinned == Squad.LAST_TURN and not s.is_cold():
 			s.pinned = Squad.FREE
 			_say({"kind": "free", "id": s.id})
 

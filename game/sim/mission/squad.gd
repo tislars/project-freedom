@@ -24,12 +24,14 @@ var attacked_by: PackedInt32Array = []  ## Who attacked it since its last turn.
 var fallen: bool = false  ## It was down once. The next time is the last. Only for yours, like the next three.
 var down_till: int = 0  ## It lies there to be rescued until the end of this turn, 0 when it isn't down.
 var fate: String = ""  ## "home" when it is out of there, "lost" when it is gone for good.
+var spared: bool = false  ## It was rescued just now: nobody shoots at it until its own side's next turn. Only for yours.
 var exposed: bool = false  ## The enemy knows it is there. Only for yours.
 var spotted: bool = false  ## You know where it is. Only for theirs, like the next three.
 var last_hex: int = -1  ## Where you saw it last, -1 for never.
 var last_facing: int = 0
 var last_turn: int = 0
 var group: Group = null  ## Only for theirs, like the rest.
+var cold: int = 0  ## Knocked out: it lies there, pinned, and notices nothing, until the enemy's turn with this number. 0 when it is awake.
 var stowed: bool = false  ## It is out, and nobody will find its body.
 var post: int  ## Where it belongs.
 var post_facing: int
@@ -68,6 +70,10 @@ func is_out() -> bool:
 	return strength <= 0 or fate != ""
 
 
+func is_cold() -> bool:
+	return cold > 0 and not is_out()
+
+
 func is_down() -> bool:
 	return down_till > 0
 
@@ -94,6 +100,7 @@ func start_turn() -> void:
 	moved = false
 	acted = false
 	attacked = false
+	spared = false
 	watching = false
 	lane = PackedInt32Array()
 	if pinned == PINNED:
@@ -103,8 +110,8 @@ func start_turn() -> void:
 func to_dict() -> Dictionary:
 	return {"side": side, "type": type.id, "name": name, "skill": skill, "hex": hex, "facing": facing, "strength": strength,
 			"pinned": pinned, "uses": uses.duplicate(), "lane": Array(lane), "watching": watching, "attacked_by": Array(attacked_by),
-			"exposed": exposed, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn,
-			"group": group.name if group else "", "stowed": stowed, "post": post, "post_facing": post_facing, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand,
+			"spared": spared, "exposed": exposed, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn,
+			"group": group.name if group else "", "cold": cold, "stowed": stowed, "post": post, "post_facing": post_facing, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand,
 			"route": route.map(func(stop: Vector2i) -> Array: return [stop.x, stop.y]),
 			"pace": pace, "steps": steps, "again": again, "moved": moved, "acted": acted, "attacked": attacked}
 
@@ -124,6 +131,7 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.lane = PackedInt32Array(d.lane)
 	s.watching = d.watching
 	s.attacked_by = PackedInt32Array(d.attacked_by)
+	s.spared = d.get("spared", false)
 	s.exposed = d.exposed
 	s.fallen = d.fallen
 	s.down_till = int(d.down_till)
@@ -132,6 +140,7 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.last_hex = int(d.last_hex)
 	s.last_facing = int(d.last_facing)
 	s.last_turn = int(d.last_turn)
+	s.cold = int(d.get("cold", 0))
 	s.stowed = d.stowed
 	s.post = int(d.post)
 	s.post_facing = int(d.post_facing)

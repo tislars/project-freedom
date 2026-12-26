@@ -115,12 +115,16 @@ func add_soldier(soldier: SoldierView) -> void:
 
 ## Takes the roof off a house, or puts it back.
 func open_roof(house: String, open: bool) -> void:
+	if _roofs[house].open == open:
+		return
 	_roofs[house].open = open
 	_fade(house)
 
 
 ## Makes a roof see-through, for someone you know of behind or under it.
 func pale_roof(house: String, pale: bool) -> void:
+	if _roofs[house].pale == pale:
+		return
 	_roofs[house].pale = pale
 	_fade(house)
 

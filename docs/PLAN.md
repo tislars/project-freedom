@@ -22,10 +22,16 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 | E | Six missions, the road, wounds, skills, replacements, saving | Gate E, what a tank does, names for the two countries ([#154](https://github.com/tislars/project-freedom/issues/154)) |
 | F | Night, larger text, a calm picture, left-handed, scars and the roll of the lost | Four more missions, smoke, a second wave, weather ([#155](https://github.com/tislars/project-freedom/issues/155)). Only what the gates ask for |
 
+**What Lars found in v0.9, and what came of it.** Thirteen games by hand and 2,400 by script went with it.
+
+- Done: looking into a house before you go in, *Knock out* for all but the scout, and previews that warn for a guard who comes by and for one you lost sight of (ADR-067). Nobody shoots at a rescued man until his next turn, and a pinned soldier gets nothing for being hidden.
+- His to decide: the issues of [#191](https://github.com/tislars/project-freedom/issues/191).
+
 **To decide after playing**
 
 - A thrown stone draws everyone within 10 hexes. That seems too strong. Changing it means tuning the ambushes again.
-- Only waiting never wins Halden, but it often wins Brannock, just slower.
+- **Waiting pays too well.** Lying still and only shooting back when found won Halden in 60 of 60 games, with fewer men lost than going in. Lars didn't wait when he played, so it is no hurry. In the other missions waiting wins 78 to 100%, at twice the turns. So rule 6 for a map isn't met.
+- The curve isn't smooth: for who fights, Halden and Orrin are harder than Brannock, and Sorrel is no harder than Ostrel.
 - When the job is done, hidden soldiers slip home by themselves, so the way out is hardly played.
 - The mill takes 4 or 5 turns. Is that right for a first lesson?
 

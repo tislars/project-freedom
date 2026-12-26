@@ -10,17 +10,29 @@ static var numbers: Dictionary = SquadType.data.senses
 
 
 ## What an enemy makes of one of yours on a hex. `still` is who hasn't moved or attacked, `low` who sneaks or is still.
-## `facing` is for if it looked another way.
-static func perceives(m: Mission, watcher: Squad, hex: int, still: bool, low: bool, facing: int = -1) -> int:
-	var far := m.level.distance(watcher.hex, hex)
-	if far == 0 or far > sight(m, hex) or not m.level.in_front(watcher.hex, facing if facing >= 0 else watcher.facing, hex) or not m.sees(watcher.hex, hex, low):
+## `facing` is for if it looked another way, `at` for if it stood elsewhere.
+static func perceives(m: Mission, watcher: Squad, hex: int, still: bool, low: bool, facing: int = -1, at: int = -1) -> int:
+	if at < 0:
+		at = watcher.hex
+	var far := m.level.distance(at, hex)
+	if watcher.is_cold():
+		return NOTHING
+	if far == 0 or far > sight(m, hex) or not m.level.in_front(at, facing if facing >= 0 else watcher.facing, hex) or not m.sees(at, hex, low):
 		return NOTHING
 	var dark := far <= _reach(m, hex, _dark(watcher))
-	if m.level.cover(hex, watcher.hex).cover == "":
+	if m.level.cover(hex, at).cover == "":
 		return SEEN if dark else NOTICED
 	if not dark or (still and far > 1):
 		return NOTHING
 	return NOTICED
+
+
+## Whether an enemy that stood on a hex and looked that way, and knows of nothing, would see or notice one of yours who isn't still.
+static func would_catch(m: Mission, at: int, facing: int, hex: int, low: bool) -> bool:
+	var far := m.level.distance(at, hex)
+	if far == 0 or far > sight(m, hex) or not m.level.in_front(at, facing, hex) or not m.sees(at, hex, low):
+		return false
+	return m.level.cover(hex, at).cover == "" or far <= _reach(m, hex, int(numbers.dark))
 
 
 ## What it makes of one of yours as he is now.
@@ -34,6 +46,8 @@ static func red(m: Mission, watcher: Squad) -> Dictionary:
 	var light := PackedInt32Array()
 	var far := int(numbers.light)
 	var level := m.level
+	if watcher.is_cold():
+		return {"dark": dark, "light": light}
 	for r in range(level.row(watcher.hex) - far, level.row(watcher.hex) + far + 1):
 		for c in range(level.column(watcher.hex) - far, level.column(watcher.hex) + far + 1):
 			var hex := level.at(c, r)
@@ -70,7 +84,7 @@ static func carries(noise: int) -> int:
 
 
 static func hears(m: Mission, listener: Squad, noise: int, at: int) -> bool:
-	return noise > 0 and m.level.distance(listener.hex, at) <= carries(noise)
+	return noise > 0 and not listener.is_cold() and m.level.distance(listener.hex, at) <= carries(noise)
 
 
 ## Whether one of yours, on a hex, isn't exposed and in nobody's red. With `known_only` as far as your side can know.

@@ -2,7 +2,7 @@ class_name MissionSound
 extends Node
 ## The sounds of the mission screen, from view/sounds.
 
-const MIX := {"rifles": [3, -7.0], "burst": [3, -10.0], "mg": [3, -5.0], "shells": [3, -4.0], "drum": [2, -9.0], "paper": [2, -13.0], "pencil": [3, -17.0], "distant": [3, -21.0], "wind": [1, -25.0]}
+const MIX := {"rifles": [3, -7.0], "burst": [3, -10.0], "mg": [3, -5.0], "shells": [3, -4.0], "drum": [2, -9.0], "paper": [2, -13.0], "pencil": [3, -17.0], "wind": [1, -25.0]}
 const GUNS := {"rifleman": "rifles", "engineer": "rifles", "scout": "burst", "gunner": "mg"}
 
 var made: PackedStringArray = []  ## What sounded, for the tour.

@@ -47,12 +47,12 @@ func begin(m: Mission) -> void:
 	var callers: Array[Group] = []
 	for g: Group in m.groups.values():
 		# Who found you in its own turn, just now, calls next turn.
-		if g.news and g.mark == "!" and g.found != m.turn and m._is_alive(g):
+		if g.news and g.mark == "!" and g.found != m.turn and m._is_awake(g):
 			callers.append(g)
 	if is_on() and callers.is_empty() and m.turn - heard >= int(numbers.calm):
 		_calm_down(m)
 	for g: Group in m.groups.values():
-		if g.body != "" and m._is_alive(g):
+		if g.body != "" and m._is_awake(g):
 			_miss(m, m.groups[g.body], g.body_at)
 		g.body = ""
 	if not callers.is_empty():
@@ -86,7 +86,7 @@ func _take_calls(m: Mission, callers: Array[Group]) -> void:
 
 func _take_reports(m: Mission) -> void:
 	for g: Group in m.groups.values():
-		if not m._is_alive(g):
+		if not m._is_awake(g):
 			_miss(m, g, g.reported)
 			continue
 		for s in m.soldiers:

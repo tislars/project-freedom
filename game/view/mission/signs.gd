@@ -5,13 +5,12 @@ extends Control
 
 const SMALL := 38  ## Size of the chance on a small tag.
 const PIP := 7.0
-const GAP := 9.0
 const FAR := 0.62  ## The zoom at which everything has its normal size.
 
 var view: LevelView
 var free := Rect2()  ## The part of the screen that no panel covers.
 var panels: Array[Rect2] = []
-var people: Array[Dictionary] = []  ## {"id", "view", "ours", "strength", "full", "sure", "may", "hidden", "mark", "hears", "pinned", "name"}
+var people: Array[Dictionary] = []  ## {"id", "view", "ours", "strength", "full", "sure", "may", "hidden", "mark", "hears", "pinned", "cold", "name"}
 var tags: Array[Dictionary] = []  ## {"id", "view", "text", "more", "sure", "back"}. `text` is his chance, `back` that of the enemy.
 var steps: Array[Dictionary] = []  ## Eyes on a path: {"at": place in the picture, "sees"}
 var ghost: SoldierView
@@ -364,6 +363,8 @@ func _draw_signs(one: Dictionary, s: float) -> void:
 		Paper.eye(pen, eye + Vector2(0, -3 * s), 19 * s, colour, 0.0)
 	if one.pinned:
 		_draw_pinned(at + Vector2(wide + 15 * s, 4 * s), s)
+	if one.get("cold", false):
+		Paper.write_on_map(pen, Vector2(rect.get_center().x, at.y - 12 * s), "Out cold", int(27 * s), colour)
 	if one.hears:
 		var ear := _ear(one, s)
 		pen.draw_circle(ear, 18 * s, Paper.of("sheet", 0.95))

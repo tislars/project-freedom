@@ -45,15 +45,17 @@ They report every 4 turns. A missing group draws the reserve to where it last re
 | Way | Won | Turns | Lost | Strength lost |
 | --- | --- | --- | --- | --- |
 | **Quiet,** from the south | 40 of 40 | 7 | 0 | 0 |
-| **Ambush,** from the north | 40 of 40 | 8.5 | 0.7 | 13 |
-| **Open,** from the south | 33 of 40 | 7.6 | 1.8 | 27 |
+| **Ambush,** from the north | 39 of 40 | 10.1 | 0.3 | 12 |
+| **Open,** from the south | 35 of 40 | 7.3 | 1.2 | 24 |
 | *Only waiting* | 0 of 40 | | 5 | 48 |
 | **Quiet,** second set, from the north | 40 of 40 | 7 | 0 | 3 |
-| **Ambush,** second set, from the south | 37 of 40 | 9.4 | 1.5 | 22 |
-| **Open,** second set, from the north | 28 of 40 | 8.1 | 2.3 | 32 |
+| **Ambush,** second set, from the south | 39 of 40 | 9.6 | 0.8 | 20 |
+| **Open,** second set, from the north | 31 of 40 | 7.7 | 1.6 | 29 |
 | *Only waiting,* second set | 0 of 40 | | 5 | 48 |
 
-Turns are those of the missions that were won. Strength is out of 48. *Only waiting* stays put for nine turns, takes loners who come by, and then goes in.
+The ambush and open ways were measured again with the safe rescue of ADR-067. In the first ambush Corin now stays out of sight after his takedown.
+
+Turns are those of the missions that were won. Strength is out of 48. *Only waiting* stays put for nine turns, takes loners who come by, and then goes in. It never shoots back in those nine turns, and that is why it always loses. *Camp* does shoot back once it is found: it won 60 of 60, with 0.5 men lost (`game/tools/balance.sh`, v0.9).
 
 **Quiet, first set.** T2: Corin takes the guard at the hedge. T4: he is missed, and the reserve goes there, while you slip through the boathouse. T5: Corin takes the patrol on the bank. T6: he takes the guard on the bridge, and Marek places the charge. T7: blow it.
 

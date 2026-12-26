@@ -133,6 +133,18 @@ func test_from_hiding_a_shot_is_sure_and_pins() -> void:
 	same(m.preview(vale.id, "shoot", guard.id).chance, 100, "so his shot is sure too")
 
 
+func test_who_is_pinned_gets_nothing_for_hiding() -> void:
+	var m := fresh()
+	var harker := ours(m, "rifleman", 3, 5, "Harker")
+	var guard := theirs(m, "enemy_rifleman", 12, 5)
+	m.look_round()
+	harker.pinned = Squad.PINNED
+	yes(m.is_hidden(harker.id), "hidden, but pinned")
+	var shown := m.preview(harker.id, "shoot", guard.id)
+	same([shown.chance, shown.why, shown.hits[0].pins, shown.get("if_unseen", 0)], [25, "Harker is pinned", 0, 0], "75 less 50, and it doesn't pin")
+	same(m.act(harker.id, "shoot", guard.id)[1].chance, 25, "and so it is")
+
+
 func test_hidden_again_after_an_enemy_turn_in_nobodys_red() -> void:
 	var m := fresh()
 	var s := ours(m, "rifleman", 6, 5)

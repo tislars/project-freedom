@@ -17,7 +17,7 @@ static func play(m: Mission, s: Squad) -> Array[Dictionary]:
 ## Stays where he is, and only takes an enemy whom no other known enemy would miss at once, in silence.
 static func wait(m: Mission, s: Squad) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
-	for action: String in ["takedown", "storm"]:
+	for action: String in ["takedown", "knock_out", "storm"]:
 		if action not in s.type.actions or s.acted:
 			continue
 		for other in m.foes(s):

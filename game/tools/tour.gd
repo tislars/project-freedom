@@ -33,6 +33,8 @@ func _tour(part: String) -> void:
 			await MissionTour.new(self, start).play()
 		"stealth":
 			await MissionTour.new(self, start).play_stealth()
+		"close":
+			await MissionTour.new(self, start).play_close()
 		"bridge":
 			await MissionTour.new(self, start).play_bridge()
 		"jobs":

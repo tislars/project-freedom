@@ -4,16 +4,18 @@ extends RefCounted
 
 var level: Level
 var start: int
+var speed: int  ## How many steps it can take.
 var sneaks: int  ## Up to this many steps it sneaks, beyond that it walks.
 var steps: PackedInt32Array = []  ## For each hex how many steps away it is, or -1.
 var hexes: PackedInt32Array = []  ## All it can move to, nearest first.
 
 
 ## `taken` has a 1 for each hex where nobody can pass.
-static func find(level_: Level, start_: int, speed: int, sneaks_: int, taken: PackedByteArray) -> Reach:
+static func find(level_: Level, start_: int, speed_: int, sneaks_: int, taken: PackedByteArray) -> Reach:
 	var it := Reach.new()
 	it.level = level_
 	it.start = start_
+	it.speed = speed_
 	it.sneaks = sneaks_
 	it.steps.resize(level_.count)
 	it.steps.fill(-1)
@@ -24,7 +26,7 @@ static func find(level_: Level, start_: int, speed: int, sneaks_: int, taken: Pa
 		var hex := queue[i]
 		i += 1
 		var far := it.steps[hex] + 1
-		if far > speed:
+		if far > speed_:
 			break
 		for to in level_.next.slice(hex * 6, hex * 6 + 6):
 			if to >= 0 and it.steps[to] < 0 and taken[to] == 0:

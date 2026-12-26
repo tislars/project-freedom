@@ -41,11 +41,23 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			m._say({"kind": "takedown", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing})
 			m._hurt(other, SquadType.number("takedown", "damage"))
 			m._attacked(other, s)
+		"knock_out":
+			var other := m.soldiers[target]
+			m._aim(s, other.hex)
+			m._say({"kind": "knock_out", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing, "ends": 1 if other.is_cold() else 0})
+			if other.is_cold():
+				m._hurt(other, SquadType.number("knock_out", "damage"))
+			else:
+				other.cold = m.turn + SquadType.number("knock_out", "turns")
+				m._pin(other)
+				m._say({"kind": "cold", "id": other.id, "at": other.hex})
+				Notice.miss(m, other)
 		"rescue":
 			var other := m.soldiers[target]
 			m._aim(s, other.hex)
 			other.strength = SquadType.number("rescue", "strength")
 			other.down_till = 0
+			other.spared = true
 			other.moved = true
 			other.acted = true
 			m._say({"kind": "rescued", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing, "strength": other.strength})

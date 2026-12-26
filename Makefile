@@ -30,10 +30,8 @@ levels: ## Draw the levels that were changed again. ARGS="village --time night" 
 	docker build -t $(IMAGE)-draw tools/draw
 	$(DOCKER) $(IMAGE)-draw python tools/draw/$(if $(SOLDIERS),draw_soldiers,draw_level).py $(ARGS)
 
-web: import ## Web build in out/web/
-	@rm -rf out/web && mkdir -p out/web
-	$(GODOT) --export-debug Web ../out/web/index.html
-	@test -s out/web/index.html && test -s out/web/index.wasm
+web: import ## Web build in out/web/, and a check that every mission in it opens
+	$(DOCKER) $(IMAGE) game/tools/build.sh
 
 apk: import ## Debug APK in out/project-freedom.apk
 	@# The key lives in a volume, so the tablet accepts updates.

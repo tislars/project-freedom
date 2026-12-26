@@ -1200,3 +1200,19 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 - What a mission looked like before it was played is kept in the history, so it can be played another way without touching the campaign.
 
 **Consequences:** an update that changes a level costs a player the mission he was in, not his campaign. Whoever changes what is saved must raise `Mission.VERSION` or `CampaignSave.VERSION`. A campaign of an older `CampaignSave.VERSION` can't be continued, and the start screen has to say so.
+
+## ADR-067: Everyone has silent close combat, and a preview says what it can't promise
+
+**Status:** Proposed
+
+**Context:** Lars played v0.9. Most units could only shoot, also two hexes from an enemy, and a house was a blind spot. Thirteen games played by hand from the text interface showed more: men who were called *hidden* were found by a guard whose round came by, or by one they had lost sight of a turn before, and a rescued man was shot before he could move.
+
+**Decision:**
+- *Knock out* for all but the scout, in two steps. So the scout stays the only one who does it alone in one action (pillar 5). It takes the sixth place in the bar.
+- Being out cold is a state of the enemy only. Your units still know just one: pinned.
+- Houses aren't made safer. The screen shows what one of yours sees inside, and what nobody has looked at.
+- A preview uses the ghosts and the last sight of an enemy for its warnings. Both are on the screen already, so nothing is given away (ADR-006).
+
+**Consequences:** two soldiers can clear lone guards in silence without the scout. The missing reports have to keep that from being the best way, and the script that only waits tests it. Whether shooting from hiding is too strong stays open: it changes how the game feels. A first small step is taken: who is pinned gets no bonus for being hidden (#175).
+
+**Rescue:** nobody shoots at a rescued man until his side's next turn (#176). This came in the place of a warning. He isn't pinned by a burst either, but a charge or a grenade of yours still hurts him. Measured with the simple commander, 20 games a way on five maps: on Halden 1.7 → 1.4 men lost, on the others hardly a difference. Going back for someone under fire still often costs the rescuer. It also helps who waits: on Brannock's second set waiting now does better than the open way. A test names that one exception until #183 is solved.

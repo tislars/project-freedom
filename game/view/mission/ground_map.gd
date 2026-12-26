@@ -1,7 +1,7 @@
 class_name GroundMap
 extends Polygon2D
 ## Areas on the ground: the red, where a soldier can go, and the hexes of an action. All in one draw call (ground_map.gdshader).
-## It is given hexes by the rules and paints them into two small pictures, only when they change.
+## It is given hexes by the rules and paints them into three small pictures, only when they change.
 
 const CELL := 20  ## Centimetres for one pixel.
 
@@ -9,9 +9,9 @@ var _level: Level
 var _wide: int
 var _high: int
 var _cells: Array[PackedInt32Array] = []  ## The pixels of each hex, never those on the other side of a house wall.
-var _bytes: Array[PackedByteArray] = [PackedByteArray(), PackedByteArray()]
+var _bytes: Array[PackedByteArray] = [PackedByteArray(), PackedByteArray(), PackedByteArray()]
 var _textures: Array[ImageTexture] = []
-var _shown: Array = [{}, {}]
+var _shown: Array = [{}, {}, {}]
 var _sheet := ShaderMaterial.new()
 
 
@@ -39,10 +39,10 @@ func _init(level: Level, view: LevelView, level_data: Dictionary) -> void:
 		_sheet.set_shader_parameter(name_, ground.get_shader_parameter(name_))
 	for part: Array in [["red", "theirs"], ["blue", "ours"], ["ink", "ink"]]:
 		_sheet.set_shader_parameter(part[0], Paper.of(part[1]))
-	for i in 2:
+	for i in 3:
 		_bytes[i].resize(_wide * _high * 4)
 		_textures.append(ImageTexture.create_from_image(_image(i)))
-		_sheet.set_shader_parameter(["danger", "marks"][i], _textures[i])
+		_sheet.set_shader_parameter(["danger", "marks", "rooms"][i], _textures[i])
 
 
 ## Which pixels belong to which hex: the nearest one that is on the same side of the walls of a house.
@@ -91,6 +91,11 @@ func show_marks(areas: Dictionary) -> void:
 	if not _level.lit.is_empty():
 		all.lit = _level.lit
 	_show(1, all, ["places", "shown", "lies", "lit"])
+
+
+## The part of a room that nobody of yours sees, while one of them looks in or is about to.
+func show_unseen(hexes: PackedInt32Array) -> void:
+	_show(2, {"unseen": hexes} if not hexes.is_empty() else {}, ["unseen"])
 
 
 ## What is painted now, for the tour.

@@ -35,11 +35,12 @@ static func follow(m: Mission, s: Squad) -> void:
 
 ## An enemy looks where it faces now.
 static func sense(m: Mission, watcher: Squad, react: bool = true) -> void:
-	if watcher.is_out() or m.is_open:
+	if watcher.is_out() or watcher.is_cold() or m.is_open:
 		return
 	for s in m.soldiers:
 		if s.side == Squad.OURS and not s.is_out():
 			perceive(m, watcher, s)
+	_find_cold(m, watcher)
 	if m.alarm:
 		_find_bodies(m, watcher)
 	if react:
@@ -59,8 +60,18 @@ static func _find_bodies(m: Mission, watcher: Squad) -> void:
 			return
 
 
+## A friend who is out cold makes it go and look. It isn't a sign: he will tell of it himself.
+static func _find_cold(m: Mission, watcher: Squad) -> void:
+	if watcher.group.mark == "!":
+		return
+	for s in m._enemies():
+		if s.is_cold() and s.group != watcher.group and m.level.distance(watcher.hex, s.hex) <= Senses.sight(m, s.hex) and m.level.in_front(watcher.hex, watcher.facing, s.hex) and m.sees(watcher.hex, s.hex, true):
+			m._noticed[watcher.group] = s.hex
+			return
+
+
 static func perceive(m: Mission, watcher: Squad, s: Squad) -> void:
-	if m.is_open:
+	if m.is_open or watcher.is_cold():
 		return
 	var what := Senses.perceives_now(m, watcher, s)
 	if watcher.group.knows.has(s.id) and m.sees(watcher.hex, s.hex, s.is_low()):
@@ -131,9 +142,11 @@ static func settle(m: Mission) -> void:
 	m._turning = {}
 
 
-## The friends of an enemy that falls: its own group, and who sees it.
+## The friends of an enemy that falls, or is knocked out: its own group, and who sees it.
 static func miss(m: Mission, fallen: Squad) -> void:
 	for other in m._enemies():
+		if other == fallen or other.is_cold():
+			continue
 		if other.group == fallen.group or (m.level.distance(other.hex, fallen.hex) <= Senses.sight(m, fallen.hex)
 				and m.level.in_front(other.hex, other.facing, fallen.hex) and m.sees(other.hex, fallen.hex, false)):
 			know(m, other.group, fallen.hex)
