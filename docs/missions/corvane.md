@@ -1,6 +1,6 @@
 # Mission: The depot
 
-Mission 5, at night, after Orrin. Level `game/data/levels/corvane.json` (40 × 28 hexes), mission `game/data/missions/corvane.json`. Hexes are (column, row).
+Mission 5A, at night, after Orrin is won. Level `game/data/levels/corvane.json` (40 × 28 hexes), mission `game/data/missions/corvane.json`. Hexes are (column, row).
 
 ![The level](corvane.jpg)
 
@@ -27,7 +27,7 @@ Four lamps: at the gate, in the yard, and at two corners of the wire. In their l
 | Shells | Rifleman, looks aside twice in 5 turns | Machine gun, looks aside every 4th |
 | Inside | Patrol along the south wire | Patrol from the shells to the guard house |
 | Store shed | Guard at the east door | Guard at the outside door |
-| Outside | Guard in the west who walks a round from turn 7, guard at the north-west corner | Patrol along the south wire, patrol in the west |
+| Outside | Guard in the west who walks a round after 7 turns, guard at the north-west corner | Patrol along the south wire, patrol in the west |
 | Reserve | Two groups in the guard house | The same |
 
 They report every 4 turns. Five turns after the alarm two pairs come: the machine gun by the road from the east, the hunters from the west (ADR-068).
