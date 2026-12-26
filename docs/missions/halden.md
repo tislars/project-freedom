@@ -30,7 +30,7 @@ The seed decides which set you meet. *Play another way* takes the other one.
 | | First set | Second set |
 | --- | --- | --- |
 | Bridge | Guard. Looks back at the village every 4th turn | The same, on the 3rd |
-| Bank | Patrol, south of the bridge | Patrol, along the whole bank |
+| Bank | Patrol, south of the bridge. In the alarm he holds the south bank | Patrol, along the whole bank. First north to the end of the orchard hedge: on turn 4 he looks along it, on turns 3 and 5 at the river. The same in the alarm |
 | Orchard | Patrol behind the church | Guard behind the hedge |
 | South | Guard at the hedge | Patrol through the alley, as far as the south wood: on turn 3 he looks into it |
 | Machine gun | Corner house, over the field | Inn, over the road |
@@ -48,23 +48,24 @@ They report every 4 turns. A missing group draws the reserve to where it last re
 | Way | Won | Turns | Lost |
 | --- | --- | --- | --- |
 | **Quiet,** from the south | 40 of 40 | 7 | 0 |
-| **Ambush,** from the north | 38 of 40 | 11.4 | 1.1 |
-| **Open,** from the south | 40 of 40 | 9.8 | 0.6 |
+| **Ambush,** from the north | 40 of 40 | 11.0 | 0.2 |
+| **Open,** from the south | 39 of 40 | 9.6 | 0.5 |
 | **Telephone,** from the north, with a grenade | 59 of 60 | 12.3 | 1.1 |
 | The same, but a shot instead of the grenade | 60 of 60 | 11.2 | 0.6 |
-| *Lying in wait* | 38 of 40 | 17.7 | 0.7 |
-| *Lying still* | 29 of 40 | 19.7 | 2.2 |
+| *Only fighting* | 38 of 40 | 7.7 | 1.0 |
+| *Lying in wait* | 40 of 40 | 17.8 | 0.9 |
+| *Lying still* | 31 of 40 | 19.5 | 2.0 |
 | *Only waiting* | 0 of 40 | | 5 |
-| **Quiet,** second set, from the north | 40 of 40 | 7 | 0 |
-| **Ambush,** second set, from the south | 40 of 40 | 9.3 | 0.5 |
-| **Open,** second set, from the south | 39 of 40 | 7.6 | 0.9 |
-| **Telephone,** second set, from the north, cut | 52 of 60 | 12.1 | 1.7 |
+| **Quiet,** second set, from the north | 40 of 40 | 8 | 0 |
+| **Ambush,** second set, from the south | 39 of 40 | 8.4 | 0.6 |
+| **Open,** second set, from the south: the same as only fighting | 39 of 40 | 7.1 | 0.7 |
+| **Telephone,** second set, from the north, cut | 54 of 60 | 11.9 | 1.5 |
 | The same without cutting it | 45 of 60 | 12.6 | 2.4 |
-| *Lying in wait,* second set | 36 of 40 | 17.1 | 1.5 |
-| *Lying still,* second set | 33 of 40 | 19.1 | 1.7 |
+| *Lying in wait,* second set | 40 of 40 | 16.6 | 1.1 |
+| *Lying still,* second set | 38 of 40 | 18.6 | 0.6 |
 | *Only waiting,* second set | 0 of 40 | | 5 |
 
-In the first ambush Corin now stays out of sight after his takedown.
+In the first ambush Corin now stays out of sight after his takedown. The first set's telephone, the second set without cutting it and *only waiting* were measured before the bank patrol got his new round and post.
 
 Turns are those of the missions that were won. *Only waiting* stays put for nine turns, takes loners who come by, and then goes in. It never shoots back in those nine turns, and that is why it always loses. *Lying in wait* (`camp`) does fight back once it is found, and after twelve turns it goes in. *Lying still* (`lie`) shoots only from within 3 hexes of where it began. All with the rule and the reinforcements of ADR-068.
 
@@ -72,7 +73,7 @@ Turns are those of the missions that were won. *Only waiting* stays put for nine
 
 **Quiet, first set.** T2: Corin takes the guard at the hedge. T4: he is missed, and the reserve goes there, while you slip through the boathouse. T5: Corin takes the patrol on the bank. T6: he takes the guard on the bridge, and Marek places the charge. T7: all of them come up under the bank, 8 hexes clear of the patrols, and then blow it.
 
-**Quiet, second set.** T2: Corin takes the guard in the orchard. The reserve goes there, while you follow the hedge to the river. T5: Corin takes the gun inside the inn. T6: Harker storms the bridge guard, Marek places the charge. T7: everyone gets behind the inn, and then blow it. The bank patrol comes, but nobody is there any more.
+**Quiet, second set.** T2: Corin takes the guard in the orchard. T3: the bank patrol stands at the end of the hedge and looks at the river, so three of you cross to the far side of the gap, and the others stop before it. T4: he looks along the hedge, and nobody moves through his view. Taking him now would make two missing men at one report, and that is the alarm. T5: he turns to the river, and Corin takes him. T6: Vale knocks out the gunner in the inn, Harker storms the bridge guard, and Marek places the charge. T7: Marek blows it from behind the inn, and Vale makes sure of the gunner. T8: he leaves last.
 
 So cutting it in silence pays. The grenade doesn't in the first set: the lorries come six turns after the alarm, when most of the fight is over, and Harker stands exposed for it.
 
