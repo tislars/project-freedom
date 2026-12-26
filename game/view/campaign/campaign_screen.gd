@@ -226,7 +226,7 @@ func _show_rest(rest: Dictionary) -> void:
 	row.add_theme_constant_override("separation", 14)
 	_box.add_child(row)
 	var hurt := "\n".join(PackedStringArray(rest.who.map(func(s: Dictionary) -> String: return "%s: %d of %d" % [s.name, s.strength, s.full]))) if rest.who.size() < 4 else "They have half their strength"
-	for one: Array in [["March", hurt + "\nThey know nothing", false], ["Rest", "All are well\nSuspicious: %d more man missed is the alarm\nReinforcements %d turn sooner" % [rest.signs_most - rest.signs, rest.early], true]]:
+	for one: Array in [["March", hurt + "\nThey know nothing", false], ["Rest", "All are well\n%d more man missed: alarm\nReinforcements %d turn sooner" % [rest.signs_most - rest.signs, rest.early], true]]:
 		var side := VBoxContainer.new()
 		side.size_flags_horizontal = SIZE_EXPAND_FILL
 		side.custom_minimum_size.x = 1  # Both as wide.

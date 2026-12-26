@@ -76,6 +76,8 @@ func play_comfort() -> void:
 	await hand.picture("comfort-scars")
 	await press("Back")
 	var it: CampaignScreen = start._screen
+	var next := it.campaign.at
+	it.campaign.at = "sorrel"  # It has the longest text.
 	for i in 3:
 		it.campaign.team[i].is_wounded = true  # As if they had been down.
 	it.refresh()
@@ -86,6 +88,7 @@ func play_comfort() -> void:
 		Comfort.turn(what, false)
 	for one in it.campaign.team:
 		one.is_wounded = false
+	it.campaign.at = next
 	it.refresh()
 	await hand.picture("scars")
 	hand._limits()
