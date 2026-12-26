@@ -110,6 +110,12 @@ func _beside_a_campaign() -> void:
 	Pictures.begin([] as Array[String])  # As if the app has just started.
 	await f.press(start._screen.buttons["Continue"])
 	check(start._screen is OpeningPage and says("The mill"), "Continue unfolds the map as well")
+	var page: OpeningPage = start._screen
+	start.home()
+	page.opened.emit()  # It was ready in the same frame.
+	check(start._screen is Home, "who leaves that page stays where he went")
+	await f.wait(0.1)
+	await f.press(start._screen.buttons["Continue"])
 	await f.unfolded(start)
 	check(start._screen is MissionScreen, "and then the mission is there")
 	CampaignSave.erase()
