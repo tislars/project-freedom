@@ -24,7 +24,7 @@ var orders: Array[Dictionary] = []  ## Rounds of observed enemies, in the pictur
 var flags: Array[Dictionary] = []  ## {"at": place in the picture, "post"}: where they think you are, or someone's post in the alarm.
 var notes: Array[Dictionary] = []  ## Names of places: {"at": place in the picture, "text"}
 var news: Array[Dictionary] = []  ## Marks that just appeared: {"id", "age"}
-var wedges: Dictionary = {}  ## Six ways to turn, or to lay a lane: {"at": centimetres, "ways": [directions], "far": centimetres}
+var wedges: Dictionary = {}  ## The ways to turn a lane: {"at": centimetres, "ways": [directions], "far": centimetres}
 
 var _places: Dictionary = {}  ## id -> the place its tag had, so that it doesn't jump about.
 var _rects: Dictionary = {}  ## id -> Rect2 of its tag
@@ -522,7 +522,9 @@ func _draw_arrows() -> void:
 		used.append(Rect2(edge - Vector2(20, 25), Vector2(40, 50)))
 		var way := (at - edge).normalized()
 		var side := way.orthogonal()
-		pen.draw_colored_polygon(PackedVector2Array([edge + way * 42, edge + way * 16 + side * 24, edge + way * 16 - side * 24]), Paper.of("ours" if down else "theirs"))
+		var tip := PackedVector2Array([edge + way * 42, edge + way * 22 + side * 24, edge + way * 22 - side * 24, edge + way * 42])
+		pen.draw_polyline(tip, Paper.of("sheet"), 6.0)  # A rim, or it is lost on the red.
+		pen.draw_colored_polygon(tip.slice(0, 3), Paper.of("ours" if down else "theirs"))
 		if down:
 			var text: String = "%s is down" % one.name
 			var wide := Paper.wide(text, 27) + 20

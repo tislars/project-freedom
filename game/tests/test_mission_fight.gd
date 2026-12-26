@@ -56,9 +56,8 @@ func test_pinned_crawls_and_cant_turn() -> void:
 	var s := ours(m, "rifleman", 5, 5)
 	s.pinned = Squad.LAST_TURN
 	same([m.reach(s.id).has(m.level.at(7, 5)), m.reach(s.id).has(m.level.at(8, 5))], [true, false], "2 hexes")
-	same(m.turn_to(s.id, 3).size(), 0, "no turning")
 	m.move(s.id, m.level.at(4, 5))
-	same(s.facing, 0, "also not by crawling")
+	same(s.facing, 0, "and doesn't turn")
 
 
 func test_pinned_ends_with_the_first_turn_it_began_pinned() -> void:

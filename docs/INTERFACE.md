@@ -38,7 +38,7 @@ The level is larger than the screen.
 - **Trying places is planning.** Tap five places and see where 45% becomes 75% or 100%. This replaces the forecast.
 - **The distance sets the pace.** The near band sneaks, the far band walks. No buttons for it.
 - The game picks the shortest path, or one round what a known enemy sees if that is possible at the same pace. For another way round, go in two turns or tap a nearer place.
-- **Turning:** tap the selected unit again and choose one of six large wedges.
+- **The selected unit again:** the preview goes, and he stays selected. Nobody has to be turned: yours look all round.
 
 **Against mis-taps**
 
@@ -100,7 +100,7 @@ The red lies on the ground, under everything that stands on it. Colour never sta
 
 **The lamp**, top left, is the only panel over the map: *Quiet, Men missed*, a round for each and an arrow to **!**, and *Report in 3 turns*. In the alarm: *Hidden*, a round for each turn and an arrow to **?**, and *Reinforcements in 2 turns*.
 
-**Symbols** (`Symbols`) mean one thing each, everywhere: the closed eye is hidden, the ear is heard, the struck ear is silent, the arrow on a line is pinned, the skull is out for good. They come beside a word or a number, or take the place of one that comes back all the time. *Menu > Symbols* explains them on one page.
+**Symbols** (`Symbols`) mean one thing each, everywhere: the closed eye is hidden, the ear is heard, the struck ear is silent, the arrow on a line is pinned, the skull is out for good. They come beside a word or a number, or take the place of one that comes back all the time. *Menu > Symbols* explains them on one page, with the other signs that come without a word: both blues, both reds, the ring of noise, the dark tag, strength that goes, the flag, a round and the pale figures.
 
 ## 6. After an attack
 
@@ -154,7 +154,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 
 ## 8. Around the mission
 
-- **Home:** *Continue*, *New campaign*, *Settings*. On the first start only *Begin*, straight into the first mission. Small, below that, *Trials*: two missions on their own that aren't saved, and the speed test.
+- **Home:** *Continue*, *New campaign*, *Settings*. On the first start only *Begin*, straight into the first mission, with its job on one page and one button. Small, below that, *Trials*: two missions on their own that aren't saved, and the speed test.
 - **Briefing:** one page. The map, the job in one sentence, where to start, your units, *Start*.
 - **End:** what changed on the road, who is hurt, lost or marked. No statistics.
 - **In a mission:** *Settings*, *Symbols*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.
