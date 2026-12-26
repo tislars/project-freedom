@@ -270,6 +270,8 @@ static func _danger(m: Mission, s: Squad, hex: int) -> int:
 
 ## Goes to the safest hex within some steps, the nearest of those. False when it is best off here.
 static func _go_safer(m: Mission, s: Squad, most: int) -> bool:
+	if s.stays:
+		return false
 	var reach := m.reach(s.id)
 	var least := _danger(m, s, s.hex)
 	var best := -1

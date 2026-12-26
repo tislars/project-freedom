@@ -21,7 +21,7 @@ turn 3
   Brandt towards 20,8
   Corin towards 21,6
 turn 4
-  Corin distract 25,9
+  Corin towards 16,5 ; distract 22,6
   Brandt towards 15,6
   Marek towards 14,5
   Vale towards 14,6
@@ -31,14 +31,14 @@ turn 5
   Vale towards 8,5
   Brandt towards 8,4
   Harker towards 9,4
-  Corin towards 13,4
+  Corin towards 13,4 ; distract 20,5
 turn 6
-  Corin distract 16,8
   Vale towards 0,6
   Brandt towards 0,5
   Harker towards 0,7
   Lena towards 7,3
   Marek towards 5,4
+  Corin towards 2,3
 turn 7
   Vale towards 0,6 ; leave
   Brandt towards 0,5 ; leave

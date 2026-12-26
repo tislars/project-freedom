@@ -1,24 +1,27 @@
-# A grenade over the wall and the gun after it. Then the gun pins the last one, and the rifle runs in.
+# The one on his round falls in silence. Then the gun pins the gunner and Harker storms him, and two grenades go through the window.
 mission millbrook
 seed 1
 set 1
 turn 1
   Corin move 2,11 ; observe Road
-  Harker move 4,13
-  Brandt move 4,12
+  Harker sneak 3,14
+  Brandt sneak 2,15
 turn 2
   Corin sneak 4,11 ; takedown Road
-  Harker sneak 6,13
-  Brandt sneak 6,12
 turn 3
-  Harker move 11,10 ; grenades 14,9
-  Brandt shoot Porch
-  Corin towards 8,10
+  Corin towards 1,16
+  Harker move 6,8
 turn 4
-  Brandt suppress Wall
-  Harker towards 16,11 ; storm Wall
+  Corin sneak 5,15 ; takedown Round
+  Brandt move 5,12 ; shoot Porch
+  Harker move 13,9 ; storm Porch
 turn 5
-  Harker towards 15,7
+  Harker move 16,9 ; grenades 17,7
+  Brandt towards 10,11
+  Corin towards 13,13
 turn 6
+  Harker grenades 17,7
+  Corin towards 15,7
+turn 7
 expect won
 expect losses 0

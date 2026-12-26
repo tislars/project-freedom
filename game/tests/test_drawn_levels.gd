@@ -62,12 +62,12 @@ func test_the_village_is_drawn() -> void:
 func test_every_soldier_has_every_frame() -> void:
 	var data := SoldierView.data()
 	for side: String in ["ours", "enemy"]:
-		for kind: String in ["rifleman", "gunner", "scout", "engineer"] if side == "ours" else ["rifleman", "gunner"]:
+		for kind: String in ["rifleman", "gunner", "scout", "engineer"] if side == "ours" else ["rifleman", "gunner", "old_hand"]:
 			for time: String in ["day", "night"]:
 				var id := "%s-%s-%s" % [side, kind, time]
 				var sheet := Pictures.one(SoldierView.sheet(side, kind, time)).get_size()
 				yes(sheet.x <= 4096 and sheet.y <= 4096, id + " fits on a tablet")
-				for pose: String in ["stand", "crouch", "walk", "sneak", "aim", "shoot", "throw", "hit", "strike", "work", "pinned", "down", "fallen"]:
+				for pose: String in ["stand", "aim", "shoot", "hit", "pinned", "down", "fallen"] if kind == "old_hand" else ["stand", "crouch", "walk", "sneak", "aim", "shoot", "throw", "hit", "strike", "work", "pinned", "down", "fallen"]:
 					var rounds: Array = data.sheets[id][pose]
 					same(rounds.size(), 6, "%s %s has six directions" % [id, pose])
 					for frames: Array in rounds:

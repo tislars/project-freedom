@@ -148,8 +148,10 @@ func test_all_missions_name_what_is_there() -> void:
 			yes(level.edges.has(edge), "%s: exit %s" % [file, edge])
 		var spots: Array = (win.get("soldiers", []) + data.get("stray", [])).map(func(d: Dictionary) -> Array: return d.hex)
 		for enemies: Array in [data.get("enemies", [])] + data.get("sets", []).map(func(one: Dictionary) -> Array: return one.enemies):
+			yes(enemies.filter(func(d: Dictionary) -> bool: return d.has("stays")).size() <= 2, file + ": at most two old hands")
 			for d: Dictionary in enemies:
 				yes(d.get("role", "") in ["", "reserve"], file + ": a role that exists")
+				yes(not d.has("stays") or d.type == "enemy_rifleman" and not d.has("route") and not d.has("role"), "%s: %s can be an old hand" % [file, d.get("name", d.type)])
 				spots.append_array(d.get("route", []) + ([d.alarm_post] if d.has("alarm_post") else []))
 		for d: Dictionary in data.get("alarm", {}).get("wave", []):
 			spots.append_array([d.hex, d.goal])

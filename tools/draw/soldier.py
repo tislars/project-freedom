@@ -1,5 +1,5 @@
 """A soldier of about 500 triangles, made from a pose and a type. He looks to the north, with his feet at 0, 0. Yours wear a wool cap and a short jacket, theirs a helmet and a long coat.
-Types are told apart by their outline: long rifle, thick machine gun with a drum, hood and short gun, large pack with a spade."""
+Types are told apart by their outline: long rifle, thick machine gun with a drum, hood and short gun, large pack with a spade, coat to the ankles with a cape and a wide black hat."""
 import math
 import bpy  # brings mathutils along
 from mathutils import Vector as V, Matrix
@@ -11,6 +11,7 @@ TYPES = {
     'gunner': dict(gun='mg', pack='belts', hat='own'),
     'scout': dict(gun='smg', pack='cape', hat='hood'),
     'engineer': dict(gun='smg', pack='tools', hat='brim'),
+    'old_hand': dict(gun='rifle', pack='none', hat='wide', long=True, poses=['stand', 'aim', 'shoot', 'hit', 'pinned', 'down', 'fallen']),      # he never leaves his post, so he needs no other poses
 }
 TALL, WIDE, HEAD = 1.35, 1.35, 1.25      # people are drawn larger than life, and their heads larger still
 
@@ -75,12 +76,13 @@ def soldier(side, kind, pose):
         m.loft([S(.02, .182, .142), S(.085, .175, .138)], 'dark', 8)
         for q in (-.13, -.045, .045, .13): m.box(at(.05) + rt * q + fw * .135 * big, (.075, .05, .085), 'black', B)
     else:
-        low = p['ph'] - (.42 if p['ph'] >= .8 else .22); flare = min(.42, max(.21, abs(p['rf'][1]) * .55 + .12))
+        low = .13 if T.get('long') else p['ph'] - (.42 if p['ph'] >= .8 else .22); flare = min(.42, max(.21, abs(p['rf'][1]) * .55 + .12))
         m.loft([(V((0, -.02, low)), X, Y, .225 * big, flare), (pel + V((0, 0, .02)), rt, fw, .175 * big, .14 * big), S(.12, .155, .125), S(.34, .205, .15), S(.46, .195, .13), S(.53, .095, .09)], 'coat', 8)
         m.loft([S(.07, .172, .14), S(.13, .168, .137)], 'black', 8)
         m.beam(at(.46) + rt * .13 + fw * .10, at(.10) - rt * .13 + fw * .135, .045, .02, 'black', up=fw)
         for q in (-.10, .10): m.box(at(.10) + rt * q + fw * .135, (.10, .05, .09), 'black', B)
         m.loft([S(.49, .115, .105), S(.56, .10, .095)], 'coat', 8)
+        if T.get('long'): m.loft([S(.24, .27, .20), S(.40, .25, .18), S(.50, .16, .14), S(.56, .11, .105)], 'dark', 9)
     # what he carries on his back
     if T['pack'] == 'small':
         if mine:
@@ -90,6 +92,7 @@ def soldier(side, kind, pose):
     elif T['pack'] == 'belts':
         for s in (-1, 1): m.beam(at(.48) + rt * .14 * s + fw * .14, at(.06) - rt * .15 * s + fw * .17, .075, .03, 'black', up=fw)
         for s in (-1, 1): m.box(at(.16) - fw * .22 + rt * .12 * s, (.18, .15, .26), 'black', B)
+    elif T['pack'] == 'none': pass
     elif T['pack'] == 'cape': m.loft([S(.12, .27, .22), S(.34, .25, .20), S(.50, .15, .13), S(.57, .10, .10)], 'dark', 9)
     else:
         m.box(at(.33) - fw * .25, (.40, .26, .56), 'dark', B, taper=.94); m.box(at(.33) - fw * .39, (.24, .06, .30), 'black', B)
@@ -103,6 +106,7 @@ def soldier(side, kind, pose):
     if T['hat'] == 'hood': m.loft([H(-.12, .135, .13, -.05), H(-.02, .135, .135, -.055), H(.08, .125, .135, -.045), H(.15, .085, .10, -.06), H(.20, .02, .03, -.10)], 'hat', 9)
     elif T['hat'] == 'brim':
         m.loft([H(.015, .19, .205, 0), H(.045, .185, .20, 0)], 'hat', 11); m.loft([H(.045, .118, .135, -.01), H(.11, .11, .125, -.01), H(.155, .07, .08, -.01)], 'hat', 10)
+    elif T['hat'] == 'wide': m.loft([H(.015, .26, .28, -.01), H(.045, .25, .27, -.01)], 'black', 12); m.loft([H(.045, .125, .14, -.01), H(.13, .10, .115, -.015), H(.16, .06, .07, -.015)], 'black', 10)
     elif mine:
         m.loft([H(.015, .097, .112, -.012), H(.06, .102, .118, -.012)], 'hat', 8); m.loft([H(.06, .096, .11, -.012), H(.12, .088, .10, -.02), H(.165, .045, .055, -.02)], 'hat', 8)
     else: m.loft([H(.00, .150, .175, -.01), H(.035, .128, .148, -.01), H(.10, .118, .135, -.01), H(.155, .085, .10, -.01), H(.18, .03, .04, -.01)], 'hat', 10)

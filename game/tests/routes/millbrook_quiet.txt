@@ -1,18 +1,24 @@
-# One knife and one stone: the guard in the field, then round the field and through the gap in the wall. The stone calls both others to the road, and Corin walks into an empty mill.
+# One knife. The guard in the field, then the one on his round: Corin watched him, and waits where he will turn his back. Through a window he sees the last one, and comes in behind him.
 mission millbrook
 seed 1
 set 0
 turn 1
-  Corin sneak 6,17; takedown Field
-  Brandt move 6,12
-  Harker move 6,13
+  Corin sneak 6,17 ; takedown Field
+  Harker sneak 3,15
+  Brandt sneak 2,15
 turn 2
-  Corin move 16,18
+  Corin sneak 8,14 ; observe Round
 turn 3
-  Harker distract 8,10
-  Corin sneak 17,13
+  expect Corin hidden
+  Corin sneak 6,11 ; takedown Round
 turn 4
-  Corin move 15,6
+  Corin move 9,4
 turn 5
+  Corin move 12,3 ; observe Miller
+turn 6
+  expect Corin hidden
+  Corin sneak 15,6 ; takedown Miller
+turn 7
 expect won
+expect marks 0
 expect losses 0
