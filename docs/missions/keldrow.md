@@ -57,7 +57,7 @@ Five turns after an alarm, two men come by lorry from the east and go to the cre
 | **Ambush,** second set, from the west | 40 of 40 | 10.4 | 1.2 | 48% |
 | **Open,** second set, from the clay pit | 40 of 40 | 8.7 | 1.3 | 47% |
 | *Only fighting,* second set | 34 of 40 | 7.7 | 2.6 | 68% |
-| *Lying in wait,* second set | 33 of 40 | 15.1 | 2.5 | 67% |
+| *Lying in wait,* second set | 35 of 40 | 14.9 | 2.0 | 59% |
 
 With two of yours at half strength, the ambush and open ways win 72% to 100% and lose 1 to 2.9. Only fighting wins 80% and 48%. Next to Orrin, lying in wait pays less here, and only fighting is worse on the second set but not on the first.
 
