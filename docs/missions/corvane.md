@@ -23,8 +23,8 @@ Four lamps: at the gate, in the yard, and at two corners of the wire. In their l
 
 | | First set | Second set |
 | --- | --- | --- |
-| Gate | Machine gun | Rifleman |
-| Shells | Rifleman, looks away every 5th turn | Machine gun, looks aside every 4th |
+| Gate | Machine gun | An old hand: no noise lures him away |
+| Shells | Rifleman, looks aside twice in 5 turns | Machine gun, looks aside every 4th |
 | Inside | Patrol along the south wire | Patrol from the shells to the guard house |
 | Store shed | Guard at the east door | Guard at the outside door |
 | Outside | Patrol in the west and south, guard at the north-west corner | Patrol along the south, patrol in the west |
@@ -34,7 +34,7 @@ They report every 4 turns. Three turns after the alarm, four more come over the 
 
 ## The ways that are tested
 
-40 games each, with the rules of v0.10. In the ambush ways a simple commander plays on after the first turns, in the open ways it plays everything. Nobody has played them by hand yet.
+40 games each, with the rules of ADR-070. In the ambush ways a simple commander plays on after the first turns, in the open ways it plays everything. Nobody has played them by hand yet.
 
 | Way | Won | Turns | Lost |
 | --- | --- | --- | --- |
@@ -43,10 +43,10 @@ They report every 4 turns. Three turns after the alarm, four more come over the 
 | **Open,** from the south | 39 of 40 | 7.3 | 1.1 |
 | *Only waiting* | 40 of 40 | 14.8 | 0.4 |
 | **Quiet,** second set, through the shed, without tools | 40 of 40 | 10 | 0 |
-| **Ambush,** second set, from the south | 33 of 40 | 7.3 | 0.6 |
-| **Open,** second set, from the north | 40 of 40 | 7.5 | 0.7 |
-| *Only waiting,* second set | 31 of 40 | 18.1 | 2.3 |
+| **Ambush,** second set, from the south | 33 of 40 | 8.2 | 0.9 |
+| **Open,** second set, from the north | 40 of 40 | 7.8 | 0.8 |
+| *Only waiting,* second set | 31 of 40 | 18.3 | 2.3 |
 
-- **Without an engineer's tools:** the second quiet way and both open ways never use them. The second ambush without its hole in the wire won 38 of 40. The first ambush does need Marek to open the wire.
+- **Without an engineer's tools:** the second quiet way and both open ways never use them. The second ambush without its hole in the wire won 38 of 40 (before ADR-070). The first ambush needs Marek to open the wire. **In the first set no quiet way without tools is written yet:** through the shed Corin got the charge laid, but he didn't come home.
 - **The small charge** makes no way better yet: the hole in the second ambush costs a turn and wins nothing.
 - **Waiting** in the first set costs fewer men than going in, as in most missions.

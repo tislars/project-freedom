@@ -18,7 +18,7 @@
   "sets": [
     {"enemies": [
       {"name": "Gate", "type": "enemy_gunner", "hex": [29, 12], "facing": 0},
-      {"name": "Shells", "type": "enemy_rifleman", "hex": [22, 14], "facing": 2, "looks": [2, 2, 2, 2, 4]},
+      {"name": "Shells", "type": "enemy_rifleman", "hex": [22, 14], "facing": 2, "looks": [2, 1, 2, 2, 4]},
       {"name": "Wire", "type": "enemy_rifleman", "hex": [27, 19], "facing": 3, "route": [[27, 19], [19, 19], [19, 19], [27, 19]]},
       {"name": "Shed", "type": "enemy_rifleman", "hex": [15, 18], "facing": 0, "looks": [0, 0, 3]},
       {"name": "Round", "type": "enemy_rifleman", "hex": [8, 13], "facing": 2, "route": [[8, 13, 2], [9, 21], [15, 20], [15, 20], [9, 21], [8, 13]]},
@@ -27,7 +27,7 @@
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [21, 5], "facing": 2, "role": "reserve"}
     ]},
     {"enemies": [
-      {"name": "Gate", "type": "enemy_rifleman", "hex": [29, 14], "facing": 0, "looks": [0, 0, 2]},
+      {"name": "Gate", "type": "enemy_rifleman", "hex": [29, 14], "facing": 0, "looks": [0, 0, 2], "stays": true},
       {"name": "Gun", "type": "enemy_gunner", "hex": [25, 14], "facing": 2, "looks": [2, 2, 2, 1]},
       {"name": "Yard", "type": "enemy_rifleman", "hex": [20, 14], "facing": 1, "route": [[20, 14, 1], [17, 9, 3], [17, 9, 3], [20, 14, 1], [20, 14, 1], [17, 9, 3], [17, 9, 3], [17, 9, 3]]},
       {"name": "Shed", "type": "enemy_rifleman", "hex": [12, 18], "facing": 0, "looks": [0, 1]},
