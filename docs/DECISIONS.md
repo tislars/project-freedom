@@ -1274,6 +1274,25 @@ Part of this is the rule and part is better written open ways. With the rules al
 
 Saved missions of an older version can't be continued. Whether two men in your back are exciting or unfair is for Lars to feel.
 
+## ADR-080: Six replacements for a road of seven missions
+
+**Status:** Proposed
+
+**Context:** with the four new missions a campaign plays seven instead of five, but command still sent four green soldiers. Who fights loses about one man a mission. So the open ways won only 37% of the campaigns, ambush 37% and mixed 55% (60 each).
+
+**Decision:** command sends six. The task force can have nine, because three can join on the way.
+
+**Measured,** campaigns won by the simple commander, who never rests, 60 each with four and 40 with six. Quiet loses nobody, so it wasn't run again:
+
+| Replacements | Quiet | Mixed | Ambush | Open |
+| --- | --- | --- | --- | --- |
+| 4 | 100% | 55% | 37% | 37% |
+| **6** | | 80% | 70% | 62% |
+
+That is about where it was with five missions (82, 68 and 72%). With eight it was 90, 87 and 72%, but those runs rest with two wounded, and losing somebody hardly mattered. Resting with two wounded gave 85, 72 and 65% with six.
+
+**Consequences:** a campaign saved halfway keeps the number it had left. A person plans better than the script, and may fight worse than it at the start: Lars has to feel whether six is right.
+
 ## ADR-070: A stone draws a street, a knock one guard, and an old hand nobody
 
 **Status:** Proposed

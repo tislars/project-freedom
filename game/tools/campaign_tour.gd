@@ -53,7 +53,7 @@ func play_comfort() -> void:
 	await hand.picture("comfort-settings")
 	check(SettingsPage.CHOICES.keys().all(Comfort.is_on), "the three settings are on")
 	await press("Done")
-	await _at("ostrel", ["Corin", "Harker", "Vale", "Brandt", "Marek"], 4, "halden", {"Corin": "wounded", "Ansel": "lost"})
+	await _at("ostrel", ["Corin", "Harker", "Vale", "Brandt", "Marek"], 6, "halden", {"Corin": "wounded", "Ansel": "lost"})
 	var bar: MissionBar = hand.s.bar
 	check(bar.end.get_global_rect().end.x < bar.soldiers[0].get_global_rect().position.x, "End turn is on the left, the soldiers are on the right")
 	check(hand.s.room().encloses(hand.s.signs.panels[0]) and bar.get_global_rect().end.y <= hand.s.size.y + 1, "and everything is on the screen")
@@ -112,7 +112,7 @@ func play_comfort() -> void:
 
 
 ## A campaign that has come as far as this mission, with these soldiers. Chosen so that they walk the routes of the written way.
-func _at(id: String, names: Array, replacements: int = 4, before: String = "", fates: Dictionary = {}) -> void:
+func _at(id: String, names: Array, replacements: int = 6, before: String = "", fates: Dictionary = {}) -> void:
 	var c := Campaign.fresh(1)
 	c.at = id
 	c.replacements = replacements
@@ -314,10 +314,10 @@ func _skill_and_call() -> void:
 	it.refresh()
 	await f.press(it.call_card)
 	await press("Rifleman")
-	check(it.campaign.replacements == 4, "one tap on a type only chooses it")
+	check(it.campaign.replacements == 6, "one tap on a type only chooses it")
 	await hand.picture("call")
 	await press("Send the rifleman")
-	check(CampaignSave.read().team.size() == 6 and it.campaign.replacements == 3 and it.cards.has("Tully"), "Tully comes in the place of Vale")
+	check(CampaignSave.read().team.size() == 6 and it.campaign.replacements == 5 and it.cards.has("Tully"), "Tully comes in the place of Vale")
 	await hand.picture("called")
 	await press("Back")
 
