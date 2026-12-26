@@ -411,6 +411,24 @@ func test_touching_is_where_one_you_know_hears_it() -> void:
 	yes(those.size() > 0 and those.size() < m.places(s.id, "distract").size(), "some of them")
 
 
+func test_a_stone_after_a_move_counts_from_there() -> void:
+	for out: bool in [true, false]:  # Out of his view behind the wall, or into it.
+		var m := fresh({"lines": [{"kind": "wall", "points": [[1240, 0], [1240, 900]]}]})
+		var s := ours(m, "rifleman", 5, 7 if out else 2)
+		var guard := theirs(m, "enemy_rifleman", 12, 7, 0)
+		m.look_round()
+		guard.spotted = true
+		guard.group.mark = "!"
+		guard.group.knows[s.id] = s.hex
+		var there := m.level.at(5, 2 if out else 7)
+		var stone := m.level.at(6, 8)
+		yes(m.sees(guard.hex, s.hex, false) == out and m.sees(guard.hex, there, false) != out, "the move changes what he sees")
+		var hears := [guard.id] if out else []
+		same([m.preview(s.id, "distract", stone, there).hears, stone in m.touching(s.id, "distract", there)], [hears, out], "the preview from there")
+		m.move(s.id, there)
+		same([s.hex, m.preview(s.id, "distract", stone).hears, stone in m.touching(s.id, "distract")], [there, hears, out], "is what it is once he is there")
+
+
 func test_who_knows_turns_to_a_stone_unless_he_has_someone_in_view() -> void:
 	var m := fresh({"lines": [{"kind": "wall", "points": [[1240, 0], [1240, 900]]}]})
 	var s := ours(m, "rifleman", 5, 2)
