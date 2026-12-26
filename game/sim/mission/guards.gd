@@ -16,7 +16,9 @@ static func order(m: Mission) -> Array[Squad]:
 static func act(m: Mission, s: Squad) -> void:
 	if s.is_cold():
 		return
-	if not m.is_open and s.group.mark != "!":
+	if s.type.is_tank:
+		Tank.act(m, s)
+	elif not m.is_open and s.group.mark != "!":
 		_live(m, s)
 	elif not m.is_open and s.group.found == m.turn and not _is_alarm(m):
 		m.look_at(s, s.group.place)  # It has only just found you.
@@ -47,8 +49,9 @@ static func wake(m: Mission) -> void:
 static func next_step(m: Mission, s: Squad, known_only: bool = false, gone: Dictionary = {}) -> Dictionary:
 	var friends := {}
 	for other in m.soldiers:
-		if other.is_down() or (other.side == s.side and other != s and not other.is_out() and (other.spotted or not known_only)):
-			friends[gone.get(other.id, other.hex)] = other.group and other.group.role == "reserve"
+		if other.is_down() or (other.side == s.side and other != s and (not other.is_out() or other.type.is_tank) and (other.spotted or not known_only)):
+			for hex in Tank.hexes(m.level, other, gone.get(other.id, other.hex)):
+				friends[hex] = other.group and other.group.role == "reserve"
 	var stay := {"path": PackedInt32Array([s.hex]), "facing": s.facing, "step": s.step, "errand": s.errand}
 	if m.is_open or s.pinned or (s.group.mark == "!" and not (_is_alarm(m) and s.errand == "back" and s.group.role != "reserve")):
 		return stay
@@ -65,9 +68,11 @@ static func next_step(m: Mission, s: Squad, known_only: bool = false, gone: Dict
 ## One turn on the way to a hex, or to the nearest it can get.
 static func _way(m: Mission, s: Squad, friends: Dictionary, goal: int, facing: int, step: int, errand: String) -> Dictionary:
 	var path := _path(m, s, {}, goal, errand)
-	if Array(path).any(func(hex: int) -> bool: return friends.has(hex)):
+	if s.type.is_tank:
+		path = Tank.until(m, path, friends)
+	elif Array(path).any(func(hex: int) -> bool: return friends.has(hex)):
 		path = _path(m, s, friends, goal, errand)
-	var arrives := path.size() - 1 <= s.type.speed
+	var arrives := path.size() - 1 <= s.type.speed and (path[-1] == goal or not s.type.is_tank)
 	path = path.slice(0, s.type.speed + 1)
 	if s.group.role == "reserve":
 		while path.size() > 1 and friends.keys().any(func(hex: int) -> bool: return friends[hex] and m.level.distance(hex, path[-1]) < int(Alarm.numbers.apart)):
@@ -84,6 +89,8 @@ static func _path(m: Mission, s: Squad, friends: Dictionary, goal: int, errand: 
 		return PackedInt32Array([s.hex])
 	var taken := PackedByteArray()
 	taken.resize(m.level.count)
+	if s.type.is_tank:
+		taken = Tank.no_room(m)
 	for hex: int in friends:
 		taken[hex] = 1
 	var reach := Reach.find(m.level, s.hex, m.level.count, 0, taken)
@@ -189,7 +196,7 @@ static func _attack(m: Mission, s: Squad) -> void:
 		return
 	var nobody := PackedByteArray()
 	nobody.resize(m.level.count)
-	var from_goal := Reach.find(m.level, goal, m.level.count, 0, nobody).steps
+	var from_goal := Reach.find(m.level, goal, m.level.count, 0, Tank.take(m, nobody)).steps
 	if from_goal[s.hex] >= 0 and from_goal[s.hex] <= 1:
 		m.look_about(s)
 		return

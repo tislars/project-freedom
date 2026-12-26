@@ -1371,3 +1371,36 @@ Saved missions of an older version can't be continued. Whether two men in your b
 That is about where it was with five missions (82, 68 and 72%). After the last changes to Halden and Wendrel, 60 each: mixed 80%, ambush 77%, open 63%, with 6 to 7 men lost in a campaign. Most that fail, fail at Brannock. With eight it was 90, 87 and 72%, but those runs rest with two wounded, and losing somebody hardly mattered. Resting with two wounded gave 85, 72 and 65% with six.
 
 **Consequences:** a campaign saved halfway keeps the number it had left. A person plans better than the script, and may fight worse than it at the start: Lars has to feel whether six is right.
+
+## ADR-085: One tank, with rules of its own
+
+**Status:** Proposed
+
+**Context:** the design kept a tank for later (#189): first as an enemy, rare and loud. Everything in the rules assumed that a unit is one hex on foot.
+
+**Decision:**
+- One tank, in the second set of routes at Brannock. It takes the place of a machine gun and a patrol. The first set stays without, so playing again differs.
+- What is different about it is in one class, `Tank`. The other rules ask there who stands where, what it stops and what harms it. Its `hex` stays one hex, its middle, so saves and events don't change and `Mission.VERSION` stays.
+- You always hear it, so it is always on the map. A sound without a picture would need a sign of its own, and would hide the one thing you plan around.
+- Its engine drowns noise 1 and 2 close to it. That is the gift that comes with the danger: walk while it passes.
+- It turns only in its own turn, and that is all it does then. Otherwise nobody could ever get beside it.
+- Two ways to destroy it, a charge and a grenade from right beside or behind it, so an engineer isn't needed. A grenade from anywhere else is refused, unless it hits someone beside it.
+- It never drives over anyone. A death you didn't see coming is no puzzle.
+
+**Measured,** 40 games per way, the second set before and after:
+
+| Second set | Won before | after | Turns | Lost | Down |
+| --- | --- | --- | --- | --- | --- |
+| Quiet | 100% | 100% | 9.0 → 9.0 | 0 → 0 | 0 → 0 |
+| Ambush (a new way, over the tank) | 100% | 100% | 8.3 → 7.2 | 0.05 → 0.28 | 0.5 → 1.1 |
+| Open | 100% | 100% | 7.1 → 7.3 | 0.95 → 1.10 | 1.1 → 1.2 |
+| *Only fighting* | 95% | 98% | 7.9 → 6.7 | 1.20 → 0.60 | 2.6 → 1.5 |
+| *Only waiting* | 98% | 98% | 14.8 → 14.8 | 0.85 → 0.82 | 2.0 → 2.2 |
+
+Quiet and open are as before. The ambush costs a little more, because its written way now goes for the tank in the open. Only fighting became easier, because a machine gun went.
+
+Whole campaigns, 40 each before and after, with the same seeds: mixed 88% → 85% won, ambush 83% → 78%, open 63% → 53%. That is within the chance error (about 8), but all three went down. In a campaign fewer and weaker soldiers reach Brannock, and the simple commander doesn't go round a tank by himself.
+
+**Left out:** a wreck that lights the place (Brannock is by day), pictures by night, a tank of yours, and a gun that breaks walls.
+
+**Consequences:** the level had to be made wider in places, so its pictures were drawn again. A mission saved halfway at Brannock is gone, the campaign stays. A tank in a night mission first needs its pictures: a test says so.
