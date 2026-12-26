@@ -26,6 +26,7 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 
 - Done: looking into a house before you go in, *Knock out* for all but the scout, and previews that warn for a guard who comes by and for one you lost sight of (ADR-067). Nobody shoots at a rescued man until his next turn, and a pinned soldier gets nothing for being hidden.
 - The telephone at Halden, that calls the lorries until somebody breaks it (ADR-077). It takes the place of a second wave.
+- After that, agents played more than a dozen games by hand on the new rules and maps. The quiet ones were won, and lost nobody. Loud was hard: at Halden and at Wendrel such a game lost all five, both partly by careless play. The simple commander does better than that, so the numbers may be kinder than the game.
 - His to decide: the issues of [#191](https://github.com/tislars/project-freedom/issues/191).
 
 **To decide after playing.** It was all measured with scripts and played by agents, never by a person and never on a tablet.

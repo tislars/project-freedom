@@ -44,7 +44,7 @@ Five turns after an alarm, two men come by lorry from the east and go to the cre
 
 ## The ways that are tested
 
-`game/tests/routes/keldrow_*.txt` for the first set, `keldrow_b_*.txt` for the second. A test plays each of them with one seed. The numbers are averages over 40 seeds, where a simple commander plays on when the written way ends. Nobody has played them by hand yet.
+`game/tests/routes/keldrow_*.txt` for the first set, `keldrow_b_*.txt` for the second. A test plays each of them with one seed. The numbers are averages over 40 seeds, where a simple commander plays on when the written way ends. An agent played it by hand from the clay pit: won quietly in 14 turns, nobody lost.
 
 | Way | Won | Turns | Lost | Strength lost |
 | --- | --- | --- | --- | --- |
