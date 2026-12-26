@@ -1,0 +1,98 @@
+# By hand, from main only: builds the signed APK and checks that it installs over the last release. With "publish" it also makes the tag and the release.
+# The key is the repository secret ANDROID_KEYSTORE: the keystore of `make apk` as base64. The version comes from game/project.godot.
+#   gh workflow run release.yml -f title='What it brings' -f notes='...' -f publish=true
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: What comes after the version in the name of the release
+        default: ""
+      notes:
+        description: Text of the release, in Markdown
+        default: ""
+      publish:
+        description: Make the release. Without this it is only a try
+        type: boolean
+        default: false
+run-name: ${{ inputs.publish && 'Release' || 'Try a release' }}
+permissions: {}
+concurrency:
+  group: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Which version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' game/project.godot)
+          [ -n "$version" ]
+          grep -qx "version/name=\"$version\"" game/export_presets.cfg || { echo "::error::project.godot and export_presets.cfg have different versions"; exit 1; }
+          tag="v${version%.0}"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then echo "::error::$tag exists already. Raise the version first"; exit 1; fi
+          echo "tag=$tag" | tee -a "$GITHUB_OUTPUT"
+          mkdir -p out old
+          last=$(gh release list --limit 1 --json tagName --jq '.[0].tagName')
+          echo "The last release is $last"
+          gh release download "$last" --pattern project-freedom.apk --dir old
+      - name: Get the image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          image=ghcr.io/${{ github.repository }}-dev:$(git rev-parse HEAD:docker)
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          echo "$TOKEN" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker pull -q "$image"
+          docker logout ghcr.io
+      - name: Import
+        run: docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" "$IMAGE" godot --headless --path game --import
+      - name: Build and sign
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          [ -n "$KEYSTORE" ] || { echo "::error::The secret ANDROID_KEYSTORE is missing"; exit 1; }
+          keys=$(mktemp -d); trap 'rm -rf "$keys"' EXIT
+          echo "$KEYSTORE" | base64 -d > "$keys/debug.keystore" || { echo "::error::ANDROID_KEYSTORE isn't base64"; exit 1; }
+          unset KEYSTORE
+          in_image() { docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" -v "$keys:/keys:ro" \
+            -e GODOT_ANDROID_KEYSTORE_DEBUG_PATH=/keys/debug.keystore -e GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey -e GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android "$IMAGE" "$@"; }
+          in_image keytool -list -keystore /keys/debug.keystore -storepass android -alias androiddebugkey > /dev/null || { echo "::error::ANDROID_KEYSTORE isn't the keystore of make apk"; exit 1; }
+          in_image godot --headless --path game --export-debug Android ../out/project-freedom.apk
+      - name: Does it install over the last release
+        run: |
+          docker run --rm -v "$PWD:/work:ro" "$IMAGE" sh -c '
+            set -e
+            tools=$(echo "$ANDROID_HOME"/build-tools/*)
+            signer() { "$tools/apksigner" verify --print-certs "$1" | sed -n "s/^Signer #1 certificate SHA-256 digest: //p"; }
+            code() { "$tools/aapt" dump badging "$1" | sed -n "s/^package:.* versionCode=.\([0-9]*\).*/\1/p"; }
+            "$tools/apksigner" verify out/project-freedom.apk
+            new=$(signer out/project-freedom.apk); old=$(signer old/project-freedom.apk)
+            echo "Key: $new, was $old"
+            [ -n "$new" ] && [ "$new" = "$old" ] || { echo "::error::This is another key than that of the last release. A tablet would refuse the update"; exit 1; }
+            new=$(code out/project-freedom.apk); old=$(code old/project-freedom.apk)
+            echo "Version code: $new, was $old"
+            [ "$new" -gt "$old" ] || { echo "::error::Raise version/code in export_presets.cfg"; exit 1; }'
+      - name: Release
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.version.outputs.tag }}
+          TITLE: ${{ inputs.title }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          [ -n "$NOTES" ] || { echo "::error::A release needs notes"; exit 1; }
+          gh release create "$TAG" out/project-freedom.apk --target "$GITHUB_SHA" --prerelease --title "$TAG${TITLE:+ – $TITLE}" --notes "$NOTES"
