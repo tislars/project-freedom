@@ -1225,7 +1225,7 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 
 **Decision:**
 - **Who attacked stays exposed until he leaves that hex.** One sentence, and the line at the bottom says it. The first shot from a good place is still certain, so a plan still beats luck (pillar 3). A takedown, a knock-out or a stone gives no place away. `Squad.gave_away` is saved, so `Mission.VERSION` is 5.
-- **Reinforcements are two pairs from two sides.** The pair with the machine gun goes to the objective, the other joins the reserve and comes to where you were last seen or heard. They come after 5 turns, 6 on Halden and Orrin, 4 on Brannock (`wave_in`), instead of 3. There is still only one wave.
+- **Reinforcements are two pairs from two sides.** The pair with the machine gun goes to the objective, the other joins the reserve and comes to where you were last seen or heard. They come after 5 turns, 6 on Halden and Orrin (`wave_in`), instead of 3. There is still only one wave.
 - The simple commander goes with the gunner first, so that the others shoot at men who are pinned, and minds return fire twice as much.
 - The written ways that shot twice from one place were played again. Halden's two open ways and those of Ostrel and Brannock are new. What each must reach is the same, but Halden's first ambush and three open ways are played with another seed, because one game is luck.
 
@@ -1252,7 +1252,27 @@ Part of this is the rule and part is better written open ways. With the rules al
 
 **Consequences:** whole campaigns got harder for who doesn't sneak: 40 each, the open ways won 50% (66% in ADR-073), ambush 60% (93%), mixed 80% (90%), quiet 100%. Nearly all of them end at Brannock, with a tired team that no longer fits the written way. Reinforcements a turn later there hardly helped (56, 62 and 76% of 80), so that is for the maps and the campaign.
 
-The difficulty (#190) goes up from Ostrel to Sorrel now, but Orrin is still a peak for who only fights: 68% won with 3.4 men lost. On Ostrel lying in wait still loses the fewest men, and on Orrin's second set the open way wins less often than lying in wait. Those two need their maps or routes changed, not another rule. Saved missions of an older version can't be continued. Whether two men in your back are exciting or unfair is for Lars to feel.
+**Afterwards, only places and routes** (#190), because Orrin was a peak for who only fights and Brannock ended half the campaigns. The table above is from before this. 40 games each, won and men lost:
+
+| | Before | Now |
+| --- | --- | --- |
+| Orrin, only fighting | 68%, 3.4 | 100%, 1.1 |
+| Orrin's second set, open | 80%, 1.3 | 100%, 0.1 |
+| the same, lying in wait | 90%, 1.8 | 95%, 2.6 |
+| Ostrel, open | 100%, 0.7 | 100%, 0.4 |
+| Brannock, only fighting | 92%, 2.0 | 98%, 1.4 |
+| Brannock, rested with two hurt, open | 82%, 2.4 | 100%, 1.4 |
+| the same, ambush | 72%, 2.1 | 90%, 1.7 |
+| the same on the second set, open | 85%, 2.4 | 92%, 1.8 |
+| the same on the second set, ambush | 2%, 6.0 | 98%, 0.8 |
+
+- Orrin's five stood in one row in sight of the machine gun. Now two of them start by the tree above the road.
+- Brannock's reserve doesn't sleep in one house any more, and its lorries come after 5 turns instead of 4. Its second ambush starts with the stone: before, a missed report ruined it for who had rested.
+- Two open routes followed the script for too long. They now hand over to the commander once everyone is in place.
+- On Ostrel lying in wait is still as good as the open way (0.4 lost both).
+- 40 whole campaigns each, before Keldrow, Kestrane and Wendrel were added: the open ways win 72% (was 50%), ambush 68% (60%), mixed 82% (80%). The last two are within luck. Nearly all that fail still end at Brannock.
+
+Saved missions of an older version can't be continued. Whether two men in your back are exciting or unfair is for Lars to feel.
 
 ## ADR-070: A stone draws a street, a knock one guard, and an old hand nobody
 
