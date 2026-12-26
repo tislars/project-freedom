@@ -156,6 +156,7 @@ func test_hidden_again_after_an_enemy_turn_in_nobodys_red() -> void:
 	m.act(s.id, "shoot", guard.id)
 	m.end_turn()
 	yes(s.exposed, "still in its red")
+	m.move(s.id, m.level.at(5, 5))  # Not where he shot from.
 	guard.facing = 0
 	guard.pinned = Squad.PINNED
 	m.end_turn()
@@ -164,6 +165,25 @@ func test_hidden_again_after_an_enemy_turn_in_nobodys_red() -> void:
 	s.exposed = true
 	yes("hidden" in kinds(m.end_turn()), "a turn behind its back")
 	yes(m.is_hidden(s.id), "hidden again")
+
+
+func test_who_attacked_stays_exposed_until_he_leaves_that_hex() -> void:
+	for goes in 2:
+		var m := fresh()
+		var s := ours(m, "rifleman", 1, 5)
+		theirs(m, "enemy_rifleman", 12, 5).strength = 50
+		m.look_round()
+		m.act(s.id, "shoot", 1)
+		m.end_turn()
+		yes(s.exposed, "nobody sees him, but they know where the shot came from")
+		m = Mission.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())), m.level)
+		s = m.soldiers[0]
+		if goes == 1:
+			m.move(s.id, m.level.at(0, 5))
+		m.end_turn()
+		same([s.exposed, m.is_hidden(s.id)], [goes == 0, goes == 1], "goes away: %d" % goes)
+		if goes == 0:
+			yes(m.preview(s.id, "shoot", 1).why != "hidden", "so no sure shot either")
 
 
 func test_walking_through_dark_red_exposes() -> void:
@@ -409,6 +429,24 @@ func test_touching_is_where_one_you_know_hears_it() -> void:
 	for hex in m.places(s.id, "distract"):
 		same(hex in those, m.preview(s.id, "distract", hex).hears == [guard.id], "hex %d" % hex)
 	yes(those.size() > 0 and those.size() < m.places(s.id, "distract").size(), "some of them")
+
+
+func test_a_stone_after_a_move_counts_from_there() -> void:
+	for out: bool in [true, false]:  # Out of his view behind the wall, or into it.
+		var m := fresh({"lines": [{"kind": "wall", "points": [[1240, 0], [1240, 900]]}]})
+		var s := ours(m, "rifleman", 5, 7 if out else 2)
+		var guard := theirs(m, "enemy_rifleman", 12, 7, 0)
+		m.look_round()
+		guard.spotted = true
+		guard.group.mark = "!"
+		guard.group.knows[s.id] = s.hex
+		var there := m.level.at(5, 2 if out else 7)
+		var stone := m.level.at(6, 8)
+		yes(m.sees(guard.hex, s.hex, false) == out and m.sees(guard.hex, there, false) != out, "the move changes what he sees")
+		var hears := [guard.id] if out else []
+		same([m.preview(s.id, "distract", stone, there).hears, stone in m.touching(s.id, "distract", there)], [hears, out], "the preview from there")
+		m.move(s.id, there)
+		same([s.hex, m.preview(s.id, "distract", stone).hears, stone in m.touching(s.id, "distract")], [there, hears, out], "is what it is once he is there")
 
 
 func test_who_knows_turns_to_a_stone_unless_he_has_someone_in_view() -> void:

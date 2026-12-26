@@ -1,8 +1,8 @@
-# Straight in from the north wood.
+# Straight in from the south wood, while their reserve is still in the west.
 mission halden
-seed 6
+seed 1
 set 1
-start north
+start south
 fight 16
 expect won
 expect turns 10

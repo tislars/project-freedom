@@ -46,5 +46,6 @@ turn 8
   Brandt towards 0,7 ; leave
   Harker towards 0,6
 turn 9
+fight 6
 expect won
 expect losses 0

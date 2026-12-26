@@ -426,7 +426,8 @@ func _show_people() -> void:
 		if (now.strength > 0 or now.down > 0) and now.known and not now.home:
 			var hurt: Array = harm.get(s.id, [0, 0])
 			people.append({"id": s.id, "view": views[s.id], "ours": s.side == Squad.OURS, "strength": now.strength, "full": s.type.strength, "sure": hurt[0], "may": hurt[1],
-					"hidden": now.hidden, "mark": now.mark, "pinned": now.pinned and not now.cold, "cold": now.cold, "hears": s.id in plan.get("hears", []), "name": s.name if s.id == selected or now.down > 0 else "Runner" if s.group and s.group.tells and not now.cold else "", "down": now.down})
+					"hidden": now.hidden, "mark": now.mark, "pinned": now.pinned and not now.cold, "cold": now.cold, "hears": s.id in plan.get("hears", []), "name": s.name if s.id == selected or now.down > 0 else "Runner" if s.group and s.group.tells and not now.cold else "", "down": now.down,
+					"way_home": mission.way_home(s.id) if s.side == Squad.OURS and not busy else ""})
 		if s.side == Squad.OURS and bar.soldiers.has(s.id):
 			_show_card(s, now)
 	signs.people = people
@@ -473,6 +474,7 @@ func _show_job() -> void:
 				middle += Vector2(mission.level.centre(hex)) / hexes.size()
 			notes.append({"at": LevelProjection.to_picture(middle, 0.0), "text": str(_place_names.get(id, "Here")) + ("?" if unsure else "")})
 	ink.exits = []
+	ink.clear = _edge_of(mission.too_near()) if not busy else PackedVector2Array()
 	if about.get_out == 1 and (about.state != "" or about.kind == "break_out"):
 		for id: String in mission.level.edges:
 			if not mission.exits.is_empty() and id not in mission.exits or about.kind == "break_out" and id != mission.win.edge:
@@ -491,6 +493,24 @@ func _show_job() -> void:
 	if signs.notes.map(func(note: Dictionary) -> String: return note.text) != notes.map(func(note: Dictionary) -> String: return note.text):
 		signs.notes = notes
 	ink.queue_redraw()
+
+
+## The line round some hexes, in centimetres: two points for each side.
+func _edge_of(hexes: PackedInt32Array) -> PackedVector2Array:
+	var inside := {}
+	for hex in hexes:
+		inside[hex] = true
+	var line := PackedVector2Array()
+	for hex in hexes:
+		var at := Vector2(mission.level.centre(hex))
+		for d in 6:
+			var step := Level.ODD[d] if mission.level.row(hex) & 1 else Level.EVEN[d]
+			var other := mission.level.at(mission.level.column(hex) + step.x, mission.level.row(hex) + step.y)
+			if other >= 0 and not inside.has(other):
+				var half := (Vector2(mission.level.centre(other)) - at) / 2.0
+				line.append(at + half + half.orthogonal() / sqrt(3.0))
+				line.append(at + half - half.orthogonal() / sqrt(3.0))
+	return line
 
 
 func _show_card(s: Squad, now: Dictionary) -> void:
@@ -732,7 +752,7 @@ func _show_chosen() -> void:
 		if aims:
 			bar.line = MissionWords.PICKS[action]
 		else:
-			bar.line = MissionWords.chosen(s, not reach.hexes.is_empty(), signs.tags.filter(func(tag: Dictionary) -> bool: return tag.text != "").size(), shown[s.id].hidden, action)
+			bar.line = MissionWords.chosen(s, not reach.hexes.is_empty(), signs.tags.filter(func(tag: Dictionary) -> bool: return tag.text != "").size(), shown[s.id].hidden, action, mission.way_home(s.id))
 
 
 func _show_actions(offers: Array[Dictionary], from: int) -> void:
@@ -1573,7 +1593,7 @@ func _show_hint() -> void:
 		_news_since = _clock
 	if not news.is_empty():
 		_saw_down = _saw_down or news.key == "down"
-		signs.hint = {"text": news.text, "near": views[news.id], "above": 78 if news.key == "report" else 20}  # The word "Reports" is still there.
+		signs.hint = {"text": news.text, "near": views[news.id], "above": 78 if news.key in ["report", "down"] else 20}  # The word "Reports" or "Down" is still there.
 		return
 	if _hints >= 3:
 		return
@@ -1604,7 +1624,7 @@ func _find_news() -> Dictionary:
 	if not mission.soldiers.any(func(s: Squad) -> bool: return s.side == Squad.OURS and not s.is_out()):
 		who.down = []  # Nobody is left to rescue him.
 	for s in _foes():
-		if s.group.mark != "" and not s.is_cold():
+		if s.group.mark != "" and not s.is_cold() and not (s.stays and s.group.mark == "?"):  # An old hand doesn't come to look.
 			who["knows" if s.group.mark == "!" else "wonder"].append(s.id)
 	for key: String in MissionWords.FIRST_TIMES:
 		for id: int in who[key] if key not in _told else []:

@@ -38,8 +38,15 @@ turn 7
   Vale distract 20,18
   Tess move 26,17
   Merrick move 26,16
+  Marek towards 32,18
+  Brandt towards 36,18
+  Corin towards 37,18
+  Harker towards 33,18
 turn 8
-  Tess towards 28,20
+  Tess towards 34,18
+  Merrick towards 34,17
+  Vale towards 32,19
 turn 9
+fight 6
 expect won
 expect losses 0

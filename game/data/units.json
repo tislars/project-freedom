@@ -31,7 +31,7 @@
     "charge": {"uses": 2, "range": 1, "blast": 1, "damage": 8, "blast_far": 2, "damage_far": 4, "noise": 0},
     "set_off": {"noise": 3},
     "work": {"turns": 2, "turns_engineer": 1, "noise": 0},
-    "leave": {"noise": 0},
+    "leave": {"noise": 0, "clear": 8, "clear_quiet": 0},
     "knife": {"uses": 1, "range": 4, "damage": 6, "noise": 0},
     "stow": {"noise": 0},
     "climb": {"noise": 1},
@@ -43,7 +43,7 @@
     "open": {"range": 1, "turns": 1, "noise": 0, "noise_door": 2}
   },
   "senses": {"dark": 4, "light": 8, "noise": [0, 4, 7, 999]},
-  "alarm": {"report": 4, "signs": 2, "calm": 3, "wave": 3, "apart": 4},
+  "alarm": {"report": 4, "signs": 2, "calm": 3, "wave": 5, "apart": 4},
   "moving": {"walk": {"noise": 1}, "sneak": {"noise": 0}, "crawl": {"noise": 0, "most": 2}},
   "odds": {
     "base": 75, "least": 5, "most": 100, "enemy_shoots_from": 45,

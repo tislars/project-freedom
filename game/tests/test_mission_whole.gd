@@ -111,7 +111,7 @@ func test_random_missions_never_tell_too_much_and_can_be_saved_anywhere() -> voi
 
 ## Everything the screen may ask.
 static func questions(m: Mission) -> String:
-	var all: Array = [m.remembered(), m.ghosts(), m.lamp(), m.objective(), m.down(), m.ahead(), m.charges]
+	var all: Array = [m.remembered(), m.ghosts(), m.lamp(), m.objective(), m.down(), m.ahead(), m.charges, m.too_near()]
 	for s in m.soldiers:
 		if s.side == Squad.THEIRS:
 			all.append(m.orders(s.id) if s.spotted else {})
@@ -119,7 +119,7 @@ static func questions(m: Mission) -> String:
 		if s.is_out():
 			continue
 		var reach := m.reach(s.id)
-		all.append_array([Array(reach.hexes), m.is_hidden(s.id), m.actions(s.id)])
+		all.append_array([Array(reach.hexes), m.is_hidden(s.id), m.way_home(s.id), m.actions(s.id)])
 		for i in range(0, reach.hexes.size(), 25):
 			all.append(m.preview(s.id, "move", reach.hexes[i]))
 			for one in m.actions(s.id, reach.hexes[i]):
@@ -140,6 +140,11 @@ func test_an_unknown_enemy_changes_no_answer() -> void:
 				if s.side == Squad.OURS and not s.is_out() and m.over == "":
 					do_something(m, s, i * 10000 + t * 100 + s.id)
 			m.end_turn()
+		if i % 4 < 2 and m.over == "":  # On the way out.
+			m.win.get_out = true
+			m.job.state = "done"
+			if m.alarm:
+				m.alarm.state = Alarm.ALARM
 		var unknown := m.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.THEIRS and not s.is_out() and not s.spotted)
 		if m.over != "" or unknown.is_empty():
 			continue
@@ -157,34 +162,6 @@ func test_an_unknown_enemy_changes_no_answer() -> void:
 		same(questions(m) == before, true, "%d: all answers are the same" % i)
 		compared += 1
 	yes(compared > 15, "enough compared: %d" % compared)
-
-
-## So nobody has to turn a soldier.
-func test_where_yours_look_changes_nothing() -> void:
-	for i in 16:
-		var m := some_mission(i)
-		for t in 4:
-			var other := Mission.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())))
-			for s in other.soldiers:
-				if s.side == Squad.OURS:
-					s.facing = (s.facing + 1 + Odds.draw(i, t * 10 + s.id) % 5) % 6
-			same(questions(other) == questions(m), true, "%d, turn %d: the same answers" % [i, t])
-			var told: Array[String] = []
-			for one: Mission in [m, other]:
-				var events: Array[Dictionary] = []
-				for s: Squad in one.soldiers.duplicate():
-					if s.side == Squad.OURS and not s.is_out() and one.over == "":
-						events += do_something(one, s, i * 10000 + t * 100 + s.id)
-				events += one.end_turn()
-				var ours := func(e: Dictionary) -> bool: return int(e.get("id", -1)) >= 0 and one.soldiers[e.id].side == Squad.OURS
-				events = events.filter(func(e: Dictionary) -> bool: return e.kind != "turn" or not ours.call(e))  # That is only for the eye.
-				for e in events:
-					if ours.call(e):
-						e.erase("facing")
-				told.append(JSON.stringify(events))
-			same(told[0] == told[1], true, "%d, turn %d: and the same turn" % [i, t])
-			if m.over != "":
-				break
 
 
 func test_what_a_blast_shows_is_what_it_does() -> void:

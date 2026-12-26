@@ -11,7 +11,13 @@ var felled: Dictionary = {}  ## "who>whom" by type -> how often one of either si
 var from_where: Dictionary = {}  ## "side|why|near" -> how many shots: the chance or "hidden", and "far" when it was from further than anyone sees in daylight.
 var pins: Dictionary = {OURS: 0, THEIRS: 0}  ## How often each side was pinned.
 var written: String = ""  ## How it stood when the route had been played as written.
+var done: int = 0  ## The turn in which the job was done when they still have to get out, 0 when not.
+var empty: int = 0  ## How many turns after that nobody was seen or shot at, and no enemy they know was within NEAR.
+var lost_after: int = 0  ## Who was lost after that.
+var _tense: bool = false
 var _cause: Array = []  ## The attack that is going on, for what it does to others: [key, type].
+
+const NEAR := 8
 
 const OURS := Squad.OURS
 const THEIRS := Squad.THEIRS
@@ -19,7 +25,7 @@ const THEIRS := Squad.THEIRS
 
 ## Plays the text of a route on a mission that has started, and lets the commander finish it. With `gives_up` the commander also takes over at the first line that can't be done, as a player would.
 ## With `camps` they lie still for the first turns, see _camp().
-static func of(mission: Mission, text: String, gives_up: bool, camps: bool = false) -> Tally:
+static func of(mission: Mission, text: String, gives_up: bool, camps: String = "") -> Tally:
 	var it := Tally.new()
 	it.m = mission
 	it._note([])
@@ -32,23 +38,24 @@ static func of(mission: Mission, text: String, gives_up: bool, camps: bool = fal
 		if gives_up and not it.problems.is_empty():
 			break
 	it.written = mission.over
-	if camps:
-		it._camp()
+	if camps != "":
+		it._camp(camps == "lie")
 	it._read("fight %d" % maxi(TURNS - mission.turn, 0))
 	return it
 
 
 ## They wait for loners as in the way "wait", but shoot back once somebody knows of them, without going for the job. The commander of "wait" lets himself be shot.
-func _camp() -> void:
+func _camp(stays: bool) -> void:
+	var homes := m.soldiers.map(func(s: Squad) -> int: return s.hex)
 	while m.over == "" and m.turn <= CAMP:
 		var found := m.known(OURS).any(func(s: Squad) -> bool: return s.exposed or (s.side == THEIRS and s.group.mark == "!"))
-		for s: Squad in m.soldiers.duplicate():
-			if m.over == "" and s.side == OURS and not s.is_out():
+		for s in Commander.order(m):
+			if m.over == "" and not s.is_out():
 				var events: Array[Dictionary] = []
 				if not found:
 					events = Commander.wait(m, s)
 				elif not Commander._rescue(m, s, events):
-					Commander.fight(m, s, false, -1, events)
+					Commander.fight(m, s, false, -1, events, homes[s.id] if stays and s.id < homes.size() else -1)
 				_note(events)
 		if m.over == "":
 			_end_turn()
@@ -66,11 +73,31 @@ func result() -> Dictionary:
 		full += s.type.strength
 	return {"won": 1 if won() else 0, "written": 1 if written == "won" else 0, "over": m.over, "turns": m.turn, "lost": losses(), "downs": downs, "strength": strength_lost(), "full": full,
 			"men": ours.size(), "enemies": m.soldiers.size() - ours.size(), "felled_enemies": m.soldiers.filter(func(s: Squad) -> bool: return s.side == THEIRS and s.is_out()).size(),
-			"alarm": alarm_turn, "marks": marks.size(), "idle": idle.size(), "problems": problems.size(), "fates": fates, "deeds": deeds, "felled": felled, "from_where": from_where, "pins": [pins[OURS], pins[THEIRS]]}
+			"after": m.turn - done if done > 0 and won() else -1, "empty": empty, "lost_after": lost_after, "alarm": alarm_turn, "marks": marks.size(), "idle": idle.size(), "problems": problems.size(), "fates": fates, "deeds": deeds, "felled": felled, "from_where": from_where, "pins": [pins[OURS], pins[THEIRS]]}
+
+
+func _end_turn() -> void:
+	var is_after := done > 0 and m.turn > done
+	_tense = _tense or m.known(THEIRS).any(func(s: Squad) -> bool: return s.exposed) or _is_near()
+	super()
+	_tense = _tense or _is_near()
+	if is_after and not _tense:
+		empty += 1
+	_tense = false
+
+
+func _is_near() -> bool:
+	return m.known(OURS).any(func(o: Squad) -> bool: return o.side == THEIRS and not o.is_cold() and m.soldiers.any(func(s: Squad) -> bool: return s.side == OURS and not s.is_out() and m.level.distance(s.hex, o.hex) <= NEAR))
 
 
 func _note(events: Array[Dictionary]) -> void:
 	_cause = []
+	for e in events:
+		_tense = _tense or e.kind in ["exposed", "shot", "hurt", "suppress"]
+		if e.kind == "job" and e.state == "done" and m.win.kind != "break_out":
+			done = _turn
+		if done > 0 and e.kind == "out" and m.soldiers[e.id].side == OURS:
+			lost_after += 1
 	for i in events.size():
 		var e := events[i]
 		match e.kind:

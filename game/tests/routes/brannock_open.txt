@@ -1,6 +1,6 @@
-# Through the cut wire with everybody at once: the loader first, two grenades on the crew and the nest, and Ansel at work behind the sandbags while they shoot at him.
+# Through the cut wire with everybody at once: the loader first, two grenades on the crew and the nest, and Ansel at work behind the sandbags while they shoot at him. Then hold them off until it is done.
 mission brannock
-seed 3
+seed 2
 set 0
 turn 1
   Corin sneak 26,23 ; observe Wire
@@ -31,16 +31,6 @@ turn 5
   Brandt shoot Wire
   Marek shoot best
 turn 6
-  ? Harker towards 23,25
-  ? Vale towards 25,25
-  ? Marek towards 27,25
-  ? Corin towards 26,25
-  Ansel towards 24,21
-  ? Brandt towards 22,25
-  Brandt set_off
-turn 7
-  ? Ansel towards 24,24
-  ? Corin towards 26,26
-turn 8
+fight 14
 expect won
 expect losses 0

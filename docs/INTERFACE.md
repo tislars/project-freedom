@@ -90,11 +90,13 @@ The level is larger than the screen.
 | --- | --- |
 | Sees you | **Hatched** red |
 | Notices you | **Dotted** red |
-| Your hidden unit | A closed eye above his strength |
+| Your hidden unit | A closed eye above his strength. Who attacked from where he stands doesn't get it back there: the line at the bottom says so |
 | Yours and theirs | A thin ring on the ground, and a different outline and colour of the soldier himself |
 | Route | A pencil line, one dot per turn |
 | **?** and **!** | Hand-drawn above the head, never covered |
 | Where they think you are | One pale flag |
+| Too near them to slip away | Inside one red line, only when the job is done and it is an alarm |
+| Who slips away, and who doesn't | The sign of *Leave* beside his strength, struck through when someone is too near |
 
 The red lies on the ground, under everything that stands on it. Colour never stands alone.
 

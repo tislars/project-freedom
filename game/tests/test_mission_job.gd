@@ -132,6 +132,88 @@ func test_who_is_seen_doesnt_slip_away() -> void:
 	same(m.over, "won", "and everyone is home")
 
 
+## The job is done and it is an alarm. He is hidden in the west, the enemy stands `far` hexes east of him and looks away.
+static func hunted(far: int, state: String = Alarm.ALARM) -> Mission:
+	var m := fresh({"kind": "take", "place": "spot", "get_out": true})
+	ours(m, "rifleman", 4, 12)
+	theirs(m, 4 + far, 12)
+	m.alarm = Alarm.from_data({}, m.level)
+	m.alarm.state = state
+	m.alarm.heard = m.turn
+	m.job.state = "done"
+	m.look_round()
+	return m
+
+
+func test_in_the_alarm_nobody_slips_away_near_an_enemy() -> void:
+	var clear := SquadType.number("leave", "clear")
+	for far: int in [clear, clear + 1]:
+		var m := hunted(far)
+		var s := m.soldiers[0]
+		same([m.is_hidden(s.id), s.hex in m.too_near(), m.way_home(s.id)], [true, far == clear, "near" if far == clear else "slip"], "%d hexes away: what you can know before" % far)
+		var events := m.end_turn()
+		same([one(events, "home").get("how", ""), one(events, "too_near").get("id", -1)], ["", s.id] if far == clear else ["slip", -1], "and so it goes")
+
+
+func test_without_an_alarm_who_is_hidden_slips_away_at_once() -> void:
+	for state: String in [Alarm.QUIET, Alarm.SUSPICIOUS]:
+		var m := hunted(2, state)
+		same([m.way_home(0), m.too_near().size(), one(m.end_turn(), "home").get("how", "")], ["slip", 0, "slip"], state)
+
+
+func test_who_is_out_cold_keeps_nobody_there() -> void:
+	var m := hunted(3)
+	m.soldiers[1].cold = m.turn + 3
+	same([m.way_home(0), one(m.end_turn(), "home").get("how", "")], ["slip", "slip"], "he sees nobody go")
+
+
+func test_who_wakes_in_their_turn_keeps_him_there() -> void:
+	var m := hunted(3)
+	m.soldiers[1].cold = m.turn
+	same([m.way_home(0), m.soldiers[0].hex in m.too_near()], ["near", true], "he is out cold now, but not after their turn")
+	same(one(m.end_turn(), "home"), {}, "and so it goes")
+
+
+func test_who_knows_and_will_call_makes_it_an_alarm() -> void:
+	for far: int in [5, 9]:
+		var m := hunted(far, Alarm.QUIET)
+		Notice.know(m, m.soldiers[1].group, m.level.at(23, 0))
+		same([m.is_hidden(0), m.way_home(0)], [true, "near" if far == 5 else "slip"], "he calls before anyone slips away")
+		same([one(m.end_turn(), "home").get("how", ""), m.alarm.state], ["" if far == 5 else "slip", Alarm.ALARM], "and so it goes")
+	var unknown := hunted(5, Alarm.QUIET)
+	Notice.know(unknown, unknown.soldiers[1].group, unknown.level.at(23, 0))
+	unknown.soldiers[1].spotted = false
+	same([unknown.way_home(0), unknown.too_near().size()], ["slip", 0], "but nothing is given away of who you don't know")
+
+
+func test_someone_unknown_who_is_too_near_isnt_given_away() -> void:
+	var m := hunted(5)
+	m.soldiers[1].spotted = false
+	m.soldiers[1].last_hex = -1
+	same([m.known(Squad.OURS).size(), m.way_home(0), m.too_near().size()], [1, "slip", 0], "as far as you can know he slips away")
+	var told := one(m.end_turn(), "too_near")
+	same(told.keys(), ["kind", "id", "at"], "nothing about who or where")
+	same([told.id, told.at], [0, m.soldiers[0].hex], "only that he couldn't")
+
+
+func test_the_preview_says_whether_he_slips_away_from_there() -> void:
+	var m := hunted(6)
+	var s := m.soldiers[0]
+	var there := m.level.at(1, 12)
+	same([m.way_home(s.id), m.way_home(s.id, m.preview(s.id, "move", there))], ["near", "slip"], "three back is enough")
+	m.job.state = ""
+	same([m.way_home(s.id), m.too_near().size()], ["", 0], "not before the job is done")
+
+
+func test_too_near_on_the_same_hex_is_remembered() -> void:
+	var m := hunted(5)
+	m.end_turn()
+	same(m.job.too_near, {0: m.soldiers[0].hex}, "where it was")
+	through_json(m)
+	m.soldiers[1].spotted = false
+	same([m.way_home(0), m.way_home(0, {"path": PackedInt32Array([m.level.at(3, 12)]), "hidden": 1})], ["again", "slip"], "someone was too near here, elsewhere you don't know")
+
+
 func test_leaving_without_the_job_is_failing() -> void:
 	var m := fresh({"kind": "take", "place": "spot"})
 	var a := ours(m, "rifleman", 0, 5)

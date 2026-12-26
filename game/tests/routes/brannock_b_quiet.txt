@@ -30,5 +30,6 @@ turn 8
   Marek towards 13,17
   Ansel set_off
 turn 9
+fight 12
 expect won
 expect losses 0
