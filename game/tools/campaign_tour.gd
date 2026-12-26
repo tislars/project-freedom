@@ -89,6 +89,10 @@ func play_comfort() -> void:
 	it.refresh()
 	await f.wait(0.2)
 	await hand.picture("comfort-nine")
+	it.campaign.at = "orrin"
+	it.refresh()
+	await f.wait(0.2)
+	await hand.picture("comfort-road")
 	check(it._bottom.get_combined_minimum_size().x <= it._bottom.size.x + 1, "nine soldiers fit in large letters: %d" % it.campaign.team.size())
 	check(it._box.get_combined_minimum_size().y <= it._panel.size.y and it._panel.get_global_rect().end.y <= it.size.y, "rest or march fits in large letters")
 	for what: String in SettingsPage.CHOICES:
