@@ -5,7 +5,8 @@
     {"id": "scout", "name": "Scout", "strength": 8, "speed": 12, "range": 10, "damage": [3, 3], "actions": ["shoot", "distract", "rescue", "observe", "takedown"]},
     {"id": "engineer", "name": "Engineer", "strength": 10, "speed": 10, "range": 8, "damage": [3, 5], "actions": ["shoot", "distract", "rescue", "charge", "open", "knock_out"]},
     {"id": "enemy_rifleman", "name": "Rifleman", "strength": 6, "speed": 10, "range": 12, "damage": [3, 5], "actions": ["shoot"]},
-    {"id": "enemy_gunner", "name": "Machine gunner", "strength": 6, "speed": 8, "range": 16, "damage": [3, 5], "actions": ["shoot", "suppress"]}
+    {"id": "enemy_gunner", "name": "Machine gunner", "strength": 6, "speed": 8, "range": 16, "damage": [3, 5], "actions": ["shoot", "suppress"]},
+    {"id": "enemy_tank", "name": "Tank", "strength": 3, "speed": 5, "range": 16, "damage": [3, 5], "actions": ["shoot", "suppress"], "tank": true}
   ],
   "skills": [
     {"id": "knife", "type": "scout", "name": "Knife", "text": "Throw a knife, once per mission: a takedown from up to 4 hexes, only while hidden."},
@@ -42,7 +43,7 @@
     "patch": {"uses": 2, "strength": 3, "noise": 0},
     "open": {"range": 1, "turns": 1, "noise": 0, "noise_door": 2}
   },
-  "senses": {"dark": 4, "light": 8, "noise": [0, 4, 7, 999]},
+  "senses": {"dark": 4, "light": 8, "noise": [0, 4, 7, 999], "engine": 5},
   "alarm": {"report": 4, "signs": 2, "calm": 3, "wave": 5, "apart": 4},
   "moving": {"walk": {"noise": 1}, "sneak": {"noise": 0}, "crawl": {"noise": 0, "most": 2}},
   "odds": {

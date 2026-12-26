@@ -32,7 +32,7 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			s.uses.grenades -= 1
 			m._aim(s, target)
 			m._say({"kind": "grenade", "id": s.id, "from": s.hex, "at": target, "facing": s.facing, "left": s.uses.grenades})
-			for other in Plans.blast(m, target, SquadType.number("grenades", "blast")):
+			for other in Plans.grenade_hits(m, target, s.hex):
 				m._hurt(other, SquadType.number("grenades", "damage"))
 				if other.side != s.side:
 					m._attacked(other, s)
@@ -144,8 +144,10 @@ static func walk(m: Mission, s: Squad, path: PackedInt32Array, pace: String) -> 
 	s.moved = true
 	var told := 0
 	for i in range(1, path.size()):
-		if m.soldiers.any(func(other: Squad) -> bool: return other.hex == path[i] and other.is_there()):
+		var there := Tank.in_the_way(m, s, path[i])
+		if there:
 			say_move(m, s, path.slice(told, i))  # Someone it didn't know of stands there.
+			Tank.stop(m, s, there)
 			return
 		var was_seen := s.spotted
 		s.hex = path[i]
@@ -171,7 +173,7 @@ static func walk(m: Mission, s: Squad, path: PackedInt32Array, pace: String) -> 
 			told = i
 		var lanes := _lanes_at(m, s)
 		var watchers := Plans.watchers_at(m, s, s.hex, s.is_low(), _watchers_of(m, s))
-		var trapped := s.side == Squad.THEIRS and m.traps.any(func(t: Dictionary) -> bool: return t.hex == s.hex)
+		var trapped := s.side == Squad.THEIRS and m.traps.any(func(t: Dictionary) -> bool: return m.level.distance(t.hex, s.hex) <= Tank.wide(s))
 		if trapped or not lanes.is_empty() or not watchers.is_empty():
 			say_move(m, s, path.slice(told, i + 1))
 			told = i
@@ -220,7 +222,7 @@ static func say_move(m: Mission, s: Squad, path: PackedInt32Array) -> void:
 
 ## The gunners whose fire lane someone is in.
 static func _lanes_at(m: Mission, s: Squad) -> Array[Squad]:
-	return m.soldiers.filter(func(gunner: Squad) -> bool: return gunner.side != s.side and s.hex in gunner.lane)
+	return m.soldiers.filter(func(gunner: Squad) -> bool: return gunner.side != s.side and s.hex in gunner.lane and not s.type.is_tank)
 
 
 ## Who waits for someone like this, and knows him.

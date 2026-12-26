@@ -138,6 +138,43 @@ func play_skills() -> void:
 	_limits()
 
 
+## The tank of Brannock: what a tap on it says, what a bullet does to it, and Harker beside it with his last grenade.
+func play_tank() -> void:
+	var file := "brannock_b_ambush"
+	trial("brannock", 1, {"start": "west", "set": 1})
+	await f.wait(0.4)
+	await f.press(s._sheet.buttons["Start"])
+	var tank: Squad = s.mission.tanks[0]
+	check(s.views.has(tank.id) and s.views[tank.id].is_tank(), "you know where it is from the start")
+	await f.show(tank.hex)
+	await f.tap(f.body(tank.id))
+	check(s.studied == tank.id and s.bar.line == MissionWords.TANK, "a tap on it says what it does: " + s.bar.line)
+	await picture("tank-1-road")
+	s._forget()
+	await follow(file, 4)
+	await f.show(tank.hex)
+	await picture("tank-2-guns")
+	await follow(file, 5, 4)
+	await go(2, 16, 15)
+	await strike(2, "shoot", f.called("Crew"))
+	await go(1, 22, 17)
+	await choose(1)
+	await f.tap(f.body(tank.id))
+	check("Armoured" in s.bar.line, "a rifle does nothing to it: " + s.bar.line)
+	await picture("tank-3-armoured")
+	await f.press(s.bar.actions["grenades"])
+	await f.tap(f.body(tank.id))
+	check(s.target == tank.hex and "{out}" in s.big.ask.damage, "a grenade from beside it does: %s" % [s.big.ask])
+	await picture("tank-4-beside")
+	await confirm()
+	check(tank.is_out() and s.views[tank.id].pose == "fallen", "and it burns")
+	await picture("tank-5-wreck")
+	await end_turn()
+	check(not s.mission.lamp().is_empty() and s.mission.over == "", "and it goes on")
+	await picture("tank-6-after")
+	_limits()
+
+
 ## What docs/INTERFACE.md and ADR-064 promise about speed.
 func _limits() -> void:
 	check(slowest <= 3.0, "in control again within 3 s after an action: %.1f at most" % slowest)

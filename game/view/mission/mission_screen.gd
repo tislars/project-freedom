@@ -426,7 +426,7 @@ func _show_people() -> void:
 		var now: Dictionary = shown[s.id]
 		if (now.strength > 0 or now.down > 0) and now.known and not now.home:
 			var hurt: Array = harm.get(s.id, [0, 0])
-			people.append({"id": s.id, "view": views[s.id], "ours": s.side == Squad.OURS, "strength": now.strength, "full": s.type.strength, "sure": hurt[0], "may": hurt[1],
+			people.append({"id": s.id, "view": views[s.id], "ours": s.side == Squad.OURS, "strength": now.strength, "full": 0 if s.type.is_tank else s.type.strength, "sure": hurt[0], "may": hurt[1],
 					"hidden": now.hidden, "mark": now.mark, "talks": mission.knows_something(s.id), "pinned": now.pinned and not now.cold, "cold": now.cold, "hears": s.id in plan.get("hears", []), "name": s.name if s.id == selected or now.down > 0 else "Runner" if s.group and s.group.tells and not now.cold else "", "down": now.down,
 					"way_home": mission.way_home(s.id) if s.side == Squad.OURS and not busy else ""})
 		if s.side == Squad.OURS and bar.soldiers.has(s.id):
@@ -617,6 +617,8 @@ func _show_overview() -> void:
 			bar.line = "%s is out cold. After your next turn he wakes. Finish him, or be gone." % called(studied, true) if mission.soldiers[studied].cold > mission.turn else "%s is out cold, but wakes after this turn. Finish him, or be gone." % called(studied, true)
 		elif mission.soldiers[studied].stays:
 			bar.line = "%s won't leave his post, whatever he hears. Strength %d, shoots up to %d hexes." % [called(studied, true), shown[studied].strength, mission.soldiers[studied].type.reach]
+		elif mission.soldiers[studied].type.is_tank:
+			bar.line = MissionWords.TANK
 		elif orders.is_empty():
 			bar.line = "%s: strength %d, shoots up to %d hexes. Hatched: sees you. Dots: notices something." % [called(studied, true), shown[studied].strength, mission.soldiers[studied].type.reach]
 		else:
@@ -1228,8 +1230,10 @@ func _who_at(picture: Vector2, hex: int) -> int:
 		if not views.has(s.id) or not shown[s.id].known or shown[s.id].home or shown[s.id].strength <= 0 and shown[s.id].down == 0:
 			continue
 		var one: SoldierView = views[s.id]
-		if s.hex == hex:
+		if mission.level.distance(s.hex, hex) <= Tank.wide(s):
 			return s.id
+		if s.type.is_tank and goes:  # What it covers in the picture is wide.
+			continue
 		if one.touches(picture, 0.0 if goes else 24.0):
 			var far := one.body().get_center().distance_to(picture)
 			if far < least:
@@ -1299,7 +1303,7 @@ func _hex_for(id: int) -> int:
 		if mission.level.distance(hex, at) < least:
 			least = mission.level.distance(hex, at)
 			best = hex
-	return best if least <= 1 else at
+	return best if least <= 1 + Tank.wide(mission.soldiers[id]) else at
 
 
 func _tap_ground(hex: int) -> void:

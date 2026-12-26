@@ -15,6 +15,9 @@ const BRINGS := {"knock_out": "wakes after your next turn", "suppress": "they ca
 ## Whether he slips away after the enemy's turn, from where he is. Never who is too near.
 const WAY_HOME := {"slip": ", and can slip away", "near": ", but too near them to slip away", "again": ", but someone is too near to slip away"}
 
+## Their tank, when it is tapped. What harms it, the rules say when you aim at it.
+const TANK := "A tank. You hear it everywhere, and near it nobody hears a small noise. It sees and shoots only to its front."
+
 ## What to know when something happens for the first time, the most urgent first. At most 10 words.
 const FIRST_TIMES := {"down": "Bring a friend next to him, to rescue him.", "knows": "He knows. Stop him, or get out of his sight.", "wonder": "He noticed something and comes to look. Stay hidden.", "report": "They report every %d turns. A missing man is noticed.", "talks": "He knows something. Observe him from near by."}
 
