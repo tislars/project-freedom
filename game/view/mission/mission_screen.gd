@@ -212,11 +212,16 @@ static func sheets(m: Mission) -> Array[String]:
 	var time: String = LevelView.read_index(m.level_id).time
 	var files: Array[String] = []
 	for s in m.soldiers:
-		files.append(SoldierView.sheet("ours" if s.side == Squad.OURS else "enemy", s.type.id.trim_prefix("enemy_"), time))
+		files.append(SoldierView.sheet("ours" if s.side == Squad.OURS else "enemy", look_of(s), time))
 	var about := m.objective()
 	for one: Dictionary in about.get("held", []) + about.get("stray", []):
 		files.append(SoldierView.sheet("ours", one.type, time))
 	return files
+
+
+## The sheet he is drawn from. An old hand has his own, so you know him before you tap him.
+static func look_of(s: Squad) -> String:
+	return "old_hand" if s.stays else s.type.id.trim_prefix("enemy_")
 
 
 ## How the text calls someone.
@@ -224,12 +229,12 @@ func called(id: int, first: bool = false) -> String:
 	if id < 0:
 		return "Someone unseen" if first else "someone unseen"
 	var s := mission.soldiers[id]
-	return s.name if s.side == Squad.OURS else ("The " if first else "the ") + ("runner" if s.group.tells else s.type.name.to_lower())
+	return s.name if s.side == Squad.OURS else ("The " if first else "the ") + ("runner" if s.group.tells else "old hand" if s.stays else s.type.name.to_lower())
 
 
 func _view_of(s: Squad) -> SoldierView:
 	if not views.has(s.id):
-		var one := SoldierView.new("ours" if s.side == Squad.OURS else "enemy", s.type.id.trim_prefix("enemy_"), view.time)
+		var one := SoldierView.new("ours" if s.side == Squad.OURS else "enemy", look_of(s), view.time)
 		views[s.id] = one
 		view.add_soldier(one)
 	return views[s.id]
@@ -582,6 +587,8 @@ func _show_overview() -> void:
 		var orders := mission.orders(studied)
 		if shown[studied].cold:
 			bar.line = "%s is out cold. After your next turn he wakes. Finish him, or be gone." % called(studied, true) if mission.soldiers[studied].cold > mission.turn else "%s is out cold, but wakes after this turn. Finish him, or be gone." % called(studied, true)
+		elif mission.soldiers[studied].stays:
+			bar.line = "%s won't leave his post, whatever he hears. Strength %d, shoots up to %d hexes." % [called(studied, true), shown[studied].strength, mission.soldiers[studied].type.reach]
 		elif orders.is_empty():
 			bar.line = "%s: strength %d, shoots up to %d hexes. Hatched: sees you. Dots: notices something." % [called(studied, true), shown[studied].strength, mission.soldiers[studied].type.reach]
 		else:
@@ -656,7 +663,7 @@ func _show_next_places() -> void:
 
 
 func _pale_soldier(s: Squad, hex: int, facing: int, alpha: float) -> SoldierView:
-	var pale := SoldierView.new("ours" if s.side == Squad.OURS else "enemy", s.type.id.trim_prefix("enemy_"), view.time)
+	var pale := SoldierView.new("ours" if s.side == Squad.OURS else "enemy", look_of(s), view.time)
 	view.add_soldier(pale)
 	pale.place(Vector2(mission.level.centre(hex)), facing)
 	pale.modulate.a = alpha
@@ -854,7 +861,7 @@ func _show_places() -> void:
 	for s in mission.soldiers:
 		if s.side == Squad.OURS:
 			lies.append_array(s.lane)
-	map.show_marks({"places": PackedInt32Array(hexes.keys()), "lies": lies})
+	map.show_marks({"places": PackedInt32Array(hexes.keys()), "lies": lies, "touching": mission.touching(selected, action, ghost if ghost != NONE else -1) if action in ["distract", "grenades"] else PackedInt32Array()})
 
 
 ## The large tag, and what the target would mean.
@@ -910,12 +917,17 @@ func _show_target(s: Squad) -> void:
 	var letter := brings.find("} ") + 2 if brings.begins_with("{") else 0
 	brings = brings.left(letter) + brings.substr(letter, 1).to_upper() + brings.substr(letter + 1)
 	var left_behind: Array = mission.down().map(func(one_: Dictionary) -> String: return mission.soldiers[one_.id].name) if action == "leave" else []
-	var name_: String = Plans.NAMES[action]
+	var knocks := Plans.is_knock(mission, action, target, plan.from)
+	var name_: String = "Knock" if knocks else Plans.NAMES[action]
 	var plain: bool = plan.max == 0 and action not in ["suppress", "knock_out"]  # Nobody would ask how sure it is.
 	big.open({"chance": name_ if plain else "%d%%" % plan.chance, "damage": MissionWords.damage(plan, _puts_out(plan)) if action not in ["lane", "knock_out"] or plan.max > 0 and action != "lane" else "", "action": "FINISH HIM" if action == "knock_out" and plan.max > 0 else "" if plain else name_.to_upper(),
 			"why": brings, "noise": noise + (", if nobody sees him" if action == "knock_out" and plan.if_unseen == 1 else ""), "sure": plan.chance == 100 and not plain, "friends": friends if left_behind.is_empty() else left_behind, "hold": "%s stays behind: press and hold" % MissionWords.list(left_behind) if not left_behind.is_empty() else "Hits %s too: press and hold" % MissionWords.list(friends),
 			"first": "{walk} Goes there first" if ghost != NONE else ""})
 	bar.line = "%s is down and would be left behind. Hold the tag to do it anyway." % MissionWords.list(left_behind) if not left_behind.is_empty() else "This hits %s too. Hold the tag to do it anyway." % MissionWords.list(friends) if not friends.is_empty() else "Tap again to %s." % ("finish him" if action == "knock_out" and plan.max > 0 else MissionWords.DOES[action])
+	if action == "distract":
+		bar.line = "%sTap again to %s." % ["Nobody you know hears it. " if plan.hears.is_empty() else "", "knock" if knocks else "throw the stone"]
+	elif action == "grenades" and plan.hits.is_empty():
+		bar.line = "It hits nobody you know. Tap again to throw."
 	if action == "rescue":
 		bar.line = "Nobody shoots at %s until your next turn, but a second time down he is lost. Tap again to rescue him." % mission.soldiers[target].name
 

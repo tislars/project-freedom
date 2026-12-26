@@ -123,7 +123,8 @@ Everyone on foot can:
 | Action | Rule | Noise |
 | --- | --- | --- |
 | **Shoot** | One enemy you choose, in range and in view | 3 |
-| **Distract** | Throw a stone up to 8 hexes. Whoever hears it turns to it, and comes to look | 2, where it lands |
+| **Distract** | Throw a stone up to 8 hexes, where the way is clear: not through a wall, but through a window or a door. Whoever hears it turns to it, and comes to look | 2, where it lands |
+| | On a hex next to him he **knocks** instead, also on a wall. For a lone guard on the other side | 1 |
 | **Rescue** | A friend who is down next to you. Nobody shoots at him until your next turn | 0 |
 | **Knock out**, all but the scout | An enemy next to you, only if you are hidden. He is out cold through the enemy's next turn and your own after it, then he wakes. Do it again to someone who is out cold, and he is finished. Doesn't give you away | 0 |
 
@@ -132,7 +133,7 @@ And what only they can do:
 | Unit | Speed | Range | Action | Rule | Noise |
 | --- | --- | --- | --- | --- | --- |
 | **Rifleman** finishes it | 10 | 12 | **Storm** | Always 6 on an enemy on foot next to you, but only if it is pinned or you are hidden. If he falls, you stand on his hex | 2 |
-| | | | **Grenades**, 2 per mission | Throw up to 6 hexes. Always 3 to everyone on that hex and next to it, friends too. Cover doesn't help | 3 |
+| | | | **Grenades**, 2 per mission | Throw up to 6 hexes, where the way is clear. Always 3 to everyone on that hex and next to it, friends too. Cover doesn't help | 3 |
 | **Machine gunner** holds them down | 8 | 16 | **Suppress** | Pins the target and enemies on foot within 2 hexes of it, without damage. Only if the gun didn't move | 3 |
 | | | | **Fire lane** | A straight line of 6 hexes, within range and in view. Until your next turn, every enemy on foot that enters one is pinned and stops | 0, then 3 |
 | **Scout** knows and strikes | 12 | 10 | **Observe** | Shows the whole route, reports and alarm post of an enemy in view, for the rest of the mission | 0 |
@@ -154,7 +155,7 @@ Your units have no overwatch: waiting for the enemy to walk into a shot is what 
 
 1. **Pin and storm.** The gun suppresses, the rifles take it. No dice.
 2. **Pin and side.** The gun pins two neighbours, everyone at their side shoots at 100%.
-3. **Stone and knife.** A stone turns the guard, the scouts are already behind him.
+3. **Stone and knife.** A stone turns the guard, the scouts are already behind him. It draws his street, not the whole village.
 4. **Volley.** Everyone hidden: the first shot pins, the second finishes.
 5. **Lane and charge.** The lane stops the reserve on the hex where the charge lies.
 
@@ -198,8 +199,8 @@ A group looks to its front: 60° to either side. Walls of houses block the view,
 | Noise | Reach | For example |
 | --- | --- | --- |
 | 0 | – | Sneaking, observing, a takedown, a knock-out |
-| 1 | 4 hexes | Walking |
-| 2 | 10 hexes | A storm, a stone, building, an engine |
+| 1 | 4 hexes | Walking, a knock |
+| 2 | 7 hexes | A storm, a stone, building, an engine |
 | 3 | The whole level | Shots and explosions |
 
 Noise counts from the hex where the unit stands after its action, or where the stone or charge is.
@@ -216,6 +217,8 @@ Noise counts from the hex where the unit stands after its action, or where the s
 
 - **?** *Something is there.* From light red, from moving in cover in dark red, or from noise 1 or 2. The group turns to it at once, walks there in its own turn, looks around, and goes back. The second time it notices something, in a later round, it becomes a **!**.
 - **!** *He knows.* From seeing you, from noise 3, from being attacked, or from seeing a friend fall. **He calls at the start of the enemy's turn.** Until then you can still take him out.
+- **A stone also turns who has a !**, unless he has one of yours in view. He has something better to look at then. It never calms him: he keeps the !.
+- **An old hand never leaves his post.** He wears a long coat and a wide hat, so you know him before you tap him. He hears, sees and calls like anyone. But at a ? he only turns, and in his own turn he looks back to where he was. The second time he knows. Also in the alarm and under fire he takes no step, so what lures the others doesn't work on him. At most two in a mission.
 - A group that finds you in its own turn doesn't shoot until its next one. During the alarm that grace is gone.
 - Groups don't know what another one noticed until somebody calls.
 - A group reacts when your action is over, not halfway a move. A **?** walks there at full speed, looks all round, and goes back the turn after. A guard goes no further than 15 hexes from its post.

@@ -18,7 +18,7 @@
   ],
   "sets": [
     {"enemies": [
-      {"name": "Door", "type": "enemy_rifleman", "hex": [19, 15], "facing": 3},
+      {"name": "Door", "type": "enemy_rifleman", "hex": [19, 15], "facing": 3, "stays": true},
       {"name": "Jailer", "type": "enemy_rifleman", "hex": [22, 15], "facing": 3, "looks": [0, 3, 3, 0, 3, 3, 3]},
       {"name": "Landing", "type": "enemy_gunner", "hex": [18, 19], "facing": 4},
       {"name": "Bank", "type": "enemy_rifleman", "hex": [22, 18], "facing": 3, "route": [[22, 18, 3], [26, 18, 3], [22, 18, 3], [22, 18, 3], [22, 18, 3], [22, 18, 3]]},
@@ -29,7 +29,7 @@
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 14], "facing": 0, "role": "reserve"}
     ]},
     {"enemies": [
-      {"name": "Door", "type": "enemy_rifleman", "hex": [19, 15], "facing": 3},
+      {"name": "Door", "type": "enemy_rifleman", "hex": [19, 15], "facing": 3, "stays": true},
       {"name": "Jailer", "type": "enemy_rifleman", "hex": [24, 16], "facing": 0, "looks": [0, 0, 3, 3, 3, 3]},
       {"name": "Landing", "type": "enemy_gunner", "hex": [22, 19], "facing": 0, "looks": [0, 0, 0, 3, 3, 3, 3, 3]},
       {"name": "Yard", "type": "enemy_rifleman", "hex": [22, 12], "facing": 0, "route": [[22, 12, 0], [26, 13, 5], [26, 13, 5], [22, 12, 3], [19, 8, 4], [19, 8, 4], [22, 12, 0]]},

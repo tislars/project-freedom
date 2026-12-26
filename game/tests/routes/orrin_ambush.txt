@@ -1,4 +1,4 @@
-# Everyone who hears the stone walks to the landing. Two grenades later the boathouse stands empty.
+# The old hand at the front door won't come for a stone, but the river guards do. Two grenades at the landing, and the jailer dies at the back door.
 mission orrin
 seed 1
 set 0
@@ -22,14 +22,18 @@ turn 3
 turn 4
   Harker towards 25,19 ; grenades 20,20
   Vale towards 26,20 ; grenades 20,20
-  Marek towards 27,15
-  Corin towards 28,19
+  Brandt shoot Jailer
+  Corin shoot Jailer
 turn 5
+  Vale shoot #12
+  Harker shoot #12
   Marek towards 25,17
-  Harker towards 27,19 ; distract 21,18
+  Corin towards 29,19
 turn 6
-  Tess towards 26,15
-  Merrick towards 27,15
+  Vale sneak 26,17 ; grenades 26,14
+  Harker sneak 27,17 ; grenades 26,14
+  Tess move 26,16
+  Merrick move 25,16
 turn 7
 expect won
 expect losses 0

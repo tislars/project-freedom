@@ -4,6 +4,7 @@ shader_type canvas_item;
 uniform sampler2D danger : filter_linear, repeat_disable;  // r sees, g notices, b sneaks there, a walks there
 uniform sampler2D marks : filter_linear, repeat_disable;  // r may be a target, g the lane or blast that is shown, b a lane that lies there, a the light at night
 uniform sampler2D rooms : filter_linear, repeat_disable;  // r a part of a room that nobody sees
+uniform sampler2D touching : filter_linear, repeat_disable;  // r a target where it does something to an enemy you know
 uniform sampler2D heights : filter_linear;
 uniform vec4 frame;  // corner and size of the level's picture
 uniform vec2 size;  // of the level, in centimetres
@@ -73,7 +74,7 @@ void fragment() {
 	paint(c, red, strength * 0.2 * sees);
 	paint(c, red, strength * 0.95 * line((at.x + at.y) / 34.0, 0.42 * sees) * step(0.05, sees));
 	// Targets on the ground.
-	paint(c, blue, 0.20 * smoothstep(0.35, 0.65, m.r));
+	paint(c, blue, 0.10 * smoothstep(0.35, 0.65, m.r) + 0.20 * smoothstep(0.35, 0.65, soft(touching, UV).r));
 	paint(c, ink, 0.9 * edge(m.r, 1.8) * step(0.4, fract((at.x - at.y) / 50.0)));
 	float lies = max(m.g, m.b);
 	paint(c, blue, 0.30 * smoothstep(0.35, 0.65, lies));

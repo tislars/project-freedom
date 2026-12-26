@@ -117,6 +117,8 @@ func ready() -> float:
 
 
 func called(name: String) -> int:
+	if name.begins_with("#"):
+		return name.to_int()
 	for s in screen.mission.soldiers:
 		if s.name == name:
 			return s.id

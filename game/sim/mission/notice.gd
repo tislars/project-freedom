@@ -117,7 +117,7 @@ static func suspect(m: Mission, g: Group, place: int) -> void:
 	g.noticed = m.turn
 	for s in m.soldiers:
 		if s.group == g:
-			s.errand = "go"
+			s.errand = "" if s.stays else "go"
 	m._turning[g] = true
 	if g.mark != "?":
 		g.mark = "?"
@@ -159,7 +159,8 @@ static func expose(m: Mission, s: Squad) -> void:
 			m._say({"kind": "exposed", "id": s.id})
 
 
-static func noise(m: Mission, noise: int, at: int, by: Squad) -> void:
+## With `lures`, for a stone, also who has a ! turns to it, unless he has one of yours in view.
+static func noise(m: Mission, noise: int, at: int, by: Squad, lures: bool = false) -> void:
 	if noise == 0 or m.is_open:
 		return
 	m._say({"kind": "noise", "level": noise, "at": at, "reach": Senses.carries(noise)})
@@ -170,5 +171,9 @@ static func noise(m: Mission, noise: int, at: int, by: Squad) -> void:
 			know(m, other.group, at, by)  # It looks up, and sees who does it.
 		elif noise >= 3:
 			know(m, other.group, at)
+		elif lures and Senses.is_busy(m, other):
+			continue
 		else:
 			suspect(m, other.group, at)
+			if lures:
+				m._turning[other.group] = true

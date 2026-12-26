@@ -84,7 +84,7 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			Job.leave(m, s, "edge")
 		"distract":
 			m._aim(s, target)
-			m._say({"kind": "stone", "id": s.id, "from": s.hex, "at": target, "facing": s.facing})
+			m._say({"kind": "stone", "id": s.id, "from": s.hex, "at": target, "facing": s.facing, "knock": 1 if Plans.is_knock(m, action, target, s.hex) else 0})
 		"lane":
 			s.lane = Plans.lane_hexes(m, target)
 			m._aim(s, s.lane[0])
