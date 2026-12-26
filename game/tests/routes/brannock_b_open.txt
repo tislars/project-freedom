@@ -1,4 +1,4 @@
-# In through the gully and everything at once on turn 5: the fastest way, but Corin lies in the open at the guns and usually pays for it.
+# In through the gully: Corin takes the loader without a sound, and a turn later everything at once. Who goes down at the guns is helped up by a friend, and the simple commander brings them home.
 mission brannock
 seed 1
 start west
@@ -29,18 +29,17 @@ turn 4
   Brandt sneak 13,17
 turn 5
   Corin sneak 19,15 ; takedown Loader
-  Harker towards 17,15 ; grenades 21,17
+  Harker sneak 17,15
+turn 6
+  Corin towards 13,18
+  Harker grenades 21,17
   Vale towards 17,16 ; grenades 21,17
   Marek towards 19,12 ; work
-  Brandt suppress 13,12
-turn 6
-  Marek towards 13,17
-  ? Corin towards 13,18
-  ? Harker towards 11,17
-  ? Vale towards 11,18
-  ? Brandt towards 10,17
-  Ansel set_off
+  Brandt suppress 25,13
 turn 7
-turn 8
+  ? Vale rescue Harker
+  ? Harker rescue Vale
+  Ansel set_off
+fight 8
 expect won
-expect losses 1
+expect losses 0

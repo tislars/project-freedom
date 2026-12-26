@@ -176,6 +176,14 @@ func test_every_road_has_a_place_for_him() -> void:
 			yes(data.enemies.all(func(e: Dictionary) -> bool: return e.hex != data.guard.hex and not e.get("route", []).any(func(stop: Array) -> bool: return stop.slice(0, 2) == data.guard.hex)), "%s: in nobody's way" % d.id)
 
 
+func test_at_corvane_the_guard_watches_the_way_in_behind_him() -> void:
+	for i in 2:
+		var m := Mission.start("corvane", 7, {"start": "south", "set": i}, {"name": "Ansel", "type": "engineer", "strength": 5})
+		var route := Route.on(m, "turn 1\n  Corin move 32,24\nturn 2\n  Corin sneak 33,20\nturn 3")
+		var guard: Squad = m.soldiers.filter(func(s: Squad) -> bool: return s.stays)[-1]
+		yes(guard.group.mark != "" or m.soldiers[0].hex != m.level.at(33, 20), "set %d: he isn't free on turn 2 for nothing: %s" % [i, route.summary()])
+
+
 func test_someone_green_can_come_for_him() -> void:
 	var c := without_vale()
 	same(c.call_in("rifleman"), "Tully", "his place is not kept")
