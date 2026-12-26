@@ -1399,6 +1399,8 @@ That is about where it was with five missions (82, 68 and 72%). After the last c
 
 Quiet and open are as before. The ambush costs a little more, because its written way now goes for the tank in the open. Only fighting became easier, because a machine gun went.
 
+Whole campaigns, 40 each before and after, with the same seeds: mixed 88% → 85% won, ambush 83% → 78%, open 63% → 53%. That is within the chance error (about 8), but all three went down. In a campaign fewer and weaker soldiers reach Brannock, and the simple commander doesn't go round a tank by himself.
+
 **Left out:** a wreck that lights the place (Brannock is by day), pictures by night, a tank of yours, and a gun that breaks walls.
 
 **Consequences:** the level had to be made wider in places, so its pictures were drawn again. A mission saved halfway at Brannock is gone, the campaign stays. A tank in a night mission first needs its pictures: a test says so.
