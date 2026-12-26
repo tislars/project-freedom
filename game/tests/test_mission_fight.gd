@@ -115,6 +115,18 @@ func test_suppress() -> void:
 	yes("Brandt" in shown.tip, "and says when")
 
 
+func test_the_tip_for_storm_names_a_gunner_who_sees_him() -> void:
+	var m := fresh({"lines": [{"kind": "wall", "points": [[1000, 0], [1000, 1300]]}]})
+	var harker := ours(m, "rifleman", 9, 5, "Harker")
+	var gun := ours(m, "gunner", 2, 6, "Brandt")
+	var enemy := theirs(m, "enemy_rifleman", 11, 5)
+	same(m.preview(harker.id, "storm", enemy.id).tip, "Storm needs a pinned enemy. Nobody here can pin him now.", "not Brandt, behind a wall")
+	gun.hex = m.level.at(8, 5)
+	same(m.preview(harker.id, "storm", enemy.id).tip, "Storm needs a pinned enemy. Brandt can pin him.", "until he sees him")
+	gun.acted = true
+	same(m.preview(harker.id, "storm", enemy.id).tip, "Storm needs a pinned enemy. Brandt can pin him next turn.", "and when he has acted")
+
+
 func test_pin_and_storm_without_luck() -> void:
 	var m := fresh()
 	var harker := ours(m, "rifleman", 9, 5, "Harker")

@@ -199,6 +199,8 @@ static func nearest(m: Mission, s: Squad, to: int, sneaking: bool = false) -> in
 func _move(s: Squad, verb: String, to: int) -> String:
 	if verb in ["towards", "creep"]:
 		to = nearest(m, s, to, verb == "creep")
+		if only_known and to == s.hex:
+			return "can't get any nearer"  # To a tree, say. Who plays by hand has to know that he stays.
 	for again in 5:  # Someone he didn't know of stops him, and then he goes on.
 		if s.hex == to:
 			return ""
@@ -300,7 +302,8 @@ func _ask(words: PackedStringArray) -> void:
 	if target < 0 or (is_man and m.soldiers[target].side == Squad.THEIRS and m.soldiers[target] not in m.known(Squad.OURS)):
 		_wrong("nobody you know is there")
 		return
-	var from := _hex(words[4]) if words.size() > 4 and words[2] != "lane" else -1
+	var last := 5 if words[2] == "lane" else 4  # A lane has a direction as well.
+	var from := _hex(words[last]) if words.size() > last else -1
 	var shown := m.preview(s.id, words[2], target, from)
 	if shown.problem != "":
 		story.append("  ? %s: %s. %s" % [" ".join(words.slice(1)), shown.problem, shown.tip])
@@ -325,6 +328,8 @@ func _risks(s: Squad, plan: Dictionary = {}) -> PackedStringArray:
 	var lines := PackedStringArray()
 	for id: int in risks.later:
 		lines.append("    %s comes to see him in its turn" % _who(id))
+	for id: int in risks.near:
+		lines.append("    %s was close by there, and is out of view now" % _who(id))
 	for id: int in risks.lost:
 		lines.append("    %s was looking there, and is out of view now" % _who(id))
 	return lines
