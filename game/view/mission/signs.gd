@@ -17,6 +17,11 @@ var steps: Array[Dictionary] = []  ## Eyes on a path: {"at": place in the pictur
 var ghost: SoldierView
 var hint: Dictionary = {}  ## At most one: {"text", "near": SoldierView, or "tag": id of the tag it is about}
 var big := Rect2()  ## Where the large tag is, that no other may cover.
+var buttons: Array[Dictionary] = []  ## Actions that have no place in the bar: {"at": place in the picture, "text", "action"}
+var gaps: Array[Dictionary] = []  ## What was opened: {"at": place in the picture, "kind": "cut" or "unlock"}
+var orders: Array[Dictionary] = []  ## Rounds of observed enemies, in the picture: {"way", "stops", "noses", "clear"}. A dot for each turn.
+var flags: Array[Dictionary] = []  ## {"at": place in the picture, "post"}: where they think you are, or someone's post in the alarm.
+var notes: Array[Dictionary] = []  ## Names of places: {"at": place in the picture, "text"}
 var news: Array[Dictionary] = []  ## Marks that just appeared: {"id", "age"}
 var wedges: Dictionary = {}  ## Six ways to turn, or to lay a lane: {"at": centimetres, "ways": [directions], "far": centimetres}
 
@@ -142,6 +147,10 @@ func obstacles() -> Array:
 		list.append([panel, 6.0])
 	for d: int in wedges.get("ways", []):
 		list.append([Rect2(view.to_screen(LevelProjection.to_picture(wedges.at + Vector2.from_angle(d * TAU / 6.0) * wedges.far)), Vector2.ZERO).grow(52), 5.0])
+	for note in notes:
+		list.append([note.get("rect", Rect2()), 3.0])
+	for one in buttons:
+		list.append([one.get("rect", Rect2()), 6.0])
 	for step in steps:
 		var at := view.to_screen(step.at)
 		list.append([Rect2(at - Vector2(16, 16), Vector2(32, 32)), 1.0])
@@ -156,6 +165,21 @@ func _draw() -> void:
 	_marks.clear()
 	for one in people:
 		_find_mark(one, s)
+	for one in orders:
+		_draw_order(one, s)
+	for gap in gaps:
+		var stamp := Rect2(view.to_screen(gap.at), Vector2.ZERO).grow(20 * s)
+		if bodies().any(func(who: Rect2) -> bool: return who.intersects(stamp)):
+			continue  # He stands in it.
+		_draw_gap(view.to_screen(gap.at), gap.kind, s)
+	for flag in flags:
+		_draw_flag(view.to_screen(flag.at), flag.post, s)
+	_place_notes()
+	for note in notes:
+		_draw_note(note)
+	for one in buttons:
+		Paper.sheet(pen, one.rect, Paper.of("dark"), Paper.of("sheet"), 3.0)
+		Paper.write(pen, Vector2(one.rect.get_center().x, one.rect.position.y + 42), one.text, 30, Paper.of("on_dark"), Paper.bold, true)
 	for d: int in wedges.get("ways", []):
 		_draw_wedge(d)
 	for step in steps:
@@ -169,6 +193,104 @@ func _draw() -> void:
 	_draw_tags(s)
 	_draw_arrows()
 	pen.done()
+
+
+## The names of places each lie beside their place, clear of everyone. Out of view they wait at the edge.
+func _place_notes() -> void:
+	var taken: Array = []
+	for one in people:
+		taken.append([body(one.view).grow_side(SIDE_TOP, 90 * scale_now()), 6.0])  # The numbers of a hit rise there.
+	for rect: Rect2 in _marks.values():
+		taken.append([rect, 6.0])
+	for panel in panels:
+		taken.append([panel.grow(4), 6.0])
+	for one in buttons:
+		var place := find_place(Rect2(view.to_screen(one.at), Vector2.ZERO).grow(44 * scale_now()), Vector2(maxf(Paper.wide(one.text, 30) + 36, 110), Paper.TOUCH), taken)
+		one.rect = place[0]
+		taken.append([one.rect, 8.0])
+	for note in notes:
+		var near := Rect2(view.to_screen(note.at), Vector2.ZERO).grow(62 * scale_now())
+		var found := find_place(near, Vector2(Paper.wide(note.text, 27) + 26, 42), taken, note.get("spot", -1))
+		note.rect = found[0]
+		for panel in panels:  # From far away every place ends in the same corner.
+			if panel.grow(4).intersects(note.rect):
+				note.rect.position.y = panel.end.y + 10
+		note.spot = found[1]
+		taken.append([note.rect, 6.0])
+
+
+## The action whose button on the map was tapped, or "".
+func button_at(screen: Vector2) -> String:
+	for one in buttons:
+		if one.has("rect") and (one.rect as Rect2).grow(6).has_point(screen):
+			return one.action
+	return ""
+
+
+## A hole in a hedge or a wall, or a door that is open now: a small stamp with a way through.
+func _draw_gap(at: Vector2, kind: String, s: float) -> void:
+	pen.draw_circle(at, 21 * s, Paper.of("sheet"))
+	pen.draw_circle(at, 21 * s, Paper.of("ink"), false, 2.5)
+	if kind == "unlock":
+		pen.draw_frame(Rect2(at + Vector2(-9, -12) * s, Vector2(18, 24) * s), Paper.of("ink"), 2.5)
+		pen.draw_colored_polygon(PackedVector2Array([at + Vector2(-9, -12) * s, at + Vector2(3, -7) * s, at + Vector2(3, 17) * s, at + Vector2(-9, 12) * s]), Paper.of("ink"))
+		return
+	for side: float in [-1.0, 1.0]:
+		pen.draw_line(at + Vector2(12 * side, -10) * s, at + Vector2(12 * side, 10) * s, Paper.of("ink"), 4.0 * s)
+	pen.draw_line(at + Vector2(0, 12) * s, at + Vector2(0, -4) * s, Paper.of("ours"), 4.0 * s)
+	pen.draw_colored_polygon(PackedVector2Array([at + Vector2(-7, -3) * s, at + Vector2(0, -13) * s, at + Vector2(7, -3) * s]), Paper.of("ours"))
+
+
+## The round of an observed enemy: a pencil line over everything, for a tree would hide it, with a dot for each turn and a nose where he stops to look.
+func _draw_order(one: Dictionary, s: float) -> void:
+	var alpha := 1.0 if one.clear else 0.6
+	var strokes := PackedVector2Array()
+	for i: int in range(0, one.way.size() - 1):
+		var a := view.to_screen(one.way[i])
+		var b := view.to_screen(one.way[i + 1])
+		strokes.append_array([a.lerp(b, 0.12), a.lerp(b, 0.62)])
+	if not strokes.is_empty():
+		pen.draw_multiline(strokes, Paper.of("sheet", alpha), (9.0 if one.clear else 6.0) * s)
+		pen.draw_multiline(strokes, Paper.of("theirs", alpha), (4.5 if one.clear else 3.0) * s)
+	for i: int in one.stops.size():
+		var at := view.to_screen(one.stops[i])
+		var r := (11.0 if one.clear else 7.0) * s
+		if one.noses[i] != Vector2.ZERO:
+			var way := (view.to_screen(one.stops[i] + one.noses[i]) - at).normalized()
+			var side := way.orthogonal() * r * 0.9
+			pen.draw_colored_polygon(PackedVector2Array([at + side, at + way * r * 2.8, at - side]), Paper.of("theirs", alpha))
+		pen.draw_circle(at, r + 3.0, Paper.of("sheet", alpha))
+		pen.draw_circle(at, r, Paper.of("theirs", alpha))
+
+
+## A pale flag: they think you are here. A small one is a post.
+func _draw_flag(at: Vector2, post: bool, s: float) -> void:
+	var k := s * (0.75 if post else 1.25)
+	var alpha := 0.9 if post else 0.8
+	pen.draw_line(at, at + Vector2(0, -74) * k, Paper.of("ink", alpha), 4.0 * k)
+	var cloth := PackedVector2Array([at + Vector2(0, -74) * k, at + Vector2(24, -80) * k, at + Vector2(50, -70) * k, at + Vector2(46, -40) * k, at + Vector2(24, -46) * k, at + Vector2(0, -42) * k])
+	pen.draw_colored_polygon(cloth, Paper.of("theirs" if post else "sheet", alpha))
+	cloth.append(cloth[0])
+	pen.draw_polyline(cloth, Paper.of("theirs" if not post else "ink", alpha), 2.5)
+	if not post:
+		Paper.write(pen, at + Vector2(25, -50) * k, "?", int(30 * k), Paper.of("theirs", alpha), Paper.title, true)
+
+
+func note_rects() -> Array:
+	return notes.filter(func(note: Dictionary) -> bool: return note.has("rect")).map(func(note: Dictionary) -> Rect2: return note.rect)
+
+
+func _draw_note(note: Dictionary) -> void:
+	var rect: Rect2 = note.rect
+	var to := view.to_screen(note.at)
+	var from := to.clamp(rect.position + Vector2(18, 4), rect.end - Vector2(18, 4))
+	var side := (to - from).normalized().orthogonal() * 10
+	if free.has_point(to):
+		pen.draw_line(from, to, Paper.of("ink"), 3.0)
+	else:
+		pen.draw_colored_polygon(PackedVector2Array([from + side * 1.6, from + (to - from).normalized() * 42, from - side * 1.6]), Paper.of("ink"))
+	Paper.sheet(pen, rect, Paper.of("sheet"), Paper.of("ink"), 2.5)
+	Paper.write(pen, rect.position + Vector2(13, 30), note.text, 27, Paper.of("ink"))
 
 
 func _draw_wedge(d: int) -> void:

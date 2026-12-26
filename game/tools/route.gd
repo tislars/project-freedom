@@ -150,7 +150,7 @@ func _do(s: Squad, words: PackedStringArray) -> String:
 	if verb in ["move", "sneak", "towards", "creep"]:
 		return _move(s, verb, _hex(words[1]))
 	var target := s.hex
-	if verb in ["shoot", "suppress", "storm", "takedown", "observe", "rescue"]:
+	if verb in Plans.BUILT and verb not in Plans.ON_GROUND:
 		var tags := m.targets(s.id, -1, verb)
 		if words[1] == "best":
 			tags = tags.filter(func(t: Dictionary) -> bool: return t.problem == "")

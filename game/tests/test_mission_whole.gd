@@ -24,7 +24,7 @@ static func some_mission(i: int) -> Mission:
 			"win": [{"kind": "blow_up", "place": place}, {"kind": "take", "place": place, "get_out": true}, {"kind": "free", "place": place, "soldiers": [{"name": "Lena", "type": "rifleman", "hex": spot.call()}]},
 					{"kind": "break_out", "edge": level.edges.keys()[0], "count": 2}, {"kind": "all_out"}][i % 5]}
 	for name: String in TEAM:
-		data.soldiers.append({"name": name, "type": TEAM[name], "hex": spot.call(), "facing": 0})
+		data.soldiers.append({"name": name, "type": TEAM[name], "hex": spot.call(), "facing": 0, "skill": Skills.of_type(TEAM[name])[i / 2 % 2].id})
 	for e in 6:
 		var it := {"type": "enemy_gunner" if e == 0 else "enemy_rifleman", "hex": spot.call(), "facing": facing.call()}
 		if e in [1, 2]:
@@ -44,6 +44,8 @@ static func do_something(m: Mission, s: Squad, luck: int) -> Array[Dictionary]:
 	var goals := m.down().map(func(d: Dictionary) -> Array: return ["rescue", d.id, d.hex])
 	if m.objective().kind == "blow_up":
 		goals.append_array(Array(m.objective().hexes).map(func(hex: int) -> Array: return ["work", 0, hex]))
+	if s.skill == "patch":
+		goals.append_array(m.soldiers.filter(func(o: Squad) -> bool: return o.side == Squad.OURS and not o.is_out() and o.strength < o.type.strength).map(func(o: Squad) -> Array: return ["patch", o.id, o.hex]))
 	for goal: Array in goals:
 		for hex: int in [s.hex] + Array(hexes):
 			if m.level.distance(hex, goal[2]) <= 1 and m.preview(s.id, goal[0], goal[1], hex).problem == "":
@@ -52,6 +54,8 @@ static func do_something(m: Mission, s: Squad, luck: int) -> Array[Dictionary]:
 				return events + m.act(s.id, goal[0], goal[1])
 	if not hexes.is_empty() and Odds.draw(luck, 1) % 4 > 0:
 		events += m.move(s.id, hexes[Odds.draw(luck, 2) % hexes.size()])
+	if Odds.draw(luck, 6) % 5 == 0:
+		return events  # He keeps his action, so that a friend can cover him.
 	var able := m.actions(s.id).filter(func(a: Dictionary) -> bool: return a.problem == "" and not (a.action == "leave" and Odds.draw(luck, 4) % 3 > 0))
 	if able.is_empty() or m.over != "":
 		return events
@@ -63,7 +67,7 @@ static func do_something(m: Mission, s: Squad, luck: int) -> Array[Dictionary]:
 func test_random_missions_never_tell_too_much_and_can_be_saved_anywhere() -> void:
 	var told := {}
 	var ends := {}
-	for i in 40:
+	for i in 80:
 		var m := some_mission(i)
 		var known := {}
 		if i % 4 == 3:
@@ -100,7 +104,7 @@ func test_random_missions_never_tell_too_much_and_can_be_saved_anywhere() -> voi
 			if m.over != "":
 				break
 		ends[m.over] = true
-	for kind: String in ["call", "report", "sign", "alarm", "wave", "observe", "charge", "blast", "opened", "work", "ready", "job", "home", "down", "rescued", "out", "end"]:
+	for kind: String in ["call", "report", "sign", "alarm", "wave", "observe", "charge", "blast", "opened", "work", "ready", "job", "home", "down", "rescued", "out", "end", "climb", "trap", "cut_down", "go", "fuse", "patch"]:
 		yes(told.has(kind), "came up: " + kind)
 	same(ends.size(), 3, "won, lost and still going: %s" % [ends.keys()])
 

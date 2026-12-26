@@ -35,14 +35,15 @@ One file per level, `game/data/levels/<name>.json`. **The rules and the drawing 
 | | `bridge`, `ford` | open, also over water |
 | `houses` (rectangle, `x`,`y` is its north-west corner) | | walls stop sight, shots and walking |
 | `doors`, 120 wide (`"locked": true` possible) | | walk, see and shoot through. Heavy cover for who stands right behind it |
-| `windows`, 100 wide | | see and shoot through. Heavy cover for who stands right behind it |
+| `windows`, 100 wide | | see and shoot through. Heavy cover for who stands right behind it. With `"lit": true`, at night (`"time": "night"`), all of the house is light inside, and light falls 290 out of the window |
 | `lines` | `wall` (tall) | as a house wall |
 | | `low_wall`, `sandbags` | heavy cover, can't be crossed |
 | | `hedge`, `fence` | light cover, can't be crossed |
 | | `wire` | no cover, can't be crossed |
 | `things` | `crates`, `well`, `rock` | heavy cover, nobody stands on it |
 | | `tree`, `cart`, `barrel`, `table` | light cover, nobody stands on it |
-| | `lamp`, `sign`, `bench` | only to look at |
+| | `lamp` | light at night, 520 far. Otherwise only to look at |
+| | `sign`, `bench` | only to look at |
 
 - `at` and an inner door count along the wall from its west or north end, to the middle of the opening. A `gap` counts along the whole line from its first point, to its middle. An opening must fit in its wall.
 - Things and inner walls in a house use the same coordinates as everything else, not the corner of the house. A hex in a house has a floor, whatever ground is drawn under it.
@@ -80,4 +81,4 @@ down  = (x·sin35 + y·cos35)·sin50 − z·cos50
 
 `view/mission/projection.gd` and `tools/draw/camera.py` use this same formula. `tools/draw/check_camera.py` compares it with Blender itself, and `test_drawn_levels.gd` keeps the outcome.
 
-**After a change to a level file: `make levels`.** A test fails when the pictures belong to an older file. The drawing is in `game/view/mission/levels/<name>/`: tiles of the level, one picture of each house cut open, and `height.png`, how high everything is in steps of 5 cm. Only for the drawing are `ridge`, `roof` (`tile` or `slate`), `chimney`, `lit` (at night), and `"church": true` for a high house with tall windows and a bell tower.
+**After a change to a level file: `make levels`.** A test fails when the pictures belong to an older file. The drawing is in `game/view/mission/levels/<name>/`: tiles of the level, one picture of each house cut open, and `height.png`, how high everything is in steps of 5 cm. Only for the drawing are `ridge`, `roof` (`tile` or `slate`), `chimney`, and `"church": true` for a high house with tall windows and a bell tower.

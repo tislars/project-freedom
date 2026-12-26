@@ -16,6 +16,11 @@ var goal: String = "":
 		_fit()
 
 
+var facts: String = "":  ## Only with an alarm: what is missed, when they report, when reinforcements come.
+	set(value):
+		facts = value
+		_fit()
+var _age: float = 1.0
 var pen: Ink  ## Only while drawing.
 
 
@@ -24,14 +29,25 @@ func _init() -> void:
 
 
 func _fit() -> void:
-	size = Vector2(maxf(Paper.wide(words, 30), Paper.wide(goal, 23, Paper.plain)) + 84, 78)
+	size = Vector2(maxf(maxf(Paper.wide(words, 30), Paper.wide(goal, 23, Paper.plain)), Paper.wide(facts, 23)) + 84, 78 if facts == "" else 108)
 	queue_redraw()
+
+
+## Something in it changed: it jumps up.
+func pop() -> void:
+	_age = 0.0
+
+
+func _process(delta: float) -> void:
+	if _age < 1.0:
+		_age = minf(1.0, _age + delta * 2.2)
+		scale = Vector2.ONE * (1.0 + 0.16 * (1.0 - _age))
 
 
 func _draw() -> void:
 	pen = Ink.on(self)
 	Paper.sheet(pen, Rect2(Vector2.ZERO, size), Paper.of("sheet"), Paper.of("ink"))
-	var at := Vector2(35, 39)
+	var at := Vector2(35, 39 if facts == "" else 50)
 	pen.draw_circle(at, 18, Paper.of("theirs") if state == "alert" else Color("f2c14b") if state == "wonder" else Paper.of("wash"))
 	pen.draw_circle(at, 18, Paper.of("ink"), false, 3.0)
 	if state != "quiet":
@@ -41,4 +57,6 @@ func _draw() -> void:
 		Paper.write(pen, at + Vector2(0, 10), "!" if state == "alert" else "?", 28, Paper.of("sheet" if state == "alert" else "ink"), Paper.title, true)
 	Paper.write(pen, Vector2(68, 34), words, 30, Paper.of("ink"))
 	Paper.write(pen, Vector2(68, 62), goal, 23, Paper.of("ink"), Paper.plain)
+	if facts != "":
+		Paper.write(pen, Vector2(68, 92), facts, 23, Paper.of("theirs" if state == "alert" else "ink"))
 	pen.done()

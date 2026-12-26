@@ -1,0 +1,316 @@
+class_name Campaign
+extends RefCounted
+## The long way home: your task force, the road, and the mission you are in (design, section 9). The only class that changes them. The road itself is data/campaign.json.
+## A screen asks, begins a mission, plays it through `mission`, and closes it when it is over (docs/CAMPAIGN-API.md).
+
+static var story: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+
+var data: Dictionary  ## The road: `story`, or another one in a test.
+var seed_number: int
+var team: Array[Soldier] = []
+var lost: Array[Dictionary] = []  ## Who is gone for good: {"name", "type", "mission"}.
+var replacements: int  ## How many green soldiers command can still send.
+var at: String  ## The mission that comes next, or is going on. "" when the road ends.
+var over: String = ""  ## "won" or "lost" once the campaign has ended.
+var history: Array[Dictionary] = []  ## What was played: {"id", "won", "setup", "team" as it was before, "came", "soldiers": [{"name", "fate"}], "joined"}.
+var mission: Mission = null  ## The mission that is going on. Play it with its own functions.
+var again: int = -1  ## Which one of the history it plays another way, or -1 when it counts.
+var came: PackedStringArray = []  ## Who are in it. The first soldiers of the mission, in this order.
+var replays: int = 0  ## How often something was played another way, so that chance differs.
+var saves: int = 0  ## For CampaignSave.
+
+
+static func fresh(with_seed: int, on_road: Dictionary = story) -> Campaign:
+	var c := Campaign.new()
+	c.data = on_road
+	c.seed_number = with_seed
+	c.replacements = int(on_road.replacements)
+	c.at = on_road.first
+	for d: Dictionary in on_road.team:
+		c.team.append(Soldier.make(d.name, d.type))
+	return c
+
+
+# What you can ask. Nothing here changes anything.
+
+
+## A mission of the road by its id, as in campaign.json.
+func node(id: String) -> Dictionary:
+	for d: Dictionary in data.missions:
+		if d.id == id:
+			return d
+	return {}
+
+
+## The road for the route map: {"id", "name", "place", "at" in percent, "won", "failed", "state"}. `state` is "now", "won", "failed", "ahead", or "passed" when no road leads there any more.
+func road() -> Array[Dictionary]:
+	var ahead := {}
+	var next := [at]
+	while not next.is_empty():
+		var id: String = next.pop_back()
+		if id != "" and not ahead.has(id) and over == "":
+			ahead[id] = true
+			next.append_array([node(id).won, node(id).failed])
+	var list: Array[Dictionary] = []
+	for d: Dictionary in data.missions:
+		var state := "ahead" if ahead.has(d.id) else "passed"
+		for one in history:
+			if one.id == d.id:
+				state = "won" if one.won else "failed"
+		if d.id == at and over == "":
+			state = "now"
+		list.append({"id": d.id, "name": d.name, "place": d.place, "at": Vector2i(int(d.at[0]), int(d.at[1])), "won": d.won, "failed": d.failed, "state": state})
+	return list
+
+
+## Everything for the page before a mission: {"id", "name", "place", "job", "text", "least", "most", "fixed", "team" you can choose from (see roster), "proposed" names, "starts" to choose from (see Setup), "problem" when it can't be played}.
+## With `which` it is about one of the history, to play it another way with the soldiers you had then.
+func briefing(which: int = -1) -> Dictionary:
+	var it := node(history[which].id if which >= 0 else at)
+	if it.is_empty():
+		return {"problem": "The road ends here"}
+	var file := _file(it)
+	var page := {"id": it.id, "name": it.name, "place": it.place, "job": it.job, "text": it.text, "least": int(data.least), "most": _most(it), "fixed": it.has("team"),
+			"team": roster(which), "proposed": Array(_proposed(it, _soldiers(which))), "starts": Setup.starts(file) if is_made(it.id) else [] as Array[Dictionary], "problem": ""}
+	if not is_made(it.id):
+		page.problem = "This mission isn't made yet"
+	elif page.team.size() < page.least:
+		page.problem = "Call for replacements first"
+	return page
+
+
+## Whether the files of a mission are there.
+func is_made(id: String) -> bool:
+	var file := _file(node(id))
+	return FileAccess.file_exists("res://data/missions/%s.json" % file) and FileAccess.file_exists("res://data/levels/%s.json" % Setup.read(file).level)
+
+
+## Your soldiers: {"name", "type", "strength" he would start with, "full", "wounded", "missions", "skill", "learns"}, the skills he can choose from now, as in Skills.of_type().
+func roster(which: int = -1) -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	for s in _soldiers(which):
+		list.append({"name": s.name, "type": s.type, "strength": s.strength(), "full": SquadType.all[s.type].strength, "wounded": s.is_wounded, "missions": s.missions,
+				"skill": s.skill, "learns": Skills.of_type(s.type) if which < 0 and _may_learn(s) else [] as Array[Dictionary]})
+	return list
+
+
+## What command can send now: types, or none.
+func can_call() -> PackedStringArray:
+	var types := PackedStringArray()
+	if replacements > 0 and mission == null and over == "" and team.size() < data.team.size():
+		for d: Dictionary in data.team:
+			if d.type not in types:
+				types.append(d.type)
+	return types
+
+
+## Why these can't go, "" when they can.
+func problem(names: Array, which: int = -1) -> String:
+	if mission:
+		return "A mission is going on"
+	if which < 0 and over != "":
+		return "It's over"
+	var page := briefing(which)
+	if page.problem != "":
+		return page.problem
+	var types := {}
+	for name: String in names:
+		var s := _named(name, _soldiers(which))
+		if s == null or names.count(name) > 1:
+			return "Not in the team"
+		types[s.type] = types.get(s.type, 0) + 1
+	if page.fixed and names.any(func(name: String) -> bool: return name not in page.proposed):
+		return "For this one they go: " + ", ".join(PackedStringArray(page.proposed))
+	if names.size() < page.least:
+		return "At least %d" % page.least
+	if names.size() > page.most:
+		return "At most %d" % page.most
+	if types.get("scout", 0) > 1:
+		return "One scout at most"
+	return ""
+
+
+# What you can do. While a mission is going on, only the mission itself, and close() once it is over.
+
+
+## Begins the mission that comes next with these soldiers, from a start of its briefing, or with `which` one of the history another way. Returns why not, or "".
+func begin(names: Array, start: String = "", which: int = -1) -> String:
+	var why := problem(names, which)
+	if why != "":
+		return why
+	var it := node(history[which].id if which >= 0 else at)
+	var file := _file(it)
+	var with := Setup.read(file)
+	var spots: Array = with.soldiers
+	with.soldiers = []
+	came = []
+	for s in _soldiers(which):  # In the order of the team, whoever was tapped first.
+		if s.name in names:
+			var d := {"name": s.name, "type": s.type, "strength": s.strength(), "skill": s.skill}
+			if with.get("starts", []).is_empty():
+				d.merge({"hex": spots[came.size()].hex, "facing": spots[came.size()].facing})
+			with.soldiers.append(d)
+			came.append(s.name)
+	var number := Odds.draw(seed_number, history.size() + 1 if which < 0 else 1000 + replays)
+	var choice := {"start": start}
+	for i in history.size():  # The second time they walk other routes.
+		if (i == which or (which < 0 and history[i].id == at)) and history[i].setup.has("set"):
+			choice.set = int(history[i].setup.set) + 1
+	mission = Mission.from_data(Setup.fill(with, number, choice), number)
+	mission.id = file
+	again = which
+	if which >= 0:
+		replays += 1
+	return ""
+
+
+## The mission is over: who is hurt, lost or new, and which road you take. Returns what to show: {"id", "won", "again", "soldiers": [{"name", "fate"}], "joined": a name or "", "next", "over"}.
+func close() -> Dictionary:
+	if mission == null or mission.over == "":
+		return {}
+	var it := node(history[again].id if again >= 0 else at)
+	var page := {"id": it.id, "won": mission.over == "won", "again": again >= 0, "soldiers": [], "joined": "", "next": at, "over": over}
+	for one in mission.fates().slice(0, came.size()):
+		page.soldiers.append({"name": mission.soldiers[one.id].name, "fate": one.fate})
+	if again < 0:
+		_go_on(it, page)
+	mission = null
+	again = -1
+	came = []
+	return page
+
+
+func _go_on(it: Dictionary, page: Dictionary) -> void:
+	var before := team.map(func(s: Soldier) -> Dictionary: return s.to_dict())
+	for s: Soldier in team.duplicate():
+		s.is_wounded = false  # Who stayed behind has rested.
+		for one: Dictionary in page.soldiers:
+			if one.name == s.name:
+				s.is_wounded = one.fate == "wounded"
+				if one.fate == "lost":
+					team.erase(s)
+					lost.append({"name": s.name, "type": s.type, "mission": it.id})
+				else:
+					s.missions += 1
+	if page.won and it.has("joins") and team.size() < int(data.most):
+		team.append(Soldier.make(it.joins.name, it.joins.type))
+		page.joined = it.joins.name
+	history.append({"id": it.id, "won": page.won, "setup": mission.setup.duplicate(), "team": before, "came": Array(came), "soldiers": page.soldiers.duplicate(true), "joined": page.joined})
+	at = it.won if page.won else it.failed
+	if at == "":
+		over = "won" if page.won else "lost"
+	elif team.size() + replacements < int(data.least):
+		over = "lost"
+	page.next = at
+	page.over = over
+
+
+## A veteran chooses, for good.
+func learn(name: String, skill: String) -> bool:
+	var s := _named(name, team)
+	if s == null or not _may_learn(s) or not Skills.of_type(s.type).any(func(d: Dictionary) -> bool: return d.id == skill):
+		return false
+	s.skill = skill
+	return true
+
+
+## Command sends someone green in the place of who was lost. Returns his name, or "".
+func call_in(type: String) -> String:
+	if type not in can_call():
+		return ""
+	var name: String = data.green[int(data.replacements) - replacements]
+	team.append(Soldier.make(name, type))
+	replacements -= 1
+	return name
+
+
+# Saving.
+
+
+## Everything, with the mission that is going on, fit for JSON.
+func to_dict() -> Dictionary:
+	return {"seed": str(seed_number), "team": team.map(func(s: Soldier) -> Dictionary: return s.to_dict()), "lost": lost.duplicate(true), "replacements": replacements, "at": at, "over": over,
+			"history": history.duplicate(true), "again": again, "came": Array(came), "replays": replays,
+			"mission": mission.to_dict() if mission else {}, "level": _stamp(mission.level_id) if mission else ""}
+
+
+## A mission whose level or rules have changed since is begun again from its briefing.
+static func from_dict(d: Dictionary, on_road: Dictionary = story) -> Campaign:
+	var c := Campaign.new()
+	c.data = on_road
+	c.seed_number = (d.seed as String).to_int()
+	for one: Dictionary in d.team:
+		c.team.append(Soldier.from_dict(one))
+	c.lost.assign(d.lost)
+	c.replacements = int(d.replacements)
+	c.at = d.at
+	c.over = d.over
+	c.history.assign(Mission.whole(d.history))
+	c.replays = int(d.replays)
+	if not d.mission.is_empty() and int(d.mission.version) == Mission.VERSION and d.level == _stamp(d.mission.level):
+		c.mission = Mission.from_dict(d.mission)
+		c.again = int(d.again)
+		c.came = PackedStringArray(d.came)
+	return c
+
+
+## Whether this road still has everything a saved campaign names.
+static func fits(d: Dictionary, on_road: Dictionary = story) -> bool:
+	var ids: Array = on_road.missions.map(func(one: Dictionary) -> String: return one.id) + [""]
+	return d.at in ids and d.history.all(func(one: Dictionary) -> bool: return one.id in ids) and d.team.all(func(one: Dictionary) -> bool:
+		return SquadType.all.has(one.type) and (one.skill == "" or one.skill in Skills.ALL))
+
+
+static func _stamp(level_id: String) -> String:
+	return FileAccess.get_md5("res://data/levels/%s.json" % level_id)
+
+
+func _soldiers(which: int) -> Array[Soldier]:
+	if which < 0:
+		return team
+	var list: Array[Soldier] = []
+	for d: Dictionary in history[which].team:
+		list.append(Soldier.from_dict(d))
+	return list
+
+
+func _named(name: String, among: Array[Soldier]) -> Soldier:
+	for s in among:
+		if s.name == name:
+			return s
+	return null
+
+
+func _may_learn(s: Soldier) -> bool:
+	return mission == null and s.skill == "" and s.missions >= int(data.veteran)
+
+
+## A mission can have a file with another name than its id.
+static func _file(it: Dictionary) -> String:
+	return it.get("file", it.id)
+
+
+## No more can come than there are places to start.
+func _most(it: Dictionary) -> int:
+	var most := int(it.most)
+	if is_made(it.id):
+		var with := Setup.read(_file(it))
+		for start: Dictionary in with.get("starts", []):
+			most = mini(most, start.hexes.size())
+		if with.get("starts", []).is_empty():
+			most = mini(most, with.soldiers.size())
+	return most
+
+
+## A good team to begin with: who is fit first, and one of each type before a second.
+func _proposed(it: Dictionary, among: Array[Soldier]) -> PackedStringArray:
+	if it.has("team"):
+		return PackedStringArray(it.team)
+	var most := _most(it)
+	var chosen: Array[Soldier] = []
+	for round in 4:  # Fit and new, fit, wounded and new, wounded.
+		for s in among:
+			var is_new := chosen.all(func(o: Soldier) -> bool: return o.type != s.type)
+			if chosen.size() < most and s not in chosen and s.is_wounded == (round >= 2) and (is_new or (round % 2 == 1 and s.type != "scout")) and (round < 2 or chosen.size() < int(data.least)):
+				chosen.append(s)
+	return PackedStringArray(among.filter(func(s: Soldier) -> bool: return s in chosen).map(func(s: Soldier) -> String: return s.name))

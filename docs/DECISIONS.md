@@ -1157,7 +1157,7 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 - The grain of the paper is added on the tablet. That keeps a level under 4 MB in the repository. The import makes ASTC textures (4 × 4) of it, because the coarser kinds smear thin ink. That is 56 MB for a full level and 124 MB for all soldiers by day and night, or about 20 and 56 MB zipped. How much the APK grows has not been measured.
 - **Limits:** at most 100 draw calls and 150 MB of picture memory. Measured with *The village*, all 8 kinds of soldiers and 14 people: 22 calls at normal zoom, 64 with everything in view, and 143 MB. More than one level or both times of day in memory doesn't fit.
 - **There is no view from straight above.** It would need a second set of pictures for every level.
-- Lamplight will make you easier to see at night. That rule comes after the first playable (design, section 7). Until then light is only for show.
+- Lamplight will make you easier to see at night. The rule is in the design, section 7. `Level.lit` has the hexes that count as lit.
 
 **Consequences:** the camera can't turn. Walls that are blown up will need a second picture of that part, as roofs have now. Making a level means placing simple shapes, not painting. A soldier needs frames for each pose in each direction, so the number of poses costs memory. The old painted map, miniatures and map pictures aren't used by the new game.
 
@@ -1174,3 +1174,18 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 - Ways through a mission are text files that are played as tests, with a simple commander that can take over.
 
 **Consequences:** nobody may keep a level apart from its mission: always ask `mission.level`. Smoke and barricades would need another way.
+
+## ADR-066: The campaign is a small state around one mission, in one file
+
+**Status:** Proposed
+
+**Context:** the campaign needs soldiers that carry over, two roads, and a save that survives an app that is killed at any moment (ADR-061).
+
+**Decision:**
+- `Campaign` in `game/sim/campaign/` holds the task force, the road and at most one mission that is going on. The road is data, `game/data/campaign.json`. The mission itself knows nothing of a campaign: it gets soldiers with a strength and a skill, and tells what became of them.
+- A skill is one more action of a soldier, with the same preview and the same events as all others. So the screen, the odds and the save need nothing special for it.
+- `CampaignSave` writes the whole campaign beside the old file and then swaps them, with a number, a version and a sum over the text. Reading takes the newest of three files that is whole. So nothing in a file is trusted before its sum is right, and a broken one is never half read.
+- A mission in progress is dropped when its level or the version of the mission rules has changed since. It then begins again from its briefing, and the campaign goes on.
+- What a mission looked like before it was played is kept in the history, so it can be played another way without touching the campaign.
+
+**Consequences:** an update that changes a level costs a player the mission he was in, not his campaign. Whoever changes what is saved must raise `Mission.VERSION` or `CampaignSave.VERSION`. A campaign of an older `CampaignSave.VERSION` can't be continued, and the start screen has to say so.

@@ -123,7 +123,7 @@ func body() -> Rect2:
 
 ## His head and shoulders, for a card of paper.
 func draw_face(on: CanvasItem, into: Rect2, alpha: float = 1.0) -> void:
-	var f: Array = _frames["stand"][1][0]
+	var f: Array = _frames["stand"][2 if kind == "engineer" else 1][0]  # From the front the hat of the engineer hides his face.
 	var high := minf(f[3] * 0.62, f[2] * into.size.y / into.size.x)
 	var wide := high * into.size.x / into.size.y
 	var from := Rect2(f[0] + f[4] - wide / 2, f[1], wide, high)

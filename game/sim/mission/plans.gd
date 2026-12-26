@@ -6,11 +6,13 @@ extends RefCounted
 ## A plan: {"problem", "tip", "stage", "chance", "why", "min", "max", "hits"}. `problem` is "" when it can be done, otherwise two words, and `tip` says what would help.
 ## `hits` is everyone it touches that the side knows of: {"id", "min", "max", "pins"}. `stage` is how far it came, to choose the best reason for the bar.
 
-const BUILT: Array[String] = ["shoot", "suppress", "storm", "grenades", "lane", "takedown", "distract", "rescue", "charge", "open", "set_off", "work", "leave", "observe"]
-const ON_GROUND: Array[String] = ["grenades", "lane", "distract", "charge", "open", "set_off", "work", "leave"]
+const BUILT: Array[String] = ["shoot", "suppress", "storm", "grenades", "lane", "takedown", "distract", "rescue", "charge", "open", "set_off", "work", "leave", "observe",
+		"knife", "stow", "climb", "trap", "cut_down", "go", "fuse", "patch"]
+const ON_GROUND: Array[String] = ["grenades", "lane", "distract", "charge", "open", "set_off", "work", "leave", "stow", "climb", "trap", "cut_down", "fuse"]
 const ANYONE: Array[String] = ["work", "set_off", "leave"]  ## What all of yours can do when there is reason to. The rest is in their type.
-const ATTACKS: Array[String] = ["shoot", "suppress", "storm", "grenades"]  ## What gives you away.
-const NAMES := {"shoot": "Shoot", "suppress": "Suppress", "storm": "Storm", "grenades": "Grenades", "lane": "Fire lane", "takedown": "Takedown", "distract": "Distract", "rescue": "Rescue", "charge": "Charge", "open": "Open", "set_off": "Set off", "work": "Big charge", "leave": "Leave", "observe": "Observe"}
+const ATTACKS: Array[String] = ["shoot", "suppress", "storm", "grenades", "cut_down"]  ## What gives you away.
+const NAMES := {"shoot": "Shoot", "suppress": "Suppress", "storm": "Storm", "grenades": "Grenades", "lane": "Fire lane", "takedown": "Takedown", "distract": "Distract", "rescue": "Rescue", "charge": "Charge", "open": "Open", "set_off": "Set off", "work": "Big charge", "leave": "Leave", "observe": "Observe",
+		"knife": "Knife", "stow": "Hide body", "climb": "Climb", "trap": "Tripwire", "cut_down": "Cut down", "go": "Go!", "fuse": "Time fuse", "patch": "Patch up"}
 
 
 static func why_no_action(m: Mission, s: Squad) -> String:
@@ -56,6 +58,13 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 	if action != "move":
 		result.merge(of(m, s, action, target, from), true)
 		result.erase("stage")
+	if action == "climb" and result.problem == "":  # He ends up on the other side.
+		var step := PackedInt32Array([from, target])
+		var pace: String = result.pace if result.pace != "" else "sneak"
+		result.eyes = result.eyes + _eyes(m, s, step, pace)
+		result.watchers = result.watchers + _watchers(m, s, step, pace)
+		result.hidden = 1 if hides and result.eyes.is_empty() else 0
+		from = target
 	var attacks := action in ATTACKS
 	result.threats = threats(m, s, from, result.pace != "walk" and not s.attacked and not attacks)
 	for one: Dictionary in result.threats:
@@ -98,7 +107,7 @@ static func _turned(m: Mission, s: Squad, hex: int, pace: String, eyes: Array[Di
 static func _would_know(m: Mission, s: Squad, enemy: Squad, attack: String, target: int, from: int, eyes: Array) -> bool:
 	if m.knows(enemy, s) or eyes.any(func(eye: Dictionary) -> bool: return eye.sees == 1 and m.soldiers[eye.id].group == enemy.group):
 		return true
-	return attack != "" and (target == enemy.id and attack != "grenades" or Senses.hears(m, enemy, SquadType.number(attack, "noise"), from))
+	return attack != "" and (target == enemy.id and attack not in ON_GROUND or Senses.hears(m, enemy, SquadType.number(attack, "noise"), from))
 
 
 ## The known enemies whose red he goes through: {"at", "id", "sees"}, 1 when they see him and 0 when they only notice something.
@@ -129,7 +138,7 @@ static func _noises(m: Mission, s: Squad, action: String, target: int, result: D
 static func noise_of(m: Mission, action: String, target: int, from: int) -> Vector2i:
 	if action == "open" and Works.is_door(m, from, target):
 		return Vector2i(SquadType.number("open", "noise_door"), from)
-	return Vector2i(SquadType.number(action, "noise"), target if action in ["distract", "set_off"] else from)
+	return Vector2i(SquadType.number(action, "noise"), target if action in ["distract", "set_off", "climb"] else from)
 
 
 static func _noise(m: Mission, s: Squad, noise: int, at: int, result: Dictionary) -> void:
@@ -145,14 +154,16 @@ static func _noise(m: Mission, s: Squad, noise: int, at: int, result: Dictionary
 static func of(m: Mission, s: Squad, action: String, target: int, from: int, known_only: bool = true) -> Dictionary:
 	var plan := {"problem": "", "tip": "", "stage": 0, "chance": 0, "why": "", "min": 0, "max": 0, "hits": []}
 	var why := why_no_action(m, s)
-	if why == "" and ((action not in s.type.actions and (action not in ANYONE or s.side != Squad.OURS)) or action not in BUILT):
+	if why == "" and ((not s.can(action) and (action not in ANYONE or s.side != Squad.OURS)) or action not in BUILT):
 		why = "Can't do"
 	if why == "" and action == "suppress" and (s.steps > 0 or from != s.hex):
 		why = "Has moved"
-	if why == "" and s.uses.get(action, 1) <= 0:
+	if why == "" and s.left(action) == 0:
 		why = "None left"
 	if why != "":
 		return _no(plan, 0, why, _tip(m, s, action, why))
+	if action in Skills.ALL:
+		return Skills.plan(m, s, action, plan, target, from)
 	if action == "grenades":
 		return _grenades(m, s, plan, target, from)
 	if action == "lane":
@@ -192,6 +203,8 @@ static func of(m: Mission, s: Squad, action: String, target: int, from: int, kno
 
 ## The soldiers an action could be for: your enemies, or friends who are down.
 static func whom(m: Mission, s: Squad, action: String) -> Array[Squad]:
+	if action in Skills.FRIENDS:
+		return m.soldiers.filter(func(other: Squad) -> bool: return other.side == s.side and other != s and not other.is_out())
 	return m.soldiers.filter(func(other: Squad) -> bool: return other.side == s.side and other.is_down()) if action == "rescue" else m.foes(s)
 
 
@@ -381,14 +394,18 @@ static func places(m: Mission, s: Squad, action: String, from: int, one: bool = 
 		return PackedInt32Array([from] if of(m, s, action, from, from).problem == "" else [])
 	elif action in ["charge", "open", "set_off"]:
 		return Works.places(m, s, action, from)
+	elif action in Skills.ALL:
+		return Skills.places(m, s, action, from, one)
 	return list
 
 
 ## Whether an action has no place in the bar now, because there is nothing it could ever be for.
 static func _is_off(m: Mission, s: Squad, action: String, from: int) -> bool:
 	match action:
-		"takedown", "distract", "observe":
+		"takedown", "distract", "observe", "knife":
 			return m.is_open
+		"stow":
+			return m.alarm == null
 		"rescue":
 			return whom(m, s, action).is_empty()
 		"work":
@@ -402,7 +419,7 @@ static func _is_off(m: Mission, s: Squad, action: String, from: int) -> bool:
 
 static func bar(m: Mission, s: Squad, from: int) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
-	for action: String in Array(s.type.actions) + ANYONE:
+	for action: String in Array(s.type.actions) + ([s.skill] if s.skill != "" else []) + ANYONE:
 		if _is_off(m, s, action, from):
 			continue
 		var best := {"problem": "No target", "tip": _tip(m, s, action, "No target"), "stage": -1}
@@ -427,7 +444,7 @@ static func bar(m: Mission, s: Squad, from: int) -> Array[Dictionary]:
 					break
 				if plan.stage > int(best.stage):
 					best = plan
-		list.append({"action": action, "name": NAMES[action], "problem": best.problem, "tip": best.tip, "left": s.uses.get(action, -1)})
+		list.append({"action": action, "name": NAMES[action], "problem": best.problem, "tip": best.tip, "left": s.left(action)})
 	return list
 
 
@@ -509,6 +526,8 @@ static func _tip(m: Mission, s: Squad, action: String, problem: String) -> Strin
 		"Not hidden":
 			return "A takedown only works unseen. %s must get out of their sight first." % s.name
 		"No target":
+			if action in Skills.ALL:
+				return Skills.tip(s, action)
 			if action == "work":
 				return "%s must stand next to it." % s.name
 			if action == "charge":

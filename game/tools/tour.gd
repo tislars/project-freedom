@@ -483,6 +483,18 @@ func _tour() -> void:
 		await MissionTour.new(self, main).play()
 		quit()
 		return
+	if "bridge" in OS.get_cmdline_user_args():
+		await MissionTour.new(self, main).play_bridge()
+		quit()
+		return
+	if "jobs" in OS.get_cmdline_user_args():
+		await MissionTour.new(self, main).play_jobs()
+		quit()
+		return
+	if "skills" in OS.get_cmdline_user_args():
+		await MissionTour.new(self, main).play_skills()
+		quit()
+		return
 	if "stealth" in OS.get_cmdline_user_args():
 		await MissionTour.new(self, main).play_stealth()
 		quit()

@@ -13,9 +13,9 @@ static var numbers: Dictionary = SquadType.data.senses
 ## `facing` is for if it looked another way.
 static func perceives(m: Mission, watcher: Squad, hex: int, still: bool, low: bool, facing: int = -1) -> int:
 	var far := m.level.distance(watcher.hex, hex)
-	if far == 0 or far > int(numbers.light) or not m.level.in_front(watcher.hex, facing if facing >= 0 else watcher.facing, hex) or not m.sees(watcher.hex, hex, low):
+	if far == 0 or far > sight(m, hex) or not m.level.in_front(watcher.hex, facing if facing >= 0 else watcher.facing, hex) or not m.sees(watcher.hex, hex, low):
 		return NOTHING
-	var dark := far <= _dark(watcher)
+	var dark := far <= _reach(m, hex, _dark(watcher))
 	if m.level.cover(hex, watcher.hex).cover == "":
 		return SEEN if dark else NOTICED
 	if not dark or (still and far > 1):
@@ -40,12 +40,23 @@ static func red(m: Mission, watcher: Squad) -> Dictionary:
 			if hex < 0 or hex == watcher.hex or not level.can_stand(hex):
 				continue
 			var away := level.distance(watcher.hex, hex)
-			if away <= far and level.in_front(watcher.hex, watcher.facing, hex) and level.clear(watcher.hex, hex):
-				if away <= _dark(watcher):
+			if away <= sight(m, hex) and level.in_front(watcher.hex, watcher.facing, hex) and level.clear(watcher.hex, hex):
+				if away <= _reach(m, hex, _dark(watcher)):
 					dark.append(hex)
 				else:
 					light.append(hex)
 	return {"dark": dark, "light": light}
+
+
+## How far an enemy notices something on a hex.
+static func sight(m: Mission, hex: int) -> int:
+	return _reach(m, hex, int(numbers.light))
+
+
+## In the dark they see half as far, rounded up.
+static func _reach(m: Mission, hex: int, far: int) -> int:
+	@warning_ignore("integer_division")
+	return (far + 1) / 2 if m.level.is_dark(hex) else far
 
 
 ## Once it knows, all its red is dark.

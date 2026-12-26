@@ -9,6 +9,9 @@ var path: PackedVector2Array = []  ## In centimetres.
 var sneaks: bool = true
 var noises: Array[Dictionary] = []  ## Of the preview: {"at": centimetres, "far": centimetres}
 var spreading: Array[Dictionary] = []  ## Rings that run now: {"at", "far", "age", "life"}
+var places: Array[Vector2] = []  ## What the mission is about, in centimetres.
+var exits: Array[Dictionary] = []  ## Where yours can leave: {"at", "way"}, the way is off the map.
+var things: Array[Dictionary] = []  ## What lies there: {"kind": "charge", "big", "trap", "crater" or "gone", "at"}
 var routes: Array[PackedVector2Array] = []  ## Where enemies walk next, in centimetres.
 
 
@@ -37,6 +40,16 @@ func _draw() -> void:
 	pen = Ink.on(self)
 	for way in routes:
 		_dots(way, Paper.of("theirs", 0.8), 34.0, 4.0)
+	for one in things:
+		_thing(one)
+	for exit in exits:
+		for step: float in [-30.0, 14.0]:
+			var tip := LevelProjection.to_picture(exit.at + exit.way * (step + 34.0))
+			var side: Vector2 = (exit.way as Vector2).orthogonal() * 44.0
+			pen.draw_multiline(PackedVector2Array([LevelProjection.to_picture(exit.at + exit.way * step + side), tip, tip, LevelProjection.to_picture(exit.at + exit.way * step - side)]), Paper.of("ours", 0.9), 6.0)
+	for at in places:
+		_ring(at, 70.0, Paper.of("ink", 0.8), 3.0, true)
+		_ring(at, 56.0, Paper.of("sheet", 0.8), 3.0, true)
 	for one in noises:
 		_ring(one.at, one.far, Paper.of("ink", 0.75), 3.0, true)
 		_ring(one.at, one.far * 0.94, Paper.of("ink", 0.35), 2.0, true)
@@ -107,3 +120,33 @@ func _ring(at: Vector2, radius: float, colour: Color, width: float, broken: bool
 			var wobble := 1.0 + 0.012 * sin(i * 0.9)
 			points.append(middle + Vector2.from_angle(i * TAU / n) * Vector2(r, r * FLAT) * wobble)
 		pen.draw_polyline(points, colour, width)
+
+
+func _thing(one: Dictionary) -> void:
+	var at := LevelProjection.to_picture(one.at)
+	match one.kind:
+		"charge", "big":
+			var k := 1.6 if one.kind == "big" else 1.0
+			var box := Rect2(at - Vector2(26, 26) * k, Vector2(52, 30) * k)
+			pen.draw_rect(box, Color("b98b4e"))
+			pen.draw_frame(box, Paper.of("ink"), 3.0)
+			for i in 3:  # Three sticks in a band.
+				pen.draw_line(box.position + Vector2(0, box.size.y * (i + 0.5) / 3), box.position + Vector2(box.size.x, box.size.y * (i + 0.5) / 3), Paper.of("ink"), 2.0)
+			pen.draw_rect(Rect2(box.get_center().x - 6 * k, box.position.y, 12 * k, box.size.y), Paper.of("ours"))
+			pen.draw_polyline(PackedVector2Array([Vector2(box.end.x, box.position.y + 8), box.end + Vector2(18, -34) * k, box.end + Vector2(26, -14) * k]), Paper.of("ink"), 3.0)
+		"trap":
+			pen.draw_line(at + Vector2(-46, 10), at + Vector2(46, -10), Paper.of("sheet"), 6.0)
+			pen.draw_line(at + Vector2(-46, 10), at + Vector2(46, -10), Paper.of("ink"), 3.0)
+			for end: float in [-1.0, 1.0]:
+				pen.draw_line(at + Vector2(46, -10) * end, at + Vector2(46, -10) * end - Vector2(0, 20), Paper.of("ink"), 5.0)
+			pen.draw_circle(at + Vector2(-34, -2), 13, Paper.of("ours"))
+			pen.draw_circle(at + Vector2(-34, -2), 13, Paper.of("ink"), false, 2.5)
+		"crater":
+			var points := PackedVector2Array()
+			for i in 18:
+				points.append(at + Vector2.from_angle(i * TAU / 18) * Vector2(96, 96 * FLAT) * (1.0 if i % 2 == 0 else 0.72))
+			pen.draw_colored_polygon(points, Color(0.13, 0.11, 0.09, 0.62))
+		"gone":
+			_ring(one.at, 70.0, Paper.of("theirs", 0.9), 4.0, true)
+			pen.draw_line(at + Vector2(-30, -22), at + Vector2(30, 22), Paper.of("theirs"), 6.0)
+			pen.draw_line(at + Vector2(30, -22), at + Vector2(-30, 22), Paper.of("theirs"), 6.0)

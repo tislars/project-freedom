@@ -10,7 +10,8 @@ const HIGH := 172.0
 const LINE := 48.0  ## The line of text above the cards.
 const CARD := 112.0
 const ACTIONS := 6
-const PLACES := {"shoot": 0, "distract": 1, "rescue": 2, "work": 5, "set_off": 5, "leave": 5}  ## The two that only he can do come at 3 and 4.
+const PLACES := {"shoot": 0, "distract": 1, "rescue": 2, "knife": 2, "stow": 2, "climb": 2, "trap": 2, "cut_down": 2, "go": 2, "fuse": 2, "patch": 2, "work": 5, "set_off": 5, "leave": 5}  ## The two that only his type can do come at 3 and 4.
+const YIELDS: Array[String] = ["rescue", "leave", "set_off"]  ## When two want one place, the first of these goes to the map: a friend who is down, the edge and the charge can be tapped there.
 
 var line: String = "":
 	set(value):
@@ -19,6 +20,7 @@ var line: String = "":
 			queue_redraw()
 var soldiers: Dictionary = {}  ## id -> BarCard
 var actions: Dictionary = {}  ## action -> BarCard, of the chosen soldier
+var on_map: Array[String] = []  ## Actions that had no place left, for a button on the map.
 var end := BarCard.new()
 
 var _slots: Array[BarCard] = []
@@ -57,7 +59,11 @@ func show_actions(list: Array[Dictionary]) -> void:
 	actions.clear()
 	_names.fill("")
 	var own := 3
+	on_map.clear()
 	for one in list:
+		if PLACES.has(one.action) and list.any(func(other: Dictionary) -> bool: return _yields(one, other)):
+			on_map.append(one.action)
+			continue
 		var at: int = PLACES.get(one.action, own)
 		if not PLACES.has(one.action):
 			own += 1
@@ -68,6 +74,14 @@ func show_actions(list: Array[Dictionary]) -> void:
 		if _names[i] == "":
 			_slots[i].fill({"heading": "", "chosen": false})
 		_slots[i].mouse_filter = MOUSE_FILTER_STOP if _names[i] != "" else MOUSE_FILTER_IGNORE
+
+
+func _yields(one: Dictionary, other: Dictionary) -> bool:
+	if one.action == other.action or PLACES.get(other.action, -1) != PLACES[one.action]:
+		return false
+	var mine := YIELDS.find(one.action)
+	var its := YIELDS.find(other.action)
+	return mine >= 0 and (its < 0 or mine < its)
 
 
 func _place() -> void:

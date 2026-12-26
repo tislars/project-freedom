@@ -2,7 +2,7 @@ shader_type canvas_item;
 // What the rules say about the ground, in one quad: red where they see you (hatched) or notice you (dots), blue where he can go, and the hexes of an action.
 // The hexes come as a small picture, one pixel for CELL centimetres. It is softened here, so areas are round and not made of hexes.
 uniform sampler2D danger : filter_linear, repeat_disable;  // r sees, g notices, b sneaks there, a walks there
-uniform sampler2D marks : filter_linear, repeat_disable;  // r may be a target, g the lane or blast that is shown, b a lane that lies there
+uniform sampler2D marks : filter_linear, repeat_disable;  // r may be a target, g the lane or blast that is shown, b a lane that lies there, a the light at night
 uniform sampler2D heights : filter_linear;
 uniform vec4 frame;  // corner and size of the level's picture
 uniform vec2 size;  // of the level, in centimetres
@@ -54,6 +54,10 @@ void fragment() {
 	paint(c, blue, 0.13 * smoothstep(0.35, 0.65, d.a) + 0.24 * smoothstep(0.35, 0.65, d.b));
 	paint(c, blue, 0.85 * edge(all, 1.6) * step(0.35, fract((at.x - at.y) / 70.0)));
 	paint(c, blue, 0.9 * edge(d.b, 1.4));
+	// In the light they see you as by day: a warm glow with a pencilled edge.
+	float light = smoothstep(0.3, 0.7, m.a);
+	paint(c, vec4(1.0, 0.80, 0.38, 1.0), 0.20 * light);
+	paint(c, vec4(1.0, 0.86, 0.55, 1.0), 0.55 * edge(m.a, 1.2) * step(0.45, fract((at.x + at.y) / 46.0)));
 	// They notice: small dots. They see: thick hatching.
 	vec2 grid = mat2(vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071)) * at / 27.0;
 	float far = length(fract(grid) - 0.5);

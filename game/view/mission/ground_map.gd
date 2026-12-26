@@ -85,9 +85,12 @@ func show_danger(areas: Dictionary) -> void:
 	_show(0, areas, ["dark", "light", "near", "far"])
 
 
-## {"places", "shown", "lies"}: possible targets, the lane or blast in the preview, and lanes that lie there.
+## {"places", "shown", "lies"}: possible targets, the lane or blast in the preview, and lanes that lie there. The light of a night is always there.
 func show_marks(areas: Dictionary) -> void:
-	_show(1, areas, ["places", "shown", "lies"])
+	var all := areas.duplicate()
+	if not _level.lit.is_empty():
+		all.lit = _level.lit
+	_show(1, all, ["places", "shown", "lies", "lit"])
 
 
 ## What is painted now, for the tour.

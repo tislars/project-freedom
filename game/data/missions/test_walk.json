@@ -1,0 +1,27 @@
+{
+  "name": "A walk to the far bank", "level": "test_yard", "win": {"kind": "take", "place": "far_bank"}, "alarm": {},
+  "soldiers": [
+    {"name": "Corin", "type": "scout"},
+    {"name": "Harker", "type": "rifleman"},
+    {"name": "Vale", "type": "rifleman"},
+    {"name": "Brandt", "type": "gunner"},
+    {"name": "Marek", "type": "engineer"},
+    {"name": "Ansel", "type": "engineer"}
+  ],
+  "starts": [
+    {"id": "road", "name": "Along the road", "text": "Short and open", "hexes": [[4, 6, 0], [3, 6, 0], [3, 7, 0], [2, 6, 0], [1, 7, 0], [1, 6, 0]]},
+    {"id": "field", "name": "Through the field", "text": "Longer, out of sight", "hexes": [[5, 11, 0], [4, 11, 0], [4, 12, 0], [3, 12, 0], [2, 12, 0], [2, 11, 0]]}
+  ],
+  "sets": [
+    {"enemies": [
+      {"name": "Bank", "type": "enemy_gunner", "hex": [19, 6], "facing": 3},
+      {"name": "Road", "type": "enemy_rifleman", "hex": [15, 7], "facing": 3, "route": [[15, 7], [12, 7], [10, 6], [12, 7]]},
+      {"name": "Yard", "type": "enemy_rifleman", "hex": [14, 5], "facing": 2}
+    ]},
+    {"enemies": [
+      {"name": "Bank", "type": "enemy_rifleman", "hex": [19, 7], "facing": 3},
+      {"name": "Mill", "type": "enemy_gunner", "hex": [13, 6], "facing": 3},
+      {"name": "Ford", "type": "enemy_rifleman", "hex": [15, 11], "facing": 3, "looks": [3, 4, 3, 2]}
+    ]}
+  ]
+}

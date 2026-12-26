@@ -67,6 +67,10 @@ func draw_colored_polygon(points: PackedVector2Array, colour: Color) -> void:
 		_index.append(first + i)
 
 
+func draw_frame(rect: Rect2, colour: Color, width: float) -> void:
+	draw_polyline(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y), rect.position]), colour, width)
+
+
 func draw_rect(rect: Rect2, colour: Color) -> void:
 	_over(rect)
 	var first := _points.size()

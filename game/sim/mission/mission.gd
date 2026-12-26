@@ -4,6 +4,8 @@ extends RefCounted
 ## Each action returns what happened, as events that a screen plays one after another (docs/MISSION-API.md). An action that isn't allowed returns none and changes nothing.
 ## What an action would do is worked out in Plans, and what the enemy does in Guards.
 
+const VERSION := 3  ## One more when a saved mission can no longer be read as it is.
+
 var id: String  ## Its file in data/missions/.
 var name: String
 var setup: Dictionary = {}  ## How it began: "start" and "set", when there was a choice. Give it to start() to play the same again.
@@ -17,6 +19,7 @@ var exits: PackedStringArray = []  ## The edges where yours can leave. Empty: al
 var is_open: bool = false  ## Everyone knows everyone from the start: "open" in its data. Nobody can hide.
 var alarm: Alarm = null  ## What the enemy does together. Without it each group is on its own.
 var charges: Array[Dictionary] = []  ## That lie somewhere, see Works.
+var traps: Array[Dictionary] = []  ## Tripwires, see Skills: {"hex", "id"}, who laid it.
 var opening: Array[Dictionary] = []  ## What is being opened: {"hexes", "turn"}, the two hexes it lies between and when it is open.
 var changes: Array[Dictionary] = []  ## What was opened or broken, see Level.changed(). `level` is the place as it is now.
 var over: String = ""  ## "won" or "lost" once it has ended.
@@ -49,7 +52,9 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 	m.is_open = data.get("open", false)
 	m.exits = PackedStringArray(data.get("exits", []))
 	for d: Dictionary in data.soldiers:
-		m.add(Squad.OURS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.name).strength = int(d.get("strength", SquadType.all[d.type].strength))
+		var s := m.add(Squad.OURS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.name)
+		s.strength = int(d.get("strength", s.type.strength))
+		s.learn(d.get("skill", ""))
 	for d: Dictionary in data.enemies:
 		var s := m.add(Squad.THEIRS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.get("name", ""), d.get("group", ""))
 		for stop: Array in d.get("route", []):
@@ -233,7 +238,7 @@ func ahead(events: Array[Dictionary] = []) -> String:
 		if soldiers[ghost.id].group.mark != "":
 			return "They are looking"
 		for s: Squad in mine:
-			if level.distance(ghost.hex, s.hex) <= int(Senses.numbers.light) and level.in_front(ghost.hex, ghost.facing, s.hex) and sees(ghost.hex, s.hex, true):
+			if level.distance(ghost.hex, s.hex) <= Senses.sight(self, s.hex) and level.in_front(ghost.hex, ghost.facing, s.hex) and sees(ghost.hex, s.hex, true):
 				return "Someone comes near"
 	return ""
 
@@ -257,9 +262,10 @@ func reach(soldier: int) -> Reach:
 		if other.is_down():
 			taken[other.hex] = 1
 	var far := 0
-	var quiet := s.type.sneak() - s.steps
+	var gone := s.steps - s.again
+	var quiet := s.type.sneak() - gone
 	if Plans.why_no_move(self, s) == "":
-		far = (SquadType.crawl() if s.pinned else s.type.speed) - s.steps
+		far = (SquadType.crawl() if s.pinned else s.type.speed) - gone
 	return Reach.find(level, s.hex, far, 0 if s.pace == "walk" else quiet, taken)
 
 
@@ -355,6 +361,9 @@ func end_turn() -> Array[Dictionary]:
 			Guards.act(self, s)
 			_check_end()
 	if over == "":
+		Works.burn_down(self)
+		_check_end()
+	if over == "":
 		for s in _enemies():
 			Notice.follow(self, s)
 			Notice.sense(self, s)
@@ -375,13 +384,27 @@ func end_turn() -> Array[Dictionary]:
 	return _events
 
 
+## You break it off, at any moment. It counts as lost. Who is down stays behind, whom they know of gets away hurt, and the others get home.
+func give_up() -> Array[Dictionary]:
+	if over != "":
+		return []
+	_events = []
+	for s in soldiers:
+		if s.side == Squad.OURS and not s.is_out():
+			s.fallen = s.fallen or s.exposed
+			Job.leave(self, s, "edge")
+	over = "lost"
+	_finish()
+	return _events
+
+
 # Saving.
 
 
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
-	return {"version": 2, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
-			"charges": charges.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true),
+	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
+			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
 
@@ -403,6 +426,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.side = int(d.side)
 	m.drawn = int(d.drawn)
 	m.charges.assign(whole(d.charges))
+	m.traps.assign(whole(d.traps))
 	m.opening.assign(whole(d.opening))
 	for one: Dictionary in whole(d.changes):
 		m.changes.append(one)

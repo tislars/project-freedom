@@ -1,6 +1,7 @@
 extends Control
 ## The start screen with its pages, and the way in and out of a battle.
 
+const TRIALS: Array[String] = ["bridge_guard", "village_fight"]  ## Missions of the new game, the easiest first.
 const HELP := [
 	["Plan in secret", "Give orders to your units. The enemy has already made its plan. Then both happen at once, in six beats."],
 	["Go around", "Fire from the front pins a unit. Only fire from the side or rear, or mortar shells, breaks it, unless enemies closed its way home. The arc shows where a unit faces."],
@@ -81,14 +82,14 @@ func open(id: String, seed_value: int, saved: Dictionary = {}) -> void:
 	b.start(id, seed_value, saved)
 
 
-## The trial of the new game (#147).
-func trial(with_seed: int = randi() % 100000 + 1) -> void:
+## A mission of the new game, on its own (#147). `choice` is where yours start, see Setup.
+func trial(id: String, with_seed: int = randi() % 100000 + 1, choice: Dictionary = {}) -> void:
 	_page = "trial"
 	var it := MissionScreen.new()
-	it.start("village_fight", with_seed)
+	it.start(id, with_seed, choice)
 	_swap(it)
-	it.closed.connect(home)
-	it.again.connect(func() -> void: trial())
+	it.closed.connect(trials)
+	it.again.connect(func() -> void: trial(id, randi() % 100000 + 1, {"start": it.mission.setup.get("start", "")}))
 
 
 # --- Pages ---
@@ -112,7 +113,7 @@ func home() -> void:
 		var sorry := Look.label("The rules have changed since your last battle, so it can't be continued. Please start a new one.", 22, Look.plain, LIGHT)
 		sorry.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		page.add_child(sorry)
-	_home_button(page, "New: trial", func() -> void: trial(), saved.is_empty())
+	_home_button(page, "New: trial", trials, saved.is_empty())
 	_home_button(page, "Battles", battles)
 	_home_button(page, "How to play", help)
 	_home_button(page, "Settings", settings)
@@ -136,6 +137,18 @@ func _home_picture(saved: Dictionary) -> Control:
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	sheet.add_child(picture)
 	return sheet
+
+
+## The missions of the new game that can be tried.
+func trials() -> void:
+	var page := _open_page("trials")
+	_head(page, "New: trial")
+	for id: String in TRIALS:
+		var data := Setup.read(id)
+		_home_button(page, data.name, trial.bind(id), true)
+		var text := Look.label(data.get("briefing", ""), 26, Look.plain, Color("ddd6bf"))
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		page.add_child(text)
 
 
 func battles() -> void:

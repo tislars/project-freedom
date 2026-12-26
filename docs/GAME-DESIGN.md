@@ -108,7 +108,7 @@ Never below 5 or above 100. So: at someone behind a low wall 45%, from his side 
 
 - One of your units at 0 strength is **down** for two of your turns. Nobody shoots at it, and nobody can walk over it.
 - A friend next to it can **rescue** it: it is back with 3 strength and can act next turn.
-- **Too late means gone for good. So does going down twice in one mission,** and being down when the mission ends.
+- **Too late means gone for good. So does going down twice in one mission,** and being down when the mission ends. Only when the job is done and no enemy is left in the fight, a friend who is down is carried home, wounded.
 - An enemy at 0 is out, and leaves a body.
 
 ## 6. Units and actions
@@ -178,7 +178,12 @@ A group looks to its front: 60° to either side. Walls of houses block the view,
 
 **What you see.** Your soldiers look all round, as far as nothing is in between. You keep track of an enemy during your own turn. In its turn you lose who goes out of view, and only remember where that was.
 
-*Later, after the first playable:* **light.** On a night mission it is easier to see you in lamplight than in the dark. **Lars** agreed to the idea. How much it counts is written here when it is built.
+**Light, on a night mission.** **Lars** agreed to the idea, the numbers are a proposal.
+
+- Lamps shine 5.2 metres far (3 hexes). A house with a lit window is light inside, and light falls about 3 metres out of that window. Light stops at walls.
+- Who stands in the light is seen as by day. **In the dark, dark red and light red reach half as far, rounded up:** 1-2 hexes and 3-4. A body in the dark is found from as near.
+- What counts is where *you* stand, not the guard. The light changes nothing for a shot, for what they hear, or for what you see.
+- Lamps can't be put out.
 
 ### What they hear
 
@@ -265,7 +270,7 @@ In this order: is the alarm still on · calls · reports · reinforcements arriv
 | **Break out** | Get a number of units over the marked edge |
 
 - **Anyone on foot can do the job.** Engineers place the big charge in one action, others need two turns. It doesn't use up their own charges. Two turns means the same person, on the same hex. A bridge that goes takes everyone on it along.
-- **Slip away.** Once the job is done, every unit that is hidden at the end of the next turn of the enemy is home. The others break contact first, or walk off the map.
+- **Slip away.** Once the job is done, every unit that is hidden at the end of the next turn of the enemy is home. The others break contact first, or walk off the map. Nobody slips away while a friend is down and can still be rescued.
 - Leaving is an action, on a hex of the edge.
 - **Leaving is always possible** over a marked edge, for the rest of the mission. If everyone leaves and the job isn't done, the mission has failed. So it has when nobody comes home, or when so many are lost that the job is no longer possible. The others can then still walk off.
 - **Who stays behind is lost.** So the last question is often: go back for Corin, or not?
@@ -306,12 +311,26 @@ This is the first version: six missions made, five played. Later, four more come
 | **7 The road home** (Brannock) | Blow up the guns that close the road |
 
 - **A failed mission changes the road.** The way on is harder, but there is a lost soldier on it who can join you.
-- **Your task force** starts with six and has at most eight. For each mission you choose who comes.
-- **Strength is full again** before each mission. A unit that was down is wounded: it rests one mission, or comes along at half strength.
-- **Veterans.** After two missions a unit chooses one of two skills, for good. A skill is something new to do, never a better chance. Kills count for nothing.
-- **Replacements.** Command can send four green units in the whole campaign. They fight as well as anyone, but have no skill and no history.
-- **It ends badly** only with fewer than three units and no replacements left.
-- **Play another way.** A finished mission can be played again with the units you had then, against other routes. It changes nothing in the campaign.
+- **Your task force** starts with six and has at most eight: Corin (scout), Harker and Vale (riflemen), Brandt (machine gunner), Marek and Ansel (engineers). For each mission you choose who comes: at least three, and at most one scout. To the mill go Corin, Harker and Brandt.
+- **The last mission** is played until it is won, each time against the other routes. So losses are what ends a campaign.
+- **Breaking off** a mission counts as failed. Who is down stays behind, whom they know of gets away wounded, and the others get home.
+- **Strength is full again** before each mission. A unit that was down is wounded: it rests one mission, or comes along at half strength (rounded up). After that one mission it is well again, unless it went down once more.
+- **Veterans.** After it came home from two missions, won or failed, a unit chooses one of two skills, for good. A skill is something new to do, never a better chance. Kills count for nothing.
+
+| Type | Skill | Rule | Noise |
+| --- | --- | --- | --- |
+| **Scout** | **Knife**, 1 per mission | Always 6 on an enemy in view up to 4 hexes away, only if hidden. Doesn't give you away | 0 |
+| | **Hide body** | An enemy who fell next to you is never found. He still misses his report | 0 |
+| **Rifleman** | **Climb** | One hex over a low wall, sandbags, a hedge or a fence, or through a window. Not when pinned | 1 |
+| | **Tripwire** | Lay one of your grenades next to you. It goes off under the first enemy who comes there: 3 to everyone on that hex and next to it, friends too, and he stops | 0, then 3 |
+| **Machine gunner** | **Cut down** | Shoot a hole in the hedge or wire right in front of a hex in range and in view. Gives you away, as an attack does | 3 |
+| | **Go!** | A friend in view, up to 6 hexes away, who has moved but not acted may move once more, as far and as quiet as the first time | 0 |
+| **Engineer** | **Time fuse** | Lay one of your charges next to you. It goes off by itself at the end of the enemy's next turn but one, and nobody can hurry or stop it | 0, then 3 |
+| | **Patch up**, 2 per mission | A friend next to you who still stands gets 3 strength back, never above full | 0 |
+
+- **Replacements.** Command can send four green units in the whole campaign. They fight as well as anyone, but have no skill and no history. You choose their type. They only come in the place of someone who is lost, so until there are six again.
+- **It ends badly** only with fewer than three units, also counting the replacements that are left.
+- **Play another way.** A finished mission can be played again with the units you had then, as they were then, against other routes. You choose again who goes. It changes nothing in the campaign.
 
 Names of countries are chosen before phase E, and checked against real places.
 

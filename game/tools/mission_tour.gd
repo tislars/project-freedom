@@ -44,6 +44,34 @@ func play_stealth() -> void:
 	_limits()
 
 
+## The bridge guard, once in silence by its written way (tests/routes/bridge_guard_quiet.txt) and once badly.
+func play_bridge() -> void:
+	main.trials()
+	await f.wait(0.1)
+	await picture("trials")
+	await _by_the_book()
+	await _lose_the_bridge()
+	_limits()
+
+
+## The jobs, the alarm and getting out, on the level of the bridge guard.
+func play_jobs() -> void:
+	await _orders()
+	await _alarm_and_wave()
+	await _blow_the_bridge()
+	await _get_out()
+	await _set_free()
+	_limits()
+
+
+## Engineer's work and the eight skills.
+func play_skills() -> void:
+	await _open_and_blow()
+	await _skills_one()
+	await _skills_two()
+	_limits()
+
+
 ## What docs/INTERFACE.md and ADR-064 promise about speed.
 func _limits() -> void:
 	check(slowest <= 3.0, "in control again within 3 s after an action: %.1f at most" % slowest)
@@ -92,8 +120,8 @@ func _open(m: Mission) -> void:
 	s = MissionScreen.new()
 	s.open(m)
 	main._swap(s)
-	s.closed.connect(main.home)
-	s.again.connect(func() -> void: main.trial())
+	s.closed.connect(main.trials)
+	s.again.connect(func() -> void: main.trial("village_fight"))
 	f.screen = s
 	await f.wait(0.3)
 	if s._sheet.buttons.has("Start"):
@@ -148,7 +176,7 @@ func apart() -> bool:
 func _first_minute() -> void:
 	var texts := main.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
 	check(texts.find("New: trial") >= 0 and texts.find("New: trial") < texts.find("Battles"), "the trial is above the battles on the home page")
-	main.trial(7)
+	main.trial("village_fight", 7)
 	s = main._screen
 	f.screen = s
 	await f.wait(0.4)
@@ -507,6 +535,296 @@ func _rescue() -> void:
 	await picture("rescued")
 
 
+# --- Jobs ---
+
+
+## A mission on the level of the bridge guard. Soldiers are [name, type, column, row, facing, skill], enemies [type, column, row, facing] and more of their data.
+func bridge(ours: Array, theirs: Array, win: Dictionary, more: Dictionary = {}, change: Callable = Callable()) -> void:
+	var data := {"name": "The bridge guard", "level": "bridge_guard", "win": win,
+			"soldiers": ours.map(func(o: Array) -> Dictionary: return {"name": o[0], "type": o[1], "hex": [o[2], o[3]], "facing": o[4], "skill": o[5] if o.size() > 5 else ""}),
+			"enemies": theirs.map(func(o: Array) -> Dictionary: return ({"type": o[0], "hex": [o[1], o[2]], "facing": o[3]} as Dictionary).merged(o[4] if o.size() > 4 else {}))}
+	data.merge(more)
+	var m := Mission.from_data(data, 5)
+	m.id = "bridge_guard"
+	if change.is_valid():
+		change.call(m)
+		m.look_round()
+	await _open(m)
+	s.data.erase("goal")
+	s._refresh()
+
+
+## Chooses an action on the ground, aims and does it.
+func aim(id: int, action: String, hex: int) -> void:
+	if s.selected != id:
+		await choose(id)
+	check(s.bar.actions.has(action) and not s.bar.actions[action].pale, "%s can %s" % [s.mission.soldiers[id].name, action])
+	await f.press(s.bar.actions[action])
+	if s.target != hex:
+		await f.tap(f.hex_at(hex))
+	check(s.target == hex and s.big.visible, "%s: %s" % [action, s.bar.line])
+
+
+func confirm() -> void:
+	await f.wait(0.4)
+	await f.tap(s.big.get_global_rect().get_center())
+	await done()
+
+
+func _orders() -> void:
+	var data := Setup.read("bridge_guard")
+	data.alarm = {}
+	var m := Mission.from_data(data, 1)
+	m.id = "bridge_guard"
+	await _open(m)
+	check("Quiet" in s.lamp.words and s.lamp.facts == "Groups missed: 0 of 2", "the lamp: %s, %s" % [s.lamp.words, s.lamp.facts])
+	await go(0, 21, 21)
+	await strike(0, "observe", 5)
+	check(s.studied == 5 and s.signs.orders.size() == 1 and s.signs.orders[0].stops.size() == 4, "his round is drawn, a dot for each turn: " + s.bar.line)
+	check("Report" in s.lamp.facts, "and now you know when they report: " + s.lamp.facts)
+	await picture("orders")
+
+
+func _alarm_and_wave() -> void:
+	await bridge([["Harker", "rifleman", 22, 13, 5], ["Corin", "scout", 14, 23, 0]], [["enemy_rifleman", 28, 11, 3], ["enemy_rifleman", 25, 9, 2]], {"kind": "take", "place": "bridge"},
+			{"alarm": {"wave": [{"type": "enemy_rifleman", "hex": [11, 10], "facing": 0, "goal": [19, 11, 0]}, {"type": "enemy_rifleman", "hex": [11, 11], "facing": 0, "goal": [20, 12, 0]}]}})
+	await strike(0, "shoot", 2)
+	await end_turn()
+	if s.mission.lamp().state != "alarm":
+		await end_turn()
+	check(s.lamp.state == "alert" and s.lamp.words.begins_with("Alarm") and "Reinforcements" in s.lamp.facts, "the alarm: %s, %s" % [s.lamp.words, s.lamp.facts])
+	check(s.signs.flags.size() == 1, "a flag shows where they think you are")
+	await picture("alarm")
+	for i in 4:
+		if s.mission.over == "" and s.mission.lamp().wave >= 0:
+			await end_turn()
+	check(s.mission.over != "" or s.mission.lamp().wave < 0 and "Reinforcements" not in s.lamp.facts, "the reinforcements came: " + s.lamp.facts)
+	await picture("wave")
+
+
+func _blow_the_bridge() -> void:
+	await bridge([["Marek", "engineer", 27, 12, 0], ["Corin", "scout", 24, 16, 5]], [["enemy_rifleman", 17, 3, 3]], {"kind": "blow_up", "place": "bridge"})
+	check("Blow up the bridge" in s.lamp.goal, "the job: " + s.lamp.goal)
+	await choose(0)
+	check(s.bar._names[5] == "work", "the big charge has the sixth place")
+	await aim(0, "work", spot(27, 12))
+	await picture("work")
+	await confirm()
+	await end_turn()
+	check(s.mission.objective().ready == 1 and "set it off" in s.lamp.goal, "it lies there: " + s.lamp.goal)
+	await go(0, 23, 14)
+	check(s.bar._names[5] == "set_off", "now Set off has the sixth place")
+	await f.press(s.bar.actions["set_off"])
+	check(s.big.visible, "Set off: " + s.bar.line)
+	await picture("set-off")
+	await confirm()
+	check(s.mission.objective().state == "done" and "Get everyone out" in s.lamp.goal and not s.ink.exits.is_empty(), "done, and the ways out are marked: " + s.lamp.goal)
+	await f.show(spot(27, 12))
+	await f.wait(0.4)
+	await picture("bridge-gone")
+	await end_turn()
+	if s.mission.over == "":
+		await end_turn()
+	check(s.mission.over == "won", "who is hidden slips away, and it is won")
+	await f.wait(0.2)
+	await picture("home")
+
+
+func _get_out() -> void:
+	var win := {"kind": "break_out", "edge": "south", "count": 1}
+	await bridge([["Marek", "engineer", 6, 25, 1], ["Vale", "rifleman", 8, 23, 0]], [["enemy_rifleman", 17, 3, 3]], win, {}, func(m: Mission) -> void:
+		m.charges.append({"hex": m.level.at(9, 24), "turn": 0, "job": 0}))
+	s.mission.soldiers[1].strength = 0
+	s.mission.soldiers[1].fallen = true
+	s.mission.soldiers[1].down_till = 3
+	s._sync()
+	await choose(0)
+	check(s.bar._names[5] == "set_off" and s.bar.on_map == ["leave"] and s.signs.buttons.size() == 1, "two for the sixth place: the second is a button on the map")
+	await picture("two-actions")
+	await f.tap(s.signs.buttons[0].rect.get_center())
+	check(s.action == "leave" and s.big.visible, "Leave from the map: " + s.bar.line)
+	var before := state()
+	await f.wait(0.4)
+	await f.tap(s.big.get_global_rect().get_center())
+	check(state() == before and "Vale" in s.bar.line, "who leaves a friend behind must hold: " + s.bar.line)
+	await picture("leave")
+	f.touch(0, s.big.get_global_rect().get_center(), true)
+	await f.wait(0.7)
+	f.touch(0, s.big.get_global_rect().get_center(), false)
+	await done()
+	check(s.mission.soldiers[0].fate == "home" and s.shown[0].home and not s.views[0].visible, "Marek is home, and not on the map any more")
+	await picture("left")
+
+
+func _set_free() -> void:
+	await bridge([["Corin", "scout", 28, 10, 2], ["Harker", "rifleman", 26, 13, 5]], [["enemy_rifleman", 17, 3, 3]], {"kind": "free", "place": "bridge", "soldiers": [{"name": "Lena", "type": "rifleman", "hex": [28, 11], "facing": 3}]})
+	check(s._held.size() == 1 and "Free Lena" in s.lamp.goal, "who is held sits there: " + s.lamp.goal)
+	await picture("held")
+	await end_turn()
+	check(s.bar.soldiers.size() == 3 and s.mission.soldiers[-1].name == "Lena" and s.views[s.mission.soldiers[-1].id].visible, "Lena is one of yours, and in the bar")
+	await go(s.mission.soldiers[-1].id, 24, 12)
+	await picture("freed")
+
+
+# --- Work and skills ---
+
+
+func _open_and_blow() -> void:
+	await bridge([["Marek", "engineer", 12, 8, 4], ["Ansel", "engineer", 13, 13, 0, "fuse"], ["Harker", "rifleman", 11, 14, 0, "trap"]], [["enemy_rifleman", 17, 3, 3]], {"kind": "all_out"})
+	await aim(0, "open", s.mission.places(0, "open")[0])
+	await picture("open")
+	await confirm()
+	await aim(1, "fuse", s.mission.places(1, "fuse")[-1])
+	await confirm()
+	await aim(2, "trap", s.mission.places(2, "trap")[0])
+	await confirm()
+	check(s.ink.things.size() == 2, "a charge and a tripwire lie there")
+	await picture("laid")
+	await go_away(1, 9, 12)
+	await end_turn()
+	check(s.signs.gaps.size() == 1, "the hedge is open")
+	await choose(0)
+	await f.press(s.bar.actions["charge"])
+	await picture("charge")
+	await f.press(s.bar.actions["shoot"])
+	await go_away(0, 18, 8)
+	await go_away(2, 8, 14)
+	await end_turn()
+	check(s.mission.charges.is_empty() and s.ink.things.any(func(one: Dictionary) -> bool: return one.kind == "crater"), "the fuse burnt down")
+	await picture("blown")
+
+
+## Walks if he still can.
+func go_away(id: int, column: int, row: int) -> void:
+	if s.mission.reach(id).has(spot(column, row)):
+		await go(id, column, row)
+
+
+func _skills_one() -> void:
+	await bridge([["Corin", "scout", 20, 13, 0, "knife"], ["Harker", "rifleman", 8, 8, 4, "climb"], ["Brandt", "gunner", 7, 10, 5, "go"]], [["enemy_rifleman", 23, 13, 0]], {"kind": "all_out"})
+	await strike(0, "knife", 3)
+	check(s.mission.soldiers[3].is_out(), "the knife takes him out")
+	await bridge([["Corin", "scout", 20, 13, 0, "stow"], ["Harker", "rifleman", 8, 8, 4, "climb"], ["Brandt", "gunner", 7, 10, 5, "go"]], [["enemy_rifleman", 21, 13, 0], ["enemy_rifleman", 17, 3, 3]], {"kind": "all_out"}, {"alarm": {}})  # Bodies only matter with an alarm.
+	await go(1, 7, 8)
+	await strike(2, "go", 1)
+	check(not s.mission.reach(1).hexes.is_empty(), "Go! lets Harker move once more")
+	await choose(1)
+	await picture("go")
+	await aim(1, "climb", s.mission.places(1, "climb")[0])
+	await picture("climb")
+	await confirm()
+	check(s.mission.level.row(s.mission.soldiers[1].hex) == 7, "Harker is over the hedge")
+	await strike(0, "takedown", 3)
+	await end_turn()
+	await aim(0, "stow", spot(21, 13))
+	await confirm()
+	check(not s.views[3].visible, "nobody sees the body any more")
+
+
+func _skills_two() -> void:
+	await bridge([["Brandt", "gunner", 12, 11, 4, "cut_down"], ["Marek", "engineer", 14, 11, 1, "patch"], ["Harker", "rifleman", 13, 11, 0]], [["enemy_rifleman", 17, 3, 3]], {"kind": "all_out"}, {}, func(m: Mission) -> void: m.soldiers[2].strength = 4)
+	await strike(1, "patch", 2)
+	check(s.shown[2].strength == 7, "Harker has 3 back")
+	await choose(0)
+	await f.press(s.bar.actions["cut_down"])
+	check(not s._places.is_empty(), "there is something to cut down: " + s.bar.line)
+	await picture("cut-down")
+	await aim_here(s._places[0])
+	await confirm()
+	check(s.signs.gaps.size() == 1, "a hole in the hedge")
+	await picture("hole")
+
+
+func aim_here(hex: int) -> void:
+	await f.show(hex)
+	await f.tap(f.hex_at(hex))
+
+
+func go(id: int, column: int, row: int) -> void:
+	await choose(id)
+	if not s.room().grow(-30).has_point(f.at(column, row)):
+		await f.show(spot(column, row))
+	await f.tap(f.at(column, row))
+	check(s.ghost == spot(column, row), "%s can go to %d,%d" % [s.mission.soldiers[id].name, column, row])
+	await f.wait(0.4)
+	await f.tap(f.at(column, row))
+	await done()
+
+
+func strike(id: int, action: String, target: int) -> void:
+	if s.selected != id:
+		await choose(id)
+	await f.press(s.bar.actions[action])
+	if s.target != target:
+		await f.tap(f.body(target))
+	check(s.target == target and s.big.visible, "%s: %s" % [action, s.bar.line])
+	await f.wait(0.4)
+	await f.tap(s.big.get_global_rect().get_center())
+	await done()
+
+
+func _by_the_book() -> void:
+	main.trial("bridge_guard", 1)
+	s = main._screen
+	f.screen = s
+	await f.wait(0.4)
+	await picture("bridge-brief")
+	await f.press(s._sheet.buttons["Start"])
+	await picture("bridge")
+	check("bridge" in s.lamp.goal and s.signs.notes.size() == 1, "the job stands under the lamp: " + s.lamp.goal)
+	await go(0, 21, 21)
+	await strike(0, "observe", 5)
+	await go(1, 17, 20)
+	await go(2, 15, 24)
+	await end_turn()
+	await end_turn()
+	await go(0, 23, 20)
+	await strike(0, "takedown", 5)
+	await end_turn()
+	await go(0, 26, 16)
+	await picture("bridge-near")
+	await end_turn()
+	await go(0, 28, 12)
+	await strike(0, "takedown", 4)
+	for one: Dictionary in s.signs.people:
+		check(not s.signs.note_rects().any(func(r: Rect2) -> bool: return r.intersects(s.signs.body(one.view))), "the name of the place covers nobody")
+	await picture("bridge-taken")
+	await end_turn()
+	await f.wait(0.2)
+	check(s.mission.over == "won" and s.mission.turn <= 7, "the bridge guard is won in silence, in %d turns" % s.mission.turn)
+	check(s.signs.people.all(func(one: Dictionary) -> bool: return one.mark != "!"), "and nobody ever knew they were there")
+	await picture("bridge-won")
+
+
+## Straight at them, and nobody ever does anything about it.
+func _lose_the_bridge() -> void:
+	main.trial("bridge_guard", 3)
+	s = main._screen
+	f.screen = s
+	await f.wait(0.4)
+	await f.press(s._sheet.buttons["Start"])
+	for i in 25:
+		if s.mission.over != "":
+			break
+		for one: Squad in s._able():
+			var best := -1
+			for hex: int in s.mission.reach(one.id).hexes:
+				if best < 0 or s.mission.level.distance(hex, spot(22, 11)) < s.mission.level.distance(best, spot(22, 11)):
+					best = hex
+			if s.mission.over == "" and best >= 0 and one.hex != best:
+				await choose(one.id)
+				await f.show(best)
+				await f.tap(f.hex_at(best))
+				await f.wait(0.4)
+				await f.tap(f.hex_at(best))
+				await done()
+		if s.mission.over == "":
+			await end_turn()
+	await f.wait(0.2)
+	check(s.mission.over == "lost" and s._sheet.buttons.has("Again"), "the bridge guard is lost, in turn %d" % s.mission.turn)
+	await picture("bridge-lost")
+
+
 ## How it ends: a win, Again, a loss, Back. And the menu.
 func _pages() -> void:
 	await scene([["scout", 13, 18, 0, "Corin"], ["enemy_rifleman", 14, 18, 0]], 9)
@@ -539,4 +857,4 @@ func _pages() -> void:
 	check(s.mission.over == "lost" and s._sheet.buttons.has("Again"), "lost, with a page")
 	await picture("lost")
 	await f.press(s._sheet.buttons["Back"])
-	check(main._page == "home", "Back leads home")
+	check(main._page == "trials", "Back leads to the list of trials")
