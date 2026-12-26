@@ -284,7 +284,7 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			screen.shown[e.id].pinned = e.kind == "pinned"
 			if who:
 				who.take("pinned" if e.kind == "pinned" else screen.rest_pose(e.id))
-				if e.kind == "pinned":
+				if e.kind == "pinned" and not screen.shown[e.id].cold:
 					effects.add("word", who.position - Vector2(0, 60), {"text": "Pinned", "size": 28, "colour": "ink"})
 			changed.emit()
 			await pause(0.12)
@@ -598,12 +598,12 @@ func _shot(e: Dictionary, who: SoldierView) -> void:
 	var to := _breast(e.at, 95.0 if target == null or target.pose not in SoldierView.LYING else 35.0)
 	var at_us: bool = screen.mission.soldiers[e.target].side == Squad.OURS
 	await _go_to([_at(e.at)] if e.from < 0 else [_at(e.from), _at(e.at)])
-	said.emit("%s %s at %s: %s" % [screen.called(e.id, true), "waited, and shoots" if e.watch == 1 else "shoots", screen.called(e.target), "sure" if sure else "%d%%" % e.chance])
+	said.emit("%s %s at %s: %s" % [screen.called(e.id, true), "waited, and shoots" if e.watch == 1 else "shoots", screen.called(e.target), "%d%%" % e.chance])
 	if who:
 		who.turn(e.facing)
 		who.take("aim")
 	if at_us:
-		effects.add("word", to - Vector2(0, 90), {"text": "SURE" if sure else "%d%%" % e.chance, "colour": "theirs", "size": 40, "life": 1.0})
+		effects.add("word", to - Vector2(0, 90), {"text": "%d%%" % e.chance, "colour": "theirs", "size": 40, "life": 1.0})
 	if sure:
 		await pause(0.18)
 	else:

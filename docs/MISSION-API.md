@@ -45,7 +45,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 **A plan:** (the one of `"work"` also has `turns`, how many he still has to work, before holding there for one turn of the enemy)
 - `problem`: "" when it can be done, otherwise at most two words: "Too far", "No view", "Not pinned", "Not hidden", "Not near", "Has moved", "Has acted", "None left", "No target". `tip` is a sentence that says what would help: "Storm needs a pinned enemy, or to sneak up on him. Brandt can pin him."
 - Skills of veterans are actions too, only in the bar of who learnt them. The target of `knife`, `go` and `patch` is a soldier (`targets`), of `stow`, `climb`, `trap`, `cut_down` and `fuse` a hex (`places`). `Skills.of_type(type)` gives the two to choose from: `id, name, text`. The preview of `climb` has the `eyes`, `watchers`, `threats` and `hidden` of the hex he ends up on.
-- `chance`: 100 is *SURE*. `why`: the one reason to show, "behind a low wall", "pinned, from the side", "hidden".
+- `chance`: 100 is certain. `why`: the one reason to show, "behind a low wall", "pinned, from the side", "hidden".
 - `if_unseen`: 1 when it is only sure while nobody you don't know of sees him. Show "if unseen". It is the one case in which the result can differ.
 - `min`, `max`: what a hit costs, never more than the strength that is left.
 - `hits`: everyone it touches, **friends too**: `id, min, max, pins`. Ask to hold when one of yours is in it.

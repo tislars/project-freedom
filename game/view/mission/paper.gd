@@ -110,13 +110,6 @@ static func ear(on: Ink, at: Vector2, size: float, colour: Color) -> void:
 	on.draw_arc(at + Vector2(0, -size * 0.12), size * 0.13, PI, TAU + 1.2, 8, colour, line)
 
 
-## Rings of sound: one for each level of noise.
-static func waves(on: Ink, at: Vector2, size: float, colour: Color, level: int) -> void:
-	on.draw_circle(at, size * 0.1, colour)
-	for i in level:
-		on.draw_arc(at, size * (0.28 + 0.22 * i), -0.9, 0.9, 10, colour, maxf(2.0, size * 0.09))
-
-
 ## The way he looks who may shoot back: an arrow to you.
 static func arrow_back(on: Ink, at: Vector2, size: float, colour: Color) -> void:
 	on.draw_line(at + Vector2(size * 0.5, 0), at + Vector2(-size * 0.3, 0), colour, maxf(2.5, size * 0.16))

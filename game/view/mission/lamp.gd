@@ -29,7 +29,7 @@ func _init() -> void:
 
 
 func _fit() -> void:
-	size = Vector2(maxf(maxf(Paper.wide(words, 30), Paper.wide(goal, 23, Paper.plain)), Paper.wide(facts, 23)) + 84, 78 if facts == "" else 108)
+	size = Vector2(maxf(maxf(Paper.wide(words, 30), Paper.wide(goal, 23, Paper.plain)), Symbols.wide(facts, 25)) + 84, 78 if facts == "" else 108)
 	queue_redraw()
 
 
@@ -58,5 +58,5 @@ func _draw() -> void:
 	Paper.write(pen, Vector2(68, 34), words, 30, Paper.of("ink"))
 	Paper.write(pen, Vector2(68, 62), goal, 23, Paper.of("ink"), Paper.plain)
 	if facts != "":
-		Paper.write(pen, Vector2(68, 92), facts, 23, Paper.of("theirs" if state == "alert" else "ink"))
+		Symbols.write(pen, Vector2(68, 93), facts, 25, Paper.of("theirs" if state == "alert" else "ink"))
 	pen.done()

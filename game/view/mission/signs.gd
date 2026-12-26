@@ -362,9 +362,10 @@ func _draw_signs(one: Dictionary, s: float) -> void:
 		pen.draw_circle(eye, 15 * s, Paper.of("sheet", 0.95))
 		Paper.eye(pen, eye + Vector2(0, -3 * s), 19 * s, colour, 0.0)
 	if one.pinned:
-		_draw_pinned(at + Vector2(wide + 15 * s, 4 * s), s)
+		_draw_stamp("pin", at + Vector2(wide + 15 * s, 4 * s), s)
 	if one.get("cold", false):
 		Paper.write_on_map(pen, Vector2(rect.get_center().x, at.y - 12 * s), "Out cold", int(27 * s), colour)
+		_draw_stamp("knock_out", at + Vector2(wide + 15 * s, 4 * s), s)
 	if one.hears:
 		var ear := _ear(one, s)
 		pen.draw_circle(ear, 18 * s, Paper.of("sheet", 0.95))
@@ -395,12 +396,10 @@ func _draw_down(one: Dictionary, rect: Rect2, s: float) -> void:
 		pen.draw_circle(Vector2(note.end.x - (14 + 18 * i) * s, note.get_center().y), 6 * s, Paper.of("sheet"))
 
 
-## Pinned: an arrow that presses him down.
-func _draw_pinned(at: Vector2, s: float) -> void:
-	pen.draw_circle(at, 14 * s, Paper.of("sheet", 0.95))
-	pen.draw_line(at + Vector2(0, -9) * s, at + Vector2(0, 2) * s, Paper.of("ink"), 4 * s)
-	pen.draw_colored_polygon(PackedVector2Array([at + Vector2(-7, 0) * s, at + Vector2(7, 0) * s, at + Vector2(0, 8) * s]), Paper.of("ink"))
-	pen.draw_line(at + Vector2(-9, 10) * s, at + Vector2(9, 10) * s, Paper.of("ink"), 3 * s)
+## How he is, beside his strength.
+func _draw_stamp(symbol: String, at: Vector2, s: float) -> void:
+	pen.draw_circle(at, 15 * s, Paper.of("sheet", 0.95))
+	Symbols.draw(pen, symbol, at, 22 * s, Paper.of("ink"))
 
 
 ## Drawn by hand and unlike each other in form, not only in sign: ? is an open round, ! a filled one with points.
@@ -423,9 +422,9 @@ func _draw_mark(rect: Rect2, mark: String, grow: float) -> void:
 
 
 func _tag_size(tag: Dictionary, s: float) -> Vector2:
-	var wide := Paper.wide(tag.text, int(SMALL * s)) if tag.text != "" else 0.0
+	var wide := Symbols.wide(tag.text, int(SMALL * s)) if tag.text != "" else 0.0
 	if tag.more != "":
-		wide += Paper.wide(tag.more, int(24 * s)) + 8 * s
+		wide += Symbols.wide(tag.more, int(26 * s)) + 8 * s
 	var high := 46.0 * s if tag.text != "" else 6.0 * s
 	if tag.back != "":
 		wide = maxf(wide, Paper.wide(tag.back, int(27 * s)) + 30 * s)
@@ -489,9 +488,9 @@ func _draw_tag(tag: Dictionary, rect: Rect2, s: float) -> void:
 		pen.draw_polyline(inner, ink, 1.6)
 	var base := rect.position + Vector2(11 * s, 36 * s)
 	if tag.text != "":
-		Paper.write(pen, base, tag.text, int(SMALL * s), ink)
+		Symbols.write(pen, base, tag.text, int(SMALL * s), ink)
 		if tag.more != "":
-			Paper.write(pen, base + Vector2(Paper.wide(tag.text, int(SMALL * s)) + 8 * s, 0), tag.more, int(24 * s), ink, Paper.plain)
+			Symbols.write(pen, base + Vector2(Symbols.wide(tag.text, int(SMALL * s)) + 8 * s, 0), tag.more, int(26 * s), ink, Paper.bold)
 	if tag.back != "":
 		var y := rect.end.y - 21 * s
 		if tag.sure:

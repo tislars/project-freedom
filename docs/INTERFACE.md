@@ -33,7 +33,7 @@ The level is larger than the screen.
 
 - **Counting:** move 3 taps, shoot 3, move and shoot 5, special action 3 or 4.
 - **Close combat goes there by itself.** *Storm*, *Takedown* and *Knock out* also have a tag on an enemy he can reach first. The bar then says "go there". One tap shows the place and the blow.
-- **Trying places is planning.** Tap five places and see where 45% becomes 75% or *Sure*. This replaces the forecast.
+- **Trying places is planning.** Tap five places and see where 45% becomes 75% or 100%. This replaces the forecast.
 - **The distance sets the pace.** The near band sneaks, the far band walks. No buttons for it.
 - The game picks the shortest path, or one round what a known enemy sees if that is possible at the same pace. For another way round, go in two turns or tap a nearer place.
 - **Turning:** tap the selected unit again and choose one of six large wedges.
@@ -50,23 +50,27 @@ The level is larger than the screen.
 
 ```
 +--------------------------+
-| 75%   3-5         FIRE   |
-| from the side            |
-| )))  heard by 2 groups   |
+| 75%   SHOOT              |
+|       -3 to -5           |
+| From the side            |
+| (ear) Heard by 2         |
 +--------------------------+
 ```
 
 - Small on every target, large after the first tap. The large one is itself a button.
-- **100% is the word SURE,** in a filled tag with a double edge. It is the prize for a good plan.
-- **One reason, never the sum:** "behind a wall", "side + pinned", "hidden".
+- **100% is a filled tag** with a double edge. It is the prize for a good plan. It used to say SURE, which Lars had to ask about.
+- What can't fail and nobody would doubt, such as *Rescue*, shows its name and no chance.
+- A hit shows what it takes as it rises from him afterwards, *-3 to -5*. A skull when a hit is the end of him.
+- **One reason, never the sum:** "behind a wall", "pinned, from the side", "from hiding".
 - The strength of the target shows what it will surely lose and what it may lose.
-- If a place is only sure while nobody unknown sees you: "if unseen".
+- If a place is only sure while nobody unknown sees you: "if nobody sees him".
 - An enemy you can't hit has no tag. A tap says why: "14 away, range 12".
 
 ## 4. The bar
 
 - **One line of text** about what is selected. Never two.
-- **Portraits:** face, name, strength, state. Names have at most 8 letters.
+- **Portraits:** face, name, strength, state. A boot: he can still move. A cross-hair: he can still act. Names have at most 8 letters.
+- **An action** has a symbol, its name, and its chance or why it can't be done.
 - **At most 6 actions,** always in the same place. The sixth is *Knock out* for all but the scout. It gives way to *Big charge*, *Set off* and *Leave* when those can be done, and is then a button on the map, at the enemy. One that can't be used says why in two words, "not pinned". A tap on it says what to do about it: *"Storm needs a pinned enemy. Brandt can pin him."*
 - ***End turn*:** tap twice. While it is quiet, the first tap also shows *Ahead* above it: turns run by themselves until something changes, or until you tap. The line of text then says why it stopped.
 
@@ -92,7 +96,9 @@ The level is larger than the screen.
 
 The red lies on the ground, under everything that stands on it. Colour never stands alone.
 
-**The lamp**, top left, is the only panel over the map: *Quiet, Report in 3, Missed: 0 of 2, then alarm*. In the alarm: *Reinforcements in 2 turns, Unseen 1 of 3, then calmer*.
+**The lamp**, top left, is the only panel over the map: *Quiet, Men missed*, a round for each and an arrow to **!**, and *Report in 3 turns*. In the alarm: *Hidden*, a round for each turn and an arrow to **?**, and *Reinforcements in 2 turns*.
+
+**Symbols** (`Symbols`) mean one thing each, everywhere: the closed eye is hidden, the ear is heard, the struck ear is silent, the arrow on a line is pinned, the skull is out for good. They come beside a word or a number, or take the place of one that comes back all the time. *Menu > Symbols* explains them on one page.
 
 ## 6. After an attack
 
@@ -122,12 +128,12 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 ```
 ================================================================================================
 |+--------------------------------------+                                          +----------+|
-|| (o) QUIET   Report in 3   Missed 0/2 |                                          |   Menu   ||
+|| (o) QUIET  Missed oo->!  Report in 3 |                                          |   Menu   ||
 || Blow up the bridge, then get out     |                                          +----------+|
 |+--------------------------------------+                                                      |
 |                      +------------------------+                                              |
-|                      | TAKEDOWN   SURE   6    |                                              |
-|                      | Heard by nobody        |                                              |
+|                      | 100%  TAKEDOWN  skull  |                                              |
+|                      | (ear struck) Silent    |                                              |
 |            ^ ^ ^ ^ ^ +------------------------+                                              |
 |           ^ ^   [SC]z {RI}>xxx....  - o - - o - - o   its route, a dot per turn              |
 |            ^    Corin      xxx...                                                            |
@@ -138,7 +144,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 |----------------------------------------------------------------------------------------------|
 |  Corin is hidden and next to him: a sure takedown, and silent. Tap him again to do it.       |
 | [CORIN][Harker][Brandt][Marek]    [Observe][TAKEDOWN][Distract][Shoot][      ]    [End turn]  |
-|  ######  ######  ######  ######      can      SURE      can     SURE                3 left    |
+|  ######  ######  ######  ######      orders   100%     lures    100%               4 can act  |
 ================================================================================================
 ```
 
@@ -149,7 +155,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - **Home:** *Continue*, *New campaign*, *Settings*. On the first start only *Begin*, straight into the first mission. Small, below that, *Trials*: two missions on their own that aren't saved, and the speed test.
 - **Briefing:** one page. The map, the job in one sentence, where to start, your units, *Start*.
 - **End:** what changed on the road, who is hurt, lost or marked. No statistics.
-- **In a mission:** *Settings*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.
+- **In a mission:** *Settings*, *Symbols*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.
 - **Settings:** how loud, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).
 - **The lost:** a button on the road map once somebody is, with a name, what he was, and where he stayed. Who came home wounded keeps a scar on his card, and his page says from where.
 - **Teaching:** at most one hint at a time, at most 10 words, at a place on the map, gone by doing it. No page to read.

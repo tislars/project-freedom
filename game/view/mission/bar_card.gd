@@ -4,7 +4,8 @@ extends Button
 
 var face: SoldierView  ## Only for a soldier.
 var heading: String
-var below: String
+var below: String  ## Can have symbols in it, as {name}.
+var symbol: String = ""  ## Of an action, above its name.
 var more: String  ## A third line, on a card that is high enough.
 var scars: int = 0  ## How often he came home wounded.
 var strength: int = 0
@@ -121,9 +122,9 @@ func _write_soldier() -> void:
 
 ## Writes as large as fits.
 func _fit(at: Vector2, text: String, high: int, ink: Color, font: Font, room: float) -> void:
-	while Paper.wide(text, high, font) > room and high > 14:
+	while Symbols.wide(text, high, font) > room and high > 14:
 		high -= 1
-	Paper.write(pen, at, text, high, ink, font)
+	Symbols.write(pen, at, text, high, ink, font)
 
 
 func _write_action() -> void:
@@ -136,11 +137,14 @@ func _write_action() -> void:
 	var size_ := 26
 	while Paper.wide(heading, size_) > rect.size.x - 12:
 		size_ -= 1
-	Paper.write(pen, Vector2(middle, rect.position.y + 40), heading, size_, ink, Paper.bold, true)
+	if symbol != "":
+		Symbols.draw(pen, symbol, Vector2(middle, rect.position.y + 23), 32, ink)
+	var y := rect.position.y + (19.0 if symbol != "" else 0.0)  # Lower with a symbol above it.
+	Paper.write(pen, Vector2(middle, y + (44 if symbol != "" else 40)), heading, size_, ink, Paper.bold, true)
 	if sure:
 		var w := Paper.wide(below, 25) + 18
-		var box := Rect2(middle - w / 2, rect.position.y + 53, w, 32)
+		var box := Rect2(middle - w / 2, y + (52 if symbol != "" else 53), w, 30)
 		pen.draw_rect(box, ink)
-		Paper.write(pen, Vector2(middle, rect.position.y + 78), below, 25, _paper(), Paper.bold, true)
+		Paper.write(pen, Vector2(middle, y + (76 if symbol != "" else 77)), below, 25, _paper(), Paper.bold, true)
 	else:
-		Paper.write(pen, Vector2(middle, rect.position.y + 77), below, small, ink, Paper.plain, true)
+		Paper.write(pen, Vector2(middle, y + (72 if symbol != "" else 77)), below, small, ink, Paper.plain, true)
