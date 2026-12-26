@@ -1,7 +1,13 @@
-# Straight along the trucks, to a machine gun that looks the other way half the time.
+# One turn down the hill in the dark, and then straight over the platform.
 mission kestrane
-seed 3
+seed 1
 set 1
-start west
+start north
+turn 1
+  Marek sneak 35,6
+  Brandt sneak 35,5
+  Vale sneak 34,5
+  Harker sneak 33,7
+  Corin sneak 33,6 ; observe Hill
 fight 16
 expect won
