@@ -144,7 +144,7 @@ And what only they can do:
 
 *Later.* A **tank** fills a street at this scale. It comes first as an enemy: rare, loud, and something to avoid or blow up. A **mortar** has no place in a level this small, but **smoke** may come as a grenade. Their rules are written when they are built.
 
-**Close combat is for everyone.** **Lars** asked for it. A scout is done at once, the others need two actions: two of yours in one turn, or one who stays beside him. Leave him, and he wakes, knows that you are there, and calls a turn later. Out cold he sees and hears nothing and doesn't report, so a missed report counts. A shot wakes him. A friend who sees it happen knows. One who finds him lying there goes to look, as after a stone.
+**Close combat is for everyone.** **Lars** asked for it. A scout is done at once, the others need two actions: two of yours in one turn, or one who stays beside him. Leave him, and he wakes, knows that you are there, and calls a turn later. Out cold he sees and hears nothing and doesn't report, so a missed report counts. A shot wakes him. A friend who sees it happen knows, and the preview says so. One who finds him lying there goes to look, as after a stone.
 
 A charge can go off from the turn after it was placed, and setting it off is the action of that unit. It doesn't give you away: they only hear where it was. It breaks walls, hedges and wire that stand within a hex of it, also when someone is behind them. Engineers set off their own.
 

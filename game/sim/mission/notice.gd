@@ -147,9 +147,13 @@ static func miss(m: Mission, fallen: Squad) -> void:
 	for other in m._enemies():
 		if other == fallen or other.is_cold():
 			continue
-		if other.group == fallen.group or (m.level.distance(other.hex, fallen.hex) <= Senses.sight(m, fallen.hex)
-				and m.level.in_front(other.hex, other.facing, fallen.hex) and m.sees(other.hex, fallen.hex, false)):
+		if other.group == fallen.group or sees_fall(m, other, fallen):
 			know(m, other.group, fallen.hex)
+
+
+## Whether an enemy looks at the place where a friend of his falls.
+static func sees_fall(m: Mission, other: Squad, fallen: Squad) -> bool:
+	return m.level.distance(other.hex, fallen.hex) <= Senses.sight(m, fallen.hex) and m.level.in_front(other.hex, other.facing, fallen.hex) and m.sees(other.hex, fallen.hex, false)
 
 
 static func expose(m: Mission, s: Squad) -> void:

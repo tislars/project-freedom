@@ -44,6 +44,7 @@ The level is larger than the screen.
 
 - The second tap counts only 0.3 s after the first. A quick double tap only shows.
 - A second tap on another enemy becomes a new preview, never a shot.
+- When a known enemy will see his friend fall in close combat, the line of text says so before the second tap.
 - A tap while something plays only makes it faster.
 - Hitting your own men, or leaving someone who is down, asks to hold for half a second.
 - *End turn* first says who can still act, and by whom a guard comes along.

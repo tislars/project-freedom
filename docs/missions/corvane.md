@@ -34,7 +34,7 @@ They report every 4 turns. Five turns after the alarm two pairs come: the machin
 
 ## The ways that are tested
 
-40 games each. In the ambush ways a simple commander plays on after the first turns, in the open ways after at most two. Nobody has played them by hand yet.
+40 games each. In the ambush ways a simple commander plays on after the first turns, in the open ways after at most two. An agent also played it three times by hand: quiet and open through the wire in the first set (won in 8 and 5 turns, nobody lost), and the second set without an engineer from the north, which it lost.
 
 | Way | Won | Turns | Lost |
 | --- | --- | --- | --- |

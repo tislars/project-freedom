@@ -9,6 +9,7 @@ extends RefCounted
 const BUILT: Array[String] = ["shoot", "suppress", "storm", "grenades", "lane", "takedown", "knock_out", "distract", "rescue", "charge", "open", "set_off", "work", "leave", "observe",
 		"knife", "stow", "climb", "trap", "cut_down", "go", "fuse", "patch"]
 const CLOSE: Array[String] = ["storm", "takedown", "knock_out"]  ## Close combat: only at someone next to him.
+const FELLS: Array[String] = ["storm", "takedown", "knock_out", "knife"]  ## One surely goes down, and not everyone hears it. So it matters which friends of his see it.
 const ON_GROUND: Array[String] = ["grenades", "lane", "distract", "charge", "open", "set_off", "work", "leave", "stow", "climb", "trap", "cut_down", "fuse"]
 const ANYONE: Array[String] = ["work", "set_off", "leave"]  ## What all of yours can do when there is reason to. The rest is in their type.
 const ATTACKS: Array[String] = ["shoot", "suppress", "storm", "grenades", "cut_down"]  ## What gives you away.
@@ -79,7 +80,7 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 	elif from < 0:
 		from = s.hex
 	var result := {"problem": "", "tip": "", "from": from, "pace": s.pace, "path": PackedInt32Array([s.hex]),
-			"hidden": 0, "if_unseen": 0, "noise": [], "hears": [], "eyes": [], "watchers": [], "threats": []}
+			"hidden": 0, "if_unseen": 0, "noise": [], "hears": [], "seen_by": [], "eyes": [], "watchers": [], "threats": []}
 	if action == "move" or from != s.hex:
 		result.merge(move(m, s, from), true)
 		if result.problem != "":
@@ -105,6 +106,8 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 	for one: Dictionary in result.threats:
 		one.knows = 1 if _would_know(m, s, m.soldiers[one.id], action if attacks else "", target, from, result.eyes) else 0
 	_noises(m, s, action, target, result)
+	if result.problem == "" and action in FELLS:
+		result.seen_by = m.foes(s).filter(func(other: Squad) -> bool: return other.id != target and not other.is_cold() and other.group.mark != "!" and Notice.sees_fall(m, other, m.soldiers[target])).map(func(other: Squad) -> int: return other.id)
 	return result
 
 

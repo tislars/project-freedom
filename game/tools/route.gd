@@ -248,6 +248,9 @@ func _end_turn() -> void:
 	if _acts == 0 and not (m.job.state == "done" and Job.gets_out(m)):  # Then walking is all there is to do.
 		idle.append(m.turn)
 	_acts = 0
+	for s in m.soldiers:
+		if only_known and s.side == Squad.OURS and s.is_there() and not m.risks(s.id).later.is_empty():
+			story.append("  Careful, %s:\n%s" % [s.name, "\n".join(_risks(s))])
 	story.append("  -- the enemy")
 	_note(m.end_turn())
 	if m.over == "":
@@ -307,9 +310,24 @@ func _ask(words: PackedStringArray) -> void:
 		lines.append("    %s at %s by %s" % ["seen" if eye.sees == 1 else "noticed", _at(eye.at), _who(eye.id)])
 	for threat: Dictionary in shown.watchers + shown.threats:
 		lines.append("    %s can shoot at him: %d%%%s" % [_who(threat.id), threat.chance, ", on the way" if threat.has("at") else (", but won't know" if threat.get("knows", 1) == 0 else "")])
+	if not shown.seen_by.is_empty():
+		lines.append("    %s will see him fall" % ", ".join(Array(shown.seen_by).map(func(id: int) -> String: return _who(id))))
+	if words[2] in ["move", "distract", "observe", "work", "open", "charge", "leave"]:  # Not the one he is about to take out.
+		lines.append_array(_risks(s, shown))
 	if not shown.hears.is_empty():
 		lines.append("    heard by %s" % ", ".join(Array(shown.hears).map(func(id: int) -> String: return _who(id))))
 	story.append("\n".join(lines))
+
+
+## What the screen also warns of: who comes to see him in the enemy's turn, and whom his side lost sight of.
+func _risks(s: Squad, plan: Dictionary = {}) -> PackedStringArray:
+	var risks := m.risks(s.id, plan)
+	var lines := PackedStringArray()
+	for id: int in risks.later:
+		lines.append("    %s comes to see him in its turn" % _who(id))
+	for id: int in risks.lost:
+		lines.append("    %s was looking there, and is out of view now" % _who(id))
+	return lines
 
 
 ## Writes down what happened, and what changed that isn't told.
