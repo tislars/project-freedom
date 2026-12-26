@@ -128,7 +128,7 @@ static func _hides(m: Mission, s: Squad, hex: int, known_only: bool) -> bool:
 
 ## What a preview can't promise, see Mission.risks.
 static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
-	var found := {"lost": PackedInt32Array(), "later": PackedInt32Array()}
+	var found := {"lost": PackedInt32Array(), "near": PackedInt32Array(), "later": PackedInt32Array()}
 	if m.is_open or s.side != Squad.OURS or s.is_out() or (s.exposed and plan.is_empty()):
 		return found
 	var path: PackedInt32Array = plan.get("path", PackedInt32Array([s.hex]))
@@ -138,6 +138,8 @@ static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
 		for last in m.remembered():
 			if Array(path).any(func(hex: int) -> bool: return Senses.would_catch(m, last.hex, last.facing, hex, low)):
 				found.lost.append(last.id)
+			elif m.level.distance(last.hex, path[-1]) <= int(Senses.numbers.dark):
+				found.near.append(last.id)  # He may have turned since.
 	if plan.get("hidden", 1 if m.is_hidden(s.id) else 0) == 0:
 		return found  # Then that is what you are told.
 	var warned: Array = plan.get("hears", []) + plan.get("eyes", []).map(func(eye: Dictionary) -> int: return eye.id)

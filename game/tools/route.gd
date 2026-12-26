@@ -328,6 +328,8 @@ func _risks(s: Squad, plan: Dictionary = {}) -> PackedStringArray:
 	var lines := PackedStringArray()
 	for id: int in risks.later:
 		lines.append("    %s comes to see him in its turn" % _who(id))
+	for id: int in risks.near:
+		lines.append("    %s was close by there, and is out of view now" % _who(id))
 	for id: int in risks.lost:
 		lines.append("    %s was looking there, and is out of view now" % _who(id))
 	return lines

@@ -265,7 +265,7 @@ This is what stops you from waiting in a wood and taking them one by one.
 - Each group acts only on what it saw and heard itself, and on what was called in. A call tells who was seen, and where.
 - You see a faint ghost of where each seen group will be after its next turn, if nothing disturbs it. *Observe* shows the whole route.
 - A preview only knows the groups you know. It then says "if unseen". That is the one case in which *sure* can turn out not to be.
-- *Hidden* in a preview is about now. So it also warns when the ghost of an enemy comes to see him there, and when his way goes through what an enemy you lost sight of was looking at, also for who is seen already.
+- *Hidden* in a preview is about now. So it also warns when the ghost of an enemy comes to see him there, and when his way goes through what an enemy you lost sight of was looking at, also for who is seen already. And when he ends within 4 hexes of where you lost one: that one may have turned.
 - A move goes round the red of enemies you know, when there is such a way at the same pace.
 
 ### The enemy's turn

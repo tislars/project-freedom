@@ -33,7 +33,7 @@ func test_a_guard_who_stays_put_is_no_risk() -> void:
 	var m := fresh()
 	var s := ours(m, 8, 5)
 	guard(m, 12, 5)
-	same(m.risks(s.id), {"lost": PackedInt32Array(), "later": PackedInt32Array()}, "he looks the other way and stays")
+	same(m.risks(s.id), {"lost": PackedInt32Array(), "near": PackedInt32Array(), "later": PackedInt32Array()}, "he looks the other way and stays")
 
 
 func test_one_you_lost_is_told() -> void:
@@ -47,6 +47,22 @@ func test_one_you_lost_is_told() -> void:
 	same(plan.hidden, 1, "nobody he knows of sees that")
 	same(Array(m.risks(s.id, plan).lost), [him.id], "but someone was looking there")
 	same(Array(m.risks(s.id).lost), [], "not while he keeps still")
+
+
+## He looked the other way when you saw him last. But he may have turned, so next to him is no safe place.
+func test_the_place_where_you_lost_one_is_told() -> void:
+	var m := fresh({"houses": [{"id": "house", "x": 1640, "y": 200, "w": 640, "d": 700}]})
+	var s := ours(m, 6, 5)
+	var him := guard(m, 24, 5, 3)
+	him.last_hex = m.level.at(9, 9)
+	him.last_facing = 0
+	for row: int in [8, 3]:  # 4 hexes away, and far.
+		var plan := m.preview(s.id, "move", m.level.at(6, row))
+		var close := m.level.distance(him.last_hex, m.level.at(6, row)) <= 4
+		same(close, row == 8, "the places are as meant")
+		same([plan.hidden, Array(m.risks(s.id, plan).lost), Array(m.risks(s.id, plan).near)], [1, [], [him.id] if close else []], "row %d" % row)
+		same("One you lost sight of was close by" in MissionWords.place(m, s, plan), close, MissionWords.place(m, s, plan))
+	same(Array(m.risks(s.id).near), [], "not while he keeps still")
 
 
 func test_goes_round_what_they_see() -> void:
@@ -76,6 +92,6 @@ func test_one_you_lost_is_told_to_who_is_exposed() -> void:
 	yes("you lost sight of was looking there" in MissionWords.place(m, s, plan), "and the line says so: " + MissionWords.place(m, s, plan))
 	plan.threats = [{"id": him.id, "knows": 1}]
 	yes("One can shoot at him, and one you lost sight of was looking there" in MissionWords.place(m, s, plan), "also when another can shoot: " + MissionWords.place(m, s, plan))
-	same(m.risks(s.id), {"lost": PackedInt32Array(), "later": PackedInt32Array()}, "not while he keeps still")
+	same(m.risks(s.id), {"lost": PackedInt32Array(), "near": PackedInt32Array(), "later": PackedInt32Array()}, "not while he keeps still")
 	him.hex = m.level.at(28, 12)
 	same(Array(m.risks(s.id, plan).lost), [him.id], "it goes by where he was, not by where he is")
