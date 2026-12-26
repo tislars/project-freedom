@@ -1,4 +1,4 @@
-# When the one on his round is gone, a stone brings the other two to the road, side by side in front of a grenade and the gun.
+# When the one on his round is gone, a stone through the window brings the other two to the road, side by side in front of a grenade and the gun.
 mission millbrook
 seed 1
 set 1
@@ -14,7 +14,7 @@ turn 3
 turn 4
   Corin sneak 5,15 ; takedown Round
   Brandt sneak 4,12
-  Harker sneak 8,8 ; distract 12,10
+  Harker sneak 8,7 ; distract 12,10
 turn 5
   Harker towards 9,9 ; grenades 12,10
   Brandt shoot best
