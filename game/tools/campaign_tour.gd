@@ -56,6 +56,12 @@ func play_comfort() -> void:
 	var bar: MissionBar = hand.s.bar
 	check(bar.end.get_global_rect().end.x < bar.soldiers[0].get_global_rect().position.x, "End turn is on the left, the soldiers are on the right")
 	check(hand.s.room().encloses(hand.s.signs.panels[0]) and bar.get_global_rect().end.y <= hand.s.size.y + 1, "and everything is on the screen")
+	await f.press(hand.s.menu)
+	await press("Symbols")
+	var page: Control = hand.s._sheet._box.get_parent()
+	check(Rect2(Vector2.ZERO, hand.s.size).encloses(page.get_global_rect()), "the symbols fit on one page, also with larger text: %s" % page.get_global_rect())
+	await hand.picture("comfort-symbols")
+	await press("Continue")
 	await hand.choose(0)
 	await hand.picture("comfort-chosen")
 	await hand.follow("ostrel_quiet")
@@ -168,8 +174,11 @@ func _begin() -> void:
 			break
 	await press("Begin")
 	await in_mission()
-	check(hand.s.mission.id == "millbrook" and not is_instance_valid(hand.s._sheet), "one tap, and you are in the mill")
+	check(hand.s.mission.id == "millbrook" and hand.s._sheet.buttons.keys() == ["Start"], "one tap, and you are in the mill, with the job on one page")
 	check(CampaignSave.read().mission != null, "and it is saved already")
+	await hand.picture("first-job")
+	await press("Start")
+	check(not is_instance_valid(hand.s._sheet) and hand.s.signs.hint.has("text"), "one more, and you can play")
 	await hand.picture("mill")
 
 
