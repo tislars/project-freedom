@@ -579,6 +579,8 @@ func _spotted(e: Dictionary) -> void:
 		effects.add("word", who.position - Vector2(0, 150), {"text": "Enemy!", "colour": "theirs", "size": 32})
 		said.emit("%s comes into view" % screen.called(e.id, true))
 		await pause(0.45)
+	else:
+		said.emit("%s is in view again" % screen.called(e.id, true))
 
 
 func _shot(e: Dictionary, who: SoldierView) -> void:

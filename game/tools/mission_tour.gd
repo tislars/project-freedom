@@ -160,7 +160,16 @@ func picture(name: String) -> void:
 	if calls > CALLS:
 		print("     %d draw calls in %s" % [calls, name])
 	most_calls = maxi(most_calls, calls)
-	most_memory = maxf(most_memory, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0)
+	most_memory = maxf(most_memory, memory())
+
+
+## MB of all pictures as they are on the tablet: where they can't be packed, those of Pictures take four times as much, see ADR-064.
+static func memory() -> float:
+	var bytes: float = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)
+	if not Pictures.packs():
+		for it: Texture2D in Pictures._all.values():
+			bytes -= it.get_width() * it.get_height() * 4 * 4 / 3.0 * 0.75
+	return bytes / 1048576.0
 
 
 func spot(column: int, row: int) -> int:
