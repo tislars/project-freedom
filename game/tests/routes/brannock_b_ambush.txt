@@ -1,0 +1,51 @@
+# The reserve first, asleep in the bunkhouse. A stone brings the others to the wire, everybody moves up and shoots, and only then the engineer goes.
+mission brannock
+seed 1
+start west
+set 1
+turn 1
+  Harker sneak 11,17
+  Vale sneak 11,19
+  Corin sneak 11,18 ; observe Terrace
+  Marek sneak 10,18
+  Brandt sneak 8,18
+  Ansel sneak 7,18
+turn 2
+  Harker sneak 13,17
+  Vale sneak 13,18
+  Corin sneak 11,16 ; observe Loader
+  Brandt sneak 11,17
+  Marek sneak 12,18
+turn 3
+  Corin sneak 11,14 ; takedown Reserve
+  Ansel sneak 11,18
+turn 4
+  Corin sneak 11,16
+  Harker distract 15,16
+turn 5
+  Harker grenades 15,16
+  Vale grenades 15,16
+  Brandt shoot Corporal
+  Corin shoot Corporal
+  Marek sneak 14,16
+turn 6
+  Brandt towards 14,15 ; shoot best
+  Harker towards 17,14 ; shoot best
+  Vale towards 16,14 ; shoot best
+  Corin towards 14,16
+turn 7
+  ? Brandt shoot best
+  ? Harker shoot best
+  ? Vale shoot best
+  ? Corin shoot best
+  Marek towards 19,12 ; work
+turn 8
+  Marek towards 13,17
+  ? Harker towards 11,17
+  ? Vale towards 11,18
+  ? Corin towards 11,16
+  ? Brandt towards 12,17
+  Ansel set_off
+turn 9
+expect won
+expect losses 0

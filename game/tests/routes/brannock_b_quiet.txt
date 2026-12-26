@@ -1,0 +1,34 @@
+# From bush to bush past the bunkhouse, the loader without a sound, and up the track to the gun. The charge goes off when Marek is back in the bushes.
+mission brannock
+seed 1
+start west
+set 1
+turn 1
+  Corin sneak 11,18 ; observe Terrace
+  Marek sneak 10,18
+turn 2
+  Corin sneak 13,18 ; observe Loader
+  Marek sneak 12,18
+  Ansel sneak 9,17
+turn 3
+  Corin observe Post
+  Marek sneak 13,17
+  Ansel sneak 11,18
+turn 4
+  Corin sneak 15,15
+  Marek sneak 14,16
+turn 5
+  Corin sneak 19,15 ; takedown Loader
+  Marek sneak 18,14
+turn 6
+  Marek towards 19,12 ; work
+  Corin sneak 15,15
+turn 7
+  Marek towards 16,14
+  Corin sneak 14,18
+turn 8
+  Marek towards 13,17
+  Ansel set_off
+turn 9
+expect won
+expect losses 0
