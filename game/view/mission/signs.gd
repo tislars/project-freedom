@@ -14,7 +14,8 @@ var people: Array[Dictionary] = []  ## {"id", "view", "ours", "strength", "full"
 var tags: Array[Dictionary] = []  ## {"id", "view", "text", "more", "sure", "back"}. `text` is his chance, `back` that of the enemy.
 var steps: Array[Dictionary] = []  ## Eyes on a path: {"at": place in the picture, "sees"}
 var ghost: SoldierView
-var hint: Dictionary = {}  ## At most one: {"text", "near": SoldierView, or "tag": id of the tag it is about}
+var hint: Dictionary = {}  ## At most one: {"text", "near": SoldierView, or "tag": id of the tag it is about, "above": room to leave over his head}
+var hint_rect := Rect2()  ## Where that is drawn. Empty when it isn't in view, or has no place where it covers nobody.
 var big := Rect2()  ## Where the large tag is, that no other may cover.
 var buttons: Array[Dictionary] = []  ## Actions that have no place in the bar: {"at": place in the picture, "text", "action"}
 var gaps: Array[Dictionary] = []  ## What was opened: {"at": place in the picture, "kind": "cut" or "unlock"}
@@ -101,13 +102,13 @@ func scale_now() -> float:
 
 
 ## Finds a place for something of this size near a soldier. `taken` are places with how bad it is to cover them: [Rect2, weight].
-func find_place(near: Rect2, size_: Vector2, taken: Array, before: int = -1) -> Array:
+func find_place(near: Rect2, size_: Vector2, taken: Array, before: int = -1, pushes: Array = [0.0, 34.0, 80.0, 140.0]) -> Array:
 	var middle := near.get_center()
 	var least := INF
 	var best := Rect2()
 	var which := -1
 	var spots: Array[Vector2] = []
-	for push: float in [0.0, 34.0, 80.0, 140.0]:
+	for push: float in pushes:
 		spots.append_array([
 			Vector2(middle.x - size_.x / 2, near.position.y - size_.y - 6 - push),
 			Vector2(near.end.x + 8 + push, near.position.y - 14 - push * 0.4),
@@ -449,19 +450,23 @@ func _draw_tags(s: float) -> void:
 		taken.append([found[0], 6.0])
 	for tag: Dictionary in in_view:
 		_draw_tag(tag, _rects[tag.id], s)
+	hint_rect = Rect2()
 	if not hint.is_empty():
 		_draw_hint(taken)
 
 
 ## A note with a pointer to what it is about.
 func _draw_hint(taken: Array) -> void:
-	var about: Rect2 = _rects.get(hint.tag, Rect2()) if hint.has("tag") else body(hint.near)
+	var about: Rect2 = _rects.get(hint.tag, Rect2()) if hint.has("tag") else body(hint.near).grow_side(SIDE_TOP, hint.get("above", 20) * scale_now())  # Not over his strength.
 	if not about.has_area() or not free.intersects(about):
 		return
 	var size_ := Vector2(Paper.wide(hint.text, Comfort.letters(28)) + 36, 54 * Comfort.size())
-	var found := find_place(about.grow(26), size_, taken, _hint_place)
+	var found := find_place(about.grow(26), size_, taken, _hint_place, [0.0, 34.0, 80.0, 140.0, 220.0, 320.0])
 	_hint_place = found[1]
 	var rect: Rect2 = found[0]
+	if (bodies() + _marks.values()).any(func(other: Rect2) -> bool: return other.intersects(rect)):
+		return
+	hint_rect = rect
 	var middle := rect.get_center()
 	var to := middle.clamp(about.position, about.end)
 	var from := to.clamp(rect.position + Vector2(20, 4), rect.end - Vector2(20, 4))

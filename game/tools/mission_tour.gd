@@ -1022,6 +1022,68 @@ func _pages() -> void:
 func play_close() -> void:
 	await _look_inside()
 	await _knock_out()
+	await _first_times()
+
+
+## What to do about a ?, a !, a report and someone who is down, each told once ever.
+func _first_times() -> void:
+	MissionSound.keep("hints", 3)  # An older player, who had the first three.
+	MissionSound.keep("told", [])
+	var alarm := func(m: Mission) -> void: m.alarm = Alarm.from_data({}, m.level)
+	var watched := [["scout", 11, 18, 0, "Corin"], ["rifleman", 9, 17, 0, "Harker"], ["enemy_rifleman", 19, 18, 3], ["enemy_rifleman", 27, 16, 3]]
+	await scene(watched, 4, alarm)
+	check(s.signs.hint.is_empty(), "nothing happened yet, so there is no hint")
+	await go(0, 13, 18)
+	await _told("wonder", "comes to look")
+	for what: String in ["larger_text", "left_handed"]:
+		Comfort.turn(what, true)
+	await scene(watched, 4, alarm)
+	await go(0, 13, 18)
+	check(s.shown[2].mark == "?" and s.signs.hint.is_empty(), "the next time he gets a ? it says nothing")
+	await scene(watched, 4, alarm)
+	await go(0, 16, 18)
+	await _told("knows", "call the others")
+	for what: String in ["larger_text", "left_handed"]:
+		Comfort.turn(what, false)
+	await scene([["scout", 9, 18, 0, "Corin"], ["rifleman", 8, 17, 0, "Harker"], ["enemy_rifleman", 14, 18, 0], ["enemy_rifleman", 27, 16, 0]], 4, alarm)
+	for i in 4:
+		await end_turn()
+	await _told("report", "every 4 turns")
+	await scene([["rifleman", 9, 18, 0, "Harker"], ["scout", 14, 18, 0, "Corin"], ["enemy_rifleman", 17, 18, 3]], 2, func(m: Mission) -> void:
+		m.soldiers[1].strength = 1
+		m.is_open = true)
+	await end_turn()
+	await f.wait(0.4)
+	await picture("hint-down")
+	check("rescue" in s.signs.hint.get("text", ""), "someone down: " + s.signs.hint.get("text", ""))
+	_hint_is_apart()
+	await f.wait(1.0)
+	await go(0, 13, 18)
+	check("rescue" in s.signs.hint.get("text", "") and "down" not in s._told, "it stays while there is something to do")
+	_hint_is_apart()
+	await f.tap(f.body(1))
+	await f.wait(0.35)
+	await f.tap(s.big.get_global_rect().get_center())
+	await done()
+	check(s.signs.hint.is_empty() and MissionSound.setting("told", []).size() == 4, "and is gone when he is rescued: %s" % [MissionSound.setting("told", [])])
+
+
+func _told(key: String, text: String) -> void:
+	await f.wait(0.4)
+	await picture("hint-" + key)
+	check(text in s.signs.hint.get("text", ""), "a hint for %s: %s" % [key, s.signs.hint.get("text", "")])
+	check(s.signs.hint.get("text", "").split(" ").size() <= 10, "of at most 10 words")
+	_hint_is_apart()
+	s._on_tap(Vector2(-5000, -5000), Vector2(-9000, -9000))
+	check(key not in s._told, "a tap at once doesn't put it away")
+	await f.wait(1.0)
+	s._on_tap(Vector2(-5000, -5000), Vector2(-9000, -9000))
+	check(key in MissionSound.setting("told", []) and s.signs.hint.is_empty(), "a tap after that does, for good")
+
+
+func _hint_is_apart() -> void:
+	var rect := s.signs.hint_rect
+	check(rect.has_area() and s.room().encloses(rect) and not (s.signs.bodies() + s.signs.mark_rects() + s.signs.panels).any(func(other: Rect2) -> bool: return other.intersects(rect)), "it is on the screen and covers nobody: %s" % rect)
 
 
 ## You can look into a house before you go in, and see what is left to look at.
