@@ -5,11 +5,13 @@ extends RefCounted
 
 const LEVEL := "village"
 const CALLS := 100  ## The limit of #158.
+const MEMORY := 150.0  ## MB, the limit of ADR-064.
 
 var tour: SceneTree  ## tools/tour.gd
 var main: Control
 var f: Fingers
 var s: MissionScreen
+var most_memory: float = 0.0  ## Of pictures, in MB.
 var left: bool = false  ## The player went back from the mission.
 var slowest: float = 0.0  ## Of your own actions.
 var slowest_turn: float = 0.0
@@ -104,6 +106,7 @@ func _limits() -> void:
 	check(slowest <= 3.0, "in control again within 3 s after an action: %.1f at most" % slowest)
 	check(slowest_turn <= 10.0, "and within 10 s after End turn: %.1f at most" % slowest_turn)
 	check(most_calls <= CALLS, "the busiest picture takes %d draw calls, of at most %d" % [most_calls, CALLS])
+	check(most_memory <= MEMORY, "and all pictures together %.0f MB, of at most %.0f" % [most_memory, MEMORY])
 
 
 # --- Helpers ---
@@ -125,6 +128,7 @@ func picture(name: String) -> void:
 	if calls > CALLS:
 		print("     %d draw calls in %s" % [calls, name])
 	most_calls = maxi(most_calls, calls)
+	most_memory = maxf(most_memory, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0)
 
 
 func spot(column: int, row: int) -> int:
