@@ -20,7 +20,7 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 | C | Halden, with two starts and two sets of routes. *Ahead*, and the slowest frame in the menu | Gate C ([#152](https://github.com/tislars/project-freedom/issues/152)), 30 frames per second ([#52](https://github.com/tislars/project-freedom/issues/52)) |
 | D | The new home page, and the old game is gone | Gate D ([#153](https://github.com/tislars/project-freedom/issues/153)) |
 | E | Six missions, the road, wounds, resting, skills, replacements, saving, names for the two countries | Gate E, and whether the tank at Orrin should do anything ([#154](https://github.com/tislars/project-freedom/issues/154)) |
-| F | All ten missions of the road, seven played in one campaign. Night, larger text, a calm picture, left-handed, scars and the roll of the lost. New: the depot ([Corvane](missions/corvane.md)), the brickworks ([Keldrow](missions/keldrow.md)), the farm ([Wendrel](missions/wendrel.md)) and the halt ([Kestrane](missions/kestrane.md)) | Gate F. Smoke and weather ([#155](https://github.com/tislars/project-freedom/issues/155)), only if the gates ask for them |
+| F | All ten missions of the road, seven played in one campaign. Night, larger text, a calm picture, left-handed, scars and the roll of the lost. New: the depot ([Corvane](missions/corvane.md)), the brickworks ([Keldrow](missions/keldrow.md)), the farm ([Wendrel](missions/wendrel.md)) and the halt ([Kestrane](missions/kestrane.md)) | Gate F. New in v0.12: the reserve searches houses, a missing soldier can be freed, *Pull in*, what an enemy lets slip, and one tank (ADR-081 to ADR-085). Smoke and weather ([#155](https://github.com/tislars/project-freedom/issues/155)), only if the gates ask for them |
 
 **What Lars found in v0.9, and what came of it.** Thirteen games by hand and 2,400 by script went with it.
 
@@ -28,6 +28,8 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 - The telephone at Halden, that calls the lorries until somebody breaks it (ADR-077). It takes the place of a second wave.
 - After that, agents played more than a dozen games by hand on the new rules and maps. The quiet ones were won, and lost nobody. Loud was hard: at Halden and at Wendrel such a game lost all five, both partly by careless play. The simple commander does better than that, so the numbers may be kinder than the game.
 - His to decide: the issues of [#191](https://github.com/tislars/project-freedom/issues/191).
+
+**What v0.12 did to the balance.** Campaigns by the simple commander, 60 each for v0.11 and 90 now: quiet 100 and 100% won, mixed 80 and 82%, ambush 77 and 73%, open 63 and 55%. So loud got a little harder. Lying still didn't: the search finds who hides in a house, and that commander never does.
 
 **To decide after playing.** It was all measured with scripts and played by agents, never by a person and never on a tablet.
 
