@@ -52,7 +52,7 @@ Campaign  mission → who is hurt or lost → choose the next team
 - **Each unit moves once, and does one action.** Units go in any order. A unit that has moved may wait with its action while another goes.
 - **No moving after an action.** So nobody shoots and steps back out of sight.
 - **There is no undo.** The first tap shows what will happen, the second does it.
-- You end up facing the way you moved. Turning is free before the action.
+- You end up facing the way you moved. Yours look all round, so you never have to turn them.
 - If a unit comes upon a group you didn't know about, it stops there. It keeps the rest of its move and its action.
 
 "Unit" is one soldier, yours or theirs.
