@@ -245,7 +245,7 @@ func honest() -> bool:
 	var tags := s.signs.tags.filter(func(tag: Dictionary) -> bool: return tag.text != "")
 	return not tags.is_empty() and tags.all(func(tag: Dictionary) -> bool:
 		var chance: int = s.mission.preview(s.selected, s.action, tag.id, s.ghost).chance
-		return tag.text == ("SURE" if chance == 100 else "%d%%" % chance))
+		return tag.text == "%d%%" % chance)
 
 
 ## Whether no tag lies over a soldier, a ? or !, a panel or another tag.
@@ -339,7 +339,7 @@ func _fingers_and_taps() -> void:
 	await f.wait(0.2)
 	await picture("large-tag")
 	check(apart(), "the large tag covers nobody")
-	check(s.big.ask.chance == "SURE" and s.big.ask.unseen, "from hiding it is sure, if unseen")
+	check(s.big.ask.chance == "100%" and "nobody sees him" in s.big.ask.why, "from hiding it is certain, if nobody sees him")
 	var strength := s.mission.soldiers[6].strength
 	await f.tap_again(f.body(6))
 	check(s.busy and s.mission.soldiers[6].strength < strength, "the second tap fires")
@@ -457,7 +457,7 @@ func _pin_and_storm() -> void:
 	await f.tap(f.hex_at(spot(16, 18)))
 	await f.wait(0.4)
 	await f.press(s.bar.actions["storm"])
-	check(s.target == 3 and s.big.ask.chance == "SURE", "from the ghost next to him the storm is sure")
+	check(s.target == 3 and s.big.ask.chance == "100%", "from the ghost next to him the storm is certain")
 	await f.wait(0.35)
 	await picture("storm")
 	await f.tap(s.big.get_global_rect().get_center())
@@ -538,7 +538,7 @@ func _silent() -> void:
 	await f.tap(f.hex_at(next))
 	await done()
 	await f.press(s.bar.actions["takedown"])
-	check(s.target == 1 and s.big.ask.noise == "Silent" and s.big.ask.chance == "SURE", "a sure takedown, and silent")
+	check(s.target == 1 and s.big.ask.noise == "{silent} Silent" and s.big.ask.chance == "100%", "a certain takedown, and silent")
 	await f.wait(0.35)
 	await picture("takedown")
 	s.sound.made.clear()
@@ -673,7 +673,7 @@ func _orders() -> void:
 	var m := Mission.from_data(data, 1)
 	m.id = "bridge_guard"
 	await _open(m)
-	check("Quiet" in s.lamp.words and s.lamp.facts == "Missed: 0 of 2, then alarm", "the lamp: %s, %s" % [s.lamp.words, s.lamp.facts])
+	check("Quiet" in s.lamp.words and s.lamp.facts == "Men missed {off}{off}{to}{alert}", "the lamp: %s, %s" % [s.lamp.words, s.lamp.facts])
 	await go(0, 21, 21)
 	await strike(0, "observe", 5)
 	check(s.studied == 5 and s.signs.orders.size() == 1 and s.signs.orders[0].stops.size() == 4, "his round is drawn, a dot for each turn: " + s.bar.line)
@@ -996,6 +996,11 @@ func _pages() -> void:
 	await f.press(s.menu)
 	await f.wait(0.1)
 	await picture("menu")
+	await f.press(s._sheet.buttons["Symbols"])
+	await f.wait(0.3)
+	await picture("symbols")
+	check(s._sheet.buttons.has("Continue") and SymbolKey.MEANS.all(func(one: Array) -> bool: return Paper.wide(one[1], Comfort.letters(28), Paper.plain) < 380), "every symbol explained, in one line each")
+	await f.press(s._sheet.buttons["Back"])
 	s.back()
 	check(not is_instance_valid(s._sheet) or s._sheet == null, "the back button closes the menu")
 	await scene([["scout", 14, 18, 0, "Corin"], ["enemy_rifleman", 17, 18, 3], ["enemy_gunner", 17, 16, 3]], 2, func(m: Mission) -> void:
@@ -1055,9 +1060,9 @@ func _knock_out() -> void:
 	await scene([["rifleman", 10, 18, 0, "Harker"], ["engineer", 10, 20, 0, "Marek"], ["enemy_rifleman", 14, 18, 0]], 3)
 	await choose(0)
 	var card: BarCard = s.bar.actions["knock_out"]
-	check(card.below == "go there" and not card.pale, "he can go there and do it: " + card.below)
+	check(card.below == "goes there" and not card.pale, "he can go there and do it: " + card.below)
 	await f.press(card)
-	check(s.target == 2 and s.ghost != MissionScreen.NONE and s.big.ask.noise == "Silent, if unseen", "one tap shows it all, and it is silent")
+	check(s.target == 2 and s.ghost != MissionScreen.NONE and s.big.ask.noise == "{silent} Silent, if nobody sees him", "one tap shows it all, and it is silent")
 	await f.wait(0.4)
 	await picture("knock-out")
 	await f.tap(s.big.get_global_rect().get_center())

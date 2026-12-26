@@ -11,7 +11,7 @@ const AGAIN := 0.3  ## Seconds. A second tap sooner than this doesn't count.
 const NONE := -1
 const GROUND: Array[String] = Plans.ON_GROUND  ## Actions that aim at a hex.
 const FOR_FRIENDS: Array[String] = ["rescue", "go", "patch"]
-const NO_CHANCE: Array[String] = ["observe", "go", "patch"]  ## It says nothing that they are sure.
+const NO_CHANCE: Array[String] = ["observe", "go", "patch", "rescue"]  ## It says nothing that they are sure.
 const BLAST := {"grenades": "blast", "trap": "blast", "charge": "blast_far", "fuse": "blast_far", "set_off": "blast_far"}
 
 var mission: Mission
@@ -481,7 +481,7 @@ func _show_job() -> void:
 
 
 func _show_card(s: Squad, now: Dictionary) -> void:
-	var state := "ready"
+	var state := "{walk}{shoot}"  # What he can still do: move and act.
 	if now.home:
 		state = "home"
 	elif now.down > 0:
@@ -493,7 +493,7 @@ func _show_card(s: Squad, now: Dictionary) -> void:
 	elif s.acted:
 		state = "done"
 	elif s.moved:
-		state = "to act"
+		state = "{shoot}"
 	(bar.soldiers[s.id] as BarCard).fill({"strength": now.strength, "below": state, "pale": s.acted or now.strength <= 0 or now.home, "warn": now.pinned or now.down > 0,
 			"hidden_now": now.hidden and now.strength > 0 and not now.home, "chosen": s.id == selected})
 
@@ -547,7 +547,7 @@ func _refresh() -> void:
 	effects.queue_redraw()
 	_show_people()
 	var left := _able().size()
-	bar.end.fill({"below": "tap again" if ending else "%d left" % left if left > 0 else "all done", "chosen": ending or (left == 0 and not busy), "pale": busy})
+	bar.end.fill({"below": "tap again" if ending else "%d can act" % left if left > 0 else "all done", "chosen": ending or (left == 0 and not busy), "pale": busy})
 	ahead.visible = ending and not busy and mission.ahead() == ""
 	signs.panels.resize(2)
 	if ahead.visible:
@@ -733,11 +733,11 @@ func _show_actions(offers: Array[Dictionary], from: int) -> void:
 				best = maxi(best, tag.chance if tag.problem == "" else 0)
 		var below: String = one.problem
 		if one.problem == "":
-			below = "SURE" if best == 100 else "%d%%" % best if best > 0 else (MissionWords.RESTS[one.action] % one.left if "%d" in MissionWords.RESTS[one.action] else MissionWords.RESTS[one.action])
+			below = "%d%%" % best if best > 0 else (MissionWords.RESTS[one.action] % one.left if "%d" in MissionWords.RESTS[one.action] else MissionWords.RESTS[one.action])
 		var goes: bool = not _close.get(one.action, {}).is_empty()  # He can, if he goes there first.
 		if goes:
-			below = "go there"
-		cards.append({"action": one.action, "heading": one.name, "below": below, "pale": one.problem != "" and not goes, "sure": best == 100, "chosen": one.action == action})
+			below = "goes there"
+		cards.append({"action": one.action, "symbol": one.action, "heading": one.name, "below": below, "pale": one.problem != "" and not goes, "sure": best == 100, "chosen": one.action == action})
 	bar.show_actions(cards)
 	for one in offers:
 		if one.action in bar.on_map and (one.problem == "" or not _close.get(one.action, {}).is_empty()) and action != one.action:
@@ -829,12 +829,12 @@ func _show_tags(from: int) -> void:
 		if (one.is_empty() and not back.has(foe.id)) or (foe.id == target and big.visible and action not in GROUND):
 			continue
 		var sure: bool = one.get("chance", 0) == 100
-		tags.append({"id": foe.id, "view": views[foe.id], "text": "" if one.is_empty() else "SURE" if sure else "%d%%" % one.chance,
-				"more": "" if one.is_empty() else MissionWords.damage(one), "sure": sure, "back": back.get(foe.id, "")})
+		tags.append({"id": foe.id, "view": views[foe.id], "text": "" if one.is_empty() else "%d%%" % one.chance,
+				"more": "" if one.is_empty() else MissionWords.damage(one, _puts_out(one)), "sure": sure, "back": back.get(foe.id, "")})
 	if action in FOR_FRIENDS:
 		for id: int in offers:
 			if id != target or not big.visible:
-				tags.append({"id": id, "view": views[id], "text": "SURE" if action == "rescue" else Plans.NAMES[action], "more": "rescue" if action == "rescue" else "", "sure": action == "rescue", "back": ""})
+				tags.append({"id": id, "view": views[id], "text": "{%s} %s" % [action, Plans.NAMES[action]], "more": "", "sure": false, "back": ""})
 	signs.tags = tags
 
 
@@ -888,7 +888,7 @@ func _show_target(s: Squad) -> void:
 		map.show_marks(marks)
 	var noise := MissionWords.noise(plan)
 	if action in ["lane", "trap", "fuse"]:
-		noise = ["Silent until it fires" if action == "lane" else "Silent until it goes off", 0]
+		noise = "{silent} Silent until it %s" % ("fires" if action == "lane" else "goes off")
 	var brings: String = MissionWords.BRINGS.get(action, "")
 	if action == "work":
 		brings = "then he must hold there" if plan.turns <= 1 else "%d turns, then he must hold there" % plan.turns
@@ -896,17 +896,26 @@ func _show_target(s: Squad) -> void:
 		brings = "back with %d, next turn" % SquadType.number("rescue", "strength")
 	elif action == "knock_out" and plan.max > 0:
 		brings = "he won't wake up"
+	elif plan.why == "hidden" and brings == "":
+		brings = "{hidden} " + ("If nobody sees him" if plan.if_unseen == 1 else "From hiding")
 	elif brings == "":
-		brings = "" if plan.why == "always" else "from hiding" if plan.why == "hidden" else plan.why
+		brings = "" if plan.why == "always" else ("{pin} " if plan.why.begins_with("pinned") else "") + plan.why
+	var letter := brings.find("} ") + 2 if brings.begins_with("{") else 0
+	brings = brings.left(letter) + brings.substr(letter, 1).to_upper() + brings.substr(letter + 1)
 	var left_behind: Array = mission.down().map(func(one_: Dictionary) -> String: return mission.soldiers[one_.id].name) if action == "leave" else []
 	var name_: String = Plans.NAMES[action]
-	var plain: bool = plan.max == 0 and action not in ["rescue", "suppress", "set_off", "knock_out"]  # Nobody would ask how sure it is.
-	big.open({"chance": name_ if plain else "SURE" if plan.chance == 100 else "%d%%" % plan.chance, "damage": MissionWords.damage(plan) if action not in ["lane", "knock_out"] or plan.max > 0 and action != "lane" else "", "action": "FINISH HIM" if action == "knock_out" and plan.max > 0 else "" if plain else name_.to_upper(),
-			"why": brings, "noise": noise[0] + (", if unseen" if action == "knock_out" and plan.if_unseen == 1 else ""), "level": noise[1], "sure": plan.chance == 100 and not plain, "unseen": plan.if_unseen == 1 and action != "knock_out", "friends": friends if left_behind.is_empty() else left_behind, "hold": "%s stays behind: hold" % MissionWords.list(left_behind) if not left_behind.is_empty() else "Hits %s too: hold" % MissionWords.list(friends),
-			"first": "Goes there first" if ghost != NONE else ""})
+	var plain: bool = plan.max == 0 and action not in ["suppress", "knock_out"]  # Nobody would ask how sure it is.
+	big.open({"chance": name_ if plain else "%d%%" % plan.chance, "damage": MissionWords.damage(plan, _puts_out(plan)) if action not in ["lane", "knock_out"] or plan.max > 0 and action != "lane" else "", "action": "FINISH HIM" if action == "knock_out" and plan.max > 0 else "" if plain else name_.to_upper(),
+			"why": brings, "noise": noise + (", if nobody sees him" if action == "knock_out" and plan.if_unseen == 1 else ""), "sure": plan.chance == 100 and not plain, "friends": friends if left_behind.is_empty() else left_behind, "hold": "%s stays behind: press and hold" % MissionWords.list(left_behind) if not left_behind.is_empty() else "Hits %s too: press and hold" % MissionWords.list(friends),
+			"first": "{walk} Goes there first" if ghost != NONE else ""})
 	bar.line = "%s is down and would be left behind. Hold the tag to do it anyway." % MissionWords.list(left_behind) if not left_behind.is_empty() else "This hits %s too. Hold the tag to do it anyway." % MissionWords.list(friends) if not friends.is_empty() else "Tap again to %s." % ("finish him" if action == "knock_out" and plan.max > 0 else MissionWords.DOES[action])
 	if action == "rescue":
 		bar.line = "Nobody shoots at %s until your next turn, but a second time down he is lost. Tap again to rescue him." % mission.soldiers[target].name
+
+
+## Whether a hit is the end of the one enemy it is for.
+func _puts_out(one: Dictionary) -> bool:
+	return one.hits.size() == 1 and one.hits[0].min >= mission.soldiers[one.hits[0].id].strength
 
 
 func _place_big() -> void:
@@ -1512,9 +1521,13 @@ func _open_menu() -> void:
 	if _slowest > 0.0:
 		lines.append(Paper.label("Last enemy turn: slowest frame %d ms, at most %d draw calls." % [roundi(_slowest), _most_calls], 21, Paper.plain, "faint"))
 	if campaign:
-		open_sheet(MissionPage.make("Menu", lines + ["Everything you do is saved at once."], [["Continue", _close_sheet], ["Leave", closed.emit], ["Break off", _ask_to_break_off]], 860.0))
+		open_sheet(MissionPage.make("Menu", lines + ["Everything you do is saved at once."], [["Continue", _close_sheet], ["Symbols", _open_key], ["Leave", closed.emit], ["Break off", _ask_to_break_off]], 860.0))
 	else:
-		open_sheet(MissionPage.make("Menu", lines + ["Breaking off ends the trial. It isn't saved."], [["Continue", _close_sheet], ["Break off", closed.emit]], 860.0))
+		open_sheet(MissionPage.make("Menu", lines + ["Breaking off ends the trial. It isn't saved."], [["Continue", _close_sheet], ["Symbols", _open_key], ["Break off", closed.emit]], 860.0))
+
+
+func _open_key() -> void:
+	open_sheet(MissionPage.make("Symbols", [SymbolKey.new()], [["Continue", _close_sheet], ["Back", _open_menu]], 860.0))
 
 
 ## It can't be undone, so it says first what it costs.

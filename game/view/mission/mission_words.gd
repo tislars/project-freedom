@@ -6,8 +6,8 @@ const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", 
 		"knife": "throw the knife", "stow": "hide the body", "climb": "climb over", "trap": "lay the tripwire", "cut_down": "shoot a hole in it", "go": "send him on", "fuse": "lay the charge", "patch": "patch him up"}
 const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.",
 		"stow": "Tap the body that has to go.", "climb": "Tap the other side.", "trap": "Tap a marked hex to lay the tripwire there.", "cut_down": "Tap a marked hex: a hole comes in what stands before it.", "fuse": "Tap a marked hex. It goes off by itself, after their second turn."}
-const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "charge", "work": "place it", "leave": "over the edge", "observe": "his orders",
-		"knife": "%d left", "stow": "next to him", "climb": "over or through", "trap": "%d left", "cut_down": "hedge or wire", "go": "a friend", "fuse": "%d left", "patch": "%d left"}
+const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "the charge", "work": "lay it here", "leave": "over the edge", "observe": "his orders",
+		"knife": "%d left", "stow": "next to him", "climb": "over or through", "trap": "%d left", "cut_down": "hedge or wire", "go": "a friend", "rescue": "back with 3", "fuse": "%d left", "patch": "%d left"}
 ## What it brings, when that isn't damage.
 const BRINGS := {"knock_out": "wakes after your next turn", "suppress": "they can't watch, and hardly shoot", "lane": "pins and stops who enters", "observe": "you learn his orders", "charge": "set it off from next turn", "fuse": "goes off in two turns, by itself", "set_off": "goes off now", "leave": "he is home", "open": "open next turn", "trap": "for who steps on it",
 		"stow": "nobody will find him", "go": "he may move once more", "patch": "3 strength back", "cut_down": "makes a hole"}
@@ -66,14 +66,19 @@ static func lamp(now: Dictionary) -> Array[String]:
 	var head: String = {"quiet": "Quiet", "suspicious": "Suspicious", "alarm": "Alarm"}[now.state]
 	var facts: PackedStringArray = []
 	if now.state == "alarm":
-		facts.append("Unseen %d of %d, then calmer" % [mini(now.unseen, now.unseen_most), now.unseen_most])
+		facts.append("{hidden} Hidden %s{to}{wonder}" % _steps(now.unseen, now.unseen_most))
 		if now.wave >= 0:
-			facts.append("Reinforcements %s" % ("come now" if now.wave == 0 else "in %d turn%s" % [now.wave, "" if now.wave == 1 else "s"]))
+			facts.append("{men} Reinforcements %s" % ("come now" if now.wave == 0 else "in %d turn%s" % [now.wave, "" if now.wave == 1 else "s"]))
 	else:
-		facts.append("Missed: %d of %d, then alarm" % [now.signs, now.signs_most])
+		facts.append("Men missed %s{to}{alert}" % _steps(now.signs, now.signs_most))
 		if now.report >= 0:
-			facts.append("Report %s" % ("after this turn" if now.report == 0 else "in %d" % now.report))
+			facts.append("{fuse} Report %s" % ("after this turn" if now.report == 0 else "in %d turn%s" % [now.report, "" if now.report == 1 else "s"]))
 	return [head, "   ".join(facts)]
+
+
+## So many of so many, as filled and open rounds.
+static func _steps(done: int, most: int) -> String:
+	return "{on}".repeat(mini(done, most)) + "{off}".repeat(maxi(0, most - done))
 
 
 ## The orders of an enemy that was observed.
@@ -146,22 +151,23 @@ static func count(list_: Array) -> int:
 	return ids.size()
 
 
-static func noise(plan: Dictionary) -> Array:
+static func noise(plan: Dictionary) -> String:
 	var most := 0
 	for one: Dictionary in plan.noise:
 		most = maxi(most, one.level)
 	if most == 0:
-		return ["Silent", 0]
-	if most == 3:
-		return ["Heard by everyone", 3]
-	return ["Heard by %s" % ("nobody you know" if plan.hears.is_empty() else str(plan.hears.size())), most]
+		return "{silent} Silent"
+	return "{ear} Heard by %s" % ("everyone" if most == 3 else "nobody you know" if plan.hears.is_empty() else str(plan.hears.size()))
 
 
-static func damage(plan: Dictionary) -> String:
+## What a hit takes, as it rises from him afterwards. `puts_out`: it is the end of him.
+static func damage(plan: Dictionary, puts_out: bool = false) -> String:
 	if plan.max == 0:
-		return "pins %d" % plan.hits.size() if plan.hits.any(func(hit: Dictionary) -> bool: return hit.pins == 1) else ""
-	var text := str(plan.max) if plan.min == plan.max else "%d-%d" % [plan.min, plan.max]
-	return text + (", pins" if plan.get("hits", []).any(func(hit: Dictionary) -> bool: return hit.pins == 1) else "")
+		return "{pin}" + (" x%d" % plan.hits.size() if plan.hits.size() > 1 else "") if plan.hits.any(func(hit: Dictionary) -> bool: return hit.pins == 1) else ""
+	if puts_out:
+		return "{out}"
+	var text := "-%d" % plan.max if plan.min == plan.max else "-%d to -%d" % [plan.min, plan.max]
+	return text + (" {pin}" if plan.get("hits", []).any(func(hit: Dictionary) -> bool: return hit.pins == 1) else "")
 
 
 ## Who can still do something, for End turn.
