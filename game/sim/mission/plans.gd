@@ -550,6 +550,8 @@ static func bar(m: Mission, s: Squad, from: int) -> Array[Dictionary]:
 static func threats(m: Mission, s: Squad, hex: int, is_low: bool) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for other in m.foes(s):
+		if other.cold > m.turn:
+			continue  # He sleeps through their turn.
 		# Who began this turn pinned gets up at its end.
 		var plan := shot(m, other, other.hex, s, hex, is_low, s.pinned == Squad.PINNED)
 		if plan.problem == "":
