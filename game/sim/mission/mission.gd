@@ -12,6 +12,8 @@ var setup: Dictionary = {}  ## How it began: "start" and "set", when there was a
 var level_id: String
 var level: Level
 var soldiers: Array[Squad] = []
+var _ghosts_when: int = 0  ## The mission as it was when the ghosts were worked out: the screen asks for them many times. Neither is saved.
+var _ghosts: Array[Dictionary] = []
 var tanks: Array[Squad] = []  ## Those of the soldiers that are a tank, also as a wreck.
 var groups: Dictionary = {}  ## Of the enemy: name -> Group
 var win: Dictionary = {}  ## What has to be done, from its data, see Job. Empty: nothing, and it never ends.
@@ -229,6 +231,14 @@ func _group_sees(g: Group, s: Squad) -> bool:
 
 ## Where each enemy you know will be after its next turn, if nothing disturbs it: {"id", "path", "hex", "facing"}.
 func ghosts() -> Array[Dictionary]:
+	var now := hash(to_dict())
+	if _ghosts_when != now:
+		_ghosts_when = now
+		_ghosts = _next_places()
+	return _ghosts
+
+
+func _next_places() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	var gone := {}
 	for s in Guards.order(self):

@@ -78,7 +78,7 @@ static func path(m: Mission, s: Squad, known_only: bool = false, gone: Dictionar
 				others.append(at)
 	Tank.take(m, taken)
 	var way := _way(m, s.hex, taken)
-	var goal := _best(m, s, way, others, m.alarm.unsearched)
+	var goal := _best(m, s, way, others)
 	if goal < 0:
 		return PackedInt32Array()
 	if goal == s.hex:
@@ -90,18 +90,21 @@ static func path(m: Mission, s: Squad, known_only: bool = false, gone: Dictionar
 
 
 ## The nearest hex from which he sees any of it. Of those he reaches this turn, where he sees the most of that house. -1 when there is none.
-static func _best(m: Mission, s: Squad, way: Reach, others: PackedInt32Array, left: PackedInt32Array) -> int:
+static func _best(m: Mission, s: Squad, way: Reach, others: PackedInt32Array) -> int:
 	var goal := -1
 	var most := 0
+	var house := -1  # One house at a time.
 	for hex: int in [s.hex] + Array(way.hexes):
 		if goal >= 0 and way.steps[hex] > s.type.speed:
 			break
 		if _is_crowded(m, hex, others):
 			continue
-		var found := _found_from(m, hex, left)
-		if goal < 0 and not found.is_empty():  # One house at a time.
-			left = PackedInt32Array(Array(left).filter(func(h: int) -> bool: return m.level.house[h] == m.level.house[found[0]]))
-			found = _found_from(m, hex, left)
+		if house < 0:
+			var any := _first_from(m, hex)
+			if any < 0:
+				continue
+			house = m.level.house[any]
+		var found := _found_from(m, hex, house)
 		if found.size() > most:
 			most = found.size()
 			goal = hex
@@ -120,15 +123,35 @@ static func _look(m: Mission, s: Squad) -> void:
 			Notice.expose(m, other)
 			Notice.know(m, s.group, other.hex, other)
 	m.look_about(s)
-	var found := _found_from(m, s.hex, m.alarm.unsearched)
+	var found := _found_from(m, s.hex)
 	m.alarm.unsearched = PackedInt32Array(Array(m.alarm.unsearched).filter(func(hex: int) -> bool: return hex not in found))
 
 
-## Where he would find someone who lies still.
-static func _found_from(m: Mission, at: int, hexes: PackedInt32Array) -> PackedInt32Array:
-	return PackedInt32Array(Array(hexes).filter(func(hex: int) -> bool:
-		var far := m.level.distance(at, hex)
-		return far == 0 or (far <= Senses.sight(m, hex) and m.sees(at, hex, true) and (far == 1 or m.level.cover(hex, at).cover == ""))))
+## Whether he would find someone who lies still on a hex.
+static func _finds(m: Mission, at: int, hex: int) -> bool:
+	var far := m.level.distance(at, hex)
+	return far == 0 or (far <= Senses.sight(m, hex) and m.sees(at, hex, true) and (far == 1 or m.level.cover(hex, at).cover == ""))
+
+
+## The first unsearched hex on which he would, or -1.
+static func _first_from(m: Mission, at: int) -> int:
+	for hex in m.alarm.unsearched:
+		if _finds(m, at, hex):
+			return hex
+	return -1
+
+
+## All of them, or only those of one house. That stays the same as long as the level and the list do, and is asked very often.
+static func _found_from(m: Mission, at: int, house: int = -1) -> PackedInt32Array:
+	var it := m.alarm
+	var now := [m.level, it.unsearched, m.tanks.map(func(t: Squad) -> int: return t.hex)]
+	if it._seen_when != now:
+		it._seen_when = now
+		it._seen_from = {}
+	var key := Vector2i(at, house)
+	if not it._seen_from.has(key):
+		it._seen_from[key] = PackedInt32Array(Array(it.unsearched).filter(func(hex: int) -> bool: return (house < 0 or m.level.house[hex] == house) and _finds(m, at, hex)))
+	return it._seen_from[key]
 
 
 static func _way(m: Mission, from: int, taken: PackedByteArray) -> Reach:
