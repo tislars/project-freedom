@@ -32,7 +32,8 @@ The level is larger than the screen.
 | Anywhere else | The preview goes. Nothing has happened |
 
 - **Counting:** move 3 taps, shoot 3, move and shoot 5, special action 3 or 4.
-- **Close combat goes there by itself.** *Storm*, *Takedown* and *Knock out* also have a tag on an enemy he can reach first. The bar then says "go there". One tap shows the place and the blow.
+- **Close combat goes there by itself.** *Storm*, *Takedown*, *Knock out* and *Pull in* also have a tag on an enemy he can reach first. The bar then says "go there". One tap shows the place and the blow.
+- ***Pull in*** shows the body, pale, on the hex where it will lie, and the line of text says so.
 - **A stone or a grenade goes to any hex in range** that he can throw to. Hexes are darker where a *known* enemy hears it or is hit. Elsewhere the bar says *"Nobody you know hears it"*. So the marks never give away an enemy you don't know. A stone on a hex next to him is a *Knock*.
 - **The old hand** has a long coat and a wide hat. A tap says *"The old hand won't leave his post, whatever he hears."*
 - **The tank** is always on the map, with its route's next place as a ghost. A tap on any part of it says what it does, and *Armoured* why a shot can't hurt it. It has no strength bar: it is whole, or it burns.
@@ -96,6 +97,7 @@ The level is larger than the screen.
 | Yours and theirs | A thin ring on the ground, and a different outline and colour of the soldier himself |
 | Route | A pencil line, one dot per turn |
 | **?** and **!** | Hand-drawn above the head, never covered |
+| A man who knows something | A small red speech balloon beside his strength. A tap says from how near a scout must observe him. What he let slip stays on the map as a name on a board: *Reserve*, *Machine gunner* |
 | The telephone | A red telephone in a round above its pole. Struck out once it is dead. A tap says what it does |
 | Where they think you are | One pale flag |
 | Too near them to slip away | Inside one red line, only when the job is done and it is an alarm |

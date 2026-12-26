@@ -128,17 +128,17 @@ func _guess(step: Array) -> float:
 			return 1.0 if int(e.chance) >= 100 else 1.45
 		"suppress", "grenade":
 			return 1.1
-		"storm", "takedown", "knock_out", "stone", "lane_fires":
+		"storm", "takedown", "knock_out", "pull", "stone", "lane_fires":
 			return 0.7
 		"side":
 			return 0.45
 		"rescued", "patch":
 			return 1.1
-		"work", "charge", "trap", "fuse", "open", "stow", "observe", "knife", "job", "wave", "alarm", "blast":
+		"work", "charge", "trap", "fuse", "open", "observe", "knife", "job", "wave", "alarm", "blast":
 			return 0.7
-		"sign", "ready", "opened", "freed", "learned", "call", "report", "home", "too_near", "go", "climb", "cut_down", "trap_fires":
+		"sign", "ready", "opened", "freed", "learned", "slipped", "call", "report", "home", "too_near", "go", "climb", "cut_down", "trap_fires":
 			return 0.45
-		"hurt", "out", "end", "down":
+		"hurt", "out", "end", "down", "dragged":
 			return 0.45
 		"mark":
 			return 0.5
@@ -266,8 +266,10 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			await _shot(e, who)
 		"suppress", "lane_fires":
 			await _burst(e, who)
-		"storm", "takedown", "knock_out":
+		"storm", "takedown", "knock_out", "pull":
 			await _strike(e, who)
+		"dragged":
+			await _dragged(e, who)
 		"grenade":
 			await _grenade(e, who)
 		"stone":
@@ -339,7 +341,7 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			sound.make("pencil")
 			effects.add("word", _breast(e.at, 190.0), {"text": "Observed", "size": 32})
 			await pause(0.6)
-		"work", "charge", "trap", "fuse", "open", "stow":
+		"work", "charge", "trap", "fuse", "open":
 			await _handwork(e, who)
 		"climb":
 			said.emit("%s climbs over" % screen.called(e.id, true))
@@ -389,6 +391,11 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			effects.add("word", _breast(e.hexes[0], 150.0), {"text": "Here", "size": 44, "colour": "ours"})
 			sound.make("paper")
 			await pause(0.7)
+		"slipped":
+			await _go_to(Array(e.hexes).map(_at) if not e.hexes.is_empty() else [_at(screen.mission.soldiers[e.id].hex)])
+			said.emit(MissionWords.slipped(screen.mission, e))
+			sound.make("paper")
+			await pause(0.8)
 		"freed":
 			await _go_to([_at(e.at)])
 			screen.join(e.id)
@@ -452,10 +459,10 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			await pause(0.7)
 
 
-## Busy with his hands: at the charge, at a wire, at a body.
+## Busy with his hands: at the charge, at a wire.
 func _handwork(e: Dictionary, who: SoldierView) -> void:
 	await _go_to([_at(e.from), _at(e.at)])
-	var what: String = {"work": "works on the big charge", "charge": "lays a charge", "trap": "lays a tripwire", "fuse": "lays a charge with a fuse", "open": "opens it: ready next turn", "stow": "hides the body"}[e.kind]
+	var what: String = {"work": "works on the big charge", "charge": "lays a charge", "trap": "lays a tripwire", "fuse": "lays a charge with a fuse", "open": "opens it: ready next turn"}[e.kind]
 	if e.kind == "work" and e.left == 0:
 		what = "has placed it. He must hold there this turn"
 	if e.get("what", "") == "telephone":
@@ -465,9 +472,6 @@ func _handwork(e: Dictionary, who: SoldierView) -> void:
 	who.take("work")
 	sound.make("pencil", 0.7)
 	await pause(0.5)
-	if e.kind == "stow" and screen.views.has(e.body):
-		var body: SoldierView = screen.views[e.body]
-		body.create_tween().tween_property(body, "modulate:a", 0.0, 0.2)
 	screen.show_things()
 	await pause(0.2)
 	who.take(screen.rest_pose(e.id))
@@ -683,7 +687,7 @@ func _burst(e: Dictionary, who: SoldierView) -> void:
 ## Storm and takedown: he leaps at him. The takedown is silent, and that is the reward.
 func _strike(e: Dictionary, who: SoldierView) -> void:
 	await _go_to([_at(e.at)])
-	said.emit("%s %s %s" % [screen.called(e.id, true), {"storm": "storms", "takedown": "takes down"}.get(e.kind, "finishes" if e.get("ends", 0) == 1 else "knocks out"), screen.called(e.target)])
+	said.emit("%s %s %s" % [screen.called(e.id, true), {"storm": "storms", "takedown": "takes down", "pull": "grabs"}.get(e.kind, "finishes" if e.get("ends", 0) == 1 else "knocks out"), screen.called(e.target)])
 	sound.hush(e.kind != "storm")
 	who.turn(e.facing)
 	who.take("strike")
@@ -699,6 +703,17 @@ func _strike(e: Dictionary, who: SoldierView) -> void:
 	who.create_tween().tween_property(who, "ground", rest, 0.14 / rate())
 	await pause(0.15)
 	who.take(screen.rest_pose(e.id))
+
+
+## The body comes along to who pulled him in.
+func _dragged(e: Dictionary, who: SoldierView) -> void:
+	if who == null:
+		return
+	said.emit("%s is pulled in" % screen.called(e.id, true))
+	sound.make("paper", 0.7)
+	who.create_tween().tween_property(who, "ground", _at(e.at), 0.3 / rate()).set_ease(Tween.EASE_OUT)
+	await pause(0.34)
+	who.ground = _at(e.at)
 
 
 func _grenade(e: Dictionary, who: SoldierView) -> void:

@@ -195,7 +195,6 @@ func test_bullets_and_hands_do_nothing() -> void:
 	var m := fresh()
 	for type: String in ["rifleman", "gunner", "scout", "engineer"]:
 		ours(m, type, 12, 5 + m.soldiers.size())
-	m.soldiers[2].learn("knife")
 	var t := tank(m, 10, 6, 3)
 	var guard := theirs(m, "enemy_rifleman", 10, 8, 3)
 	m.look_round()
@@ -204,7 +203,10 @@ func test_bullets_and_hands_do_nothing() -> void:
 			if action in Tank.HARMLESS:
 				same(m.preview(id, action, t.id).problem, "Armoured", action)
 				yes(m.act(id, action, t.id).is_empty(), "and nothing happens")
-	same(m.preview(2, "knife", t.id).problem, "Armoured", "a knife")
+	for skill: String in ["knife", "pull"]:
+		m.soldiers[2].learn(skill)
+		same(m.preview(2, skill, t.id).problem, "Armoured", skill)
+		yes(m.act(2, skill, t.id).is_empty() and not m.within_reach(2, skill).has(t.id), "and nothing happens")
 	same(m.preview(2, "observe", t.id).problem, "", "but he can observe it")
 	same(m.preview(1, "suppress", guard.id).hits.map(func(h: Dictionary) -> int: return h.id), [guard.id], "nor is it pinned beside someone who is")
 	var lane := m.lane_target(m.level.at(12, 9), 0)

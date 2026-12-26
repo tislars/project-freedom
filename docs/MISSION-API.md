@@ -30,7 +30,9 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats, hidden, noise, hears, seen_by, eyes`. For `"move"` the target is the hex |
 | `known(side)` | Who that side knows of and is still in the fight. **Draw only these enemies** |
 | `rooms(id = -1, hex = -1)` | The houses your side looks into, as if he stood on `hex` when you give one: `house`, and `unseen`, its hexes that nobody sees |
-| `within_reach(id, action)` | For `storm`, `takedown` and `knock_out`: whom he can do it to if he moves first, and from where, enemy id -> hex |
+| `within_reach(id, action)` | For `storm`, `takedown`, `knock_out` and `pull`: whom he can do it to if he moves first, and from where, enemy id -> hex |
+| `knows_something(id)` | Whether you see that this enemy can let something slip that you haven't heard yet |
+| `told()` | Enemies you only heard of: `id, hex, inside` (the house, or -1). They are in `remembered()` and have `orders()` too. Not any more once you see them, nor the reserve once it goes looking |
 | `risks(id, plan = {})` | What may go wrong that a preview doesn't promise: `lost`, ids of enemies you lost sight of who were looking at his way, `near`, ids of those who looked elsewhere but were last seen within 4 hexes of where he ends, and `later`, ids of those whose ghost comes to see him. Without a plan it is about where he stands |
 | `remembered()` | Enemies you saw before and don't see now: `id, hex, facing, turn` of the last time |
 | `objective()` | What has to be done: `kind`, `state` ("", "done", "failed"), `hexes` it is about, `get_out` 1 if everyone has to leave after it, `exits` (hexes where they can). And `count, over` (break_out), `ready` 1 when the big charge lies there (blow_up), `held`, who can be freed: `name, type, hex, facing` (free). With `unsure` 1 you don't know yet at which place it is, and `hexes` has them all, and `held` is empty. `stray`, only while there is someone: who can join you on the way, the same as `held` |
@@ -48,8 +50,9 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 
 **A plan:** (the one of `"work"` also has `turns`, how many he still has to work, before holding there for one turn of the enemy)
 - `problem`: "" when it can be done, otherwise at most two words: "Too far", "No view", "Not pinned", "Not hidden", "Not near", "Has moved", "Has acted", "None left", "No target". `tip` is a sentence that says what would help: "Storm needs a pinned enemy, or to sneak up on him. Brandt can pin him."
-- Skills of veterans are actions too, only in the bar of who learnt them. The target of `knife`, `go` and `patch` is a soldier (`targets`), of `stow`, `climb`, `trap`, `cut_down` and `fuse` a hex (`places`). `Skills.of_type(type)` gives the two to choose from: `id, name, text`. The preview of `climb` has the `eyes`, `watchers`, `threats` and `hidden` of the hex he ends up on.
+- Skills of veterans are actions too, only in the bar of who learnt them. The target of `knife`, `pull`, `go` and `patch` is a soldier (`targets`), of `climb`, `trap`, `cut_down` and `fuse` a hex (`places`). `Skills.of_type(type)` gives the two to choose from: `id, name, text`. The preview of `climb` has the `eyes`, `watchers`, `threats` and `hidden` of the hex he ends up on.
 - `chance`: 100 is certain. `why`: the one reason to show, "behind a low wall", "pinned, from the side", "hidden".
+- `lies`: only for `pull`, the hex where the body will lie.
 - `telephone`: 1, only when it breaks their telephone.
 - `if_unseen`: 1 when it is only sure while nobody you don't know of sees him. Show "if unseen". It is the one case in which the result can differ.
 - `min`, `max`: what a hit costs, never more than the strength that is left.
@@ -57,8 +60,9 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 - `watchers`: known enemies that shoot on the way: `id, at, chance, why, min, max`. `threats`: known enemies that can shoot at him there in their turn, best first, without `at` but with `knows`: 0 when that enemy won't know he is there, so it won't shoot. They count the enemies as they are now, also the one you are about to shoot. Who is out cold until after that turn is not in it.
 
 - `hidden`: 1 when he is hidden on that hex, before he acts. `eyes`: each step in red, `at, id, sees` (1 sees him, 0 notices something).
+- `hears_it`, for `observe`: 1 when he is near enough to hear what the man knows, else 0.
 - `noise`: up to two of `level, at, reach`, one for the move and one for the action. `hears`: the known enemies that hear it.
-- `seen_by`: the known enemies who will see their friend fall, for `takedown`, `knock_out`, `storm` and `knife`. They get a **!**. Not those who have one.
+- `seen_by`: the known enemies who will see their friend fall, for `takedown`, `knock_out`, `storm`, `knife` and `pull`. They get a **!**. Not those who have one.
 
 ## Do: returns a list of events
 
@@ -82,11 +86,13 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `ready` | `id`, `at`. The big charge lies there, anyone can set it off |
 | `job` | `state` "done" or "failed", when there is still a way out to go. Otherwise `end` follows at once |
 | `freed` | `id` of a new soldier of yours, `at`, `name`. Who was held, or was lost and joins you |
+| `slipped` | `id` of who talks, `about`: ids of whom he told of, `hexes`: where they are now. Empty if none of them still stands |
 | `learned` | `place`, `hexes`: now you know where the job is |
 | `home` | `id`, `at`, `how`: "edge", he walked off, "slip", he slipped away, or "carried": he was down, the job is done and no enemy is left. Nobody slips away while a friend can still be rescued. He is `is_out()` now |
 | `too_near` | `id`, `at` (his own hex): the job is done and he is hidden, but in the alarm an enemy is within `actions.leave.clear` hexes. It never says who or where |
-| `knife`, `go`, `patch` | `id`, `target`, `from`, `at`, `facing`, `left`. `patch` also has the `strength` he has now |
-| `stow`, `climb`, `trap`, `cut_down`, `fuse` | `id`, `from`, `at` (hex), `facing`, `left`. `stow` also has the `body`, the number of the enemy who isn't drawn any more. After `climb` comes a `move`, after `cut_down` an `opened`, and a fuse ends in a `blast` |
+| `knife`, `pull`, `go`, `patch` | `id`, `target`, `from`, `at`, `facing`, `left`. `patch` also has the `strength` he has now |
+| `dragged` | `id`, `from`, `at`. An enemy who was pulled in lies there now |
+| `climb`, `trap`, `cut_down`, `fuse` | `id`, `from`, `at` (hex), `facing`, `left`. After `climb` comes a `move`, after `cut_down` an `opened`, and a fuse ends in a `blast` |
 | `trap_fires` | `at`. A tripwire goes off. Those that lie there are in `m.traps` (`hex`) |
 | `lane` | `id`, `hexes`, `facing`. It lies there until your next turn, or until he is pinned |
 | `lane_fires` | `id`, `target`, `from`, `at`. Then `pinned` |
@@ -138,6 +144,7 @@ For the screen it also has `briefing` (the job in one sentence), `goal` (the sam
 - You lose when nobody of yours is left in it and the job isn't done, or nobody got home. If the job has become impossible it is "failed", and the others can still walk off.
 
 - An enemy can have `route`, its stops as [column, row] or [column, row, facing], one for each turn, starting where it stands. Or `looks`, a facing for each turn. After the last comes the first.
+- `"slips": "Gun"` lets an enemy know about all others with that name in the same set (ADR-084). At most one in a set, not where someone `tells`, another man in each set, and not one a scout can sneak up to in his first turn.
 - `"stays": true` makes a rifleman an old hand, who never leaves his post (ADR-070). He can have `looks`, but no `route` and no `role`. At most two in a set.
 - `"type": "enemy_tank"` takes up its hex and the six around it (ADR-085). Its stops and `alarm_post` need room on all sides, `test_mission_tank.gd` checks it. You always know where it is. `m.tanks` has them all, also as a wreck. A knife, a shot or a lane on it has the problem "Armoured", and so has a grenade from the wrong place. A stop with a facing is where it stands: turning takes a turn.
 - Enemies with the same `group` share what they notice. When one of them falls, the others only know it if one of them sees it.
@@ -182,6 +189,7 @@ expect losses 0
 ```
 
 - `start north` and `set 1` under `mission` choose how it begins. The routes against the second set of Halden are called `halden_b_quiet` and so on.
+- `skill Corin pull` under `mission` gives a soldier a skill, as a veteran in the campaign has.
 - `turn 3` ends turns until it is turn 3. After `#` and a space comes a remark.
 - **Going:** `move 9,8` goes there, `sneak 9,8` too but it is wrong if that is a walk, `towards 9,8` and `creep 9,8` go as far as they can this turn.
 - **Doing:** any action by the name it has in the rules: `shoot`, `suppress`, `storm`, `takedown`, `observe`, `rescue` with a soldier, `grenades`, `distract`, `charge`, `open` with a hex, `lane 9,8 0` with a direction, `work`, `leave`, and `set_off` with or without a hex.
