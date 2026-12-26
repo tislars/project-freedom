@@ -4,20 +4,18 @@ seed 1
 set 1
 turn 1
   Corin sneak 32,19 ; observe Nets
-  Harker sneak 33,19
-  Marek sneak 34,18
-  Brandt sneak 35,18
-  Vale sneak 36,18
+  Marek sneak 33,19
+  Harker sneak 35,18
 turn 2
   Corin sneak 28,19 ; observe Landing
-  Harker sneak 29,19
-  Marek sneak 31,19
+  Marek sneak 29,19
+  Harker sneak 31,19
 turn 3
-  Harker distract 22,20
+  Marek distract 22,20
   Corin sneak 28,18 ; takedown Nets
-  Marek towards 29,19
-  Vale towards 32,19
-  Brandt towards 33,19
+  Harker sneak 28,19
+  Vale towards 30,19
+  Brandt towards 32,19
 turn 4
   Harker towards 28,20 ; grenades 22,20
   Vale towards 27,19 ; grenades 22,20

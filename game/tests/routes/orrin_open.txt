@@ -6,15 +6,14 @@ turn 1
   Corin sneak 32,19 ; observe Nets
   Marek sneak 33,19
   Harker sneak 34,18
-  Brandt sneak 35,18
-  Vale sneak 36,18
 turn 2
   Corin sneak 28,19
   Marek sneak 29,19
   Harker sneak 30,19
-  Vale sneak 32,19
-  Brandt sneak 33,18
+  Vale move 35,18
+  Brandt move 36,18
 turn 3
+  Vale sneak 32,19
   Marek towards 28,18 ; open 27,17
 turn 4
   Corin observe Bank

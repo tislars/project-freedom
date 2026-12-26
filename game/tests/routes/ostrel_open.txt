@@ -1,6 +1,6 @@
-# Along the lower street behind the barn, three men taken in one turn, and straight on to the depot before the reserve is there.
+# Along the lower street behind the barn, round the man with the machine gun, and then everybody at once.
 mission ostrel
-seed 3
+seed 4
 set 0
 turn 1
   Corin sneak 15,14 ; observe Runner
@@ -14,12 +14,6 @@ turn 2
   Harker sneak 13,21
   Marek sneak 12,21
 turn 3
-  Corin sneak 22,19 ; takedown Gun
-  Vale towards 17,22 ; shoot Garden
-  Marek move 17,23 ; shoot Garden
-  Brandt suppress Runner
-  Harker move 20,22 ; storm Runner
-turn 4
 fight 14
 expect won
 expect losses 0
