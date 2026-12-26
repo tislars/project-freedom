@@ -316,7 +316,7 @@ The first full mission is [Halden bridge](missions/halden.md).
                    └────failed──> 3B Sorrel ─┘
 ```
 
-This is the first version: six missions made, five played. Later, four more come between Orrin and Brannock.
+This is the first version: seven missions made, five played. Later, more come between Orrin and Brannock.
 
 | Mission | Job |
 | --- | --- |
@@ -325,6 +325,7 @@ This is the first version: six missions made, five played. Later, four more come
 | **3A Two villages** (Ostrel) | Take the orders, in one of two villages. Observe a runner to learn which |
 | **3B The gap** (Sorrel) | Break out with three units. More patrols, because they are looking for you |
 | **4 The ferry** (Orrin) | Free a tank crew. Whether they bring the tank is decided in phase E |
+| **6B The halt** (Kestrane) | Blow up a train of ammunition. Dark lanes between long rows of wagons, and lit ones beside them. Edda, an engineer, hides in one of them. No road leads here yet |
 | **7 The road home** (Brannock) | Blow up the guns that close the road |
 
 - **A failed mission changes the road.** The way on is harder, but there is a lost soldier on it who can join you.

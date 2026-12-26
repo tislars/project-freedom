@@ -1,7 +1,7 @@
 {
   "name": "The halt", "level": "kestrane",
   "win": {"kind": "blow_up", "place": "truck"},
-  "briefing": "The ammunition we didn't get now stands on a siding at Kestrane, high in the hills. The engine that takes it to the front comes at first light.",
+  "briefing": "A train full of shells stands on a siding at Kestrane, high in the hills. The engine that takes it to the front comes at first light.",
   "goal": "Blow up the ammunition and get out",
   "won": "The hills throw the bang back for a minute. No train goes over Kestrane this spring.",
   "lost": "At first light the engine comes, and the wagons roll to the front.",
@@ -25,7 +25,7 @@
         {"name": "Lane", "type": "enemy_rifleman", "hex": [16, 17], "facing": 0, "route": [[16, 17, 0], [25, 17, 0], [25, 17, 3], [16, 17, 3], [8, 17, 3], [8, 17, 0]]},
         {"name": "Line", "type": "enemy_rifleman", "hex": [8, 12], "facing": 3, "route": [[8, 12, 3], [8, 12, 3], [16, 12, 0], [16, 12, 0]], "alarm_post": [17, 14, 3]},
         {"name": "Box", "type": "enemy_gunner", "hex": [31, 10], "facing": 3},
-        {"name": "Hill", "type": "enemy_rifleman", "hex": [27, 5], "facing": 5, "looks": [5, 0, 5, 4], "alarm_post": [26, 14, 1]},
+        {"name": "Hill", "type": "enemy_rifleman", "hex": [27, 5], "facing": 5, "looks": [5, 0, 5, 4]},
         {"name": "Road", "type": "enemy_rifleman", "hex": [36, 22], "facing": 3, "route": [[36, 22, 3], [28, 22, 3], [28, 22, 2], [36, 22, 0]], "alarm_post": [26, 19, 1]},
         {"name": "Reserve", "type": "enemy_gunner", "hex": [18, 6], "facing": 2, "role": "reserve"},
         {"name": "Reserve", "type": "enemy_rifleman", "hex": [22, 6], "facing": 1, "role": "reserve"}
