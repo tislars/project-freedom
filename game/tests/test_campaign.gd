@@ -158,8 +158,22 @@ func test_the_roads() -> void:
 		c = fresh()
 		play(c, false)
 		same(play(c, false).next, "sorrel", "failed: the harder road")
-		var page := play(c, won == 1)
-		same([page.joined, "Lena" in names(c), c.at], ["Lena" if won == 1 else "", won == 1, "orrin"], "a soldier to win there")
+		same([play(c, won == 1).joined, "Lena" in names(c), c.at], ["", false, "orrin"], "nobody met her")
+
+
+## Who waited on the way comes along if you met her and she got home.
+func test_a_soldier_to_win() -> void:
+	for became: String in ["home", "wounded", "lost"]:
+		var c := fresh()
+		c.at = "sorrel"
+		c.begin(Array(c.briefing().proposed))
+		Job._join(c.mission, {"name": "Lena", "type": "gunner", "hex": [2, 2]})
+		var page := end(c, true, {"Lena": became})
+		same([page.joined, "Lena" in names(c)], ["" if became == "lost" else "Lena", became != "lost"], became)
+		yes(not page.soldiers.any(func(d: Dictionary) -> bool: return d.name == "Lena"), "she is told of on her own")
+		if became != "lost":
+			var lena: Soldier = c.team[-1]
+			same([lena.type, lena.is_wounded, lena.missions], ["gunner", became == "wounded", 0], "as she came home")
 
 
 func test_the_last_mission_until_it_is_won() -> void:
