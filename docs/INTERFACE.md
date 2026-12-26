@@ -160,7 +160,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - **In a mission:** *Settings*, *Symbols*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.
 - **Settings:** how loud, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).
 - **The lost:** a button on the road map once somebody is, with a name, what he was, and where he stayed. Who came home wounded keeps a scar on his card, and his page says from where.
-- **Teaching:** at most one hint at a time, at most 10 words, at a place on the map, gone by doing it. No page to read.
+- **Teaching:** at most one hint at a time, at most 10 words, at a place on the map, gone by doing it. No page to read. First how to choose, move and act. Then, in any mission, once ever, what to do about a **?**, a **!**, a report and someone who is down. A tap puts those away after a second. The last one stays until nobody is down. A hint never covers a soldier or a mark: without a place for it, it waits.
 
 ## 9. Tests in the tour
 

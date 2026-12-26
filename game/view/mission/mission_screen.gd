@@ -65,6 +65,11 @@ var _held: Dictionary = {}  ## Name -> SoldierView of who can be freed.
 var _ways: Dictionary = {}  ## Soldier id -> the line of his round, in the picture.
 var _is_kept: bool = true  ## Whether the last save worked.
 var _hints: int = MissionSound.setting("hints", 0)  ## How many of the three hints have been done.
+var _told: Array = MissionSound.setting("told", [])  ## Which hints about what happens have been read: "wonder", "knows", "report" and "down".
+var _news_hint: String = ""  ## The one of those that is on the map now.
+var _news_since: float = 0.0
+var _saw_down: bool = false  ## The hint about a rescue was there, and stays until nobody is down.
+var _reporters: PackedInt32Array = []  ## Who reported in the last enemy turn.
 
 
 func _init() -> void:
@@ -192,6 +197,8 @@ func _first_look() -> void:
 
 
 func _on_moved() -> void:
+	if not busy:  # A hint may be about someone who comes into view, or goes out of it.
+		_show_hint()
 	signs.queue_redraw()
 	effects.queue_redraw()
 	_place_big()
@@ -981,6 +988,7 @@ func _on_portrait(id: int) -> void:
 	if busy:
 		_hurry()
 		return
+	_has_read()
 	var was := selected
 	select(id)
 	if was == id or not room().grow(-24).encloses(signs.body(views[id])):
@@ -1034,6 +1042,7 @@ func _on_action(which: String) -> void:
 	if busy:
 		_hurry()
 		return
+	_has_read()
 	if selected == NONE:
 		return
 	var from := ghost if ghost != NONE else -1
@@ -1071,6 +1080,7 @@ func _on_end_turn() -> void:
 	if busy:
 		_hurry()
 		return
+	_has_read()
 	if mission.over != "":
 		return
 	if ending and _is_again():
@@ -1125,6 +1135,7 @@ func _on_big() -> void:
 	if busy:
 		_hurry()
 	elif target != NONE and _is_again():
+		_has_read()
 		_act()
 
 
@@ -1132,6 +1143,7 @@ func _on_tap(ground: Vector2, picture: Vector2) -> void:
 	if busy:
 		_hurry()
 		return
+	_has_read()
 	if mission.over != "":
 		return
 	var hex := mission.level.hex_at(Vector2i(ground))
@@ -1350,6 +1362,7 @@ func _play(events: Array[Dictionary], theirs: bool = false) -> void:
 	_forget()
 	_refresh()
 	if theirs:
+		_reporters = PackedInt32Array(events.filter(func(e: Dictionary) -> bool: return e.kind == "report").map(func(e: Dictionary) -> int: return e.id))
 		_slowest = 0.0
 		_most_calls = 0
 		_drawn_at = Time.get_ticks_usec()
@@ -1557,11 +1570,24 @@ func _ask_to_break_off() -> void:
 # --- Hints ---
 
 
-## At most one at a time, on the map, and gone for good once it has been done.
+## At most one at a time, on the map, and gone for good once it has been done or read. What just happened goes before how to do something.
 func _show_hint() -> void:
 	signs.hint = {}
 	signs.queue_redraw()
-	if busy or is_instance_valid(_sheet) or mission.over != "" or _hints >= 3:
+	if _saw_down and mission.down().is_empty():
+		_saw_down = false
+		_tell("down")
+	if busy or is_instance_valid(_sheet) or mission.over != "":
+		return
+	var news := _find_news()
+	if news.get("key", "") != _news_hint:
+		_news_hint = news.get("key", "")
+		_news_since = _clock
+	if not news.is_empty():
+		_saw_down = _saw_down or news.key == "down"
+		signs.hint = {"text": news.text, "near": views[news.id], "above": 78 if news.key == "report" else 20}  # The word "Reports" is still there.
+		return
+	if _hints >= 3:
 		return
 	if _hints == 0 and selected == NONE and not ending:
 		var able := _able()  # The first is the scout, who can show how to sneak.
@@ -1573,7 +1599,6 @@ func _show_hint() -> void:
 		for tag in signs.tags:
 			if tag.text != "":
 				signs.hint = {"text": "Your chance to hit. Tap it, then tap again.", "tag": tag.id}
-	signs.queue_redraw()
 
 
 ## The next hint, once this one has been done: 1 someone is chosen, 2 someone has moved, 3 someone has acted.
@@ -1581,3 +1606,32 @@ func _learnt(step: int) -> void:
 	if step > _hints:
 		_hints = step
 		MissionSound.keep("hints", _hints)
+
+
+## Something that happened for the first time, to someone in view: {"key", "id", "text"}. Empty when there is nothing to tell.
+func _find_news() -> Dictionary:
+	if _told.size() >= MissionWords.FIRST_TIMES.size():
+		return {}
+	var who := {"down": mission.down().map(func(one: Dictionary) -> int: return one.id), "report": Array(_reporters), "knows": [], "wonder": []}
+	if not mission.soldiers.any(func(s: Squad) -> bool: return s.side == Squad.OURS and not s.is_out()):
+		who.down = []  # Nobody is left to rescue him.
+	for s in _foes():
+		if s.group.mark != "" and not s.is_cold():
+			who["knows" if s.group.mark == "!" else "wonder"].append(s.id)
+	for key: String in MissionWords.FIRST_TIMES:
+		for id: int in who[key] if key not in _told else []:
+			if views.has(id) and shown[id].known and not (key == "report" and mission.soldiers[id].is_out()) and room().grow(-30).has_point(signs.body(views[id]).get_center()):
+				return {"key": key, "id": id, "text": MissionWords.first_time(key, mission.lamp())}
+	return {}
+
+
+## A tap puts away what was told, if there was time to read it. Only a rescue puts away the one about a rescue.
+func _has_read() -> void:
+	if _news_hint not in ["", "down"] and signs.hint_rect.has_area() and _clock - _news_since >= 1.0:
+		_tell(_news_hint)
+
+
+func _tell(key: String) -> void:
+	_news_hint = ""
+	_told.append(key)
+	MissionSound.keep("told", _told)

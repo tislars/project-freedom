@@ -318,7 +318,7 @@ This is the first version: six missions made, five played. Later, four more come
 
 | Mission | Job |
 | --- | --- |
-| **1 The mill** (Millbrook) | A short lesson: three units, three groups. Take the mill |
+| **1 The mill** (Millbrook) | A short lesson of 5 to 7 turns: three units against a loner, one on his round, a machine gunner in the yard and one inside the mill. Take the mill. No alarm yet |
 | **2 Halden bridge** | Blow up the bridge |
 | **3A Two villages** (Ostrel) | Take the orders, in one of two villages. Observe a runner to learn which |
 | **3B The gap** (Sorrel) | Break out with three units. More patrols, because they are looking for you |

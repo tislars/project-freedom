@@ -12,6 +12,16 @@ const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexe
 const BRINGS := {"knock_out": "wakes after your next turn", "suppress": "they can't watch, and hardly shoot", "lane": "pins and stops who enters", "observe": "you learn his orders", "charge": "set it off from next turn", "fuse": "goes off in two turns, by itself", "set_off": "goes off now", "leave": "he is home", "open": "open next turn", "trap": "for who steps on it",
 		"stow": "nobody will find him", "go": "he may move once more", "patch": "3 strength back", "cut_down": "makes a hole"}
 
+## What to know when something happens for the first time, the most urgent first. At most 10 words.
+const FIRST_TIMES := {"down": "Bring a friend next to him, to rescue him.", "knows": "He knows. Stop him, or get out of his sight.", "wonder": "He noticed something and comes to look. Stay hidden.", "report": "They report every %d turns. A missing man is noticed."}
+
+
+## `lamp` is that of the mission: someone who knows can still call the others while there is no alarm.
+static func first_time(key: String, lamp_: Dictionary) -> String:
+	if key == "knows" and lamp_.get("state", "alarm") != "alarm":
+		return "He knows, and will call the others. Stop him first."
+	return FIRST_TIMES[key] % int(Alarm.numbers.report) if key == "report" else FIRST_TIMES[key]
+
 
 static func list(names: Array) -> String:
 	if names.size() < 2:
