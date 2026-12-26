@@ -257,7 +257,7 @@ func test_scars_stay() -> void:
 	same(c.scars("Harker"), [], "he was never hurt")
 
 
-func test_lost_is_lost_and_command_sends_four() -> void:
+func test_lost_is_lost_and_command_sends_some() -> void:
 	var c := fresh()
 	same(c.can_call().size(), 0, "nobody is missing")
 	same(c.call_in("rifleman"), "", "so nobody comes")
@@ -266,7 +266,7 @@ func test_lost_is_lost_and_command_sends_four() -> void:
 	same([names(c), c.lost], [["Vale", "Brandt", "Marek", "Ansel"], [{"name": "Corin", "type": "scout", "mission": "millbrook"}, {"name": "Harker", "type": "rifleman", "mission": "millbrook"}] as Array[Dictionary]], "gone")
 	same(Array(c.can_call()), ["scout", "rifleman", "gunner", "engineer"], "command can send any")
 	same([c.call_in("enemy_rifleman"), c.call_in("scout"), c.call_in("rifleman"), c.call_in("rifleman")], ["", "Tully", "Wren", ""], "until there are six")
-	same([c.replacements, c.roster()[-1].missions, c.roster()[-1].strength], [2, 0, 10], "green, but as good as anyone")
+	same([c.replacements, c.roster()[-1].missions, c.roster()[-1].strength], [int(c.data.replacements) - 2, 0, 10], "green, but as good as anyone")
 
 
 func test_a_veteran_chooses_one_skill_for_good() -> void:
@@ -365,6 +365,7 @@ func test_it_ends_badly_with_fewer_than_three() -> void:
 	same([c.over, c.briefing().problem], ["", "Call for replacements first"], "two, but command can help")
 	for i in 4:
 		yes(c.call_in("rifleman") != "", "here they come")
+	c.replacements = 0  # Say the others were called before.
 	same([c.replacements, c.can_call().size(), c.team.size()], [0, 0, 6], "no more")
 	play(c, false, {}, ["Marek", "Ansel", "Tully"])
 	play(c, true, {"Marek": "lost", "Ansel": "lost", "Tully": "lost", "Wren": "lost"}, ["Marek", "Ansel", "Tully", "Wren", "Osric"])

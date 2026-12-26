@@ -360,7 +360,7 @@ This is the first version: ten missions made, seven played.
 | **Engineer** | **Time fuse** | Lay one of your charges next to you. It goes off by itself at the end of the enemy's next turn but one, and nobody can hurry or stop it | 0, then 3 |
 | | **Patch up**, 2 per mission | A friend next to you who still stands gets 3 strength back, never above full | 0 |
 
-- **Replacements.** Command can send four green units in the whole campaign. They fight as well as anyone, but have no skill and no history. You choose their type. They only come in the place of someone who is lost, so until there are six again.
+- **Replacements.** Command can send six green units in the whole campaign. They fight as well as anyone, but have no skill and no history. You choose their type. They only come in the place of someone who is lost, so until there are six again.
 - **It ends badly** only with fewer than three units, also counting the replacements that are left.
 - **Play another way.** A finished mission can be played again with the units you had then, as they were then, against other routes. If they had rested, it starts suspicious again. You choose again who goes. It changes nothing in the campaign.
 
