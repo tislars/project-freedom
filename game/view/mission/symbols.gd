@@ -39,6 +39,7 @@ const SHAPES := {
 	"off": [["ring", 0, 0, 6.5]],
 	"alert": [["ring", 0, 0, 11], ["line", 0, -6, 0, 1], ["dot", 0, 5.5, 1.8]],
 	"wonder": [["ring", 0, 0, 11], ["line", -3.5, -3.5, -1.5, -6.5, 2, -6.5, 4, -3.5, 0, 0, 0, 2], ["dot", 0, 6, 1.6]],
+	"phone": [["area", -12, -2, -11, -8, -5, -11, 5, -11, 11, -8, 12, -2, 6, -2, 5, -6, -5, -6, -6, -2], ["area", -4, -4, 4, -4, 10, 10, -10, 10], ["line", 0, -4, 0, -7]],
 	"men": [["dot", -5, -6, 4], ["area", -11, 10, -10, 1, -5, -1, 0, 1, 1, 10], ["line", 7, -6, 7, 4], ["line", 2.5, -1, 11.5, -1]],
 }
 const ROOM := 1.12  ## How wide a symbol is in a text, as a part of the size of its letters.
@@ -62,6 +63,11 @@ static func draw(on: Ink, name: String, at: Vector2, size: float, colour: Color)
 			Paper.ear(on, at, size, colour)
 			if name == "silent":
 				on.draw_line(at + Vector2(-0.45, 0.45) * size, at + Vector2(0.45, -0.45) * size, colour, maxf(2.0, size * 0.11))
+			return
+		"phone_cut":
+			draw(on, "phone", at, size, colour)
+			for wide_: float in [0.3, 0.11]:  # On a rim of paper, or it is lost in the black.
+				on.draw_line(at + Vector2(-0.5, 0.5) * size, at + Vector2(0.5, -0.5) * size, Paper.of("sheet") if wide_ > 0.2 else colour, maxf(2.0, size * wide_))
 			return
 	var k := size / 24.0
 	var line := maxf(1.8, size * 0.1)

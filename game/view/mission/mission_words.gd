@@ -4,7 +4,7 @@ extends RefCounted
 
 const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", "takedown": "take him down", "knock_out": "knock him out", "grenades": "throw", "distract": "throw the stone", "lane": "lay the lane", "rescue": "rescue him", "observe": "watch him and learn his orders", "charge": "lay the charge", "open": "open it", "set_off": "set it off", "work": "work on the big charge", "leave": "leave",
 		"knife": "throw the knife", "stow": "hide the body", "climb": "climb over", "trap": "lay the tripwire", "cut_down": "shoot a hole in it", "go": "send him on", "fuse": "lay the charge", "patch": "patch him up"}
-const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look. Right next to him he only knocks.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.",
+const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look. Right next to him he only knocks.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open or cut.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.",
 		"stow": "Tap the body that has to go.", "climb": "Tap the other side.", "trap": "Tap a marked hex to lay the tripwire there.", "cut_down": "Tap a marked hex: a hole comes in what stands before it.", "fuse": "Tap a marked hex. It goes off by itself, after their second turn."}
 const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "the charge", "work": "lay it here", "leave": "over the edge", "observe": "his orders",
 		"knife": "%d left", "stow": "next to him", "climb": "over or through", "trap": "%d left", "cut_down": "hedge or wire", "go": "a friend", "rescue": "back with 3", "fuse": "%d left", "patch": "%d left"}
@@ -79,10 +79,14 @@ static func lamp(now: Dictionary) -> Array[String]:
 		facts.append("{hidden} Hidden %s{to}{wonder}" % _steps(now.unseen, now.unseen_most))
 		if now.wave >= 0:
 			facts.append("{men} Reinforcements %s" % ("come now" if now.wave == 0 else "in %d turn%s" % [now.wave, "" if now.wave == 1 else "s"]))
+		elif now.cut == 1:
+			facts.append("{phone_cut} No reinforcements")
 	else:
 		facts.append("Men missed %s{to}{alert}" % _steps(now.signs, now.signs_most))
 		if now.report >= 0:
 			facts.append("{fuse} Report %s" % ("after this turn" if now.report == 0 else "in %d turn%s" % [now.report, "" if now.report == 1 else "s"]))
+		if now.cut == 1:
+			facts.append("{phone_cut}")
 	return [head, "   ".join(facts)]
 
 
@@ -178,6 +182,13 @@ static func damage(plan: Dictionary, puts_out: bool = false) -> String:
 		return "{out}"
 	var text := "-%d" % plan.max if plan.min == plan.max else "-%d to -%d" % [plan.min, plan.max]
 	return text + (" {pin}" if plan.get("hits", []).any(func(hit: Dictionary) -> bool: return hit.pins == 1) else "")
+
+
+## Their telephone, when it is tapped.
+static func telephone(m: Mission) -> String:
+	if m.level.is_cut_off:
+		return "Their telephone is dead." + (" But the reinforcements were called before that." if m.lamp().get("wave", -1) >= 0 else " Nobody can call reinforcements.")
+	return "Their telephone. In the alarm it calls reinforcements. An engineer cuts it with Open, any blast breaks it."
 
 
 ## Who can still do something, for End turn.

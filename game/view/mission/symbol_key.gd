@@ -11,7 +11,8 @@ const MEANS: Array[Array] = [
 	["pin", "Pinned: crawls, hardly hits", "ink"], ["wonder", "Suspicious: comes to look", "theirs"],
 	["out", "A hit puts him out for good", "ink"], ["alert", "Alarmed: knows where you are", "theirs"],
 	["knock_out", "Out cold: he will wake up", "ink"], ["hatched", "Red lines: they see you here", "theirs"],
-	["men", "Reinforcements", "ink"], ["dotted", "Red dots: they notice you here", "theirs"]]
+	["men", "Reinforcements", "ink"], ["dotted", "Red dots: they notice you here", "theirs"],
+	["phone", "Telephone: calls them in the alarm", "theirs"], ["phone_cut", "It is cut: no reinforcements", "ink"]]
 
 
 func _init() -> void:

@@ -335,6 +335,7 @@ func show_things() -> void:
 			"gone":
 				for hex: int in one.hexes:
 					ink.things.append({"kind": "gone", "at": Vector2(mission.level.centre(hex))})
+	signs.phone = {} if mission.level.telephone < 0 or mission.alarm == null else {"at": LevelProjection.to_picture(Vector2(mission.level.centre(mission.level.telephone)), 560.0), "cut": mission.level.is_cut_off}
 	for one: Dictionary in mission.charges:
 		ink.things.append({"kind": "big" if one.job == 1 else "charge", "at": Vector2(mission.level.centre(one.hex))})
 	for one: Dictionary in mission.traps:
@@ -914,11 +915,13 @@ func _show_target(s: Squad) -> void:
 		brings = "{hidden} " + ("If nobody sees him" if plan.if_unseen == 1 else "From hiding")
 	elif brings == "":
 		brings = "" if plan.why == "always" else ("{pin} " if plan.why.begins_with("pinned") else "") + plan.why
+	if plan.has("telephone"):
+		brings = "{phone_cut} no reinforcements" + (" from next turn" if action == "open" else "" if action in ["grenades", "set_off"] else " once it goes off")
 	var letter := brings.find("} ") + 2 if brings.begins_with("{") else 0
 	brings = brings.left(letter) + brings.substr(letter, 1).to_upper() + brings.substr(letter + 1)
 	var left_behind: Array = mission.down().map(func(one_: Dictionary) -> String: return mission.soldiers[one_.id].name) if action == "leave" else []
 	var knocks := Plans.is_knock(mission, action, target, plan.from)
-	var name_: String = "Knock" if knocks else Plans.NAMES[action]
+	var name_: String = "Knock" if knocks else "Cut" if action == "open" and plan.has("telephone") else Plans.NAMES[action]
 	var plain: bool = plan.max == 0 and action not in ["suppress", "knock_out"]  # Nobody would ask how sure it is.
 	big.open({"chance": name_ if plain else "%d%%" % plan.chance, "damage": MissionWords.damage(plan, _puts_out(plan)) if action not in ["lane", "knock_out"] or plan.max > 0 and action != "lane" else "", "action": "FINISH HIM" if action == "knock_out" and plan.max > 0 else "" if plain else name_.to_upper(),
 			"why": brings, "noise": noise + (", if nobody sees him" if action == "knock_out" and plan.if_unseen == 1 else ""), "sure": plan.chance == 100 and not plain, "friends": friends if left_behind.is_empty() else left_behind, "hold": "%s stays behind: press and hold" % MissionWords.list(left_behind) if not left_behind.is_empty() else "Hits %s too: press and hold" % MissionWords.list(friends),
@@ -927,7 +930,9 @@ func _show_target(s: Squad) -> void:
 	if action == "distract":
 		bar.line = "%sTap again to %s." % ["Nobody you know hears it. " if plan.hears.is_empty() else "", "knock" if knocks else "throw the stone"]
 	elif action == "grenades" and plan.hits.is_empty():
-		bar.line = "It hits nobody you know. Tap again to throw."
+		bar.line = "It breaks their telephone. Tap again to throw." if plan.has("telephone") else "It hits nobody you know. Tap again to throw."
+	elif action == "open" and plan.has("telephone"):
+		bar.line = "At their next report they miss it, and come to look. Tap again to cut it."
 	if action == "rescue":
 		bar.line = "Nobody shoots at %s until your next turn, but a second time down he is lost. Tap again to rescue him." % mission.soldiers[target].name
 
@@ -1167,6 +1172,8 @@ func _on_tap(ground: Vector2, picture: Vector2) -> void:
 		_on_action(button)
 		return
 	var who := _who_at(picture, hex)
+	if who == NONE and signs.is_phone_at(view.to_screen(picture)):
+		hex = mission.level.telephone
 	if who == NONE:
 		_tap_ground(hex)
 	elif mission.soldiers[who].is_down():
@@ -1278,6 +1285,11 @@ func _hex_for(id: int) -> int:
 func _tap_ground(hex: int) -> void:
 	ending = false
 	studied = NONE
+	var is_phone := hex >= 0 and hex == mission.level.telephone and mission.alarm != null
+	if is_phone and not (selected != NONE and action in GROUND and hex in _places):
+		_refresh()
+		bar.line = MissionWords.telephone(mission)
+		return
 	if selected == NONE:
 		_refresh()
 		return
