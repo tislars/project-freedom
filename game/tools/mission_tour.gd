@@ -791,6 +791,7 @@ func _get_clear() -> void:
 		m.alarm.state = Alarm.ALARM
 		m.alarm.heard = m.turn
 		m.soldiers[2].group.mark = "!"
+		m.soldiers[1].pinned = Squad.PINNED  # He shows both signs.
 		m.look_round())
 	s._sync()
 	s._refresh()
