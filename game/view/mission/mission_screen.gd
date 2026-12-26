@@ -429,6 +429,8 @@ func _show_job() -> void:
 				ink.exits.append({"at": Vector2(mission.level.centre(hex)), "way": _way_off(hex)})
 			@warning_ignore("integer_division")
 			notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(hexes[hexes.size() / 2]))), "text": "Way out" if mission.level.edges.size() == 1 else "Way out, %s" % id})
+	if not about.get("held", []).is_empty() and mission.win.has("place"):
+		notes.pop_front()  # The names of who is held there say enough.
 	for one: Dictionary in about.get("held", []):
 		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), 60.0), "text": "%s, held here" % one.name})
 	for one: Dictionary in about.get("stray", []):
@@ -462,6 +464,7 @@ func _refresh() -> void:
 	_places = PackedInt32Array()
 	signs.tags = []
 	signs.steps = []
+	signs.seen = []
 	signs.big = Rect2()
 	signs.wedges = {}
 	effects.aim = PackedVector2Array()
@@ -698,6 +701,25 @@ func _show_ghost(s: Squad) -> void:
 	_show_senses()
 
 
+## The parts of a path in their view, from halfway the step before to halfway the step after. `at` is hex -> 1 they see him, 0 they notice something.
+func _seen_parts(path: Array, at: Dictionary) -> Array[Dictionary]:
+	var points := path.map(func(hex: int) -> Vector2: return LevelProjection.to_picture(Vector2(mission.level.centre(hex))))
+	var parts: Array[Dictionary] = []
+	for sure: int in [0, 1]:
+		var way := PackedVector2Array()
+		for i in range(1, points.size() + 1):
+			if i < points.size() and at.get(path[i], -1) == sure:
+				if way.is_empty():
+					way.append((points[i - 1] + points[i]) / 2.0)
+				way.append(points[i])
+				if i < points.size() - 1:
+					way.append((points[i] + points[i + 1]) / 2.0)
+			elif not way.is_empty():
+				parts.append({"way": way, "sees": sure})
+				way = PackedVector2Array()
+	return parts
+
+
 ## Eyes on steps in red, and how far it is heard.
 func _show_senses() -> void:
 	var steps: Array[Dictionary] = []
@@ -707,10 +729,7 @@ func _show_senses() -> void:
 	for hex: int in at:
 		steps.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(hex))), "sees": at[hex]})
 	signs.steps = steps
-	ink.seen = {}
-	for i: int in plan.path.size():
-		if at.has(plan.path[i]):
-			ink.seen[i] = at[plan.path[i]]
+	signs.seen = _seen_parts(Array(plan.path), at)
 	ink.noises = []
 	for one: Dictionary in plan.noise:
 		if one.level < 3:
@@ -1241,6 +1260,7 @@ func _after() -> void:
 	if mission.over != "":
 		selected = NONE
 		_refresh()
+		bar.hide()  # Nothing to do there any more, and the page has the same faces.
 		_finish()
 		return
 	if selected != NONE and (mission.soldiers[selected].acted or mission.soldiers[selected].is_out()):

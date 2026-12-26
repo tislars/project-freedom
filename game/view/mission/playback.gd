@@ -11,6 +11,7 @@ const FAST := 3.0
 const OWN_LIMIT := 2.3  ## Seconds that your own action takes at most.
 const THEIR_LIMIT := 8.5  ## The same for the enemy's turn.
 const MARCH := 2.4  ## The longest that anyone walks in one go.
+const CROWDS: Array[String] = ["spotted", "call", "report", "home"]  ## Of these, some in a row are shown at once.
 const FREE_KINDS: Array[String] = ["move", "turn", "spotted", "lost", "hidden", "free", "watch", "side"]  ## In the enemy's turn these happen side by side.
 
 var screen: MissionScreen
@@ -21,10 +22,12 @@ var sound: MissionSound
 var playing: bool = false
 var hurried: bool = false
 var took: float = 0.0  ## Seconds that the last one took.
+var kinds: Array = []  ## Of the events it played last, for the tour.
 var shots: Array[Dictionary] = []  ## The shots at yours since your turn ended, for the lines that stay.
 
 var _pace: float = 1.0
 var _home: Vector2  ## Where the player was looking.
+var _stays: bool = false  ## The view doesn't move now.
 var _went: bool = false
 
 
@@ -58,6 +61,7 @@ func play(events: Array[Dictionary], theirs: bool = false) -> void:
 	playing = true
 	hurried = false
 	took = 0.0
+	kinds = events.map(func(e: Dictionary) -> String: return e.kind)
 	_went = false
 	_home = view.looks_at()
 	_walk_speed = {}
@@ -68,7 +72,7 @@ func play(events: Array[Dictionary], theirs: bool = false) -> void:
 	var long := 0.0
 	for step in steps:
 		long += _guess(step)
-	_pace = clampf(long / (THEIR_LIMIT if theirs else OWN_LIMIT), 1.0, 2.4)
+	_pace = clampf(long / (THEIR_LIMIT if theirs else OWN_LIMIT), 1.0, 3.0)
 	_apply_rate()
 	for step in steps:
 		if step.size() == 1 and step[0].kind not in FREE_KINDS and step[0].kind != "mark":
@@ -98,7 +102,7 @@ func _steps(events: Array[Dictionary], theirs: bool) -> Array[Array]:
 			if free and last.kind in FREE_KINDS and last.kind != "side" and e.kind != "side":
 				steps[-1].append(e)
 				continue
-			if e.kind == "mark" and last.kind == "mark" and e.mark == last.mark:
+			if e.kind == "mark" and last.kind == "mark" and e.mark == last.mark or e.kind == last.kind and e.kind in CROWDS:
 				steps[-1].append(e)
 				continue
 		steps.append([e])
@@ -107,6 +111,8 @@ func _steps(events: Array[Dictionary], theirs: bool) -> Array[Array]:
 
 ## About how long a step takes, to see whether everything fits.
 func _guess(step: Array) -> float:
+	if step.size() > 1 and step[0].kind in CROWDS and step.all(func(one: Dictionary) -> bool: return one.kind == step[0].kind):
+		return _guess([step[0]]) + 0.38
 	if step.size() > 1 and step[0].kind != "mark":
 		var each := {}
 		for e: Dictionary in step:
@@ -171,11 +177,15 @@ func _together(step: Array, theirs: bool) -> void:
 			if at.distance_to(view.looks_at()) < middle.distance_to(view.looks_at()):
 				middle = at
 		await _go_to([middle])
+	if step.size() > 1 and step[0].kind in CROWDS and step.all(func(e: Dictionary) -> bool: return e.kind == step[0].kind):
+		await _go_to(step.map(func(e: Dictionary) -> Vector2: return _at(e.at)))
+	_stays = true  # Not each to his own place.
 	var left := [rows.size()]
 	for id: int in rows:
 		_row(rows[id], theirs, left)
 	while left[0] > 0:
 		await _tick
+	_stays = false
 
 
 func _row(row: Array, theirs: bool, left: Array) -> void:
@@ -224,7 +234,7 @@ func _breast(hex: int, high: float = 95.0) -> Vector2:
 
 ## Brings these places into view, if they aren't.
 func _go_to(places: Array) -> void:
-	if view.is_held():
+	if view.is_held() or _stays:
 		return
 	var room := screen.room().grow(-70)
 	var sum := Vector2.ZERO

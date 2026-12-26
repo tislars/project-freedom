@@ -4,9 +4,7 @@
 
 You lead a handful of soldiers behind enemy lines, in a fictional war between the 1920s and 1950s. They don't know you are there. Sneak past, set an ambush or walk in shooting: every mission can be done in several ways.
 
-**The game is being rebuilt into this.** The latest release, v0.8, is still the old game, in which both sides plan in secret.
-
-**Status:** the new design is written, nothing of it is built yet. The APK of v0.8 is under Releases. `make help` lists the build commands (needs Docker).
+**Status:** the first campaign is being built, see the [plan](docs/PLAN.md). The latest release, v0.8, is still the old game, in which both sides plan in secret. That game is only at tag `v0.8` now. `make help` lists the build commands (needs Docker).
 
 | Document | Contents |
 | --- | --- |

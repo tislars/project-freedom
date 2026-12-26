@@ -1,6 +1,6 @@
 class_name MissionSound
 extends Node
-## The sounds of the mission screen, from view/sounds. The files come from the old game, this class doesn't.
+## The sounds of the mission screen, from view/sounds.
 
 const MIX := {"rifles": [3, -7.0], "burst": [3, -10.0], "mg": [3, -5.0], "shells": [3, -4.0], "drum": [2, -9.0], "paper": [2, -13.0], "pencil": [3, -17.0], "distant": [3, -21.0], "wind": [1, -25.0]}
 const GUNS := {"rifleman": "rifles", "engineer": "rifles", "scout": "burst", "gunner": "mg"}
@@ -44,7 +44,6 @@ func hush(on: bool) -> void:
 	_hush.tween_property(_players.wind, "volume_db", -45.0 if on else MIX.wind[1], 0.25 if on else 1.2)
 
 
-## The settings are shared with the rest of the game.
 static func setting(key: String, otherwise: Variant) -> Variant:
 	var file := ConfigFile.new()
 	file.load("user://settings.cfg")

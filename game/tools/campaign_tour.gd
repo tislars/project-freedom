@@ -33,6 +33,66 @@ func play() -> void:
 	CampaignSave.erase()
 
 
+## The part `ending`: the last mission, won and then the whole campaign is, and a campaign that is lost.
+func play_ending() -> void:
+	await _home_again()
+	await _too_few()
+	hand._limits()
+	CampaignSave.erase()
+
+
+## A campaign that has come as far as this mission, with these soldiers. Chosen so that they walk the routes of the written way.
+func _at(id: String, names: Array, replacements: int = 4) -> void:
+	var c := Campaign.fresh(1)
+	c.at = id
+	c.replacements = replacements
+	c.team = c.team.filter(func(one: Soldier) -> bool: return one.name in names)
+	while posmod(Odds.draw(c.seed_number, 1), 2) != 0:
+		c.seed_number += 1
+	CampaignSave.erase()
+	CampaignSave.write(c)
+	start.home()
+	await f.wait(0.3)
+	await press("Continue")
+	await press("Choose who goes")
+	await press("Start")
+	await in_mission()
+
+
+func _home_again() -> void:
+	await _at("brannock", ["Corin", "Harker", "Vale", "Brandt", "Marek", "Ansel"])
+	await hand.picture("last")
+	await hand.follow("brannock_quiet")
+	await f.wait(0.5)
+	check(hand.s.mission.over == "won", "the last mission is won: %s, turn %d" % [hand.s.mission.over, hand.s.mission.turn])
+	await hand.picture("last-won")
+	await press("Go on")
+	await hand.picture("over-won")
+	check(start._campaign.over == "won" and start._screen.buttons.keys() == ["Home"], "and they are home")
+	await press("Home")
+	await hand.picture("home-over")
+	check(start._screen is Home and start._screen.buttons.has("The road you took") and not start._screen.buttons.has("Continue"), "the home page says so")
+
+
+## Three are left and nobody can be sent: one more lost, and it ends.
+func _too_few() -> void:
+	await _at("brannock", ["Corin", "Harker", "Marek"], 0)
+	hand.s.mission.soldiers[1].strength = 0  # Down, as if he had been hit.
+	hand.s.mission.soldiers[1].down_till = 4
+	hand.s._sync()
+	hand.s._refresh()
+	await f.press(hand.s.menu)
+	await press("Break off")
+	await press("Break off")
+	await hand.picture("last-lost")
+	await press("Go on")
+	await hand.picture("over-lost")
+	check(start._campaign.over == "lost" and start._campaign.lost.size() == 1, "with two left it is over: %s" % [start._campaign.lost])
+	await press("Home")
+	await press("New campaign")
+	check(start._screen is MissionScreen and start._campaign.history.is_empty(), "a new one begins at once")
+
+
 func press(text: String) -> void:
 	var buttons: Dictionary = start._screen.buttons if not start._screen is MissionScreen else hand.s._sheet.buttons
 	check(buttons.has(text), "there is a button: " + text)
@@ -57,7 +117,7 @@ func _begin() -> void:
 	start.home()
 	await f.wait(0.3)
 	await hand.picture("first")
-	check(start._screen.buttons.keys() == ["Begin", Home.OLD], "the first time there is only Begin, and the old battles: %s" % [start._screen.buttons.keys()])
+	check(start._screen.buttons.keys() == ["Begin", Home.TRIALS], "the first time there is only Begin, and the trials: %s" % [start._screen.buttons.keys()])
 	for n in 1000:  # Chance decides which routes they walk. The written ways are for the first set of both missions.
 		seed(n)
 		var number := randi()

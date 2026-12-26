@@ -2,7 +2,7 @@
 
 Architecture decision records, newest last. A record is not rewritten when we change our mind: a new one replaces it and says so.
 
-**Status:** *Accepted* means Lars chose it, or it carries over from project-zero. *Proposed* means the agent chose it and Lars can still object.
+**Status:** *Accepted* means Lars chose it, or it carries over from project-zero. *Proposed* means the agent chose it and Lars can still object. *Ended* means that nothing in the game follows it any more. *Still applies* is said of records from before the revamp (ADR-058) that do count.
 
 ## ADR-001: Start over, and prove the fun first
 
@@ -56,7 +56,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-006: Partial information, the same for both sides
 
-**Status:** Accepted for partial information, proposed for the details
+**Status:** Accepted for partial information, proposed for the details. Still applies: each side only gets what it knows. What it can know of an enemy is in ADR-060 now
 
 **Decision:** enemy units are unknown, a contact, identified or read. Clues may be incomplete but are never false. The computer follows the same rules.
 
@@ -74,7 +74,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-008: A separate, deterministic simulation
 
-**Status:** Proposed, continues what worked in project-zero
+**Status:** Proposed, continues what worked in project-zero. Still applies, without the shared orders, the forecast and the replays
 
 **Decision:** all rules live in `game/sim/`, in classes without nodes or scenes. Player and AI submit the same order objects. The simulation returns a list of events, and the view plays them. It uses whole numbers only, processes things in a fixed order, and takes all chance from one saved seed.
 
@@ -102,7 +102,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-011: Content and numbers are data
 
-**Status:** Proposed
+**Status:** Proposed. Still applies. Levels are made whole, not from map pieces
 
 **Decision:** units, terrain, abilities, doctrines, objectives and map pieces are data files, checked when the game is built. Maps are assembled from hand-made pieces and then checked for fairness, such as reachable objectives and more than one approach.
 
@@ -128,7 +128,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-014: Our own small test runner
 
-**Status:** Accepted
+**Status:** Accepted. Still applies
 
 **Context:** project-zero used the GUT add-on, which skips test files that don't parse and still reports success.
 
@@ -138,7 +138,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-015: Show less, keep the rules
 
-**Status:** Accepted, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: accepted, to be judged by Lars on the tablet
 
 **Context:** after his first battles Lars liked the challenge, but found the game overwhelming: six order buttons at once, and no way to see which unit beats which.
 
@@ -148,7 +148,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-016: Changes after the first playtest round
 
-**Status:** Accepted by Lars, to be judged on the tablet
+**Status:** Ended with the old game (ADR-058). Was: accepted by Lars, to be judged on the tablet
 
 **Context:** 15 battles played through the rules, and several hundred automatic ones, showed that attacking was close to hopeless, that broken units protected the objective, and that only tanks could stop tanks. The details are in issues 1 to 12.
 
@@ -158,7 +158,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-017: Holding for two turns
 
-**Status:** Accepted by Lars, to be judged on the tablet
+**Status:** Ended with the old game (ADR-058). Was: accepted by Lars, to be judged on the tablet
 
 **Context:** a second playtest showed that Halden was often won by turn 5 with nearly all defenders alive, because one unit in the village at the end of one turn was enough. The details are in issues 14 to 20.
 
@@ -168,7 +168,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-018: Weather, engineers and commanders
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Night came back with rules of its own, see the design, section 7. Was: proposed, to be judged by Lars on the tablet
 
 **Context:** Lars liked v0.4 and asked for more mechanics. 60 automatic games showed that most enemies are in sight in most turns, the river hardly matters, units are stormed once in two battles, and every enemy plays the same. The details are in issues 22 to 28.
 
@@ -178,7 +178,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-019: The ground is painted once and lit every frame
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** Lars asked for ambient light, reflections, bloom and seasons. The renderer (ADR-009) has no built-in bloom in 2D, and the tablet has to reach 60 frames per second.
 
@@ -188,7 +188,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-020: The simulation stays in GDScript
 
-**Status:** Proposed. Settles the speed question that ADR-007 left open
+**Status:** Proposed. Settles the speed question that ADR-007 left open. Still applies: one language. The thinking time it was about is gone (ADR-060)
 
 **Context:** on Lars's tablet the enemy's longest thinking time was 54 ms in v0.5, against a target of 2 seconds. The screen ran at 90 frames per second. The AI now looks two turns ahead and tests each plan against at most three guesses.
 
@@ -198,7 +198,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-021: 30 frames per second
 
-**Status:** Accepted. Replaces the 60 frames per second of ADR-009
+**Status:** Accepted. Replaces the 60 frames per second of ADR-009. Still applies. The numbers in the battle menu are gone, the speed test has its own (#158)
 
 **Context:** v0.5 ran at 90 frames per second on the tablet. Lars found that a waste of battery for a game that waits for you most of the time.
 
@@ -208,7 +208,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-022: Materials and relief are calculated, not image files
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** issues 40, 41 and 42: hills looked like stains, every field had the same material, and puddles looked like ponds. The proposal was a set of tiling textures.
 
@@ -218,7 +218,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-024: The map shows what your side can see
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** information is a weapon here, but the map didn't show which ground your units watch. In fog the mist was the same everywhere, even around your own units.
 
@@ -228,7 +228,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-025: The miniatures are built and photographed by Godot
 
-**Status:** Proposed, to be judged by Lars on the tablet. Carries out ADR-013
+**Status:** Replaced by ADR-063, as ADR-013 was. Was: proposed, to be judged by Lars on the tablet. Carries out ADR-013
 
 **Context:** the units were still flat symbols. The mock-up built its 3D units with three.js in a browser, which would be a second set of tools to maintain.
 
@@ -238,7 +238,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-026: One mood of colour per condition
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** issue 49: colours were set per part of the map, so they didn't always match. The proposal was a colour table (LUT) as the last step.
 
@@ -248,7 +248,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-027: Recorded sounds, and only what the player may hear
 
-**Status:** Proposed, to be judged by Lars by ear on the tablet
+**Status:** Proposed, to be judged by Lars by ear on the tablet. Still applies: the recordings, their sources, and the script that cuts them. `Sound.heard` and the sounds that nothing plays are gone
 
 **Context:** the game was silent. An enemy sound can give away what the map hides, and guns that sound all the time become annoying.
 
@@ -258,7 +258,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-028: Many small shapes are drawn as one
 
-**Status:** Proposed. The crash has not been reproduced outside the tablet
+**Status:** Ended with the old game (ADR-058). The limit on draw calls is in ADR-064 now. Was: proposed. The crash has not been reproduced outside the tablet
 
 **Context:** v0.6 crashed on the tablet while the start screen painted its four maps. Godot gives every polygon its own buffers on the graphics chip, and each map had about 18,000 draw calls, nearly all for trees. In v0.5 a battle painted one map with about 8,000.
 
@@ -268,7 +268,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-029: One finger moves the map while zoomed in
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Replaced by ADR-063: one finger always moves the view. Was: proposed, to be judged by Lars on the tablet
 
 **Context:** Lars found moving the map with two fingers awkward. One finger already draws orders from units, and an order given by accident replaces the old one.
 
@@ -278,7 +278,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-030: Pages in the menu, and map pictures made beforehand
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** the start screen held four battles, their conditions, the help and Continue, and had no room for more. It painted every map live, so all but the first appeared late, and starting a battle silently replaced the saved one.
 
@@ -288,7 +288,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-031: A battle has a list of places
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** the rules, the AI, the forecast and the screen knew one location, so every battle was the same village fight.
 
@@ -298,7 +298,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-032: Maps larger than the screen
 
-**Status:** Proposed, to be judged by Lars on the tablet. Panning in large battles is accepted
+**Status:** Replaced by ADR-063. Was: proposed, to be judged by Lars on the tablet. Panning in large battles is accepted
 
 **Context:** the whole of a 36 × 24 map fits on the screen with hexes of 6.4 mm, too small to give orders comfortably. A map counts as large when it doesn't fit above the bar with hexes of 9.5 mm, the size on a normal map.
 
@@ -313,7 +313,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-033: Units that arrive during the battle
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Replaced by ADR-060: reinforcements come after an alarm. Was: proposed, to be judged by Lars on the tablet
 
 **Context:** more turns alone made battles fade out: with 14 turns the firing dropped to a third of its peak. New units halfway keep it going. Both sides may know when and where help comes, but not what the enemy sends.
 
@@ -323,7 +323,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-034: Units that leave over an exit
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Leaving over an edge has rules of its own, see the design, section 8. Was: proposed, to be judged by Lars on the tablet
 
 **Context:** Break through and Delay are about units that get away, not about ground to hold. Until now a unit that was no longer on the map counted as lost everywhere: for the AI, in the reports and in the result.
 
@@ -333,7 +333,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-035: The first large battle
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** an attacking AI counted a place it had taken as its own while an enemy stood in it, and could keep waiting there (ADR-031).
 
@@ -346,7 +346,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-036: Supply battles
 
-**Status:** Proposed, to be judged by Lars on the tablet. That both sides see the caches is accepted
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet. That both sides see the caches is accepted
 
 **Context:** Lars wants a mode where both sides call in units from a limited pool, with caches for whoever comes first. In a rough trial, spending everything at once beat waiting in 55 of 75 games.
 
@@ -364,7 +364,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-037: An enemy that uses its supplies
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** the AI looks two turns ahead, so it never went for a cache by itself, and it couldn't buy. Prices can only be judged against an AI that buys.
 
@@ -394,7 +394,7 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 ## ADR-038: The screen of a supply battle
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** the rules of supply battles hold what both sides do, also what the player may not know. A battle needed a way to call in units without a dashboard, and the menu a choice of mode (ADR-030).
 
@@ -412,7 +412,7 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 ## ADR-039: Cut off
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** a village that is attacked only from the front never broke, whatever happened behind it. Issue 90 gives every unit a way home that can be closed.
 
@@ -434,7 +434,7 @@ AI against AI the attacker won 39 of 100 games, in 11.4 turns on average. Each s
 
 ## ADR-040: The blind side, and fear of what is out of sight
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Replaced by ADR-060. What a soldier sees is in the design, section 7. Was: proposed, to be judged by Lars on the tablet
 
 **Context:** units saw as far behind them as in front, so walking around an enemy gave nothing but a better shot. And the enemy forgot a unit after three turns, so an opponent with a blind side would be easy to fool (issues 91 and 92).
 
@@ -469,7 +469,7 @@ Once guns could be left behind, the same 360 games gave 200 wins with this and 2
 
 ## ADR-041: Fire lanes
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). The machine gunner has a fire lane with other rules, see the design, section 6. Was: proposed, to be judged by Lars on the tablet
 
 **Context:** a machine gun could only fire at an enemy that it sees, so in fog or at a road nobody has come down yet it did nothing. Issue #94 lets it fire at ground.
 
@@ -508,7 +508,7 @@ So the attacker did not become timid. The enemy thinks 8% longer per turn on Hal
 
 ## ADR-042: Codewords
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** the enemy already makes a recognisable plan before you give orders, but you only learn its name when you study the battle. Its word for the plan, without the meaning, gives you something to work out over many battles (issue 97).
 
@@ -582,7 +582,7 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 
 ## ADR-044: The signal
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** a plan is a chain of beats, and one weak link breaks it: a storm on beat 6 costs 4 strength if the machine gun didn't pin the defenders by then. With a signal, an order waits for something to happen instead of a beat (issue 93). ADR-016 dropped another kind of signals, which read the enemy's orders. Scouts still do that.
 
@@ -604,7 +604,7 @@ At Ostrel only one of the two villages counts, and both sides start at the same 
 
 ## ADR-045: Combined arms
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** most ideas add an event or a secret, while rifles, tanks and scouts still only move, hold and storm. Riding on a tank, shells that scouts guide, and a tank that rolls on over broken soldiers give them things to do together (issue 96).
 
@@ -641,7 +641,7 @@ The price is that the AI seldom rides: in 81 of those 1120 battles, nearly all o
 
 ## ADR-046: Leave the gun
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** storming a machine gun only took it away. With issue 95, machine guns, mortars and anti-tank guns are things on the map, which both sides can turn on each other.
 
@@ -700,7 +700,7 @@ So no list wins more than 60% over both sides. On one side alone some do: mortar
 
 ## ADR-048: Flight lines
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** with issue 100 a side can bet on where the other will be in a turn. The issue asks whether planes fit this war. This builds them, so that you can judge that.
 
@@ -738,7 +738,7 @@ Choosing a plan takes 3 to 5% more played turns (3 battles on each map). The fas
 
 ## ADR-049: The stopwatch
 
-**Status:** Proposed, to be judged by Lars on the tablet. It bends the rule that a turn is final
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet. It bends the rule that a turn is final
 
 **Context:** once per battle, a side can stop a turn after beat 3 when something unexpected happens, and give two units new orders (issue 99).
 
@@ -764,7 +764,7 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 
 ## ADR-050: The long fuse
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Charges have other rules, see the design, section 6. Was: proposed, to be judged by Lars on the tablet
 
 **Context:** one charge under a bridge, and a clock that can't be stopped once it runs (issue 101). It is tried on *Delay at Tessel* only.
 
@@ -786,7 +786,7 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 
 ## ADR-051: A battle that turns
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** you know the objective from turn 1 and it never changes, so the last turns are often a formality. A telegram gives a battle a second act, and breaking off gives a battle you are losing an end that is worth playing (issue 106).
 
@@ -818,7 +818,7 @@ Thinking time, before the blind side came in, 16 games each on Halden and Orrin,
 
 ## ADR-052: Command points
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** every special thing had a limit per battle of its own: two signals, one stopwatch, one satchel, two flights. Issue 98 replaces them with one budget, so there is one question: which plan do you pay for?
 
@@ -866,7 +866,7 @@ Papers exist on two of the nine maps, where Threll now writes 2.1 instead of 1 p
 
 ## ADR-053: The lost satchel
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** nothing let you mislead the enemy on purpose, except by moving troops. Issue 102 lets one of your units carry papers about one place, for the enemy to find.
 
@@ -897,7 +897,7 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 
 ## ADR-054: Specialists
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). Was: proposed, to be judged by Lars on the tablet
 
 **Context:** a named person with one trick should open a plan that wasn't there, not finish one that already was (issue 103).
 
@@ -922,7 +922,7 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 
 ## ADR-055: Survivors
 
-**Status:** Proposed, to be judged by Lars on the tablet
+**Status:** Ended with the old game (ADR-058). A lost soldier can still join on the way, see the design, section 8. Was: proposed, to be judged by Lars on the tablet
 
 **Context:** a unit at strength zero was simply gone. With issue 111 its survivors lie on that hex for two turns, for whoever ends a turn there. In the long front the lost unit can live on.
 
@@ -950,7 +950,7 @@ At first a reserve had to be more than 4 hexes from every known enemy. On the Os
 
 ## ADR-056: Veterans
 
-**Status:** Proposed, to be judged by Lars on the tablet. Issue 110. Step 1: the skills of rifles and machine guns, and the campaign. Step 2: scouts and tanks.
+**Status:** Replaced by ADR-066. Skills are in the design, section 9. Was: proposed, to be judged by Lars on the tablet. Issue 110. Step 1: the skills of rifles and machine guns, and the campaign. Step 2: scouts and tanks
 
 **Context:** a unit that survives the campaign was only a unit with less strength. With issue 110 it learns something new to do, never a higher number.
 
@@ -1108,7 +1108,7 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 
 ## ADR-062: Build the new game beside the old one
 
-**Status:** Proposed
+**Status:** Done in v0.9.0: the old game is deleted, and only tag `v0.8` has it. `squads.json` is now `units.json`, and the test that kept the two apart went too. Was: proposed
 
 **Context:** the six beats run through the rules, the AI, the forecast, playback, saves and nearly every test. There is no working point halfway between the old and the new turn.
 

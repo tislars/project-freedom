@@ -4,13 +4,14 @@ extends Control
 
 signal go_on
 signal begin
-signal old
+signal trials
 signal quit
 
-const OLD := "Old battles"
+const TRIALS := "Trials"
 const LEFT := 520.0
 
 var campaign: Campaign  ## The one that was saved, or null.
+var had_old: bool = false  ## Saves of the old game were just removed.
 var buttons: Dictionary = {}  ## Text -> Button
 
 var _sheet: MissionPage
@@ -41,6 +42,8 @@ func _ready() -> void:
 	_say(left, _where() if campaign else Campaign.story.intro)
 	if campaign == null and CampaignSave.why() != "none":
 		_say(left, "Your saved campaign is from another version, so it can't go on." if CampaignSave.why() == "old" else "Your saved campaign is damaged, so it can't go on.")
+	if had_old:
+		_say(left, "The old battles are gone, and what you saved of them too. Your settings are as they were.")
 	var space := Control.new()
 	space.size_flags_vertical = SIZE_EXPAND_FILL
 	left.add_child(space)
@@ -51,11 +54,11 @@ func _ready() -> void:
 	else:
 		_button(left, "Begin", begin.emit, true)
 	var small := PaperBox.paint(Button.new(), 24)
-	small.text = OLD
+	small.text = TRIALS
 	small.size_flags_horizontal = SIZE_SHRINK_BEGIN
-	small.pressed.connect(old.emit)
+	small.pressed.connect(trials.emit)
 	left.add_child(small)
-	buttons[OLD] = small
+	buttons[TRIALS] = small
 	var map := RouteMap.new()
 	map.size_flags_horizontal = SIZE_EXPAND_FILL
 	map.size_flags_vertical = SIZE_SHRINK_CENTER

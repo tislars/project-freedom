@@ -6,7 +6,6 @@ const FLAT := 0.766  ## How much a circle on the ground is squeezed: sin(LevelPr
 
 var rings: Array[Dictionary] = []  ## {"view": SoldierView, "look": "ours", "chosen", "theirs" or "gone"}
 var path: PackedVector2Array = []  ## In centimetres.
-var seen: Dictionary = {}  ## Which step of the path is in their view -> 1 they see him, 0 they notice something.
 var sneaks: bool = true
 var noises: Array[Dictionary] = []  ## Of the preview: {"at": centimetres, "far": centimetres}
 var spreading: Array[Dictionary] = []  ## Rings that run now: {"at", "far", "age", "life"}
@@ -76,30 +75,7 @@ func _draw() -> void:
 				_ring(at, 60.0, Paper.of("theirs", 0.7), 3.0, true)
 	if path.size() > 1:
 		_dots(path, Paper.of("ours"), 30.0 if sneaks else 52.0, 5.0 if sneaks else 7.0)
-		_draw_seen()
 	pen.done()
-
-
-## The part of the path in their view: a full red line on a rim of paper where they see him, red dots where they notice something.
-func _draw_seen() -> void:
-	for sure: int in [0, 1]:
-		var row := PackedVector2Array()
-		for i in path.size() + 1:
-			if i < path.size() and i > 0 and seen.get(i, -1) == sure:
-				if row.is_empty():
-					row.append(LevelProjection.to_picture((path[i - 1] + path[i]) / 2.0))
-				row.append(LevelProjection.to_picture(path[i]))
-				if i < path.size() - 1:
-					row.append(LevelProjection.to_picture((path[i] + path[i + 1]) / 2.0))
-			elif not row.is_empty():
-				pen.draw_polyline(row, Paper.of("sheet", 0.9), 17.0)
-				if sure == 1:
-					pen.draw_polyline(row, Paper.of("theirs"), 10.0)
-				else:
-					for k in row.size() - 1:
-						for t: float in [0.2, 0.7]:
-							pen.draw_circle(row[k].lerp(row[k + 1], t), 5.5, Paper.of("theirs"))
-				row.clear()
 
 
 ## A pencil line: short strokes along the way, longer when he walks.

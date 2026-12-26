@@ -10,6 +10,7 @@ var tour: SceneTree  ## tools/tour.gd
 var main: Control
 var f: Fingers
 var s: MissionScreen
+var left: bool = false  ## The player went back from the mission.
 var slowest: float = 0.0  ## Of your own actions.
 var slowest_turn: float = 0.0
 var most_calls: int = 0
@@ -46,9 +47,6 @@ func play_stealth() -> void:
 
 ## The bridge guard, once in silence by its written way (tests/routes/bridge_guard_quiet.txt) and once badly.
 func play_bridge() -> void:
-	main.trials()
-	await f.wait(0.1)
-	await picture("trials")
 	await _by_the_book()
 	await _lose_the_bridge()
 	_limits()
@@ -62,6 +60,35 @@ func play_jobs() -> void:
 	await _get_out()
 	await _set_free()
 	_limits()
+
+
+## The missions between Halden and the last one, by their written ways: three in silence, and one with a fight.
+func play_road() -> void:
+	for file: String in ["ostrel_quiet", "sorrel_quiet", "orrin_quiet", "orrin_ambush"]:
+		await _by_file(file)
+	_limits()
+
+
+func _by_file(file: String) -> void:
+	var id := file.get_slice("_", 0)
+	var choice := {}
+	var number := 1
+	for line in FileAccess.get_file_as_string("res://tests/routes/%s.txt" % file).split("\n"):
+		var words := line.split(" ", false)
+		if words.size() == 2 and words[0] in ["start", "set"]:
+			choice[words[0]] = words[1] if words[0] == "start" else words[1].to_int()
+		elif words.size() == 2 and words[0] == "seed":
+			number = words[1].to_int()
+	trial(id, number, choice)
+	await f.wait(0.4)
+	await picture(file + "-1")
+	await f.press(s._sheet.buttons["Start"])
+	await f.wait(0.3)
+	await picture(file + "-2")
+	await follow(file)
+	await f.wait(0.5)
+	check(s.mission.over == "won" and s._sheet != null, "%s is won by its written way: %s, turn %d" % [file, s.mission.over, s.mission.turn])
+	await picture(file + "-won")
 
 
 ## Engineer's work and the eight skills.
@@ -94,7 +121,10 @@ func seen() -> String:
 
 func picture(name: String) -> void:
 	await f.picture(name)
-	most_calls = maxi(most_calls, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	if calls > CALLS:
+		print("     %d draw calls in %s" % [calls, name])
+	most_calls = maxi(most_calls, calls)
 
 
 func spot(column: int, row: int) -> int:
@@ -116,13 +146,27 @@ func scene(people: Array, with_seed: int = 1, change: Callable = Callable()) -> 
 	await _open(m)
 
 
+## A mission on its own.
+func trial(id: String, number: int = 1, choice: Dictionary = {}) -> void:
+	var it := MissionScreen.new()
+	it.start(id, number, choice)
+	_show(it)
+
+
+## In the place of the page that was there. `main` only has to have _swap.
+func _show(it: MissionScreen) -> void:
+	s = it
+	f.screen = it
+	left = false
+	main._swap(it)
+	it.closed.connect(func() -> void: left = true)
+	it.again.connect(func() -> void: trial(it.mission.id, 2))
+
+
 func _open(m: Mission) -> void:
 	s = MissionScreen.new()
 	s.open(m)
-	main._swap(s)
-	s.closed.connect(main.trials)
-	s.again.connect(func() -> void: main.trial("village_fight"))
-	f.screen = s
+	_show(s)
 	await f.wait(0.3)
 	if s._sheet.buttons.has("Start"):
 		await f.press(s._sheet.buttons["Start"])
@@ -130,7 +174,10 @@ func _open(m: Mission) -> void:
 
 ## Waits for the playback of your own action.
 func done() -> void:
-	slowest = maxf(slowest, await f.ready())
+	var took := await f.ready()
+	if took > 3.0:
+		print("     slow, %.1f s: %s" % [took, s.playback.kinds])
+	slowest = maxf(slowest, took)
 
 
 func choose(id: int) -> void:
@@ -142,7 +189,10 @@ func end_turn() -> void:
 	await f.press(s.bar.end)
 	await f.wait(0.35)
 	await f.press(s.bar.end)
-	slowest_turn = maxf(slowest_turn, await f.ready())
+	var took := await f.ready()
+	if took > 9.0:
+		print("     slow turn, %.1f s: %s" % [took, s.playback.kinds])
+	slowest_turn = maxf(slowest_turn, took)
 
 
 ## Whether every tag shows the number that the rules use, from where he would stand.
@@ -174,11 +224,7 @@ func apart() -> bool:
 
 ## From the home page into the real mission, with the three hints.
 func _first_minute() -> void:
-	var texts := main.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
-	check(texts.find("New: trial") >= 0 and texts.find("New: trial") < texts.find("Battles"), "the trial is above the battles on the home page")
-	main.trial("village_fight", 7)
-	s = main._screen
-	f.screen = s
+	trial("village_fight", 7)
 	await f.wait(0.4)
 	await picture("brief")
 	check(s._sheet.buttons.has("Start"), "a briefing of one sentence comes first")
@@ -268,7 +314,10 @@ func _fingers_and_taps() -> void:
 	check(state() == before and "Corin" in s.bar.line and "Harker" not in s.bar.line, "End turn first says who can still act: " + s.bar.line)
 	await f.wait(0.35)
 	await f.press(s.bar.end)
-	slowest_turn = maxf(slowest_turn, await f.ready())
+	var took := await f.ready()
+	if took > 9.0:
+		print("     slow turn, %.1f s: %s" % [took, s.playback.kinds])
+	slowest_turn = maxf(slowest_turn, took)
 	check(s.mission.turn == 2, "and then ends it")
 	await f.wait(0.4)
 	await picture("turn-2")
@@ -784,13 +833,30 @@ func aim_here(hex: int) -> void:
 
 func go(id: int, column: int, row: int) -> void:
 	await choose(id)
+	var hex := spot(column, row)
 	if not s.room().grow(-30).has_point(f.at(column, row)):
-		await f.show(spot(column, row))
-	await f.tap(f.at(column, row))
-	check(s.ghost == spot(column, row), "%s can go to %d,%d" % [s.mission.soldiers[id].name, column, row])
+		await f.show(hex)
+	var at := await clear_of(hex)
+	await f.tap(at)
+	check(s.ghost == hex, "%s can go to %d,%d%s" % [s.mission.soldiers[id].name, column, row, "" if s.ghost == hex else ": " + s.bar.line])
+	if s.ghost != hex:
+		s._forget()
+		s._refresh()
+		return
 	await f.wait(0.4)
-	await f.tap(f.at(column, row))
+	await f.tap(at)
 	await done()
+
+
+## Where a player would put his finger to choose this hex: beside whoever or whatever covers its middle.
+func clear_of(hex: int) -> Vector2:
+	for again in 2:
+		for off: Vector2 in [Vector2.ZERO, Vector2(55, 0), Vector2(-55, 0), Vector2(0, 50), Vector2(0, -50), Vector2(40, 40), Vector2(-40, 40), Vector2(40, -40), Vector2(-40, -40)]:
+			var picture := LevelProjection.to_picture(Vector2(s.mission.level.centre(hex)) + off)
+			if s.room().has_point(s.view.to_screen(picture)) and s._who_at(picture, hex) == s.NONE:
+				return s.view.to_screen(picture)
+		await f.show(hex)
+	return f.hex_at(hex)
 
 
 func strike(id: int, action: String, target: int) -> void:
@@ -798,6 +864,8 @@ func strike(id: int, action: String, target: int) -> void:
 		await choose(id)
 	await f.press(s.bar.actions[action])
 	if s.target != target:
+		if not s.room().grow(-20).has_point(f.body(target)):
+			await f.show(s.mission.soldiers[target].hex)
 		await f.tap(f.body(target))
 	check(s.target == target and s.big.visible, "%s: %s" % [action, s.bar.line])
 	await f.wait(0.4)
@@ -806,9 +874,7 @@ func strike(id: int, action: String, target: int) -> void:
 
 
 func _by_the_book() -> void:
-	main.trial("bridge_guard", 1)
-	s = main._screen
-	f.screen = s
+	trial("bridge_guard", 1)
 	await f.wait(0.4)
 	await picture("bridge-brief")
 	await f.press(s._sheet.buttons["Start"])
@@ -840,9 +906,7 @@ func _by_the_book() -> void:
 
 ## Straight at them, and nobody ever does anything about it.
 func _lose_the_bridge() -> void:
-	main.trial("bridge_guard", 3)
-	s = main._screen
-	f.screen = s
+	trial("bridge_guard", 3)
 	await f.wait(0.4)
 	await f.press(s._sheet.buttons["Start"])
 	for i in 25:
@@ -880,14 +944,12 @@ func _pages() -> void:
 	await picture("won")
 	await f.press(s._sheet.buttons["Again"])
 	await f.wait(0.3)
-	s = main._screen
-	f.screen = s
 	check(s.mission.turn == 1 and s.mission.over == "" and s._sheet.buttons.has("Start"), "Again starts it from the briefing")
 	await f.press(s._sheet.buttons["Start"])
 	await f.press(s.menu)
 	await f.wait(0.1)
 	await picture("menu")
-	main.back()
+	s.back()
 	check(not is_instance_valid(s._sheet) or s._sheet == null, "the back button closes the menu")
 	await scene([["scout", 14, 18, 0, "Corin"], ["enemy_rifleman", 17, 18, 3], ["enemy_gunner", 17, 16, 3]], 2, func(m: Mission) -> void:
 		m.soldiers[0].strength = 1
@@ -899,4 +961,4 @@ func _pages() -> void:
 	check(s.mission.over == "lost" and s._sheet.buttons.has("Again"), "lost, with a page")
 	await picture("lost")
 	await f.press(s._sheet.buttons["Back"])
-	check(main._page == "trials", "Back leads to the list of trials")
+	check(left, "Back leaves the mission")

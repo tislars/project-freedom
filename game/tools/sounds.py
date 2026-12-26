@@ -78,22 +78,11 @@ def main():
         save(f"mg_{i + 1}", fade(load(f, a, a + 1.7, 0.93), 0.002, 0.8))
     for i, (f, a) in enumerate([("G_22P.wav", 0.26), ("G_22P.wav", 3.89), ("G_33P.wav", 4.24)]):
         save(f"burst_{i + 1}", fade(load(f, a, a + 1.0, 1.1), 0.002, 0.5))
-    for i, (f, p, g) in enumerate([("cannon_02.ogg", 0.8, "B_24P.wav"), ("bang_03.ogg", 0.9, "E_25P.wav"), ("fw_06.ogg", 0.8, "B_24P.wav")]):
-        crack = fade(load(g, 1.30 if g[0] == "B" else 0.51, 1.8 if g[0] == "B" else 1.0, 0.7), 0.001, 0.4)
-        save(f"cannon_{i + 1}", mix((0, fade(load(f, 0, None, p), 0.002, 0.3), 1), (0, crack, 0.6)), -13)
-    for i, f in enumerate(["bang_07.ogg", "bang_09.ogg"]):
-        save(f"launch_{i + 1}", band(fade(load(f, 0, 0.6, 0.75), 0.004, 0.5), 90, 700))
     boom = [fade(load(f, 0, None, p), 0.002, 0.4) for f, p in
             [("fw_06.ogg", 0.62), ("bang_10.ogg", 0.6), ("cannon_02.ogg", 0.6), ("bang_01.ogg", 0.65), ("bang_08.ogg", 0.6)]]
     for i in range(3):
         order = rng.permutation(5)
         save(f"shells_{i + 1}", band(mix(*[(0.14 * k + rng.uniform(0, 0.06), boom[j], rng.uniform(0.7, 1)) for k, j in enumerate(order)]), 40, 5000), -13)
-    for i, f in enumerate(["bang_06.ogg", "bang_09.ogg"]):
-        hiss = band(rng.normal(size=int(1.6 * SR)), 500, 3500) * np.linspace(1, 0, int(1.6 * SR)) ** 2
-        save(f"smoke_{i + 1}", mix((0, band(fade(load(f, 0, 0.7, 0.7), 0.004, 0.5), 80, 900), 1), (0.05, fade(hiss, 0.15, 0.5), 0.35)))
-    for i, a in enumerate([4.0, 11.0]):
-        save(f"tank_{i + 1}", fade(load("engine_sound.mp3", a, a + 1.0, 0.7), 0.2, 0.6))
-        save(f"scouts_{i + 1}", fade(load("engine_sound_1.mp3", a, a + 1.9, 1.5), 0.2, 0.6))
     for i, p in enumerate([2.6, 2.3]):
         hit = load("NenadSimic*.wav", 0, None, p)
         hit = band(np.tanh(hit / np.abs(hit).max() * 5), 110, 1200)  # The overtones carry it on a small speaker.
@@ -104,10 +93,7 @@ def main():
     save("paper_2", fade(load("snd_close_map.wav", 0.3, 1.4), 0.01, 0.4))
     for i, a in enumerate([0.05, 0.45, 0.85]):
         save(f"pencil_{i + 1}", fade(load("pencil_write.flac", a, a + 0.42), 0.03, 0.15))
-    for i, a in enumerate([5.0, 31.0]):
-        save(f"radio_{i + 1}", band(fade(load("radio_noise_loop.wav", a, a + 1.4), 0.1, 0.6), 350, 2800))
     save("wind_1", loop(load("wind1.wav", 3, 25), 18), -20)
-    save("rain_1", loop(load("1.ogg", 1, 22), 16), -20)
 
 
 if __name__ == "__main__":

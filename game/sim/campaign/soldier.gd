@@ -3,7 +3,7 @@ extends RefCounted
 ## One of your task force, from mission to mission.
 
 var name: String
-var type: String  ## In data/squads.json.
+var type: String  ## In data/units.json.
 var skill: String = ""  ## What he chose as a veteran, for good. See Skills.
 var missions: int = 0  ## How many he came home from.
 var is_wounded: bool = false  ## He was down in the last mission he was in: he rests one, or comes at half strength.

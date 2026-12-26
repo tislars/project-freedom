@@ -423,29 +423,3 @@ func test_the_same_seed_gives_the_same_mission() -> void:
 	same(text(a), text(b), "and the same state")
 	yes("\"shot\"" in told, "with shots")
 	yes(play(Mission.start("test_yard", 43), 8) != told, "another seed is another mission")
-
-
-# The code
-
-
-func test_the_new_game_never_uses_the_old() -> void:
-	var old := RegEx.create_from_string("\\b(Battle|Unit|Order|AI|Forecast|BattleScreen)\\b")
-	var comment := RegEx.create_from_string("(?m)(^|\\s)#.*$")
-	yes(old.search("var x: Unit") != null and old.search("UnitType") == null, "the search works")
-	var files := scripts("res://sim/mission") + scripts("res://sim/campaign") + scripts("res://view/mission")
-	yes(files.size() >= 8, "it reads the files")
-	for file: String in files:
-		var found := old.search(comment.sub(FileAccess.get_file_as_string(file), "", true))
-		same(found.get_string() if found else "", "", file)
-
-
-static func scripts(folder: String) -> Array:
-	if not DirAccess.dir_exists_absolute(folder):
-		return []
-	var list: Array = []
-	for file in DirAccess.get_files_at(folder):
-		if file.ends_with(".gd"):
-			list.append(folder + "/" + file)
-	for inner in DirAccess.get_directories_at(folder):
-		list.append_array(scripts(folder + "/" + inner))
-	return list

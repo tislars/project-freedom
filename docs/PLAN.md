@@ -1,6 +1,6 @@
 # Plan
 
-The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). Each phase answers one question, and ends with a gate: a test Lars does on the tablet. Issues are written one phase ahead, not further, with labels `revamp A` to `revamp F`.
+The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old game has left the code ([#153](https://github.com/tislars/project-freedom/issues/153)). Each phase answers one question, and ends with a gate: a test Lars does on the tablet. Issues are written one phase ahead, not further, with labels `revamp A` to `revamp F`.
 
 | Phase | Question | Result |
 | --- | --- | --- |
@@ -59,7 +59,6 @@ The level is drawn beforehand (ADR-064), so the tablet only shows pictures. The 
 | Life size is slow on the tablet | A speed test before the screen is built |
 | Levels and models cost much more work than hex maps | One village first. Levels are put together from the same houses, walls and hedges |
 | You lose the overview when the level is larger than the screen | Zoom out to all of it, the view goes to what happens, arrows at the edge |
-| Two games in the code for long | No new work on the old one, and a gate early |
 | The project grows too big again | Seven pillars, few actions, one mode. A new one only comes in when another goes, or when a gate asks for it |
 
 ## Before the revamp

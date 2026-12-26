@@ -1,5 +1,5 @@
 extends Control
-## The way between the pages: home, the route map and the missions of the campaign, and the old battles.
+## The way between the pages: home, the route map and the missions of the campaign, and the trials.
 
 var _screen: Control
 var _campaign: Campaign
@@ -11,7 +11,7 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("4d4f36"))
 	get_tree().quit_on_go_back = false
 	if SpeedTest.wanted():
-		speed_test()
+		speed_test(home)
 	else:
 		home()
 
@@ -26,7 +26,7 @@ func back() -> void:
 	if _screen.has_method("back"):
 		_screen.call("back")
 	else:
-		home()
+		_screen.emit_signal("closed")
 
 
 func _swap(to: Control) -> void:
@@ -36,28 +36,41 @@ func _swap(to: Control) -> void:
 	add_child(to)
 
 
-## Only in a build made to measure the tablet (#158).
-func speed_test() -> void:
+## Does the tablet draw fast enough (#158)? From the trials, or at once in a build made for it.
+func speed_test(after: Callable = trials) -> void:
 	var test := SpeedTest.new()
 	_swap(test)
-	test.closed.connect(home)
+	test.closed.connect(after)
 
 
 func home() -> void:
+	var had_old := OldSaves.remove()
 	_campaign = CampaignSave.read()
 	var it := Home.new()
+	it.had_old = had_old
 	it.campaign = _campaign
 	_swap(it)
 	it.go_on.connect(go_on)
 	it.begin.connect(begin)
-	it.old.connect(old)
+	it.trials.connect(trials)
 	it.quit.connect(get_tree().quit)
 
 
-func old() -> void:
-	var it := OldGame.new()
+func trials() -> void:
+	var it := TrialsPage.new()
 	_swap(it)
+	it.trial.connect(trial)
+	it.speed_test.connect(speed_test)
 	it.closed.connect(home)
+
+
+## A mission on its own, which isn't saved. `choice` is where yours start, see Setup.
+func trial(id: String, with_seed: int = randi() % 100000 + 1, choice: Dictionary = {}) -> void:
+	var it := MissionScreen.new()
+	it.start(id, with_seed, choice)
+	_swap(it)
+	it.closed.connect(trials)
+	it.again.connect(func() -> void: trial(id, randi() % 100000 + 1, {"start": it.mission.setup.get("start", "")}))
 
 
 # --- The campaign ---
