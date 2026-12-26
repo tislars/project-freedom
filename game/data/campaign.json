@@ -1,0 +1,29 @@
+{
+  "name": "The long way home",
+  "intro": "This spring they crossed the river. In one night the front moved sixty kilometres, and passed over your heads. You are six soldiers behind their lines. Every bridge, depot and gun you take away on your way home makes the road shorter for the army that must come back.",
+  "least": 3, "most": 8, "replacements": 4, "veteran": 2,
+  "team": [
+    {"name": "Corin", "type": "scout"},
+    {"name": "Harker", "type": "rifleman"},
+    {"name": "Vale", "type": "rifleman"},
+    {"name": "Brandt", "type": "gunner"},
+    {"name": "Marek", "type": "engineer"},
+    {"name": "Ansel", "type": "engineer"}
+  ],
+  "green": ["Tully", "Wren", "Osric", "Pell"],
+  "first": "millbrook",
+  "missions": [
+    {"id": "millbrook", "name": "The mill", "place": "Millbrook", "at": [90, 82], "most": 3, "team": ["Corin", "Harker", "Brandt"],
+      "job": "Take the mill", "text": "Three guards hold the mill on the stream. Take it, and we have a roof and a radio.", "won": "halden", "failed": "halden"},
+    {"id": "halden", "name": "Halden bridge", "place": "Halden", "at": [77, 62], "most": 5,
+      "job": "Blow up the bridge", "text": "Everything they send south goes over this bridge. Blow it up and get out.", "won": "ostrel", "failed": "sorrel"},
+    {"id": "ostrel", "name": "Two villages", "place": "Ostrel", "at": [50, 72], "most": 5,
+      "job": "Take the orders", "text": "Their marching orders lie in one of two villages. A runner knows which. Watch him.", "won": "orrin", "failed": "orrin"},
+    {"id": "sorrel", "name": "The gap", "place": "Sorrel", "at": [58, 26], "most": 5, "joins": {"name": "Lena", "type": "gunner"},
+      "job": "Break out with three", "text": "They are looking for us and closing the ring. Get three of us through the gap. Lena, a gunner who lost her unit, waits on the other side.", "won": "orrin", "failed": "orrin"},
+    {"id": "orrin", "name": "The ferry", "place": "Orrin", "at": [33, 45], "most": 5,
+      "job": "Free the tank crew", "text": "A tank crew of ours is locked up at the ferry. Get them out before the boat comes.", "won": "brannock", "failed": "brannock"},
+    {"id": "brannock", "name": "The road home", "place": "Brannock", "at": [14, 62], "most": 6,
+      "job": "Blow up the guns", "text": "Two guns close the last road. Blow them up, and we are home.", "won": "", "failed": "brannock"}
+  ]
+}

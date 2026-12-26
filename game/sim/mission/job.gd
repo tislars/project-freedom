@@ -46,7 +46,7 @@ func needs_work(m: Mission) -> bool:
 
 ## How many turns someone still has to work from a hex, before he holds there.
 func work_left(s: Squad, from: int) -> int:
-	return work[s.id][1] if work.has(s.id) and work[s.id][0] == from else SquadType.number("work", "turns_engineer" if "charge" in s.type.actions else "turns")
+	return work[s.id][1] if work.has(s.id) and work[s.id][0] == from else SquadType.number("work", "turns_engineer" if s.can("charge") else "turns")
 
 
 func plan_work(m: Mission, s: Squad, plan: Dictionary, from: int) -> Dictionary:
@@ -74,6 +74,7 @@ func do_work(m: Mission, s: Squad) -> void:
 
 static func leave(m: Mission, s: Squad, how: String) -> void:
 	s.fate = "home"
+	s.down_till = 0
 	s.lane = PackedInt32Array()
 	s.pinned = Squad.FREE
 	m._say({"kind": "home", "id": s.id, "at": s.hex, "how": how})
@@ -95,7 +96,7 @@ func after_enemy(m: Mission, stood: PackedInt32Array) -> void:
 		if m.win.kind == "free":
 			_free(m)
 		set_state(m, "done")
-	if was_done and gets_out(m):
+	if was_done and gets_out(m) and m.down().is_empty():  # Nobody slips away from a friend who lies there.
 		for s in _ours(m):
 			if not s.is_out() and Senses.is_hidden(m, s, s.hex, s.is_still(), s.is_low(), false):
 				leave(m, s, "slip")
@@ -134,6 +135,11 @@ func check(m: Mission) -> String:
 		"free":
 			if state == "done" and Array(freed).all(func(id: int) -> bool: return m.soldiers[id].fate == "lost"):
 				set_state(m, "failed")
+	if state == "done" and m._enemies().is_empty():
+		for s in _ours(m):
+			if s.is_down():  # Nobody is left who would keep them from fetching him.
+				leave(m, s, "carried")
+				home += 1
 	if state == "done" and not gets_out(m):
 		return "won"
 	if standing > 0:

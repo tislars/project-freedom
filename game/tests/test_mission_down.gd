@@ -104,7 +104,7 @@ func test_what_became_of_everyone() -> void:
 	m.look_round()
 	var events := m.act(1, "storm", enemy.id)
 	same([m.over, events[-1].won], ["won", 1], "the last enemy")
-	same(events[-1].soldiers, [{"id": 0, "fate": "lost"}, {"id": 1, "fate": "home"}, {"id": 3, "fate": "wounded"}] as Array[Dictionary], "down at the end is lost, and who was down is wounded")
+	same(events[-1].soldiers, [{"id": 0, "fate": "wounded"}, {"id": 1, "fate": "home"}, {"id": 3, "fate": "wounded"}] as Array[Dictionary], "nobody is left to harm who lies there, and who was down is wounded too")
 
 
 func test_all_down_is_the_end() -> void:

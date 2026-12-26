@@ -46,7 +46,7 @@ func _lines() -> Array[Array]:
 		list.append([ask.why + (", if unseen" if ask.unseen else ""), 27, Paper.plain, "ink"])
 	list.append([ask.noise, 25, Paper.plain, "ink"])
 	if not ask.friends.is_empty():
-		list.append(["Hits %s too: hold" % " and ".join(ask.friends), 27, Paper.bold, "theirs"])
+		list.append([ask.get("hold", "Hits %s too: hold" % " and ".join(ask.friends)), 27, Paper.bold, "theirs"])
 	return list
 
 

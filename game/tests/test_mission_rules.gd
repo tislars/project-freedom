@@ -432,7 +432,7 @@ func test_the_new_game_never_uses_the_old() -> void:
 	var old := RegEx.create_from_string("\\b(Battle|Unit|Order|AI|Forecast|BattleScreen)\\b")
 	var comment := RegEx.create_from_string("(?m)(^|\\s)#.*$")
 	yes(old.search("var x: Unit") != null and old.search("UnitType") == null, "the search works")
-	var files := scripts("res://sim/mission") + scripts("res://view/mission")
+	var files := scripts("res://sim/mission") + scripts("res://sim/campaign") + scripts("res://view/mission")
 	yes(files.size() >= 8, "it reads the files")
 	for file: String in files:
 		var found := old.search(comment.sub(FileAccess.get_file_as_string(file), "", true))

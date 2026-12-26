@@ -124,8 +124,12 @@ func _guess(step: Array) -> float:
 			return 0.7
 		"side":
 			return 0.45
-		"rescued":
+		"rescued", "patch":
 			return 1.1
+		"work", "charge", "trap", "fuse", "open", "stow", "observe", "knife", "job", "wave", "alarm", "blast":
+			return 0.7
+		"sign", "ready", "opened", "freed", "call", "report", "home", "go", "climb", "cut_down", "trap_fires":
+			return 0.45
 		"hurt", "out", "end", "down":
 			return 0.45
 		"mark":
@@ -306,6 +310,95 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			changed.emit()
 			await pause(0.5)
 			who.take(screen.rest_pose(e.id))
+		"patch":
+			await _patch(e, who)
+		"observe":
+			await _go_to([_at(e.from), _at(e.at)])
+			who.turn(e.facing)
+			said.emit("%s watches %s and learns his orders" % [screen.called(e.id, true), screen.called(e.target)])
+			sound.make("pencil")
+			effects.add("word", _breast(e.at, 190.0), {"text": "Observed", "size": 32})
+			await pause(0.6)
+		"work", "charge", "trap", "fuse", "open", "stow":
+			await _handwork(e, who)
+		"climb":
+			said.emit("%s climbs over" % screen.called(e.id, true))
+			who.turn(e.facing)
+			await pause(0.1)
+		"go":
+			said.emit("%s waves %s on" % [screen.called(e.id, true), screen.called(e.target)])
+			who.turn(e.facing)
+			effects.add("word", _breast(e.at, 190.0), {"text": "Go!", "size": 44, "colour": "ours"})
+			sound.make("pencil", 1.2)
+			await pause(0.5)
+		"knife":
+			await _go_to([_at(e.from), _at(e.at)])
+			said.emit("%s throws a knife at %s" % [screen.called(e.id, true), screen.called(e.target)])
+			sound.hush(true)
+			who.turn(e.facing)
+			who.take("throw")
+			await pause(0.15)
+			effects.add("tracer", _breast(e.from, 130.0), {"to": _breast(e.at), "life": 0.22})
+			await pause(0.24)
+			sound.make("drum", 0.8)
+			effects.add("blow", _breast(e.at))
+			who.take(screen.rest_pose(e.id))
+			await pause(0.1)
+		"cut_down":
+			await _cut_down(e, who)
+		"opened":
+			await _opened(e)
+		"blast", "trap_fires":
+			await _blast(e)
+		"ready":
+			await _go_to([_at(e.at)])
+			screen.show_things()
+			said.emit("The big charge lies there. Anyone can set it off")
+			effects.add("word", _breast(e.at, 150.0), {"text": "Ready", "colour": "ours"})
+			sound.make("paper")
+			await pause(0.5)
+		"job":
+			said.emit("The job is done. Now get everyone out" if e.state == "done" else "It can't be done any more. Get everyone out")
+			sound.make("drum" if e.state == "done" else "burst", 1.2)
+			screen.lamp.goal = "Get everyone out"
+			screen.lamp.pop()
+			await pause(0.7)
+		"freed":
+			await _go_to([_at(e.at)])
+			screen.join(e.id)
+			said.emit("%s is free, and one of yours" % e.name)
+			effects.add("word", _breast(e.at, 170.0), {"text": "Free", "colour": "ours"})
+			sound.make("paper")
+			changed.emit()
+			await pause(0.5)
+		"home":
+			await _home_(e, who)
+		"alarm":
+			await _alarm(e)
+		"sign":
+			screen.lamp_now.signs = e.signs
+			changed.emit()
+			screen.lamp.pop()
+			sound.make("pencil", 0.7)
+			said.emit("They miss someone: %d of %d" % [e.signs, screen.lamp_now.signs_most])
+			await pause(0.45)
+		"call", "report":
+			await _go_to([_at(e.at)])
+			said.emit("%s %s" % [screen.called(e.id, true), "calls the others" if e.kind == "call" else "reports: all quiet"])
+			effects.add("word", _breast(e.at, 190.0), {"text": "Calls!" if e.kind == "call" else "Reports", "colour": "theirs", "size": 34})
+			sound.make("drum" if e.kind == "call" else "pencil", 1.4)
+			await pause(0.45)
+		"flag":
+			screen.lamp_now.flag = e.at
+			changed.emit()
+			await pause(0.1)
+		"wave":
+			screen.lamp_now.wave = -1
+			changed.emit()
+			screen.lamp.pop()
+			said.emit("Their reinforcements are here")
+			sound.make("drum")
+			await pause(0.6)
 		"spotted":
 			await _spotted(e)
 		"lost":
@@ -323,6 +416,113 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			await pause(0.18)
 		"end":
 			await pause(0.7)
+
+
+## Busy with his hands: at the charge, at a wire, at a body.
+func _handwork(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.from), _at(e.at)])
+	var what: String = {"work": "works on the big charge", "charge": "lays a charge", "trap": "lays a tripwire", "fuse": "lays a charge with a fuse", "open": "opens it: ready next turn", "stow": "hides the body"}[e.kind]
+	if e.kind == "work" and e.left == 0:
+		what = "has placed it. He must hold there this turn"
+	said.emit("%s %s" % [screen.called(e.id, true), what])
+	who.turn(e.facing)
+	who.take("work")
+	sound.make("pencil", 0.7)
+	await pause(0.5)
+	if e.kind == "stow" and screen.views.has(e.body):
+		var body: SoldierView = screen.views[e.body]
+		body.create_tween().tween_property(body, "modulate:a", 0.0, 0.2)
+	screen.show_things()
+	await pause(0.2)
+	who.take(screen.rest_pose(e.id))
+
+
+func _patch(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.at)])
+	said.emit("%s patches up %s" % [screen.called(e.id, true), screen.called(e.target)])
+	who.turn(e.facing)
+	who.take("work")
+	await pause(0.5)
+	effects.add("word", _breast(e.at, 180.0), {"text": "+%d" % (e.strength - screen.shown[e.target].strength), "size": 46, "colour": "ours"})
+	screen.shown[e.target].strength = e.strength
+	sound.make("paper")
+	changed.emit()
+	await pause(0.4)
+	who.take(screen.rest_pose(e.id))
+
+
+func _cut_down(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.from), _at(e.at)])
+	said.emit("%s shoots a hole in it" % screen.called(e.id, true))
+	who.turn(e.facing)
+	who.take("shoot")
+	sound.make("mg")
+	var way := (_breast(e.at) - _breast(e.from)).normalized()
+	for i in 4:
+		effects.add("flash", _breast(e.from) + way * 40, {"way": way})
+		var to := _breast(e.at, 50.0) + Vector2(randf_range(-50, 50), randf_range(-40, 40))
+		effects.add("tracer", _breast(e.from) + way * 60, {"to": to})
+		effects.add("splinter", to, {"age": -0.1})
+		await pause(0.12)
+	who.take(screen.rest_pose(e.id))
+
+
+func _opened(e: Dictionary) -> void:
+	screen.show_things()
+	if e.what.kind == "blast" or e.what.kind == "gone":
+		return
+	var at := Vector2(e.what.x, e.what.y)
+	await _go_to([at])
+	effects.add("word", LevelProjection.to_picture(at, 110.0), {"text": "Open", "size": 32, "colour": "ours"})
+	sound.make("pencil", 0.6)
+	await pause(0.4)
+
+
+## A big charge goes off along the whole place.
+func _blast(e: Dictionary) -> void:
+	await _go_to([_at(e.at)])
+	var big: bool = e.get("job", 0) == 1
+	said.emit("The big charge goes off" if big else "The charge goes off" if e.kind == "blast" else "The tripwire goes off")
+	sound.make("shells")
+	for hex: int in e.get("hexes", [e.at]):
+		effects.add("blast", LevelProjection.to_picture(_at(hex)), {"life": 0.9 if big else 0.6})
+	await pause(0.3)
+	screen.show_things()
+	await pause(0.5 if big else 0.2)
+
+
+func _home_(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.at)])
+	said.emit("%s %s" % [screen.called(e.id, true), {"edge": "is out, and safe", "slip": "slips away, unseen", "carried": "is carried home"}[e.how]])
+	screen.shown[e.id].home = true
+	screen.shown[e.id].down = 0
+	who.create_tween().tween_property(who, "modulate:a", 0.0, 0.35 / rate())
+	effects.add("word", _breast(e.at, 170.0), {"text": "Home", "colour": "ours", "size": 32})
+	sound.make("paper")
+	changed.emit()
+	await pause(0.4)
+
+
+## The lamp changes for all of them. The one moment that everything is about, so it takes its time.
+func _alarm(e: Dictionary) -> void:
+	var now := screen.mission.lamp()
+	screen.lamp_now = now if now.state == e.state else screen.lamp_now.merged({"state": e.state, "flag": e.flag, "unseen": 0}, true)
+	changed.emit()
+	screen.lamp.pop()
+	match e.state:
+		"alarm":
+			said.emit("ALARM. They all know someone is here")
+			sound.make("drum", 1.5)
+			sound.make("burst", 0.8)
+			await pause(0.7)
+		"suspicious":
+			said.emit("They are suspicious now")
+			sound.make("drum", 1.2)
+			await pause(0.5)
+		_:
+			said.emit("They have calmed down")
+			sound.make("paper")
+			await pause(0.5)
 
 
 func _move(e: Dictionary, who: SoldierView, theirs: bool) -> void:

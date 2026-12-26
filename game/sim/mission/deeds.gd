@@ -58,6 +58,8 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 				m.alarm.reports_known = true
 			m._aim(s, other.hex)
 			m._say({"kind": "observe", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing})
+		"knife", "stow", "climb", "trap", "cut_down", "go", "fuse", "patch":
+			Skills.do(m, s, action, target)
 		"charge":
 			Works.place_charge(m, s, target)
 		"open":
@@ -143,21 +145,26 @@ static func walk(m: Mission, s: Squad, path: PackedInt32Array, pace: String) -> 
 			Notice.sense(m, s, false)
 			if knew != [s.group.mark, s.group.knows.size()] or (s.group.mark != "?" and m._noticed.has(s.group)):
 				say_move(m, s, path.slice(told, i + 1))  # It stops at what it finds.
+				Skills.spring(m, s)
 				return
 		var news := s.side == Squad.OURS and not m.is_open and _come_upon(m, s, path.slice(told, i + 1))
 		if news:
 			told = i
 		var lanes := _lanes_at(m, s)
 		var watchers := Plans.watchers_at(m, s, s.hex, s.is_low(), _watchers_of(m, s))
-		if not lanes.is_empty() or not watchers.is_empty():
+		var trapped := s.side == Squad.THEIRS and m.traps.any(func(t: Dictionary) -> bool: return t.hex == s.hex)
+		if trapped or not lanes.is_empty() or not watchers.is_empty():
 			say_move(m, s, path.slice(told, i + 1))
 			told = i
+		if trapped:
+			Skills.spring(m, s)
 		for gunner in lanes:
-			_fire_lane(m, gunner, s)
+			if not s.is_out():
+				_fire_lane(m, gunner, s)
 		for w: Dictionary in watchers:
 			if not s.is_out():
 				_shoot(m, m.soldiers[w.id], s, w)
-		if s.is_out() or not lanes.is_empty():
+		if s.is_out() or trapped or not lanes.is_empty():
 			return
 		if news and m._stops:
 			s.moved = i == path.size() - 1

@@ -16,6 +16,7 @@ var hex: int
 var facing: int  ## 0 to 5, see Level.DIRECTIONS.
 var strength: int
 var pinned: int = FREE
+var skill: String = ""  ## What he learnt as a veteran, see Skills. Only for yours.
 var uses: Dictionary = {}  ## Action -> how often it can still do it, for actions that run out.
 var lane: PackedInt32Array = []  ## The hexes of its fire lane.
 var watching: bool = false  ## It shoots at the first enemy that moves in its front.
@@ -29,6 +30,7 @@ var last_hex: int = -1  ## Where you saw it last, -1 for never.
 var last_facing: int = 0
 var last_turn: int = 0
 var group: Group = null  ## Only for theirs, like the rest.
+var stowed: bool = false  ## It is out, and nobody will find its body.
 var post: int  ## Where it belongs.
 var post_facing: int
 var route: Array[Vector2i] = []  ## The stops of a patrol, one for each turn: the hex, and where it looks there or -1. A guard has none.
@@ -39,9 +41,26 @@ var errand: String = ""  ## "go" to see what it noticed, "back" to its post or r
 # These start again when a turn of its own side starts.
 var pace: String = ""  ## "walk" or "sneak" once it has moved.
 var steps: int = 0  ## How many steps it has gone.
+var again: int = 0  ## A friend had him go a second time: how many steps the first took, at least 1.
 var moved: bool = false  ## Its move is over.
 var acted: bool = false
 var attacked: bool = false
+
+
+## Whether this is one of the actions he has: of his type, or what he learnt.
+func can(action: String) -> bool:
+	return action in type.actions or (action == skill and skill != "")
+
+
+## How often he can still do it, -1 for no limit.
+func left(action: String) -> int:
+	return uses.get(SquadType.data.actions[action].get("takes", action), -1)
+
+
+func learn(what: String) -> void:
+	skill = what
+	if SquadType.data.actions.get(what, {}).has("uses"):
+		uses[what] = SquadType.number(what, "uses")
 
 
 ## It does nothing any more: down, lost or already home.
@@ -71,6 +90,7 @@ func is_still() -> bool:
 func start_turn() -> void:
 	pace = ""
 	steps = 0
+	again = 0
 	moved = false
 	acted = false
 	attacked = false
@@ -81,12 +101,12 @@ func start_turn() -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"side": side, "type": type.id, "name": name, "hex": hex, "facing": facing, "strength": strength,
+	return {"side": side, "type": type.id, "name": name, "skill": skill, "hex": hex, "facing": facing, "strength": strength,
 			"pinned": pinned, "uses": uses.duplicate(), "lane": Array(lane), "watching": watching, "attacked_by": Array(attacked_by),
 			"exposed": exposed, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn,
-			"group": group.name if group else "", "post": post, "post_facing": post_facing, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand,
+			"group": group.name if group else "", "stowed": stowed, "post": post, "post_facing": post_facing, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand,
 			"route": route.map(func(stop: Vector2i) -> Array: return [stop.x, stop.y]),
-			"pace": pace, "steps": steps, "moved": moved, "acted": acted, "attacked": attacked}
+			"pace": pace, "steps": steps, "again": again, "moved": moved, "acted": acted, "attacked": attacked}
 
 
 static func from_dict(d: Dictionary) -> Squad:
@@ -94,6 +114,7 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.side = int(d.side)
 	s.type = SquadType.all[d.type]
 	s.name = d.name
+	s.skill = d.skill
 	s.hex = int(d.hex)
 	s.facing = int(d.facing)
 	s.strength = int(d.strength)
@@ -111,6 +132,7 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.last_hex = int(d.last_hex)
 	s.last_facing = int(d.last_facing)
 	s.last_turn = int(d.last_turn)
+	s.stowed = d.stowed
 	s.post = int(d.post)
 	s.post_facing = int(d.post_facing)
 	s.looks = PackedInt32Array(d.looks)
@@ -121,6 +143,7 @@ static func from_dict(d: Dictionary) -> Squad:
 		s.route.append(Vector2i(int(stop[0]), int(stop[1])))
 	s.pace = d.pace
 	s.steps = int(d.steps)
+	s.again = int(d.again)
 	s.moved = d.moved
 	s.acted = d.acted
 	s.attacked = d.attacked

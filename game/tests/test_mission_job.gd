@@ -75,6 +75,46 @@ func test_take_and_get_out() -> void:
 	same([one(events, "home").how, s.fate, m.over], ["slip", "home", "won"], "hidden, so he slips away")
 
 
+func test_nobody_slips_away_while_a_friend_can_be_rescued() -> void:
+	var m := fresh({"kind": "take", "place": "spot", "get_out": true})
+	ours(m, "rifleman", 10, 5)
+	var corin := ours(m, "scout", 3, 12)
+	theirs(m)
+	m.end_turn()
+	m._hurt(corin, 20)
+	yes("home" not in kinds(m.end_turn()), "not without him")
+	same([m.over, m.down()[0].turns], ["", 2], "two turns to get to him")
+	yes("home" not in kinds(m.end_turn()), "and the last of them")
+	m.end_turn()
+	same([corin.fate, m.over, m.soldiers[0].fate], ["lost", "won", "home"], "too late for him, so the other goes")
+
+
+func test_who_is_down_is_carried_home_when_nobody_is_left_to_fear() -> void:
+	for left in 2:
+		var m := fresh({"kind": "take", "place": "spot", "get_out": true})
+		var s := ours(m, "rifleman", 10, 5)
+		var corin := ours(m, "scout", 3, 12)
+		var enemy := theirs(m)
+		m._hurt(corin, 20)
+		if left == 0:
+			enemy.strength = 0
+		var events := m.end_turn()
+		same([corin.fate, m.over], ["home" if left == 0 else "", ""], "%d enemies left" % left)
+		if left == 0:
+			same([one(events, "home").id, one(events, "home").how, m.down().size()], [corin.id, "carried", 0], "and it is told")
+			m.end_turn()
+			same([m.over, m.fates()], ["won", [{"id": s.id, "fate": "home"}, {"id": corin.id, "fate": "wounded"}] as Array[Dictionary]], "wounded, not lost")
+
+
+func test_the_last_man_down_still_wins_when_nobody_is_left() -> void:
+	var m := fresh({"kind": "blow_up", "place": "spot"})
+	var s := ours(m, "engineer", 9, 5)
+	m.charges.append({"hex": m.level.at(10, 5), "turn": 0, "job": 1})
+	s.strength = 1
+	m.act(s.id, "set_off", m.level.at(10, 5))
+	same([m.over, m.fates()[0].fate], ["won", "wounded"], "his own charge hurt him, but it is done")
+
+
 func test_who_is_seen_doesnt_slip_away() -> void:
 	var m := fresh({"kind": "take", "place": "spot", "get_out": true})
 	var s := ours(m, "rifleman", 10, 5)

@@ -16,6 +16,8 @@ const ODD: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Ve
 
 const CUT := 70  ## How far from its middle a hole in wire or a hedge goes.
 const BLOWN := 160  ## How far from its middle a charge breaks walls.
+const LAMP := 520  ## How far a lamp shines, as in tools/draw/ink.py.
+const WINDOW := 290  ## How far the light of a window falls outside.
 const CAN_OPEN: Array[String] = ["wire", "hedge", "locked_door"]
 
 static var kinds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/things.json"))
@@ -35,6 +37,12 @@ var edges: Dictionary = {}  ## id -> PackedInt32Array of hexes
 var next: PackedInt32Array = []  ## Six for each hex: where a step in that direction ends, or -1.
 
 var _from: Level = null  ## The level this one was changed from.
+var is_night: bool = false
+var lit: PackedInt32Array = []  ## The hexes in the light of a lamp or a window at night. Empty by day.
+
+var _lights: Array[Vector3i] = []  ## Lamps and lit windows: x, y, and how far.
+var _warm: PackedInt32Array = []  ## Houses with a light on.
+var _dark: PackedByteArray = []  ## For each hex: 1 at night, out of the light.
 var _stand: PackedByteArray = []
 var _near: Array[PackedInt32Array] = []  ## For each hex the barriers around it.
 var _solid: Array[Barrier] = []  ## The lines that stop sight.
@@ -61,6 +69,9 @@ static func from_data(data: Dictionary) -> Level:
 	level._read_barriers(data)
 	level._read_hexes(data)
 	level._find_steps()
+	level.is_night = data.get("time", "day") == "night"
+	level._read_lights(data)
+	level._find_light()
 	for part: Array in [[data.get("places", []), level.places], [data.get("edges", []), level.edges]]:
 		for d: Dictionary in part[0]:
 			var hexes := PackedInt32Array()
@@ -74,7 +85,7 @@ static func from_data(data: Dictionary) -> Level:
 ## {"kind": "gone", "hexes"} takes away a bridge. It uses again what was worked out before, so this is fast.
 func changed(change: Dictionary) -> Level:
 	var it := Level.new()
-	for field: String in ["name", "cols", "rows", "count", "centres", "house", "houses", "places", "edges", "_openings", "_has_door", "_polygons"]:
+	for field: String in ["name", "cols", "rows", "count", "centres", "house", "houses", "places", "edges", "_openings", "_has_door", "_polygons", "is_night", "_lights", "_warm"]:
 		it.set(field, get(field))
 	it._from = self
 	it.barriers = barriers.duplicate()
@@ -113,6 +124,7 @@ func changed(change: Dictionary) -> Level:
 				var can := it._can_step(hex, to)
 				it.next[hex * 6 + d] = to if can else -1
 				it.next[to * 6 + (d + 3) % 6] = hex if can else -1
+	it._find_light()
 	return it
 
 
@@ -231,6 +243,11 @@ func can_stand(hex: int) -> bool:
 ## Whether crops or bushes hide who is still or sneaks here.
 func hides(hex: int) -> bool:
 	return kinds.ground[ground[hex]].get("hides", false)
+
+
+## Whether it is night there, and no light falls on it.
+func is_dark(hex: int) -> bool:
+	return _dark[hex] == 1
 
 
 ## Whether the line between two hexes is clear of walls. The same both ways.
@@ -386,6 +403,36 @@ func _find_steps() -> void:
 			if to >= 0 and _can_step(hex, to):
 				next[hex * 6 + d] = to
 				next[to * 6 + d + 3] = hex
+
+
+func _read_lights(data: Dictionary) -> void:
+	for d: Dictionary in data.get("things", []):
+		if d.kind == "lamp":
+			_lights.append(Vector3i(int(d.x), int(d.y), LAMP))
+	var h := 0
+	for d: Dictionary in data.get("houses", []):
+		for window: Dictionary in d.get("windows", []):
+			if window.get("lit", false):
+				var along := int(window.at)
+				_lights.append(Vector3i(int(d.x) + (along if window.side in ["n", "s"] else (int(d.w) if window.side == "e" else 0)),
+						int(d.y) + (along if window.side in ["e", "w"] else (int(d.d) if window.side == "s" else 0)), WINDOW))
+				if h not in _warm:
+					_warm.append(h)
+		h += 1
+
+
+## Light falls in a circle, and stops at walls. A house with a lit window is light inside.
+func _find_light() -> void:
+	_dark.resize(count)
+	if not is_night:
+		return
+	for hex in count:
+		var is_lit := house[hex] in _warm or _lights.any(func(light: Vector3i) -> bool:
+			var from := Vector2i(light.x, light.y)
+			return Geometry.near(centres[hex], from, from, light.z) and not _solid.any(func(wall: Barrier) -> bool: return Geometry.crosses(from, centres[hex], wall.a, wall.b)))
+		_dark[hex] = 0 if is_lit else 1
+		if is_lit:
+			lit.append(hex)
 
 
 func _read_hexes(data: Dictionary) -> void:

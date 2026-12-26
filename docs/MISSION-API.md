@@ -11,10 +11,10 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | Class | What it is |
 | --- | --- |
 | `Mission` | The whole state: `soldiers`, `turn`, `side` (whose turn), `over` ("", "won", "lost"), `level`. The only class that changes anything |
-| `Squad` | One soldier: `id`, `side` (`OURS` 0, `THEIRS` 1), `name`, `type`, `hex`, `facing`, `strength`, `pinned` (not 0: pinned), `watching`, `lane` (hexes), `moved`, `acted`, `is_out()`. Yours: `exposed`, `is_down()`, `fallen` (was down once), `fate` ("", "home" or "lost"). Theirs: `group` |
+| `Squad` | One soldier: `id`, `side` (`OURS` 0, `THEIRS` 1), `name`, `type`, `hex`, `facing`, `strength`, `pinned` (not 0: pinned), `watching`, `lane` (hexes), `skill`, `moved`, `acted`, `is_out()`. Yours: `exposed`, `is_down()`, `fallen` (was down once), `fate` ("", "home" or "lost"). Theirs: `group` |
 | `Group` | One enemy, or two who walk together: `mark` ("", "?" or "!") and `place`, where that was |
 | `SquadType` | Fixed values from `data/squads.json`: `strength`, `speed`, `reach`, `actions` |
-| `Level` | The place. A mission gets another one when something is opened or broken, so always ask `m.level`: `centre(hex)` in cm, `hex_at(point)`, `can_stand`, `distance`, `clear(a, b)` for sight, `cover(target, from)`, `house[hex]` (-1 outside) and `houses` (ids), `ground`, `places`, `edges` |
+| `Level` | The place. A mission gets another one when something is opened or broken, so always ask `m.level`: `centre(hex)` in cm, `hex_at(point)`, `can_stand`, `distance`, `clear(a, b)` for sight, `cover(target, from)`, `house[hex]` (-1 outside) and `houses` (ids), `ground`, `places`, `edges`. At night (`is_night`) `lit` has the hexes in the light, and `is_dark(hex)` is where they see half as far. `red()` has that in it already |
 | `Reach` | `hexes`, `has(hex)`, `pace(hex)` "sneak" or "walk", `path(hex)` |
 
 ## Ask: changes nothing, draws no number
@@ -41,6 +41,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 
 **A plan:** (the one of `"work"` also has `turns`, how many he still has to work, before holding there for one turn of the enemy)
 - `problem`: "" when it can be done, otherwise at most two words: "Too far", "No view", "Not pinned", "Not hidden", "Not near", "Has moved", "Has acted", "None left", "No target". `tip` is a sentence that says what would help: "Storm needs a pinned enemy, or to come unseen. Brandt can pin him."
+- Skills of veterans are actions too, only in the bar of who learnt them. The target of `knife`, `go` and `patch` is a soldier (`targets`), of `stow`, `climb`, `trap`, `cut_down` and `fuse` a hex (`places`). `Skills.of_type(type)` gives the two to choose from: `id, name, text`. The preview of `climb` has the `eyes`, `watchers`, `threats` and `hidden` of the hex he ends up on.
 - `chance`: 100 is *SURE*. `why`: the one reason to show, "behind a low wall", "pinned, from the side", "hidden".
 - `if_unseen`: 1 when it is only sure while nobody you don't know of sees him. Show "if unseen". It is the one case in which the result can differ.
 - `min`, `max`: what a hit costs, never more than the strength that is left.
@@ -70,7 +71,10 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `ready` | `id`, `at`. The big charge lies there, anyone can set it off |
 | `job` | `state` "done" or "failed", when there is still a way out to go. Otherwise `end` follows at once |
 | `freed` | `id` of a new soldier of yours, `at`, `name` |
-| `home` | `id`, `at`, `how`: "edge", he walked off, or "slip", he slipped away. He is `is_out()` now |
+| `home` | `id`, `at`, `how`: "edge", he walked off, "slip", he slipped away, or "carried": he was down, the job is done and no enemy is left. Nobody slips away while a friend can still be rescued. He is `is_out()` now |
+| `knife`, `go`, `patch` | `id`, `target`, `from`, `at`, `facing`, `left`. `patch` also has the `strength` he has now |
+| `stow`, `climb`, `trap`, `cut_down`, `fuse` | `id`, `from`, `at` (hex), `facing`, `left`. `stow` also has the `body`, the number of the enemy who isn't drawn any more. After `climb` comes a `move`, after `cut_down` an `opened`, and a fuse ends in a `blast` |
+| `trap_fires` | `at`. A tripwire goes off. Those that lie there are in `m.traps` (`hex`) |
 | `lane` | `id`, `hexes`, `facing`. It lies there until your next turn, or until he is pinned |
 | `lane_fires` | `id`, `target`, `from`, `at`. Then `pinned` |
 | `hurt` | `id`, `at`, `damage`, `strength` |
@@ -90,7 +94,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `wave` | The reinforcements are there. Those in view follow as `spotted` |
 | `mark` | `id`, `mark`, `at`. One for each soldier of the group. "" when it gives up looking |
 | `side` | `side`, `turn`. That side's turn begins |
-| `end` | `won` 1 or 0, `soldiers`: what became of each of yours, `id, fate` "home", "wounded" (home, but was down) or "lost". After this nothing can be done |
+| `end` | `won` 1 or 0, `soldiers`: what became of each of yours, `id, fate` "home", "wounded" (home, but was down once) or "lost". After this nothing can be done |
 
 New rules add new kinds, so skip a kind you don't know.
 
@@ -102,7 +106,7 @@ New rules add new kinds, so skip a kind you don't know.
 
 ## A mission file
 
-`game/data/missions/<id>.json`: `name`, `level` (a file in `data/levels/`), `win` (below), `soldiers` and `enemies`, each with `type`, `hex` [column, row] and `facing`, and yours with a `name`, and a `strength` if that isn't full.
+`game/data/missions/<id>.json`: `name`, `level` (a file in `data/levels/`), `win` (below), `soldiers` and `enemies`, each with `type`, `hex` [column, row] and `facing`, and yours with a `name`, and a `strength` if that isn't full, and a `skill` if he has one.
 
 For the screen it also has `briefing` (the job in one sentence), `goal` (the same in a few words, for under the lamp, `%d` is how many enemies are out) and `won` and `lost` (what the last page says).
 

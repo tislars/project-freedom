@@ -6,7 +6,7 @@ extends RefCounted
 
 ## The charges a soldier could set off, now or later.
 static func charges_of(m: Mission, s: Squad) -> Array[Dictionary]:
-	return m.charges.filter(func(c: Dictionary) -> bool: return s.side == Squad.OURS and (c.job == 1 or "charge" in s.type.actions))
+	return m.charges.filter(func(c: Dictionary) -> bool: return s.side == Squad.OURS and not c.has("fuse") and (c.job == 1 or s.can("charge")))
 
 
 static func _charge_at(m: Mission, s: Squad, hex: int) -> Dictionary:
@@ -16,10 +16,10 @@ static func _charge_at(m: Mission, s: Squad, hex: int) -> Dictionary:
 	return {}
 
 
-static func plan_charge(m: Mission, s: Squad, plan: Dictionary, target: int, from: int) -> Dictionary:
+static func plan_charge(m: Mission, s: Squad, plan: Dictionary, target: int, from: int, what: String = "A charge") -> Dictionary:
 	if not m.level.is_next(from, target):
-		return Plans._no(plan, 2, "Not near", "A charge goes on a hex next to %s, with nothing in between." % s.name)
-	if m.known(s.side).any(func(o: Squad) -> bool: return o.hex == target) or m.charges.any(func(c: Dictionary) -> bool: return c.hex == target):
+		return Plans._no(plan, 2, "Not near", "%s goes on a hex next to %s, with nothing in between." % [what, s.name])
+	if m.known(s.side).any(func(o: Squad) -> bool: return o.hex == target) or (m.charges + m.traps).any(func(c: Dictionary) -> bool: return c.hex == target):
 		return Plans._no(plan, 2, "No room", "Something is there already.")
 	return _sure(plan)
 
@@ -125,7 +125,19 @@ static func finish_openings(m: Mission) -> void:
 
 
 static func set_off(m: Mission, s: Squad, target: int) -> void:
-	var it := _charge_at(m, s, target)
+	blow(m, s, _charge_at(m, s, target))
+
+
+## The charges with a fuse go off by themselves, at the end of the enemy's turn.
+static func burn_down(m: Mission) -> void:
+	for it: Dictionary in m.charges.filter(func(c: Dictionary) -> bool: return c.has("fuse") and c.fuse <= m.turn):
+		blow(m, m.soldiers[it.id], it)
+		Notice.noise(m, SquadType.number("set_off", "noise"), it.hex, m.soldiers[it.id])
+		Notice.settle(m)
+
+
+static func blow(m: Mission, s: Squad, it: Dictionary) -> void:
+	var target: int = it.hex
 	m.charges.erase(it)
 	var hexes := hexes_of(m, it)
 	m._say({"kind": "blast", "id": s.id, "at": target, "hexes": hexes, "job": it.job})

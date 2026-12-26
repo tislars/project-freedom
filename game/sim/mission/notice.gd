@@ -51,8 +51,8 @@ static func _find_bodies(m: Mission, watcher: Squad) -> void:
 	if watcher.group.body != "" or watcher.group.mark == "!":
 		return
 	for s in m.soldiers:
-		if s.side == Squad.THEIRS and s.is_out() and not s.group.counted and m.level.can_stand(s.hex) and not m._is_alive(s.group) \
-				and m.level.distance(watcher.hex, s.hex) <= int(Senses.numbers.light) and m.level.in_front(watcher.hex, watcher.facing, s.hex) and m.sees(watcher.hex, s.hex, true):
+		if s.side == Squad.THEIRS and s.is_out() and not s.stowed and not s.group.counted and m.level.can_stand(s.hex) and not m._is_alive(s.group) \
+				and m.level.distance(watcher.hex, s.hex) <= Senses.sight(m, s.hex) and m.level.in_front(watcher.hex, watcher.facing, s.hex) and m.sees(watcher.hex, s.hex, true):
 			watcher.group.body = s.group.name
 			watcher.group.body_at = s.hex
 			m._noticed[watcher.group] = s.hex
@@ -134,7 +134,7 @@ static func settle(m: Mission) -> void:
 ## The friends of an enemy that falls: its own group, and who sees it.
 static func miss(m: Mission, fallen: Squad) -> void:
 	for other in m._enemies():
-		if other.group == fallen.group or (m.level.distance(other.hex, fallen.hex) <= int(Senses.numbers.light)
+		if other.group == fallen.group or (m.level.distance(other.hex, fallen.hex) <= Senses.sight(m, fallen.hex)
 				and m.level.in_front(other.hex, other.facing, fallen.hex) and m.sees(other.hex, fallen.hex, false)):
 			know(m, other.group, fallen.hex)
 
