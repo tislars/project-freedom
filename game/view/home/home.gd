@@ -99,7 +99,7 @@ func _ask() -> void:
 
 
 func _settings() -> void:
-	_open(MissionPage.make("Settings", [SettingsPage.volumes(_settings)], [["Done", _close]], 760.0))
+	_open(MissionPage.make("Settings", SettingsPage.lines(_settings), [["Done", _close]], 860.0))
 
 
 func _open(page: MissionPage) -> void:

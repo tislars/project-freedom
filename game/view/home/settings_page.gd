@@ -1,6 +1,24 @@
 class_name SettingsPage
 extends RefCounted
-## The settings of the new game, for the home page and the menu of a mission: how loud it is.
+## The settings, for the home page and the menu of a mission: how loud it is, and what makes it easier for you.
+
+const CHOICES := {"larger_text": "Larger text", "calm_picture": "Calm picture", "left_handed": "Left-handed"}
+
+
+## Everything, as lines for a MissionPage. `changed` is called after a change, to draw the page again.
+static func lines(changed: Callable) -> Array:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	for what: String in CHOICES:
+		var on := Comfort.is_on(what)
+		var b := PaperBox.paint(Button.new(), 26, on)
+		b.text = "%s: %s" % [CHOICES[what], "on" if on else "off"]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void:
+			Comfort.turn(what, not on)
+			changed.call())
+		row.add_child(b)
+	return [volumes(changed), row]
 
 
 ## A row with the volumes. `changed` is called after another one was chosen, to draw the page again.

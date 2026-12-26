@@ -223,6 +223,12 @@ func learn(name: String, skill: String) -> bool:
 	return true
 
 
+## The missions this soldier came home wounded from, in order.
+func scars(name_: String) -> Array:
+	return history.filter(func(one: Dictionary) -> bool:
+		return one.soldiers.any(func(s: Dictionary) -> bool: return s.name == name_ and s.fate == "wounded")).map(func(one: Dictionary) -> String: return one.id)
+
+
 ## Command sends someone green in the place of who was lost. Returns his name, or "".
 func call_in(type: String) -> String:
 	if type not in can_call():

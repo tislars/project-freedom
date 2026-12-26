@@ -27,8 +27,10 @@ var _sheet: MissionPage
 var _panel := PanelContainer.new()
 var _box: VBoxContainer
 var _bottom := HBoxContainer.new()
+var _roll := PaperBox.paint(Button.new(), 26)  ## On the map, once somebody is lost.
 
 const CALL := "+"
+const ROLL := "-"
 
 
 func _ready() -> void:
@@ -42,6 +44,8 @@ func _ready() -> void:
 	_bottom.add_theme_constant_override("separation", 6)
 	for it: Control in [map, _panel, _bottom]:
 		add_child(it)
+	_roll.pressed.connect(_look_at.bind(ROLL))
+	add_child(_roll)
 	map.picked.connect(_on_place)
 	var faces: Array[String] = []
 	for type: String in KINDS:
@@ -74,13 +78,16 @@ func _process(_delta: float) -> void:
 
 
 func _place() -> void:
-	var low := size.y - EDGE - CARD.y
+	var low := size.y - EDGE - CARD.y * Comfort.size()
 	map.position = Vector2(EDGE, EDGE)
 	map.size = Vector2(size.x - SIDE - EDGE * 3, low - EDGE * 2)
 	_panel.position = Vector2(size.x - SIDE - EDGE, EDGE)
 	_panel.size = Vector2(SIDE, low - EDGE * 2)
 	_bottom.position = Vector2(EDGE, low)
-	_bottom.size = Vector2(size.x - EDGE * 2, CARD.y)
+	_bottom.scale = Vector2.ONE * Comfort.size()
+	_bottom.size = Vector2(size.x - EDGE * 2, CARD.y * Comfort.size()) / Comfort.size()
+	_roll.size = Vector2(150 * Comfort.size(), Paper.TOUCH)
+	_roll.position = map.position + Vector2(14, map.size.y - _roll.size.y - 14)
 
 
 func refresh() -> void:
@@ -97,6 +104,8 @@ func refresh() -> void:
 		_show_choice()
 	elif _about == CALL:
 		_show_call()
+	elif _about == ROLL:
+		_show_roll()
 	elif cards.has(_about):
 		_show_soldier()
 	elif campaign.node(_about) and _about != campaign.at:
@@ -115,13 +124,17 @@ func _show_cards() -> void:
 		old.hide()
 		old.queue_free()
 	cards = {}
-	for s in campaign.roster(_which):
+	var all := campaign.roster(_which)
+	var wide := minf(CARD.x, (_bottom.size.x - 260) / maxi(all.size(), 1) - 6)
+	for s in all:
 		var goes: bool = s.name in chosen
-		var it := _card(s.type)
-		it.fill({"heading": s.name, "full": s.full, "strength": s.strength, "below": KINDS[s.type], "chosen": goes if choosing else _about == s.name, "pale": choosing and not goes,
-				"more": ("goes" if goes else "stays") if choosing else "New skill" if not s.learns.is_empty() else "%d of %d" % [s.strength, s.full] if s.wounded else _skill(s).get("name", "")})
+		var it := _card(s.type, wide)
+		it.fill({"heading": s.name, "full": s.full, "strength": s.strength, "below": KINDS[s.type], "chosen": goes if choosing else _about == s.name, "pale": choosing and not goes, "scars": campaign.scars(s.name).size(),
+				"more": ("goes" if goes else "stays") if choosing else "New skill" if not s.learns.is_empty() else "%d of %d" % [s.strength, s.full] if s.wounded else _skill(s).get("name", "" if campaign.scars(s.name).is_empty() else "scarred")})
 		it.pressed.connect(_on_card.bind(s.name))
 		cards[s.name] = it
+	_roll.visible = not campaign.lost.is_empty() and not choosing
+	_roll.text = "Lost: %d" % campaign.lost.size()
 	call_card = null
 	if not campaign.can_call().is_empty() and not choosing:
 		call_card = _button(120, "Call", "%d left" % campaign.replacements, _on_card.bind(CALL))
@@ -133,9 +146,9 @@ func _show_cards() -> void:
 	_button(120, "Home", "it is saved", closed.emit)
 
 
-func _card(type: String) -> BarCard:
+func _card(type: String, wide: float) -> BarCard:
 	var it := BarCard.new()
-	it.custom_minimum_size = CARD
+	it.custom_minimum_size = Vector2(wide, CARD.y)
 	it.face = SoldierView.new("ours", type)
 	it.tree_exiting.connect(it.face.queue_free)
 	_bottom.add_child(it)
@@ -266,6 +279,9 @@ func _show_soldier() -> void:
 	_text("Came home from %d mission%s." % [s.missions, "" if s.missions == 1 else "s"] if s.missions > 0 else "Has not been on a mission yet.")
 	if s.wounded:
 		_text("Wounded: can rest one mission, or come along with %d of %d." % [s.strength, s.full], 27, Paper.bold)
+	var scars := campaign.scars(s.name).map(func(id: String) -> String: return campaign.node(id).place)
+	if not scars.is_empty():
+		_text("Scars from %s." % MissionWords.list(scars))
 	var has := _skill(s)
 	if not has.is_empty():
 		_text(has.name, 30, Paper.bold)
@@ -295,11 +311,25 @@ func _show_call() -> void:
 	_add("Back", back)
 
 
+## The roll of the lost: a name, what he was, and where he stayed.
+func _show_roll() -> void:
+	_title("The lost", campaign.data.name)
+	_text_roll()
+	_push_down()
+	_add("Back", back)
+
+
+func _text_roll() -> void:
+	for one in campaign.lost:
+		_text("%s, %s. %s." % [one.name, (KINDS[one.type] as String).to_lower(), campaign.node(one.mission).place], 28 if campaign.lost.size() < 9 else 22)
+
+
 func _show_end() -> void:
 	_title("Home" if campaign.over == "won" else "The end", campaign.data.name)
 	_text(campaign.data.home if campaign.over == "won" else campaign.data.end)
 	if not campaign.lost.is_empty():
-		_text("Lost on the way: %s." % MissionWords.list(campaign.lost.map(func(one: Dictionary) -> String: return one.name)))
+		_text("Lost on the way", 27, Paper.bold)
+		_text_roll()
 	_push_down()
 	_add("Home", closed.emit, true)
 

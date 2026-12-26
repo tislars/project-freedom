@@ -98,7 +98,7 @@ func body(of: SoldierView) -> Rect2:
 
 
 func scale_now() -> float:
-	return clampf(view.zoom() / FAR, 0.7, 1.15)
+	return clampf(view.zoom() / FAR, 0.7, 1.15) * Comfort.size()
 
 
 ## Finds a place for something of this size near a soldier. `taken` are places with how bad it is to cover them: [Rect2, weight].
@@ -180,7 +180,7 @@ func _draw() -> void:
 		_draw_note(note)
 	for one in buttons:
 		Paper.sheet(pen, one.rect, Paper.of("dark"), Paper.of("sheet"), 3.0)
-		Paper.write(pen, Vector2(one.rect.get_center().x, one.rect.position.y + 42), one.text, 30, Paper.of("on_dark"), Paper.bold, true)
+		Paper.write(pen, Vector2(one.rect.get_center().x, one.rect.position.y + 42), one.text, Comfort.letters(30), Paper.of("on_dark"), Paper.bold, true)
 	for d: int in wedges.get("ways", []):
 		_draw_wedge(d)
 	for part in seen:
@@ -222,12 +222,12 @@ func _place_notes() -> void:
 	for panel in panels:
 		taken.append([panel.grow(4), 6.0])
 	for one in buttons:
-		var place := find_place(Rect2(view.to_screen(one.at), Vector2.ZERO).grow(44 * scale_now()), Vector2(maxf(Paper.wide(one.text, 30) + 36, 110), Paper.TOUCH), taken)
+		var place := find_place(Rect2(view.to_screen(one.at), Vector2.ZERO).grow(44 * scale_now()), Vector2(maxf(Paper.wide(one.text, Comfort.letters(30)) + 36, 110), Paper.TOUCH), taken)
 		one.rect = place[0]
 		taken.append([one.rect, 8.0])
 	for note in notes:
 		var near := Rect2(view.to_screen(note.at), Vector2.ZERO).grow(62 * scale_now())
-		var found := find_place(near, Vector2(Paper.wide(note.text, 27) + 26, 42), taken, note.get("spot", -1))
+		var found := find_place(near, Vector2(Paper.wide(note.text, Comfort.letters(27)) + 26, 42 * Comfort.size()), taken, note.get("spot", -1))
 		note.rect = found[0]
 		for panel in panels:  # From far away every place ends in the same corner.
 			if panel.grow(4).intersects(note.rect):
@@ -312,7 +312,7 @@ func _draw_note(note: Dictionary) -> void:
 	else:
 		pen.draw_colored_polygon(PackedVector2Array([from + side * 1.6, from + (to - from).normalized() * 42, from - side * 1.6]), Paper.of("ink"))
 	Paper.sheet(pen, rect, Paper.of("sheet"), Paper.of("ink"), 2.5)
-	Paper.write(pen, rect.position + Vector2(13, 30), note.text, 27, Paper.of("ink"))
+	Paper.write(pen, rect.position + Vector2(13, 30 * Comfort.size()), note.text, Comfort.letters(27), Paper.of("ink"))
 
 
 func _draw_wedge(d: int) -> void:
@@ -458,7 +458,7 @@ func _draw_hint(taken: Array) -> void:
 	var about: Rect2 = _rects.get(hint.tag, Rect2()) if hint.has("tag") else body(hint.near)
 	if not about.has_area() or not free.intersects(about):
 		return
-	var size_ := Vector2(Paper.wide(hint.text, 28) + 36, 54)
+	var size_ := Vector2(Paper.wide(hint.text, Comfort.letters(28)) + 36, 54 * Comfort.size())
 	var found := find_place(about.grow(26), size_, taken, _hint_place)
 	_hint_place = found[1]
 	var rect: Rect2 = found[0]
@@ -468,7 +468,7 @@ func _draw_hint(taken: Array) -> void:
 	var side := (to - from).normalized().orthogonal() * 13
 	pen.draw_colored_polygon(PackedVector2Array([from + side, to, from - side]), Paper.of("ours"))
 	Paper.sheet(pen, rect, Paper.of("ours"), Paper.of("ink"), 2.5)
-	Paper.write(pen, rect.position + Vector2(18, 37), hint.text, 28, Paper.of("sheet"))
+	Paper.write(pen, rect.position + Vector2(18, 37 * Comfort.size()), hint.text, Comfort.letters(28), Paper.of("sheet"))
 
 
 func _draw_tag(tag: Dictionary, rect: Rect2, s: float) -> void:

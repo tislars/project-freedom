@@ -28,7 +28,7 @@ func _draw(to: RID, rect: Rect2) -> void:
 static func paint(b: Button, size: int = 26, main_one: bool = false) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", Paper.bold)
-	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_font_size_override("font_size", Comfort.letters(size))
 	b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, Paper.TOUCH)
 	var fill := Paper.of("dark" if main_one else "sheet")
 	for state: String in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:

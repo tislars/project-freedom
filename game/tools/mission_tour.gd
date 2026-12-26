@@ -5,11 +5,13 @@ extends RefCounted
 
 const LEVEL := "village"
 const CALLS := 100  ## The limit of #158.
+const MEMORY := 150.0  ## MB, the limit of ADR-064.
 
 var tour: SceneTree  ## tools/tour.gd
 var main: Control
 var f: Fingers
 var s: MissionScreen
+var most_memory: float = 0.0  ## Of pictures, in MB.
 var left: bool = false  ## The player went back from the mission.
 var slowest: float = 0.0  ## Of your own actions.
 var slowest_turn: float = 0.0
@@ -66,7 +68,39 @@ func play_jobs() -> void:
 func play_road() -> void:
 	for file: String in ["ostrel_quiet", "sorrel_quiet", "orrin_quiet", "orrin_ambush"]:
 		await _by_file(file)
+	await _ahead()
 	_limits()
+
+
+## Turns by themselves: until something changes, and until a tap.
+func _ahead() -> void:
+	trial("ostrel")
+	await f.wait(0.5)
+	await f.press(s._sheet.buttons["Start"])
+	await f.wait(0.3)
+	await f.press(s.bar.end)
+	await f.wait(0.35)
+	check(s.ahead.visible and s.mission.turn == 1, "while it is quiet, End turn also offers Ahead")
+	await picture("ahead")
+	await f.press(s.ahead)
+	await f.wait(0.2)
+	await f.tap(s.room().get_center())
+	await _until_it_stops()
+	check(s.mission.turn == 2 and "You stopped" in s.bar.line, "a tap stops it after this turn: " + s.bar.line)
+	await f.press(s.bar.end)
+	await f.wait(0.35)
+	await f.press(s.ahead)
+	await _until_it_stops()
+	check(s.mission.turn > 3 and s.mission.over == "" and not s.busy and s.bar.line.begins_with("Turn %d. " % s.mission.turn), "turns run by themselves, and it says why they stop: %s %s" % [s.bar.line, s.playback.kinds])
+	await picture("ahead-stops")
+	await f.press(s.menu)
+	await picture("ahead-menu")
+
+
+func _until_it_stops() -> void:
+	RenderingServer.render_loop_enabled = false
+	while s.running:
+		await tour.process_frame
 
 
 func _by_file(file: String) -> void:
@@ -104,6 +138,7 @@ func _limits() -> void:
 	check(slowest <= 3.0, "in control again within 3 s after an action: %.1f at most" % slowest)
 	check(slowest_turn <= 10.0, "and within 10 s after End turn: %.1f at most" % slowest_turn)
 	check(most_calls <= CALLS, "the busiest picture takes %d draw calls, of at most %d" % [most_calls, CALLS])
+	check(most_memory <= MEMORY, "and all pictures together %.0f MB, of at most %.0f" % [most_memory, MEMORY])
 
 
 # --- Helpers ---
@@ -125,6 +160,16 @@ func picture(name: String) -> void:
 	if calls > CALLS:
 		print("     %d draw calls in %s" % [calls, name])
 	most_calls = maxi(most_calls, calls)
+	most_memory = maxf(most_memory, memory())
+
+
+## MB of all pictures as they are on the tablet: where they can't be packed, those of Pictures take four times as much, see ADR-064.
+static func memory() -> float:
+	var bytes: float = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)
+	if not Pictures.packs():
+		for it: Texture2D in Pictures._all.values():
+			bytes -= it.get_width() * it.get_height() * 4 * 4 / 3.0 * 0.75
+	return bytes / 1048576.0
 
 
 func spot(column: int, row: int) -> int:

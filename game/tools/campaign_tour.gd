@@ -41,13 +41,54 @@ func play_ending() -> void:
 	CampaignSave.erase()
 
 
+## The part `comfort`: larger text, a calm picture and the bar for a left hand, all three at once, and somebody lost and somebody scarred.
+func play_comfort() -> void:
+	CampaignSave.write(Campaign.fresh(1))
+	start.home()
+	await f.wait(0.3)
+	await press("Settings")
+	for what: String in SettingsPage.CHOICES.values():
+		await press(what + ": off")
+	await hand.picture("comfort-settings")
+	check(SettingsPage.CHOICES.keys().all(Comfort.is_on), "the three settings are on")
+	await press("Done")
+	await _at("ostrel", ["Corin", "Harker", "Vale", "Brandt", "Marek"], 4, "halden", {"Corin": "wounded", "Ansel": "lost"})
+	var bar: MissionBar = hand.s.bar
+	check(bar.end.get_global_rect().end.x < bar.soldiers[0].get_global_rect().position.x, "End turn is on the left, the soldiers are on the right")
+	check(hand.s.room().encloses(hand.s.signs.panels[0]) and bar.get_global_rect().end.y <= hand.s.size.y + 1, "and everything is on the screen")
+	await hand.choose(0)
+	await hand.picture("comfort-chosen")
+	await hand.follow("ostrel_quiet")
+	await hand.picture("comfort-after")
+	check(hand.s.mission.over == "won", "and it can be played: %s, turn %d" % [hand.s.mission.over, hand.s.mission.turn])
+	await press("Go on")
+	await press("Lost: 1")
+	await hand.picture("comfort-lost")
+	await press("Back")
+	await f.press(start._screen.cards["Corin"])
+	await hand.picture("comfort-scars")
+	for what: String in SettingsPage.CHOICES:
+		Comfort.turn(what, false)
+	await press("Back")
+	start._screen.refresh()
+	await hand.picture("scars")
+	hand._limits()
+
+
 ## A campaign that has come as far as this mission, with these soldiers. Chosen so that they walk the routes of the written way.
-func _at(id: String, names: Array, replacements: int = 4) -> void:
+func _at(id: String, names: Array, replacements: int = 4, before: String = "", fates: Dictionary = {}) -> void:
 	var c := Campaign.fresh(1)
 	c.at = id
 	c.replacements = replacements
+	if before != "":  # What happened there.
+		var who: Array = fates.keys().map(func(one: String) -> Dictionary: return {"name": one, "fate": fates[one]})
+		var team: Array = c.team.map(func(one: Soldier) -> Dictionary: return one.to_dict())
+		c.history.append({"id": before, "won": true, "setup": {}, "team": team, "came": [], "soldiers": who, "joined": ""})
+		for one in c.team:
+			if fates.get(one.name) == "lost":
+				c.lost.append({"name": one.name, "type": one.type, "mission": before})
 	c.team = c.team.filter(func(one: Soldier) -> bool: return one.name in names)
-	while posmod(Odds.draw(c.seed_number, 1), 2) != 0:
+	while posmod(Odds.draw(c.seed_number, c.history.size() + 1), 2) != 0:
 		c.seed_number += 1
 	CampaignSave.erase()
 	CampaignSave.write(c)
@@ -94,9 +135,9 @@ func _too_few() -> void:
 
 
 func press(text: String) -> void:
-	var buttons: Dictionary = start._screen.buttons if not start._screen is MissionScreen else hand.s._sheet.buttons
-	check(buttons.has(text), "there is a button: " + text)
-	await f.press(buttons[text])
+	var found := start.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == text and b.is_visible_in_tree())
+	check(not found.is_empty(), "there is a button: " + text)
+	await f.press(found.back())  # A page lies over what was there before.
 	await f.wait(0.3)
 	await f.unfolded(start)
 

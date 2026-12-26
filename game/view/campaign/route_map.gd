@@ -172,10 +172,10 @@ func _draw_signs() -> void:
 			var open: bool = one.state in ["now", "ahead"] and (next == "" or spots[next].state in ["ahead", "now"])
 			_way(pen, from, to, walked, open)
 			if next == "":
-				Paper.write_on_map(pen, to + Vector2(46, -22), "Our lines", 26, Paper.of("ours"))
+				Paper.write_on_map(pen, to + Vector2(46, -22), "Our lines", Comfort.letters(26), Paper.of("ours"))
 				pen.draw_colored_polygon(PackedVector2Array([to + Vector2(-16, 0), to + Vector2(8, -13), to + Vector2(8, 13)]), Paper.of("ours"))
 			elif one.won != one.failed and open:
-				Paper.write_on_map(pen, from.lerp(to, 0.5) + (to - from).orthogonal() * 0.09 + Vector2(0, 34 if to.y > from.y else 8), "if it works" if way == "won" else "if it fails", 23, Paper.of("ink"), Paper.plain)
+				Paper.write_on_map(pen, from.lerp(to, 0.5) + (to - from).orthogonal() * 0.09 + Vector2(0, 34 if to.y > from.y else 8), "if it works" if way == "won" else "if it fails", Comfort.letters(23), Paper.of("ink"), Paper.plain)
 	for one in _road:
 		_draw_place(pen, one)
 	pen.done()
@@ -213,10 +213,10 @@ func _draw_place(pen: Ink, one: Dictionary) -> void:
 		pen.draw_line(at + Vector2(-6, -6), at + Vector2(6, 6), ink, 3.5)
 		pen.draw_line(at + Vector2(6, -6), at + Vector2(-6, 6), ink, 3.5)
 	var name_: String = one.name
-	var wide := Paper.wide(name_, 26) + 24
-	var tag := Rect2(clampf(at.x - wide / 2, 10, size.x - wide - 16), at.y + radius + 7, wide, 38)
+	var wide := Paper.wide(name_, Comfort.letters(26)) + 24
+	var tag := Rect2(clampf(at.x - wide / 2, 10, size.x - wide - 16), at.y + radius + 7, wide, 38 * Comfort.size())
 	if one.id == _chosen or now:
 		Paper.sheet(pen, tag, Paper.of("dark") if one.id == _chosen else Paper.of("sheet"), Paper.of("ink"), 2.5, true)
-		Paper.write(pen, Vector2(tag.position.x + 12, tag.position.y + 28), name_, 26, Paper.of("on_dark" if one.id == _chosen else "ink"))
+		Paper.write(pen, Vector2(tag.position.x + 12, tag.position.y + 28 * Comfort.size()), name_, Comfort.letters(26), Paper.of("on_dark" if one.id == _chosen else "ink"))
 	else:
-		Paper.write_on_map(pen, Vector2(tag.get_center().x, tag.position.y + 26), name_, 25, ink, Paper.plain if passed else Paper.bold)
+		Paper.write_on_map(pen, Vector2(tag.get_center().x, tag.position.y + 26 * Comfort.size()), name_, Comfort.letters(25), ink, Paper.plain if passed else Paper.bold)

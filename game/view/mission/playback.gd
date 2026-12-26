@@ -25,6 +25,8 @@ var took: float = 0.0  ## Seconds that the last one took.
 var kinds: Array = []  ## Of the events it played last, for the tour.
 var shots: Array[Dictionary] = []  ## The shots at yours since your turn ended, for the lines that stay.
 
+var least: float = 1.0  ## How fast it goes at least.
+
 var _pace: float = 1.0
 var _home: Vector2  ## Where the player was looking.
 var _stays: bool = false  ## The view doesn't move now.
@@ -72,7 +74,7 @@ func play(events: Array[Dictionary], theirs: bool = false) -> void:
 	var long := 0.0
 	for step in steps:
 		long += _guess(step)
-	_pace = clampf(long / (THEIR_LIMIT if theirs else OWN_LIMIT), 1.0, 3.0)
+	_pace = clampf(long / (THEIR_LIMIT if theirs else OWN_LIMIT), least, 3.0)
 	_apply_rate()
 	for step in steps:
 		if step.size() == 1 and step[0].kind not in FREE_KINDS and step[0].kind != "mark":
@@ -577,6 +579,8 @@ func _spotted(e: Dictionary) -> void:
 		effects.add("word", who.position - Vector2(0, 150), {"text": "Enemy!", "colour": "theirs", "size": 32})
 		said.emit("%s comes into view" % screen.called(e.id, true))
 		await pause(0.45)
+	else:
+		said.emit("%s is in view again" % screen.called(e.id, true))
 
 
 func _shot(e: Dictionary, who: SoldierView) -> void:

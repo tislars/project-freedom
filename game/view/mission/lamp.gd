@@ -41,7 +41,7 @@ func pop() -> void:
 func _process(delta: float) -> void:
 	if _age < 1.0:
 		_age = minf(1.0, _age + delta * 2.2)
-		scale = Vector2.ONE * (1.0 + 0.16 * (1.0 - _age))
+		scale = Vector2.ONE * Comfort.size() * (1.0 + (0.0 if Comfort.is_calm() else 0.16) * (1.0 - _age))
 
 
 func _draw() -> void:

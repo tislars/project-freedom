@@ -67,7 +67,7 @@ The level is larger than the screen.
 - **One line of text** about what is selected. Never two.
 - **Portraits:** face, name, strength, state. Names have at most 8 letters.
 - **At most 6 actions,** always in the same place. One that can't be used says why in two words, "not pinned". A tap on it says what to do about it: *"Storm needs a pinned enemy. Brandt can pin him."*
-- ***End turn*,** and later *Ahead*: turns run by themselves while it is quiet, until something changes.
+- ***End turn*:** tap twice. While it is quiet, the first tap also shows *Ahead* above it: turns run by themselves until something changes, or until you tap. The line of text then says why it stopped.
 
 ## 5. The level answers one question at a time
 
@@ -150,6 +150,8 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - **Briefing:** one page. The map, the job in one sentence, three ways in as arrows with three words each, your units, *Start*.
 - **End:** what changed on the road, who is hurt, lost or marked. No statistics.
 - **In a mission:** *Settings*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.
+- **Settings:** how loud, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).
+- **The lost:** a button on the road map once somebody is, with a name, what he was, and where he stayed. Who came home wounded keeps a scar on his card, and his page says from where.
 - **Teaching:** at most one hint at a time, at most 10 words, at a place on the map, gone by doing it. No page to read.
 
 ## 9. Tests in the tour

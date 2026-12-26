@@ -45,7 +45,9 @@ func _unfold(title: String, level: String, sheets: Array[String], leave: Callabl
 	var page := OpeningPage.new(title, LevelView.read_index(level).time, paths)
 	_swap(page)
 	page.closed.connect(leave)
-	page.opened.connect(func() -> void: then.call(page.took))
+	page.opened.connect(func() -> void:
+		if _screen == page:  # Not if you left it in the same frame.
+			then.call(page.took))
 
 
 ## Does the tablet draw fast enough (#158)? From the trials, or at once in a build made for it.

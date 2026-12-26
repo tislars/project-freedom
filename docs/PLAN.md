@@ -11,9 +11,25 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 | **E First campaign** | Do you care who comes home? | Six missions, wounds, veterans, replacements |
 | **F The rest** | Does it last? | Four more missions, smoke, weather, polish |
 
-**All phases are being built now, one after the other.** Lars asked for the whole revamp without waiting at each gate. The gates stay his: they are open until he has played, and what he finds goes first.
+**Where we are (26 December 2026).** Phases A to E are built, and part of F. Lars asked for the whole revamp without waiting at each gate. **No gate from A to F is closed yet:** they are his, and wait until he has played. What he finds goes first.
 
-**The art style** is chosen: a field sketch, in watercolour by day and in chalk at night (ADR-064, [#157](https://github.com/tislars/project-freedom/issues/157)). The first playable may still use plain shapes. Phase C needs the style.
+| Phase | Built | Still open |
+| --- | --- | --- |
+| A | Everything | Gate A |
+| B | The village fight, the bridge guard, the speed test | Lars plays both ([#147](https://github.com/tislars/project-freedom/issues/147), [#151](https://github.com/tislars/project-freedom/issues/151)), and the speed on the tablet ([#158](https://github.com/tislars/project-freedom/issues/158)) |
+| C | Halden, with two starts and two sets of routes. *Ahead*, and the slowest frame in the menu | Gate C ([#152](https://github.com/tislars/project-freedom/issues/152)), 30 frames per second ([#52](https://github.com/tislars/project-freedom/issues/52)) |
+| D | The new home page, and the old game is gone | Gate D ([#153](https://github.com/tislars/project-freedom/issues/153)) |
+| E | Six missions, the road, wounds, skills, replacements, saving | Gate E, what a tank does, names for the two countries ([#154](https://github.com/tislars/project-freedom/issues/154)) |
+| F | Night, larger text, a calm picture, left-handed, scars and the roll of the lost | Four more missions, smoke, a second wave, weather ([#155](https://github.com/tislars/project-freedom/issues/155)). Only what the gates ask for |
+
+**To decide after playing**
+
+- A thrown stone draws everyone within 10 hexes. That seems too strong. Changing it means tuning the ambushes again.
+- Only waiting never wins Halden, but it often wins Brannock, just slower.
+- When the job is done, hidden soldiers slip home by themselves, so the way out is hardly played.
+- The mill takes 4 or 5 turns. Is that right for a first lesson?
+
+**The art style** is chosen: a field sketch, in watercolour by day and in chalk at night (ADR-064, [#157](https://github.com/tislars/project-freedom/issues/157)). All levels and soldiers are drawn in it.
 
 ## Gates
 
@@ -36,7 +52,7 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 
 **If a gate fails:** adjust and test again, twice at most. If it is still not fun, we go back to the design. We do not add features to rescue it.
 
-## Order in phases A and B
+## Order in phases A and B, as it was planned
 
 ```
 Clean-up     long front → choose your force → one list of battles ─┐

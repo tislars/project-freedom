@@ -74,7 +74,7 @@ static func label(text: String, size: int, font: Font = plain, colour: String = 
 	var it := Label.new()
 	it.text = text
 	it.add_theme_font_override("font", font)
-	it.add_theme_font_size_override("font_size", size)
+	it.add_theme_font_size_override("font_size", Comfort.letters(size))
 	it.add_theme_color_override("font_color", of(colour))
 	return it
 

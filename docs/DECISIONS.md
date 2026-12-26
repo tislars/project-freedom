@@ -1165,6 +1165,8 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
   - **Not measured on a tablet:** how long opening a mission takes. The speed test shows it (#158). If it is too long, Basis Universal is the way back.
 - Enemy scouts and engineers have no sheets, because no mission has them. `draw_soldiers.py` has the list.
 - **Limits:** at most 100 draw calls and 150 MB of picture memory. Measured with *The village*, all 6 kinds of soldiers and 14 people: 22 calls at normal zoom, 64 with everything in view, and 128 MB. More than one level or both times of day in memory doesn't fit.
+- **The six levels of the campaign, with the whole mission screen,** on a computer without a graphics card: 28 to 48 calls at normal zoom or closer, 47 to 70 with everything in view, 88 to 128 MB counted as ASTC.
+- **Letters are distance fields** (in the import of the fonts): one texture for all sizes. Before, every size had its own, so zooming made new ones, and a mission went from 120 to over 200 MB. The cards of the bar are drawn as one, which saves about 35 calls.
 - **There is no view from straight above.** It would need a second set of pictures for every level.
 - Lamplight will make you easier to see at night. The rule is in the design, section 7. `Level.lit` has the hexes that count as lit.
 

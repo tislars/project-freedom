@@ -5,11 +5,13 @@ extends RefCounted
 
 const EDGE := 1.0  ## The soft edge of a line, in pixels.
 
+var origin: Vector2  ## Added to every place.
+
 var _to: RID
 var _points := PackedVector2Array()
 var _colours := PackedColorArray()
 var _index := PackedInt32Array()
-var _texts: Array[Callable] = []
+var _texts: Array[Array] = []  ## [what makes it the same draw call, how to write it]
 var _written: Array[Rect2] = []
 
 
@@ -29,21 +31,23 @@ func done() -> void:
 	_points.clear()
 	_colours.clear()
 	_index.clear()
+	_texts.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])  # Text of one font and size becomes one draw call.
 	for text in _texts:
-		text.call()
+		text[1].call()
 	_texts.clear()
 	_written.clear()
 
 
 func _over(rect: Rect2) -> void:
+	var here := Rect2(rect.position + origin, rect.size)
 	for one in _written:
-		if one.intersects(rect):
+		if one.intersects(here):
 			done()
 			return
 
 
 func _point(at: Vector2, colour: Color) -> int:
-	_points.append(at)
+	_points.append(at + origin)
 	_colours.append(colour)
 	return _points.size() - 1
 
@@ -152,9 +156,11 @@ func draw_circle(at: Vector2, radius: float, colour: Color, filled: bool = true,
 func draw_text(font: Font, at: Vector2, text: String, size: int, colour: Color, rim: float = 0.0, rim_colour: Color = Color.WHITE) -> void:
 	if text == "" or size < 1:
 		return
+	var place := at + origin
 	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
-	_written.append(Rect2(at - Vector2(0, size * 0.8), Vector2(wide.x, size)).grow(rim))
+	_written.append(Rect2(place - Vector2(0, size * 0.8), Vector2(wide.x, size)).grow(rim))
 	var item := _to
+	var sort := "%d %d %06d" % [font.get_instance_id(), size, _texts.size()]
 	if rim > 0.0:
-		_texts.append(func() -> void: font.draw_string_outline(item, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(rim), rim_colour))
-	_texts.append(func() -> void: font.draw_string(item, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour))
+		_texts.append(["0 %d %s" % [rim, sort], func() -> void: font.draw_string_outline(item, place, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(rim), rim_colour)])
+	_texts.append(["1 " + sort, func() -> void: font.draw_string(item, place, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, colour)])

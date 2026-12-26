@@ -34,24 +34,27 @@ func _init() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
 	for i in ACTIONS:
 		var card := BarCard.new()
+		card.by = self
 		card.pressed.connect(func() -> void:
 			if _names[i] != "":
 				action_pressed.emit(_names[i]))
 		_slots.append(card)
 		add_child(card)
+	end.by = self
 	add_child(end)
 	end.fill({"heading": "End turn"})
 	end.pressed.connect(end_pressed.emit)
-	resized.connect(_place)
+	resized.connect(arrange)
 
 
 func add_soldier(id: int, face: SoldierView, called: String, full: int) -> void:
 	var card := BarCard.new()
+	card.by = self
 	card.fill({"face": face, "heading": called, "full": full, "strength": full})
 	card.pressed.connect(soldier_pressed.emit.bind(id))
 	soldiers[id] = card
 	add_child(card)
-	_place()
+	arrange()
 
 
 ## list: {"action", "heading", "below", "pale", "sure", "chosen"}. Empty when nobody is chosen.
@@ -84,21 +87,22 @@ func _yields(one: Dictionary, other: Dictionary) -> bool:
 	return mine >= 0 and (its < 0 or mine < its)
 
 
-func _place() -> void:
+## For a left hand End turn comes on the left, then the actions, then the soldiers. In each group the order stays.
+func arrange() -> void:
 	var y := LINE + 2
-	var x := 12.0
-	var last := size.x - 12.0
-	var wide := 162.0 if soldiers.size() <= 4 else 134.0
-	for id: int in soldiers:
-		_put(soldiers[id], x, y, wide)
-		x += wide + 6
-	_put(end, last - 138, y, 138)
-	last -= 138 + 18
-	x += 12
-	var each := (last - x - 5 * (ACTIONS - 1)) / ACTIONS
+	var wide := 162.0 if soldiers.size() <= 4 else 134.0 if size.x > 1500 else 620.0 / soldiers.size()
+	var crowd := soldiers.size() * (wide + 6)
+	var each := (size.x - 24 - crowd - 12 - 138 - 18 - 5 * (ACTIONS - 1)) / ACTIONS
+	var left := Comfort.is_left_handed()
+	_put(end, 12.0 if left else size.x - 12 - 138, y, 138)
+	var x := 12.0 + 138 + 18 if left else 12.0 + crowd + 12
 	for card in _slots:
 		_put(card, x, y, each)
 		x += each + 5
+	x = size.x - 12 - crowd + 6 if left else 12.0
+	for id: int in soldiers:
+		_put(soldiers[id], x, y, wide)
+		x += wide + 6
 	queue_redraw()
 
 
@@ -117,3 +121,4 @@ func _draw() -> void:
 		size_ -= 1
 	Paper.write(pen, Vector2(20, 38), line, size_, Paper.of("ink"), Paper.plain)
 	pen.done()
+	BarCard.draw_all(soldiers.values() + _slots + [end], self)

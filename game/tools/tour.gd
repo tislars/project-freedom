@@ -27,6 +27,8 @@ func _tour(part: String) -> void:
 			await CampaignTour.new(self, start).play()
 		"ending":
 			await CampaignTour.new(self, start).play_ending()
+		"comfort":
+			await CampaignTour.new(self, start).play_comfort()
 		"mission":
 			await MissionTour.new(self, start).play()
 		"stealth":
