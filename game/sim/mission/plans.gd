@@ -98,7 +98,7 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 		result.watchers = result.watchers + _watchers(m, s, step, pace)
 		result.hidden = 1 if hides and result.eyes.is_empty() else 0
 		from = target
-	if result.problem == "" and (Works.breaks_telephone(m, target) if action in ["grenades", "charge", "set_off", "trap", "fuse"] else action == "open" and Works.is_telephone(m, from, target)):
+	if result.problem == "" and (Works.breaks_telephone(m, target) if action in ["grenades", "charge", "trap", "fuse"] else Works.set_off_breaks(m, s, target) if action == "set_off" else action == "open" and Works.is_telephone(m, from, target)):
 		result.telephone = 1
 	var attacks := action in ATTACKS
 	result.threats = threats(m, s, from, result.pace != "walk" and not s.attacked and not attacks)

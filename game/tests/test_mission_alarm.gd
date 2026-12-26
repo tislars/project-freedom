@@ -443,6 +443,30 @@ func test_a_grenade_or_a_charge_beside_it_breaks_the_telephone() -> void:
 		same(m.level.is_cut_off, far < 1, "a charge %d away" % (far + 1))
 
 
+func test_the_preview_of_the_big_charge_knows_all_its_hexes() -> void:
+	var m := wired()
+	m.level.places = {"big": PackedInt32Array([m.level.at(10, 5), m.level.at(14, 5)])}
+	m.win = {"kind": "blow_up", "place": "big"}
+	var harker := ours(m, "rifleman", 2, 5)
+	m.charges.append({"hex": m.level.at(10, 5), "turn": 0, "job": 1})
+	yes(m.preview(harker.id, "set_off", m.level.at(10, 5)).has("telephone"), "it breaks the telephone, and the preview says so")
+	m.act(harker.id, "set_off", m.level.at(10, 5))
+	yes(m.level.is_cut_off, "so it does")
+
+
+## The words on the tag and the line must say what will really come of it.
+func test_the_words_for_a_cut_telephone_depend_on_the_alarm() -> void:
+	var m := wired()
+	yes("no reinforcements" in MissionWords.cut_brings(m, "open").to_lower(), "nobody has called: " + MissionWords.cut_brings(m, "open"))
+	yes("come to look" in MissionWords.cut_line(m, "open"), "the first sign: " + MissionWords.cut_line(m, "open"))
+	m.alarm.signs = 1
+	yes("the alarm" in MissionWords.cut_line(m, "open"), "the second sign: " + MissionWords.cut_line(m, "open"))
+	m.alarm._raise(m)
+	for action: String in ["open", "grenades"]:
+		yes("too late" in MissionWords.cut_brings(m, action).to_lower(), "they were called: " + MissionWords.cut_brings(m, action))
+	yes("miss" not in MissionWords.cut_line(m, "open"), "in the alarm it is no sign: " + MissionWords.cut_line(m, "open"))
+
+
 func test_lorries_that_were_called_still_come() -> void:
 	var m := wired()
 	var harker := ours(m, "rifleman", 9, 5)

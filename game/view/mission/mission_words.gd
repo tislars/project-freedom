@@ -195,6 +195,25 @@ static func telephone(m: Mission) -> String:
 	return "Their telephone. In the alarm it calls reinforcements. An engineer cuts it with Open, any blast breaks it."
 
 
+## What breaking their telephone with an action brings, on the large tag. Who was called before still comes.
+static func cut_brings(m: Mission, action: String) -> String:
+	if m.lamp().get("wave", -1) >= 0:
+		return "{phone_cut} too late: they are on their way"
+	return "{phone_cut} no reinforcements" + (" from next turn" if action == "open" else "" if action in ["grenades", "set_off"] else " once it goes off")
+
+
+## And the line below it.
+static func cut_line(m: Mission, action: String) -> String:
+	if action != "open":
+		return "It breaks their telephone. Tap again to throw."
+	var now := m.lamp()
+	if now.get("state", Alarm.ALARM) == Alarm.ALARM:
+		return "In silence. Tap again to cut it."
+	if now.signs + 1 >= now.signs_most:
+		return "At their next report they find it dead, and that is the alarm. Tap again to cut it."
+	return "At their next report they miss it, and come to look. Tap again to cut it."
+
+
 ## Who can still do something, for End turn.
 static func end(able: Array, dying: Array = [], risky: Array = []) -> String:
 	if not dying.is_empty():

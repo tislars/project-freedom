@@ -933,7 +933,7 @@ func _show_target(s: Squad) -> void:
 	elif brings == "":
 		brings = "" if plan.why == "always" else ("{pin} " if plan.why.begins_with("pinned") else "") + plan.why
 	if plan.has("telephone"):
-		brings = "{phone_cut} no reinforcements" + (" from next turn" if action == "open" else "" if action in ["grenades", "set_off"] else " once it goes off")
+		brings = MissionWords.cut_brings(mission, action)
 	var letter := brings.find("} ") + 2 if brings.begins_with("{") else 0
 	brings = brings.left(letter) + brings.substr(letter, 1).to_upper() + brings.substr(letter + 1)
 	var left_behind: Array = mission.down().map(func(one_: Dictionary) -> String: return mission.soldiers[one_.id].name) if action == "leave" else []
@@ -947,9 +947,9 @@ func _show_target(s: Squad) -> void:
 	if action == "distract":
 		bar.line = "%sTap again to %s." % ["Nobody you know hears it. " if plan.hears.is_empty() else "", "knock" if knocks else "throw the stone"]
 	elif action == "grenades" and plan.hits.is_empty():
-		bar.line = "It breaks their telephone. Tap again to throw." if plan.has("telephone") else "It hits nobody you know. Tap again to throw."
+		bar.line = MissionWords.cut_line(mission, action) if plan.has("telephone") else "It hits nobody you know. Tap again to throw."
 	elif action == "open" and plan.has("telephone"):
-		bar.line = "At their next report they miss it, and come to look. Tap again to cut it."
+		bar.line = MissionWords.cut_line(mission, action)
 	if action == "rescue":
 		bar.line = "Nobody shoots at %s until your next turn, but a second time down he is lost. Tap again to rescue him." % mission.soldiers[target].name
 

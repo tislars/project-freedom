@@ -72,6 +72,11 @@ static func breaks_telephone(m: Mission, hex: int) -> bool:
 	return m.level.telephone >= 0 and not m.level.is_cut_off and m.level.distance(hex, m.level.telephone) <= 1 and m.level.clear(hex, m.level.telephone)
 
 
+## The same for a charge that lies there already: the big one goes off on all its hexes.
+static func set_off_breaks(m: Mission, s: Squad, target: int) -> bool:
+	return Array(hexes_of(m, _charge_at(m, s, target))).any(func(hex: int) -> bool: return breaks_telephone(m, hex))
+
+
 ## From now on nobody can call the reinforcements (Alarm).
 static func break_telephone(m: Mission) -> void:
 	var at := m.level.centre(m.level.telephone)
