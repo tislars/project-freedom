@@ -30,8 +30,8 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 **To decide after playing**
 
 - A thrown stone drew everyone within 10 hexes. Now 7, not through walls, and old hands don't come for it (ADR-070). Lars has to feel whether that is right.
-- **Waiting pays too well.** Lying still and only shooting back when found won Halden in 60 of 60 games, with fewer men lost than going in. Lars didn't wait when he played, so it is no hurry. In the other missions waiting wins 78 to 100%, at twice the turns. So rule 6 for a map isn't met.
-- The curve isn't smooth: for who fights, Halden and Orrin are harder than Brannock, and Sorrel is no harder than Ostrel.
+- **Lying still and shooting back** won Halden with fewer men lost than going in. Now who shot stays exposed until he moves, and two of the reinforcements come for you (ADR-068). Going in is now better on eight of the ten sets, not on Ostrel's first, and on Orrin's second it is a toss-up. Lars has to feel whether moving after a shot is fun, and whether two men in your back are fair.
+- The curve is smoother, not smooth: Sorrel is now harder than Ostrel, but Orrin is still a peak for who only fights.
 - In the alarm hidden soldiers now only slip home 8 hexes clear of the enemy (ADR-076). Lars has to feel whether the way out is exciting, or too hard after a loud way in.
 - The mill takes 5 or 6 turns by its written ways, and who only waits for eight turns first loses a man or two. Who runs straight in still wins in 2 or 3. Is that right for a first lesson?
 

@@ -36,10 +36,10 @@ turn 5
   ? Vale shoot best
 turn 6
   Marek towards 13,17
-  ? Harker sneak 11,18
-  ? Vale sneak 11,19
-  ? Corin sneak 10,18
-  ? Brandt sneak 10,17
+  Brandt towards 8,18
+  Corin sneak 10,18
+  Harker towards 11,18
+  Vale towards 11,19
   Ansel set_off
 turn 7
 expect won

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Plays missions or whole campaigns many times with the real rules, and prints a line of JSON for each. With "sum" and files of such lines it prints the tables. Run it with balance.sh.
 ## Arguments: map, way, how many, first seed. A map is a mission, with "_b" for the second set of routes, or "campaign".
-## Ways: "quiet", "ambush", "open" and "wait" play tests/routes/<map>_<way>.txt and let the commander finish it, "fight" is the commander alone, "camp" lets him lie still first and only shoot back. "mixed", only for a campaign, draws one of the first three for each mission.
+## Ways: "quiet", "ambush", "open" and "wait" play tests/routes/<map>_<way>.txt and let the commander finish it, "fight" is the commander alone, "camp" lets him lie in wait until he is found and then fight, "lie" lets him shoot from where he lies for the first turns. "mixed", only for a campaign, draws one of the first three for each mission.
 ## RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded.
 ## TUNE changes numbers of data/units.json for this run only, as in TUNE="senses.noise.2=6 types.enemy_rifleman.damage.1=4".
 
@@ -58,7 +58,7 @@ func _mission(map: String, way: String, number: int) -> Dictionary:
 		var s: Squad = fit.pop_at(Odds.draw(number, 6000 + i) % fit.size())
 		@warning_ignore("integer_division")
 		s.strength = (s.type.strength + 1) / 2
-	return Tally.of(m, text, false, way == "camp").result()
+	return Tally.of(m, text, false, way if way in ["camp", "lie"] else "").result()
 
 
 func _number(key: String) -> int:
@@ -116,7 +116,7 @@ func _with_names(text: String, c: Campaign) -> String:
 
 
 func _route(mission: String, set_number: int, way: String) -> String:
-	return "" if way in ["fight", "camp"] else FileAccess.get_file_as_string(FOLDER + "%s%s_%s.txt" % [mission, "_b" if set_number == 1 else "", way])
+	return "" if way in ["fight", "camp", "lie"] else FileAccess.get_file_as_string(FOLDER + "%s%s_%s.txt" % [mission, "_b" if set_number == 1 else "", way])
 
 
 ## A word at the top of a route, "" when it isn't there.

@@ -155,17 +155,24 @@ static func clear_of(m: Mission) -> int:
 	return SquadType.number("leave", "clear" if m.alarm and m.alarm.is_on() else "clear_quiet")
 
 
-## Where those your side knows will be after their turn, as far as you can know, when that can keep someone from slipping away.
+## The same after their next turn, as far as your side can know: a known enemy with a ! calls the others before anyone slips away.
+static func _clear_then(m: Mission) -> int:
+	var calls := m.alarm != null and m.known(Squad.OURS).any(func(s: Squad) -> bool: return s.group and s.group.mark == "!" and not s.is_cold())
+	return SquadType.number("leave", "clear") if calls else clear_of(m)
+
+
+## Where those your side knows will be after their turn, as far as you can know, when that can keep someone from slipping away. Without who is still out cold then.
 static func _near(m: Mission) -> Array:
-	return [] if clear_of(m) == 0 else m.ghosts().filter(func(g: Dictionary) -> bool: return not m.soldiers[g.id].is_cold()).map(func(g: Dictionary) -> int: return g.hex)
+	return [] if _clear_then(m) == 0 else m.ghosts().filter(func(g: Dictionary) -> bool: return m.soldiers[g.id].cold <= m.turn).map(func(g: Dictionary) -> int: return g.hex)
 
 
 ## The hexes from which nobody will slip away because of an enemy your side knows.
 static func near_known(m: Mission) -> PackedInt32Array:
 	var foes := _near(m)
+	var far := _clear_then(m)
 	var list := PackedInt32Array()
 	for hex in m.level.count:
-		if foes.any(func(at: int) -> bool: return m.level.distance(at, hex) <= clear_of(m)):
+		if foes.any(func(at: int) -> bool: return m.level.distance(at, hex) <= far):
 			list.append(hex)
 	return list
 
@@ -178,9 +185,10 @@ func way_home(m: Mission, s: Squad, hex: int, hidden: bool) -> String:
 		return "friend"
 	if not hidden:
 		return "seen"
-	if _near(m).any(func(at: int) -> bool: return m.level.distance(at, hex) <= clear_of(m)):
+	var far := _clear_then(m)
+	if _near(m).any(func(at: int) -> bool: return m.level.distance(at, hex) <= far):
 		return "near"
-	return "again" if too_near.get(s.id, -1) == hex and clear_of(m) > 0 else "slip"
+	return "again" if too_near.get(s.id, -1) == hex and far > 0 else "slip"
 
 
 func _free(m: Mission) -> void:

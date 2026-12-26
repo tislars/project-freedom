@@ -1217,6 +1217,43 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 
 **Rescue:** nobody shoots at a rescued man until his side's next turn (#176). This came in the place of a warning. He isn't pinned by a burst either, but a charge or a grenade of yours still hurts him. Measured with the simple commander, 20 games a way on five maps: on Halden 1.7 → 1.4 men lost, on the others hardly a difference. Going back for someone under fire still often costs the rescuer. It also helps who waits: on Brannock's second set waiting now does better than the open way. A test names that one exception until #183 is solved.
 
+## ADR-068: Who shot stays exposed until he moves, and reinforcements come for you
+
+**Status:** Proposed
+
+**Context:** four fifths of your shots were certain (#175). After a shot you were hidden again one turn later, in the same place, and could fire the next certain shot from there. So lying still beat going in (#183): on Halden waiting to be found won 100% with 0.3 men lost, the open way 88% with 1.2. The reinforcements came as one clump after three turns, and stood at the objective (#180).
+
+**Decision:**
+- **Who attacked stays exposed until he leaves that hex.** One sentence, and the line at the bottom says it. The first shot from a good place is still certain, so a plan still beats luck (pillar 3). A takedown, a knock-out or a stone gives no place away. `Squad.gave_away` is saved, so `Mission.VERSION` is 5.
+- **Reinforcements are two pairs from two sides.** The pair with the machine gun goes to the objective, the other joins the reserve and comes to where you were last seen or heard. They come after 5 turns, 6 on Halden and Orrin, 4 on Brannock (`wave_in`), instead of 3. There is still only one wave.
+- The simple commander goes with the gunner first, so that the others shoot at men who are pinned, and minds return fire twice as much.
+- The written ways that shot twice from one place were played again. Halden's two open ways and those of Ostrel and Brannock are new. What each must reach is the same, but Halden's first ambush and three open ways are played with another seed, because one game is luck.
+
+**Measured,** 40 games a way with the simple commander, won and men lost. *Lying in wait* is until they find you, and then fighting.
+
+| | Before: lying in wait | Before: open | Now: lying in wait | Now: open |
+| --- | --- | --- | --- | --- |
+| Halden | 100%, 0.3 | 88%, 1.2 | 95%, 0.7 | 100%, 0.6 |
+| second set | 100%, 0.5 | 78%, 1.6 | 90%, 1.5 | 98%, 0.9 |
+| Ostrel | 82%, 1.2 | 72%, 1.9 | 100%, 0.4 | 100%, 0.7 |
+| second set | 100%, 0.4 | 100%, 0.7 | 100%, 1.3 | 98%, 0.4 |
+| Sorrel | 100%, 0.5 | 100%, 0.8 | 85%, 1.0 | 98%, 0.7 |
+| second set | 100%, 0.3 | 100%, 1.1 | 90%, 1.1 | 100%, 0.3 |
+| Orrin | 98%, 0.9 | 100%, 1.1 | 88%, 3.0 | 95%, 1.3 |
+| second set | 98%, 1.1 | 88%, 1.2 | 90%, 1.8 | 80%, 1.3 |
+| Brannock | 95%, 1.8 | 100%, 1.1 | 85%, 1.6 | 92%, 1.6 |
+| second set | 100%, 0.5 | 100%, 1.0 | 92%, 1.4 | 100%, 1.2 |
+
+Certain shots went from 82% to 43% of all. Really lying still on Halden, shooting only from within 3 hexes, wins 72% and loses 2.2 men. The quiet ways win every game without a loss.
+
+Part of this is the rule and part is better written open ways. With the rules alone the commander's own fight lost more men on Halden than before (1.2 to 1.9). *Before* is also from before noise 2 became shorter (ADR-070) and before you had to get clear (ADR-076).
+
+**Tried and left out:** no light red after an alarm: no difference on any map. Reinforcements after 3 or 4 turns everywhere: worse for who goes in. A commander who holds his fire to be hidden again: worse on Halden.
+
+**Consequences:** whole campaigns got harder for who doesn't sneak: 40 each, the open ways won 50% (66% in ADR-073), ambush 60% (93%), mixed 80% (90%), quiet 100%. Nearly all of them end at Brannock, with a tired team that no longer fits the written way. Reinforcements a turn later there hardly helped (56, 62 and 76% of 80), so that is for the maps and the campaign.
+
+The difficulty (#190) goes up from Ostrel to Sorrel now, but Orrin is still a peak for who only fights: 68% won with 3.4 men lost. On Ostrel lying in wait still loses the fewest men, and on Orrin's second set the open way wins less often than lying in wait. Those two need their maps or routes changed, not another rule. Saved missions of an older version can't be continued. Whether two men in your back are exciting or unfair is for Lars to feel.
+
 ## ADR-070: A stone draws a street, a knock one guard, and an old hand nobody
 
 **Status:** Proposed

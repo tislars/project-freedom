@@ -117,8 +117,8 @@ func _read(line: String) -> void:
 			_ask(words)
 		"wait", "fight":  # The commander takes over for some turns.
 			for i in words[1].to_int():
-				for s: Squad in m.soldiers.duplicate():
-					if m.over == "" and s.side == Squad.OURS and not s.is_out():
+				for s in Commander.order(m):
+					if m.over == "" and not s.is_out():
 						var from := s.hex
 						var events := Commander.wait(m, s) if words[0] == "wait" else Commander.play(m, s)
 						if s.hex != from:

@@ -362,13 +362,15 @@ func _draw_signs(one: Dictionary, s: float) -> void:
 		var eye := at + Vector2(-17 * s, 3 * s)
 		pen.draw_circle(eye, 15 * s, Paper.of("sheet", 0.95))
 		Paper.eye(pen, eye + Vector2(0, -3 * s), 19 * s, colour, 0.0)
+	var beside := wide + 15 * s
+	if one.pinned:
+		_draw_stamp("pin", at + Vector2(beside, 4 * s), s)
+		beside += 32 * s
 	if one.get("way_home", "") in ["slip", "near", "again"]:  # Struck through when someone is too near.
-		var out := at + Vector2(wide + 17 * s, 3 * s)
+		var out := at + Vector2(beside + 2 * s, 3 * s)
 		_draw_stamp("leave", out, s, "ours" if one.way_home == "slip" else "faint")
 		if one.way_home != "slip":
 			pen.draw_line(out + Vector2(-12, 11) * s, out + Vector2(12, -11) * s, Paper.of("theirs"), 4.0 * s)
-	elif one.pinned:
-		_draw_stamp("pin", at + Vector2(wide + 15 * s, 4 * s), s)
 	if one.get("cold", false):
 		Paper.write_on_map(pen, Vector2(rect.get_center().x, at.y - 12 * s), "Out cold", int(27 * s), colour)
 		_draw_stamp("knock_out", at + Vector2(wide + 15 * s, 4 * s), s)

@@ -131,11 +131,11 @@ func test_the_example_of_the_design() -> void:
 		m.end_turn()
 		same(m.alarm.state, "suspicious", "nothing until turn 8")
 	m.end_turn()
-	same([m.alarm.state, m.alarm.signs, m.alarm.due], ["alarm", 2, 11], "turn 8: two more are missing")
-	same(m.lamp().wave, 2, "the lamp counts down")
-	for t in 2:
+	same([m.alarm.state, m.alarm.signs, m.alarm.due], ["alarm", 2, 13], "turn 8: two more are missing")
+	same(m.lamp().wave, 4, "the lamp counts down")
+	for t in 4:
 		m.end_turn()
-	same(m._enemies().size(), 0, "turn 11: not yet")
+	same(m._enemies().size(), 0, "turn 13: not yet")
 	m.end_turn()
 	same(m._enemies().size(), 1, "and there they are")
 	same([m.soldiers[-1].hex, m.lamp().wave], [m.level.at(39, 13), -1], "on the road")
@@ -146,6 +146,23 @@ func test_the_example_of_the_design() -> void:
 	for t in 6:
 		m.end_turn()
 	same(m._enemies().size(), 1, "one wave")
+
+
+## One pair of the reinforcements goes to the objective, the other comes for you, and a mission can say when.
+func test_reinforcements_with_a_role_come_looking() -> void:
+	var m := fresh({"wave_in": 2, "wave": [{"type": "enemy_rifleman", "hex": [39, 13], "facing": 3, "goal": [30, 5, 3], "group": "post"},
+			{"type": "enemy_rifleman", "hex": [39, 1], "facing": 3, "goal": [30, 5, 3], "group": "hunt", "role": "reserve"}]})
+	ours(m, "rifleman", 3, 5).strength = 99
+	theirs(m, 10, 5, 3)
+	m.look_round()
+	while not m.alarm.is_on():
+		m.end_turn()
+	same(m.alarm.due, m.turn - 1 + 2, "two turns after the call")
+	m = Mission.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())), m.level)
+	for t in 4:
+		m.end_turn()
+	var far := m._enemies().slice(1).map(func(s: Squad) -> int: return m.level.distance(s.hex, m.level.at(30, 5)))
+	same([far[0] <= 1, far[1] > 5], [true, true], "one at the objective, one after you: %s" % [far])
 
 
 func test_a_body_is_a_sign_once() -> void:
