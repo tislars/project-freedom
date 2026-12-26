@@ -324,7 +324,7 @@ func problems() -> PackedStringArray:
 	for part: Dictionary in [places, edges]:
 		for id: String in part:
 			for hex: int in part[id]:
-				if hex < 0 or main[hex] == 0:
+				if hex < 0 or main[hex] == 0 and not (part == places and _is_beside(hex, main)):
 					list.append("%s can't be reached at %s" % [id, _spot(hex)])
 	for h in houses.size():
 		if not _has_door[h]:
@@ -333,6 +333,13 @@ func problems() -> PackedStringArray:
 		if house[hex] >= 0 and can_stand(hex) and main[hex] == 0:
 			list.append("house %s can't be reached at %s" % [houses[house[hex]], _spot(hex)])
 	return list
+
+
+## Whether something stands here, a gun for instance, that you can touch from a hex that can be reached.
+func _is_beside(hex: int, main: PackedByteArray) -> bool:
+	return hex >= 0 and not can_stand(hex) and ground[hex] != "water" and range(6).any(func(d: int) -> bool:
+		var from := _neighbour(hex, d)
+		return from >= 0 and main[from] == 1 and can_touch(from, hex))
 
 
 func _spot(hex: int) -> String:
