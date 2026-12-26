@@ -241,6 +241,11 @@ func lamp() -> Dictionary:
 	return alarm.lamp(self) if alarm else {}
 
 
+## Whether they come to look in the house of a hex, because it is near where they think you are.
+func is_searched(hex: int) -> bool:
+	return Sweep.is_due(self, hex)
+
+
 ## The orders of an enemy that was observed: {"role", "route", "looks", "alarm_post"}. `route` is its stops, one for each turn: {"hex", "facing"}. Empty for others.
 func orders(soldier: int) -> Dictionary:
 	var s := soldiers[soldier]

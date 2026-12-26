@@ -50,6 +50,10 @@ static func next_step(m: Mission, s: Squad, known_only: bool = false, gone: Dict
 		if other.is_down() or (other.side == s.side and other != s and not other.is_out() and (other.spotted or not known_only)):
 			friends[gone.get(other.id, other.hex)] = other.group and other.group.role == "reserve"
 	var stay := {"path": PackedInt32Array([s.hex]), "facing": s.facing, "step": s.step, "errand": s.errand}
+	var way := Sweep.path(m, s, known_only, gone) if Sweep.is_on(m, s) else PackedInt32Array()
+	if not way.is_empty():
+		var looks := s.facing if way.size() == 1 else m.level.direction(way[-2], way[-1])
+		return stay.merged({"path": way, "facing": looks if not _is_alarm(m) or s.group.place in [-1, way[-1]] else m.level.direction(way[-1], s.group.place)}, true)
 	if m.is_open or s.pinned or (s.group.mark == "!" and not (_is_alarm(m) and s.errand == "back" and s.group.role != "reserve")):
 		return stay
 	if s.errand == "go":
@@ -98,6 +102,8 @@ static func _path(m: Mission, s: Squad, friends: Dictionary, goal: int, errand: 
 
 ## Its round, or a look at what it noticed.
 static func _live(m: Mission, s: Squad) -> void:
+	if Sweep.go(m, s):
+		return
 	if s.errand != "go":
 		m.calm(s.group)
 	var searches := s.errand == "go"
@@ -167,6 +173,8 @@ static func _shoot(m: Mission, s: Squad) -> bool:
 static func _move_on(m: Mission, s: Squad) -> bool:
 	if not _is_alarm(m) or s.pinned:
 		return false
+	if Sweep.go(m, s):
+		return s.is_out() or s.pinned or not s.group.knows.is_empty()  # Who finds you that way doesn't shoot until his next turn.
 	if s.group.role == "reserve":
 		_attack(m, s)
 	elif s.errand == "back":
@@ -191,6 +199,7 @@ static func _attack(m: Mission, s: Squad) -> void:
 	nobody.resize(m.level.count)
 	var from_goal := Reach.find(m.level, goal, m.level.count, 0, nobody).steps
 	if from_goal[s.hex] >= 0 and from_goal[s.hex] <= 1:
+		m.alarm.is_searching = m.alarm.is_searching or goal == m.alarm.flag
 		m.look_about(s)
 		return
 	var others := m._enemies().filter(func(o: Squad) -> bool: return o != s and o.group.role == "reserve")
