@@ -18,10 +18,10 @@
   ],
   "sets": [
     {"enemies": [
-      {"name": "Clerk", "type": "enemy_rifleman", "hex": [21, 6], "facing": 0, "route": [[21, 6, 0], [21, 6, 2], [21, 6, 0], [21, 6, 0], [18, 7, 3], [18, 7, 3], [18, 7, 3]]},
+      {"name": "Clerk", "type": "enemy_rifleman", "hex": [21, 6], "facing": 0, "route": [[21, 6, 0], [21, 6, 2], [21, 6, 0], [21, 6, 0], [18, 7, 3], [18, 7, 3], [18, 7, 3]], "alarm_post": [18, 7, 3]},
       {"name": "Stable", "type": "enemy_gunner", "hex": [14, 14], "facing": 3},
       {"name": "Yard", "type": "enemy_rifleman", "hex": [20, 11], "facing": 3, "route": [[20, 11, 3], [20, 11, 3], [22, 16, 1], [22, 16, 2], [22, 16, 1], [22, 16, 2]]},
-      {"name": "Gate", "type": "enemy_rifleman", "hex": [21, 19], "facing": 1, "route": [[21, 19, 1], [21, 19, 1], [12, 19, 3], [12, 19, 3], [21, 19, 1], [21, 19, 1]]},
+      {"name": "Gate", "type": "enemy_rifleman", "hex": [12, 19], "facing": 3, "route": [[12, 19, 3], [12, 19, 3], [21, 19, 1], [21, 19, 1]]},
       {"name": "Orchard", "type": "enemy_rifleman", "hex": [10, 9], "facing": 1, "route": [[10, 9, 1], [10, 9, 1], [10, 14, 1], [10, 14, 4]]},
       {"name": "Garden", "type": "enemy_rifleman", "hex": [30, 8], "facing": 5, "looks": [5, 5, 0, 5, 5, 0]},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [27, 11], "facing": 1, "role": "reserve"},
@@ -39,7 +39,7 @@
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [27, 15], "facing": 1, "role": "reserve"}
     ]}
   ],
-  "alarm": {"wave_in": 5, "wave": [
+  "alarm": {"wave_in": 6, "wave": [
     {"name": "Lorry", "type": "enemy_gunner", "hex": [0, 19], "facing": 0, "goal": [21, 15, 4], "group": "lorry 1"},
     {"name": "Lorry", "type": "enemy_rifleman", "hex": [1, 18], "facing": 0, "goal": [22, 11, 3], "group": "lorry 1"},
     {"name": "Lorry", "type": "enemy_rifleman", "hex": [39, 19], "facing": 3, "goal": [24, 17, 3], "group": "lorry 2", "role": "reserve"},

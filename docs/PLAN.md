@@ -32,7 +32,7 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 
 - A thrown stone drew everyone within 10 hexes. Now 7, not through walls, and old hands don't come for it (ADR-070). Lars has to feel whether that is right.
 - **Lying still and shooting back** won Halden with fewer men lost than going in. Now who shot stays exposed until he moves, and two of the reinforcements come for you (ADR-068). Going in is now better on nine of the ten sets, and on Ostrel's first it is a toss-up. Lars has to feel whether moving after a shot is fun, and whether two men in your back are fair.
-- The curve for who only fights now goes up in men lost: Ostrel 0.4, Sorrel 1.0, Orrin 1.1, Brannock 1.4. In games won it doesn't: Sorrel is the lowest with 85%. On the open way Orrin costs more than Brannock.
+- The curve for who only fights, in men lost, the worse of the two sets: Millbrook 0.2, Halden 1.0, Ostrel 0.5, Sorrel 0.8, Orrin 1.1, Corvane 1.4, Keldrow 2.8, Wendrel 1.6, Kestrane 1.9, Brannock 1.4. So Halden is hard for a second mission, and the side roads Keldrow and Kestrane cost more than the end.
 - In the alarm hidden soldiers now only slip home 8 hexes clear of the enemy (ADR-076). Lars has to feel whether the way out is exciting, or too hard after a loud way in.
 - The mill takes 5 or 6 turns by its written ways, and who only waits for eight turns first loses a man or two. Who runs straight in still wins in 2 or 3. Is that right for a first lesson?
 
