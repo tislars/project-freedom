@@ -167,6 +167,25 @@ func test_who_is_out_cold_keeps_nobody_there() -> void:
 	same([m.way_home(0), one(m.end_turn(), "home").get("how", "")], ["slip", "slip"], "he sees nobody go")
 
 
+func test_who_wakes_in_their_turn_keeps_him_there() -> void:
+	var m := hunted(3)
+	m.soldiers[1].cold = m.turn
+	same([m.way_home(0), m.soldiers[0].hex in m.too_near()], ["near", true], "he is out cold now, but not after their turn")
+	same(one(m.end_turn(), "home"), {}, "and so it goes")
+
+
+func test_who_knows_and_will_call_makes_it_an_alarm() -> void:
+	for far: int in [5, 9]:
+		var m := hunted(far, Alarm.QUIET)
+		Notice.know(m, m.soldiers[1].group, m.level.at(23, 0))
+		same([m.is_hidden(0), m.way_home(0)], [true, "near" if far == 5 else "slip"], "he calls before anyone slips away")
+		same([one(m.end_turn(), "home").get("how", ""), m.alarm.state], ["" if far == 5 else "slip", Alarm.ALARM], "and so it goes")
+	var unknown := hunted(5, Alarm.QUIET)
+	Notice.know(unknown, unknown.soldiers[1].group, unknown.level.at(23, 0))
+	unknown.soldiers[1].spotted = false
+	same([unknown.way_home(0), unknown.too_near().size()], ["slip", 0], "but nothing is given away of who you don't know")
+
+
 func test_someone_unknown_who_is_too_near_isnt_given_away() -> void:
 	var m := hunted(5)
 	m.soldiers[1].spotted = false

@@ -1624,7 +1624,7 @@ func _find_news() -> Dictionary:
 	if not mission.soldiers.any(func(s: Squad) -> bool: return s.side == Squad.OURS and not s.is_out()):
 		who.down = []  # Nobody is left to rescue him.
 	for s in _foes():
-		if s.group.mark != "" and not s.is_cold():
+		if s.group.mark != "" and not s.is_cold() and not (s.stays and s.group.mark == "?"):  # An old hand doesn't come to look.
 			who["knows" if s.group.mark == "!" else "wonder"].append(s.id)
 	for key: String in MissionWords.FIRST_TIMES:
 		for id: int in who[key] if key not in _told else []:

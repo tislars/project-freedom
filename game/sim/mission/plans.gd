@@ -213,7 +213,7 @@ static func _noise(m: Mission, s: Squad, noise: int, at: int, result: Dictionary
 		return
 	result.noise.append({"level": noise, "at": at, "reach": Senses.carries(noise)})
 	for other in m.foes(s):
-		if Senses.hears(m, other, noise, at) and other.id not in result.hears and not (lures and Senses.is_busy(m, other, true)):
+		if Senses.hears(m, other, noise, at) and other.id not in result.hears and not (lures and Senses.is_busy(m, other, true, s, result.from, result.pace)):
 			result.hears.append(other.id)
 
 
@@ -480,7 +480,8 @@ static func places(m: Mission, s: Squad, action: String, from: int, one: bool = 
 static func touching(m: Mission, s: Squad, action: String, from: int) -> PackedInt32Array:
 	var foes := m.foes(s)
 	if action == "distract":
-		foes = foes.filter(func(other: Squad) -> bool: return not Senses.is_busy(m, other, true))
+		var pace := m.reach(s.id).pace(from) if from != s.hex else s.pace
+		foes = foes.filter(func(other: Squad) -> bool: return not Senses.is_busy(m, other, true, s, from, pace))
 	var list := PackedInt32Array()
 	for hex in places(m, s, action, from):
 		var noise := noise_of(m, action, hex, from).x
