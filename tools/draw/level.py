@@ -43,6 +43,9 @@ def sides(h):
     return {'n': ((x, y), (x + w, y)), 's': ((x, y + d), (x + w, y + d)), 'w': ((x, y), (x, y + d)), 'e': ((x + w, y), (x + w, y + d))}
 
 
+def corners(h): x, y, w, d = h['x'], h['y'], h['w'], h['d']; return [(x, y), (x + w, y), (x + w, y + d), (x, y + d)]
+
+
 def line_pieces(line):
     """The pieces of a line on the ground, with its gaps taken out. A gap counts along the whole line."""
     out, run = [], 0

@@ -385,3 +385,13 @@ func test_a_lost_soldier_joins() -> void:
 	same(event.name, "Lena", "she joins")
 	yes(not m.objective().has("stray") and m.reach(event.id).hexes.size() > 0, "and can go at once")
 	through_json(m)
+
+
+## Where they are held would give away which place it is.
+func test_who_is_held_shows_only_once_you_know_where() -> void:
+	var m := fresh({"kind": "free", "place": "spot", "among": ["other", "spot"], "soldiers": [{"name": "Lena", "type": "rifleman", "hex": [10, 5]}]},
+			{"places": [{"id": "spot", "hexes": [[10, 5]]}, {"id": "other", "hexes": [[4, 10]]}]})
+	same([m.objective().unsure, m.objective().held], [1, []], "it isn't told")
+	yes("Lena" in MissionWords.job(m, {}), "but her name is")
+	m.job.learned = true
+	same(m.objective().held.map(func(h: Dictionary) -> String: return h.name), ["Lena"], "now you see her")

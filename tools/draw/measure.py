@@ -5,7 +5,7 @@ from mathutils import Vector as V
 from camera import BACK, RIGHT, UP, WORK
 
 SUN = V((-.62, -.30, .80)).normalized()
-CLASSES = ['none', 'paper', 'road', 'water', 'wall', 'roof', 'roof2', 'wood', 'stone', 'leaf', 'corn', 'floor', 'dark', 'canvas', 'blue', 'blue_dark', 'red', 'red_dark', 'white', 'ink', 'bank', 'door', 'window', 'flash', 'lamp', 'field', 'yard', 'path']
+CLASSES = ['none', 'paper', 'road', 'water', 'wall', 'roof', 'roof2', 'wood', 'stone', 'leaf', 'corn', 'floor', 'dark', 'canvas', 'blue', 'blue_dark', 'red', 'red_dark', 'white', 'ink', 'bank', 'door', 'window', 'flash', 'lamp', 'field', 'yard', 'path', 'brick']
 ROUND = ('leaf', 'lamp', 'flash', 'blue', 'blue_dark', 'red', 'red_dark', 'white', 'ink')
 SECOND = {'plank': 'floor', 'ripple': 'water', 'furrow': 'field', 'lit': 'window'}    # a second shade of the same thing
 

@@ -264,14 +264,40 @@ func test_a_veteran_chooses_one_skill_for_good() -> void:
 func test_the_roads() -> void:
 	var c := fresh()
 	play(c, true)
-	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "now", "ahead", "ahead", "ahead", "ahead", "ahead"], "both roads are open")
+	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "now", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead"], "both roads are open")
 	same(play(c, true).next, "ostrel", "won")
-	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "won", "now", "passed", "ahead", "ahead", "ahead"], "the other one isn't taken")
+	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "won", "now", "passed", "ahead", "ahead", "ahead", "ahead", "ahead"], "the other one isn't taken")
 	for won in 2:
 		c = fresh()
 		play(c, false)
 		same(play(c, false).next, "sorrel", "failed: the harder road")
 		same([play(c, won == 1).joined, "Lena" in names(c), c.at], ["", false, "orrin"], "nobody met her")
+
+
+func test_a_failed_ferry_leads_to_the_brickworks() -> void:
+	for won in 2:
+		var c := fresh()
+		c.at = "orrin"
+		same(play(c, won == 1).next, "wendrel" if won == 1 else "keldrow", "won %d" % won)
+	for won in 2:
+		var c := fresh()
+		c.at = "keldrow"
+		same(play(c, won == 1).next, "wendrel" if won == 1 else "kestrane", "and on, won %d" % won)
+
+
+func test_there_is_room_for_all_who_can_join() -> void:
+	var data: Dictionary = Campaign.story
+	yes(data.team.size() + data.missions.filter(func(d: Dictionary) -> bool: return d.has("joins")).size() <= int(data.most), "room for all")
+
+
+## At Keldrow the driver joins. The crew you free goes home, not into the team.
+func test_the_driver_of_the_tank() -> void:
+	var c := fresh()
+	c.at = "keldrow"
+	c.begin(Array(c.briefing().proposed))
+	Job._join(c.mission, {"name": "Ivo", "type": "rifleman", "hex": [2, 2]})
+	Job._join(c.mission, {"name": "Merrick", "type": "rifleman", "hex": [3, 2]})
+	same([end(c, true).joined, "Ivo" in names(c), "Merrick" in names(c), c.team.size()], ["Ivo", true, false, 7], "seven of you")
 
 
 ## Who waited on the way comes along if you met her and she got home.

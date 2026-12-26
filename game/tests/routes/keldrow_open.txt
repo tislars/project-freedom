@@ -1,0 +1,20 @@
+# Two grenades through the west door of the south shed, and both jailers are out before the alarm goes.
+mission keldrow
+seed 2
+set 0
+start west
+turn 1
+  Corin creep 6,10 ; takedown West
+  Harker creep 5,15
+  Vale creep 5,17
+  Brandt creep 3,14
+  Marek creep 4,18
+turn 2
+  Harker towards 6,18 ; grenades 9,18
+  Vale towards 5,18 ; grenades 9,18
+  Brandt sneak 4,14 ; shoot Bread
+  Corin sneak 6,9
+  Marek sneak 5,19
+turn 3
+fight 20
+expect won

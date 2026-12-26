@@ -19,6 +19,7 @@ def build(level):
     rng = random.Random(level['name']); rest = Mesh('rest'); ground(rest, level)
     for l in level.get('lines', []): line(rest, l)
     for t in level.get('things', []): thing(rest, t)
+    trucks(rest, level)
     houses = {}
     for h in level.get('houses', []):
         rng = random.Random(level['name'] + h['id']); r = rng.random()
@@ -60,6 +61,19 @@ def ground(m, level):
             for a, b in zip(pts, pts[1:] + pts[:1]):
                 if (a[0] == b[0] and a[0] in (0, w)) or (a[1] == b[1] and a[1] in (0, h)): continue
                 for a, b in shore(on(a), on(b), [q['points'] for q in level['ground'][i + 1:] if q['kind'] in ('bridge', 'ford')]): m.beam(P(a), P(b), .45, .16, 'bank')
+        if kind == 'rails':    # the first two points are its north side, from west to east
+            a, b = ((P(p) + P(q)) / 2 + V((0, 0, z)) for p, q in ((on(pts[0]), on(pts[3])), (on(pts[1]), on(pts[2])))); way = (b - a).normalized(); side = V((-way.y, way.x, 0)); n = round((b - a).length / .75)
+            flat(m, xy, z, 'path', .95)
+            under = [L.corners(h) for h in level.get('houses', []) if h.get('wagon')]    # there you see the floor when it opens
+            for k in range(n):
+                c = a.lerp(b, (k + .5) / n)
+                if not any(L.inside((c.x * 100, -c.y * 100), q) for q in under): m.beam(c - side * .95, c + side * .95, .24, .10, 'wood', r=rng.random())
+            for s in (-.55, .55):
+                for p, q in shore(*((100 * (c + side * s).x, -100 * (c + side * s).y) for c in (a, b)), under): m.beam(P(p) + V((0, 0, .1)), P(q) + V((0, 0, .1)), .09, .12, 'stone', r=.4)
+        if kind == 'platform':    # planks, with an edge
+            flat(m, xy, z, 'floor', .96); n = round((x1 - x0) / 60)
+            for k in range(1, n): m.box(((x0 + (x1 - x0) * k / n) / 100, -(y0 + y1) / 200, z + .004), (.05, (y1 - y0) / 100, .004), 'plank', r=.3)
+            for a, b in zip(pts, pts[1:] + pts[:1]): m.beam(P(a) + V((0, 0, .08)), P(b) + V((0, 0, .08)), .16, .16, 'wood', r=.5)
         if kind == 'bridge':
             for a, b in zip(pts, pts[1:] + pts[:1]):
                 if math.dist(a, b) > 1.2 * min(x1 - x0, y1 - y0): m.beam(P(a) + V((0, 0, .5)), P(b) + V((0, 0, .5)), .25, 1.0, 'stone')
@@ -80,7 +94,7 @@ def ground(m, level):
 
 
 def shore(a, b, over):
-    """The pieces of a bank that no bridge or ford covers."""
+    """The pieces of a bank that no bridge or ford covers, or of a rail outside the wagons on it."""
     n = max(1, round(math.dist(a, b) / 10)); at = [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]; start = None
     for k, p in enumerate(at):
         free = not any(L.inside(p, q) for q in over)
@@ -103,6 +117,13 @@ def line(m, l):
         def bar(z0, z1, thick, mat, more=0, r=None): c = (a + b) / 2; m.box((c.x, c.y, (z0 + z1) / 2), (long + more, thick, z1 - z0), mat, turn, r=r)
         if kind == 'low_wall': bar(0, 1.1, .42, 'stone', .42, r)
         elif kind == 'wall': bar(0, 2.3, .40, 'wall', .40, r); bar(2.3, 2.42, .56, 'stone', .56, r)
+        elif kind == 'stack':    # bricks laid to dry, higher than a man, under boards
+            n = max(1, round(long / .8))
+            for k in range(6):
+                for i in range(n + k % 2):
+                    f, g = max(0, i - .5 * (k % 2)) / n, min(n, i + 1 - .5 * (k % 2)) / n; p = a.lerp(b, (f + g) / 2)
+                    m.box((p.x, p.y, .15 + k * .30), (long * (g - f), .62, .30), 'brick', turn, r=rng.random())
+            for s in (-1, 1): side = along.cross(V((0, 0, 1))) * .27 * s; c = (a + b) / 2 + side; m.box((c.x, c.y, 1.94), (long + .3, .62, .07), 'wood', turn @ Matrix.Rotation(-.35 * -s, 3, 'X'), r=r)
         elif kind == 'hedge':
             n = max(1, round(long / .62)); q = rng.random()
             for i in range(n + 1): p = a.lerp(b, i / n); s = rng.uniform(.50, .62); ball(m, (p.x, p.y, .62), s, q + rng.uniform(-.004, .004))
@@ -126,12 +147,44 @@ def line(m, l):
                 last = p
 
 
+def wheels(m, x0, x1, y, out):
+    for x in (x0 + .45, x1 - .45):
+        for s in (-1, 1): c = V((x, y + s * out, .36)); m.loft([(c - V((0, .05 * s, 0)), V((1, 0, 0)), V((0, 0, 1)), .36, .36), (c + V((0, .05 * s, 0)), V((1, 0, 0)), V((0, 0, 1)), .36, .36)], 'ink', 14)
+
+
+def trucks(m, level):
+    """Wagons that stand next to each other in a row are one open truck, with what the first one says on it."""
+    all_ = sorted((t for t in level.get('things', []) if t['kind'] == 'wagon'), key=lambda t: (t['y'], t['x'])); rows = []
+    for t in all_:
+        if rows and rows[-1][-1]['y'] == t['y'] and t['x'] - rows[-1][-1]['x'] <= 160: rows[-1].append(t)
+        else: rows.append([t])
+    for row in rows:
+        x0, x1, y = row[0]['x'] / 100 - .72, row[-1]['x'] / 100 + .72, -row[0]['y'] / 100; c, w = (x0 + x1) / 2, x1 - x0; load = row[0].get('load')
+        wheels(m, x0, x1, y, .62); m.box((c, y, .62), (w, 1.5, .22), 'wood', r=.35); m.box((c, y, .80), (w - .1, 1.6, .10), 'dark')
+        for s in (-1, 1):
+            m.box((c, y + s * .84, 1.08), (w, .09, .62), 'wood', r=.6); m.box((c + s * (w / 2 - .04), y, 1.08), (.09, 1.7, .62), 'wood', r=.7); m.box((c + s * (w / 2 + .14), y, .62), (.26, .24, .20), 'ink')
+            for k in range(2 * len(row) + 1): m.box((x0 + .05 + (w - .1) * k / (2 * len(row)), y + s * .90, 1.08), (.09, .06, .66), 'ink')
+        for k in range(2 * len(row)):
+            x = x0 + w * (k + .5) / (2 * len(row))
+            if load == 'shells':
+                m.box((x, y + .36, 1.24), (.60, .62, .60), 'wood', jitter=.03); m.box((x + .02, y + .34, 1.70), (.56, .56, .30), 'wood', jitter=.03)
+                for j in range(3): m.lathe((x - .2 + .2 * j, y - .42 + .12 * (j % 2), .85), [(.10, 0), (.10, .62), (.03, .92)], 'stone', 7)
+            elif load: crate(m, x, y + (.3 if k % 2 else -.28), .74, .85, rng.uniform(-.2, .2)); crate(m, x, y + (-.42 if k % 2 else .42), .5, .85, rng.uniform(-.3, .3))
+        if not load:
+            tarp = [V((q, y + u, v)) for q in (x0 + .05, x1 - .05) for u, v in ((-.86, 1.36), (-.45, 1.72), (.45, 1.76), (.86, 1.36))]
+            m.add(tarp, [(0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (0, 1, 2, 3), (7, 6, 5, 4)], 'canvas', .4)
+
+
 def crate(m, x, y, s, z=0, yaw=.0): m.box((x, y, z + s / 2), (s, s, s), 'wood', Matrix.Rotation(yaw, 3, 'Z'))
 
 
 def thing(m, t):
     p = P((t['x'], t['y'])); x, y = p.x, p.y; kind = t['kind']
     if kind == 'crates': crate(m, x - .03, y + .05, .86, yaw=.1); crate(m, x - .08, y + .08, .55, .86, .5); crate(m, x + .32, y - .42, .46, yaw=.35)
+    elif kind == 'bricks':    # a pile, ready to go
+        for k, (nx, ny) in enumerate(((3, 2), (3, 2), (2, 2))):
+            for i in range(nx):
+                for j in range(ny): m.box((x + (i - (nx - 1) / 2) * .44 + .05 * (k % 2), y + (j - (ny - 1) / 2) * .46, .17 + k * .34), (.44, .46, .34), 'brick', r=rng.random())
     elif kind == 'tree':
         s = rng.uniform(1.25, 1.75); h = s * 1.25 + .6; m.tube((x, y, 0), (x, y, h), .17, .14, 'wood', 6); q = rng.random()
         for dx, dy, dz, f in ((0, 0, .1, .92), (-.42, .1, -.1, .62), (.40, -.18, -.28, .62), (.12, .3, .32, .6)): ball(m, (x + dx * s, y + dy * s, h + dz * s), s * f, q + dx * .001)
@@ -181,6 +234,12 @@ def thing(m, t):
             m.beam(at(-.1, s * .28, .62), at(-2.15, s * .50, .12), .16, .18, 'canvas', r=.3)    # the two legs behind it
         m.box(at(.22, 0, 1.02), (.09, 1.95, 1.05), 'canvas', turn @ Matrix.Rotation(-.16, 3, 'Y'), r=.62)
         m.box(at(-.25, 0, .98), (1.1, .34, .30), 'canvas', turn @ g, r=.3); m.tube(at(.1, 0, 1.06), at(2.45, 0, 1.43), .12, .085, 'canvas', 8, r=.45); m.tube(at(2.40, 0, 1.422), at(2.66, 0, 1.463), .15, .15, 'ink', 8)
+    elif kind == 'tower':    # for the water of the engines
+        for dx in (-.75, .75):
+            for dy in (-.75, .75): m.beam((x + dx, y + dy, 0), (x + dx * .8, y + dy * .8, 3.1), .16, .16, 'wood', r=.5)
+        for s in (-1, 1): m.beam((x - .72, y + s * .7, .5), (x + .66, y + s * .64, 2.7), .09, .09, 'wood', r=.3); m.beam((x + s * .7, y - .72, .5), (x + s * .64, y + .66, 2.7), .09, .09, 'wood', r=.3)
+        m.lathe((x, y, 0), [(1.25, 3.1), (1.25, 5.0)], 'wood', 14, r=.7); [m.lathe((x, y, 0), [(1.29, q), (1.29, q + .10)], 'ink', 14) for q in (3.3, 4.6)]
+        m.lathe((x, y, 0), [(1.42, 5.0), (.08, 5.8)], 'roof2', 14, r=.4); m.tube((x + .4, y - 1.1, 3.3), (x + .6, y - 2.0, 2.4), .11, .09, 'ink', 8)
     elif kind == 'ferry':    # a flat boat along the bank, on the water
         m.box((x, y, .16), (2.5, 5.6, .42), 'wood', r=.2)
         for k in range(1, 9): m.box((x, y - 2.8 + 5.6 * k / 9, .375), (2.4, .05, .01), 'plank', r=.3)
@@ -196,21 +255,24 @@ def thing(m, t):
 # Houses
 
 def close(m, h, r):
-    x0, y1 = h['x'] / 100, -h['y'] / 100; w, d = h['w'] / 100, h['d'] / 100; x1, y0 = x0 + w, y1 - d; church = h.get('church'); roof = 'roof2' if h.get('roof') == 'slate' else 'roof'
+    if h.get('wagon'): return covered_wagon(m, h, r)
+    x0, y1 = h['x'] / 100, -h['y'] / 100; w, d = h['w'] / 100, h['d'] / 100; x1, y0 = x0 + w, y1 - d; church = h.get('church'); wall = 'brick' if h.get('kiln') else 'wall'; roof = 'roof2' if h.get('roof') == 'slate' else 'roof'
     high = 4.8 if church else 3.2; along = h.get('ridge', 'x') == 'x'; rise = min(3.6, max(2.0, (d if along else w) * (.52 if church else .42))); o = .5
     # Walls up to the ridge, then two slabs of roof that stick out.
     if along:
-        ym = (y0 + y1) / 2; m.add([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0), (x0, y0, high), (x1, y0, high), (x1, y1, high), (x0, y1, high), (x0, ym, high + rise), (x1, ym, high + rise)], [(0, 1, 5, 4), (1, 2, 6, 9, 5), (2, 3, 7, 6), (3, 0, 4, 8, 7)], 'wall', r)
+        ym = (y0 + y1) / 2; m.add([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0), (x0, y0, high), (x1, y0, high), (x1, y1, high), (x0, y1, high), (x0, ym, high + rise), (x1, ym, high + rise)], [(0, 1, 5, 4), (1, 2, 6, 9, 5), (2, 3, 7, 6), (3, 0, 4, 8, 7)], wall, r)
         k = rise / (d / 2); lo = high - o * k
         for s, ye in ((-1, y0 - o), (1, y1 + o)):
             a = [(x0 - o, ye, lo), (x1 + o, ye, lo), (x1 + o, ym, high + rise), (x0 - o, ym, high + rise)]; m.add([(x, y, z + .16) for x, y, z in a] + a, [(0, 1, 2, 3) if s < 0 else (3, 2, 1, 0), (4, 5, 1, 0), (5, 6, 2, 1), (7, 4, 0, 3), (7, 6, 5, 4)], roof, r)
         stack = (x0 + w * .68, ym - 1.0, high + rise - k)
     else:
-        xm = (x0 + x1) / 2; m.add([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0), (x0, y0, high), (x1, y0, high), (x1, y1, high), (x0, y1, high), (xm, y0, high + rise), (xm, y1, high + rise)], [(0, 1, 5, 8, 4), (1, 2, 6, 5), (2, 3, 7, 9, 6), (3, 0, 4, 7)], 'wall', r)
+        xm = (x0 + x1) / 2; m.add([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0), (x0, y0, high), (x1, y0, high), (x1, y1, high), (x0, y1, high), (xm, y0, high + rise), (xm, y1, high + rise)], [(0, 1, 5, 8, 4), (1, 2, 6, 5), (2, 3, 7, 9, 6), (3, 0, 4, 7)], wall, r)
         k = rise / (w / 2); lo = high - o * k
         for s, xe in ((-1, x0 - o), (1, x1 + o)):
             a = [(xe, y0 - o, lo), (xe, y1 + o, lo), (xm, y1 + o, high + rise), (xm, y0 - o, high + rise)]; m.add([(x, y, z + .16) for x, y, z in a] + a, [(3, 2, 1, 0) if s < 0 else (0, 1, 2, 3), (4, 7, 3, 0), (0, 1, 5, 4)], roof, r)
         stack = (xm + 1.0, y0 + d * .68, high + rise - k)
+    if h.get('kiln'):    # a tall chimney, behind the ridge
+        x, y, top = x0 + w * .62, y1 - d * .30, high + rise + 4.2; m.tube((x, y, 0), (x, y, top), .95, .58, 'brick', 8, r=.3); m.tube((x, y, top - .5), (x, y, top), .76, .76, 'brick', 8, r=.7); m.tube((x, y, top), (x, y, top + .03), .45, .45, 'dark', 8)
     if h.get('chimney'): m.box((stack[0], stack[1], stack[2] + .55), (.95, .8, 1.5), 'white')
     if church:
         c = ((x0 + x1) / 2, y0 + 1.6) if along is False else (x0 + 1.6, (y0 + y1) / 2); top = high + rise
@@ -226,6 +288,19 @@ def close(m, h, r):
         x, y, side = spot(h, v); q = V(side) * .3; panel(m, x, y, 1.1, 1.2, 2.2, side, 'door'); m.box((x + q.x, y + q.y, .08), (1.6, .6, .16) if side[0] == 0 else (.6, 1.6, .16), 'stone')
 
 
+def covered_wagon(m, h, r):
+    """A house on wheels, along the rails from west to east."""
+    x0, y1 = h['x'] / 100, -h['y'] / 100; w, d = h['w'] / 100, h['d'] / 100; x1, y0 = x0 + w, y1 - d; x, y = x0 + w / 2, y0 + d / 2; low, high = .55, 2.45
+    m.box((x, y, .40), (w - .3, d - .9, .5), 'dark'); wheels(m, x0 + .3, x1 - .3, y, d / 2 - .22); m.box((x, y, (low + high) / 2), (w, d, high - low), 'wood', r=r)
+    for s in (-1, 1): m.box((x + s * (w / 2 + .16), y, .66), (.32, .3, .22), 'ink')
+    for s in (-1, 1):
+        for k in range(9): m.box((x0 + .05 + (w - .1) * k / 8, y + s * (d / 2 + .02), (low + high) / 2), (.10, .06, high - low), 'wood', r=.2)
+    roof = [V((q, y + u, v)) for q in (x0 - .15, x1 + .15) for u, v in ((-d / 2 - .15, high - .06), (-d / 2 - .15, high + .04), (-d * .28, high + .36), (d * .28, high + .36), (d / 2 + .15, high + .04), (d / 2 + .15, high - .06))]
+    m.add(roof, [(6 + i, 6 + i + 1, i + 1, i) for i in range(5)][::-1] + [(0, 1, 2, 3, 4, 5), (11, 10, 9, 8, 7, 6), (0, 5, 11, 6)], 'roof2', r)
+    for v in h.get('windows', []): a, b, side = spot(h, v); panel(m, a, b, 1.95, .8, .42, side, 'window')
+    for v in h.get('doors', []): a, b, side = spot(h, v); q = V(side) * .4; panel(m, a, b, 1.45, 1.3, 1.75, side, 'door'); m.box((a + q.x, b + q.y, .2), (1.0, .35, .10), 'wood', r=.5)
+
+
 def spot(h, o):
     """The middle of a door or window, and which way is out."""
     a, b = L.sides(h)[o['side']]; long = math.dist(a, b); f = o['at'] / long; p = P((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
@@ -236,10 +311,11 @@ def panel(m, x, y, z, w, h, side, mat): m.box((x + side[0] * .02, y + side[1] * 
 
 
 def open_up(m, h, r):
+    walls = 'wood' if h.get('wagon') else 'brick' if h.get('kiln') else 'wall'
     x0, y1 = h['x'] / 100, -h['y'] / 100; w, d = h['w'] / 100, h['d'] / 100; x1, y0 = x0 + w, y1 - d
     flat(m, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], .03, 'floor', .5); n = round(d / .8)
     for i in range(1, n): m.box(((x0 + x1) / 2, y0 + d * i / n, .034), (w, .05, .006), 'plank', r=.3)
-    def bar(a, b, z0, z1, thick, mat='wall', q=r):
+    def bar(a, b, z0, z1, thick, mat=walls, q=r):
         c = (a + b) / 2; v = b - a; m.box((c.x, c.y, (z0 + z1) / 2), (abs(v.x) + thick * (abs(v.x) < .01), abs(v.y) + thick * (abs(v.y) < .01), z1 - z0), mat, r=q)
     for side, (a, b) in L.sides(h).items():
         high = FRONT if side in 'se' else BACK_WALL; into = {'n': V((0, -1, 0)), 's': V((0, 1, 0)), 'e': V((-1, 0, 0)), 'w': V((1, 0, 0))}[side] * (THICK / 2); along = (P(b) - P(a)).normalized()

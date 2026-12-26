@@ -1,0 +1,44 @@
+# Marek lays the charge unseen, and from the dark at the end of the track everyone fires at once.
+mission kestrane
+seed 1
+set 1
+start north
+turn 1
+  Marek sneak 35,6
+  Brandt sneak 35,5
+  Vale sneak 34,5
+  Harker sneak 33,7
+  Corin sneak 33,6 ; observe Hill
+turn 2
+  Marek creep 36,8
+  Brandt creep 36,8
+  Harker creep 34,10
+  Corin creep 34,10
+turn 3
+  Marek move 33,13
+  Harker towards 32,13
+  Corin sneak 33,12 ; observe Platform
+  Vale move 35,11
+  Brandt move 36,12
+turn 4
+  Harker move 29,18
+  Marek move 28,16
+  Corin sneak 30,14 ; observe Line
+  Vale move 31,16
+  Brandt towards 31,16
+turn 5
+  Marek sneak 27,16
+  Corin sneak 28,17 ; observe Truck
+  Brandt creep 30,16
+  Vale creep 30,17
+  Harker creep 29,17
+turn 6
+  Corin sneak 23,17
+  Marek sneak 24,17 ; work
+turn 7
+  Vale creep 31,16
+  Marek towards 29,17
+  Corin sneak 27,17 ; observe Road
+  Edda sneak 26,17
+fight 20
+expect won

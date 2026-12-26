@@ -1,0 +1,26 @@
+# The patrol on the track doesn't report. The man in the north shed steps out to look, straight into a fire lane.
+mission keldrow
+seed 5
+set 0
+turn 1
+  Corin creep 6,10 ; takedown West
+  Brandt creep 3,11
+  Harker creep 4,12
+  Vale creep 5,12
+turn 2
+  Corin creep 6,11
+  Brandt creep 4,10
+  Vale creep 6,12
+  Harker creep 5,11
+turn 3
+  Brandt lane 8,10 0
+turn 4
+  Brandt lane 8,10 0
+turn 5
+  Vale towards 10,10 ; storm #14
+  Harker creep 9,10
+  Corin creep 8,10
+  Brandt lane 8,9 0
+turn 6
+fight 14
+expect won

@@ -69,7 +69,7 @@ static func job(m: Mission, places: Dictionary) -> String:
 		"blow_up":
 			return "The charge lies there: set it off" if about.ready == 1 else "Blow up %s" % there
 		"free":
-			return "Free %s" % list(about.held.map(func(one: Dictionary) -> String: return one.name))
+			return "Free %s" % list(m.win.soldiers.map(func(one: Dictionary) -> String: return one.name))
 		"break_out":
 			return "Get out over the %s edge: %d of %d" % [m.win.edge, about.over, about.count]
 	return ""

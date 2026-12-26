@@ -1,0 +1,34 @@
+# Out of the wagons: the man in the lane goes quietly, and then everyone fires from the dark at once.
+mission kestrane
+seed 4
+set 0
+start west
+turn 1
+  Corin sneak 2,15 ; observe Line
+  Marek sneak 3,16
+  Brandt creep 3,15
+  Harker creep 2,14
+  Vale creep 2,14
+turn 2
+  Marek creep 8,17
+  Corin move 12,16
+  Brandt creep 6,17
+  Harker creep 5,17
+  Vale creep 4,17
+turn 3
+  Corin sneak 11,17 ; observe Lane
+  Marek creep 10,17
+  Harker sneak 7,16
+  Edda sneak 6,15
+  Brandt creep 6,16
+  Vale creep 5,16
+turn 4
+  Brandt creep 5,16
+  Vale sneak 5,15
+  Corin sneak 12,15
+  Marek sneak 13,16 ; distract 9,18
+turn 5
+  Corin sneak 9,17 ; takedown Lane
+  Marek move 17,17
+fight 20
+expect won
