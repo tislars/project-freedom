@@ -1,4 +1,4 @@
-# A stone calls the gunner and the north guard out of the light into the dark, next to each other. Two grenades and two rifles, and the road is open.
+# A stone calls the gunner and the north guard out of the light, next to each other. Two grenades and two rifles, and then down into the crops: who comes to look finds nobody, while three of us cross.
 mission sorrel
 seed 1
 set 0
@@ -25,23 +25,28 @@ turn 4
   Marek towards 22,20
 turn 5
   Marek move 14,20
-  Vale move 15,20
-  Harker move 15,19
-  Brandt towards 16,20
-  Corin towards 13,19
+  Harker sneak 22,20 ; distract 24,15
+  Vale sneak 23,20
+  Brandt sneak 24,20
+  Corin sneak 23,21
 turn 6
-  Marek towards 9,20
-  Vale towards 9,21
-  Harker distract 15,16
-  Brandt towards 11,20
-  Corin towards 10,20
+  Marek towards 11,20
+  Lena towards 6,20
+  Harker towards 31,22 ; distract 27,17
+  Vale towards 31,23
+  Brandt towards 30,23
+  Corin towards 14,20
 turn 7
-  Marek move 0,18 ; leave
-  Vale move 1,19
-  Harker towards 6,20
+  Lena towards 0,21
+  Marek towards 1,19
+  Corin towards 3,20
+  Harker towards 38,24
+  Vale towards 38,23
+  Brandt towards 37,23
 turn 8
-  Vale towards 0,19 ; leave
-  Harker towards 0,19 ; leave
+  Marek towards 0,18 ; leave
+  Corin towards 0,19 ; leave
+  Lena towards 0,21 ; leave
 turn 9
 fight 6
 expect won

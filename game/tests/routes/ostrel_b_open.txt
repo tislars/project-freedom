@@ -28,6 +28,8 @@ turn 5
 turn 6
   Harker creep 24,4
   Vale creep 24,5
+  Corin towards 14,14
+  Brandt towards 13,13
 turn 7
 fight 12
 expect won
