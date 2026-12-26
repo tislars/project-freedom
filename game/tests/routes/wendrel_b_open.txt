@@ -1,0 +1,31 @@
+# Shots through the back door, and the kitchen is taken. Then it is a fight for the maps and for the way out.
+mission wendrel
+seed 1
+set 1
+start east
+turn 1
+  Corin sneak 32,8 ; observe Garden
+  Vale creep 33,5
+  Harker creep 33,5
+  Brandt creep 33,5
+  Marek creep 34,4
+turn 2
+  Corin sneak 30,6 ; takedown Garden
+  Vale creep 31,7
+  Harker creep 32,6
+  Brandt creep 32,7
+  Marek creep 33,7
+turn 3
+  Vale creep 27,7
+  Harker creep 27,5
+  Brandt creep 29,7
+  Marek creep 31,7
+turn 4
+  Harker towards 25,6 ; shoot Clerk
+  Vale towards 25,7
+  Corin towards 26,5 ; shoot Clerk
+  Brandt towards 24,8
+  Marek towards 27,5
+turn 5
+fight 12
+expect won

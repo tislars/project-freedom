@@ -183,7 +183,7 @@ expect losses 0
 - **Going:** `move 9,8` goes there, `sneak 9,8` too but it is wrong if that is a walk, `towards 9,8` and `creep 9,8` go as far as they can this turn.
 - **Doing:** any action by the name it has in the rules: `shoot`, `suppress`, `storm`, `takedown`, `observe`, `rescue` with a soldier, `grenades`, `distract`, `charge`, `open` with a hex, `lane 9,8 0` with a direction, `work`, `leave`, and `set_off` with or without a hex.
 - **A soldier** is a name, a number as `#5`, or the hex where he is. `best` is the best chance there is. So give enemies a `name` in the mission file.
-- **`?`** in front: it is fine if this can't be done.
+- **`?`** in front: it is fine if this can't be done, or if the mission is over by then.
 - **`expect`**: `won`, `lost`, `going`, `alarm quiet`, `marks 0`, `losses 0`, `turns 8` (at most), `job done`, or of a soldier `hidden`, `exposed`, `standing`, `out`, `down`, `home`, `unaware`, `?`, `!` or his hex.
 - `fight 5`: for at most 5 turns a simple commander plays, who knows only what your side knows and does the job if he can. `wait 5`: he only waits, and takes loners in silence.
 

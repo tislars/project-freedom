@@ -67,9 +67,9 @@ func play_jobs() -> void:
 	_limits()
 
 
-## The missions between Halden and the last one, by their written ways: six in silence, and one with a fight.
+## The missions between Halden and the last one, by their written ways: seven in silence, and two with a fight.
 func play_road() -> void:
-	for file: String in ["ostrel_quiet", "sorrel_quiet", "orrin_quiet", "orrin_ambush", "corvane_quiet", "keldrow_quiet", "keldrow_b_quiet", "kestrane_quiet"]:
+	for file: String in ["ostrel_quiet", "sorrel_quiet", "orrin_quiet", "orrin_ambush", "corvane_quiet", "keldrow_quiet", "keldrow_b_quiet", "wendrel_quiet", "wendrel_ambush", "kestrane_quiet"]:
 		await _by_file(file)
 	await _ahead()
 	_limits()
@@ -694,6 +694,21 @@ func aim(id: int, action: String, hex: int) -> void:
 	check(s.target == hex and s.big.visible, "%s: %s" % [action, s.bar.line])
 
 
+## The screen proposes the lane that lies most across his view. An arrow turns it when another way is wanted.
+func lay_lane(id: int, hex: int, way: int) -> void:
+	if s.selected != id:
+		await choose(id)
+	await f.press(s.bar.actions["lane"])
+	await aim_here(hex)
+	var want := s.mission.lane_target(hex, way)
+	if s.target != want:
+		await f.wait(0.35)
+		await f.tap(s.view.to_screen(LevelProjection.to_picture(s.signs.wedges.at + Vector2.from_angle(way * TAU / 6) * 220.0)))
+	check(s.target == want and s.big.visible, "lane: %s" % s.bar.line)
+	await confirm()
+	check(s.mission.soldiers[id].lane == Plans.lane_hexes(s.mission, want), "and the lane lies")
+
+
 func confirm() -> void:
 	await f.wait(0.4)
 	await f.tap(s.big.get_global_rect().get_center())
@@ -943,6 +958,8 @@ func follow(file: String, until: int = 0, since: int = 1) -> void:
 			continue
 		if turn < since:
 			continue
+		if words[0] == "?":
+			words.remove_at(0)
 		var id := f.called(words[0])
 		for part in " ".join(words.slice(1)).split(";", false):
 			await _follow_one(id, part.split(" ", false))
@@ -961,6 +978,8 @@ func _follow_one(id: int, words: PackedStringArray) -> void:
 				break
 			await go(id, level.column(to), level.row(to))
 		check(who.hex == to, "and %s is there" % who.name)
+	elif verb == "lane":
+		await lay_lane(id, level.at(words[1].get_slice(",", 0).to_int(), words[1].get_slice(",", 1).to_int()), words[2].to_int())
 	elif verb in Plans.ON_GROUND:
 		var at := who.hex if verb in ["work", "leave"] else s.mission.places(id, verb)[0] if words.size() < 2 else level.at(words[1].get_slice(",", 0).to_int(), words[1].get_slice(",", 1).to_int())
 		await aim(id, verb, at)
