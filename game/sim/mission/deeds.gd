@@ -57,6 +57,7 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			m._aim(s, other.hex)
 			other.strength = SquadType.number("rescue", "strength")
 			other.down_till = 0
+			other.spared = true
 			other.moved = true
 			other.acted = true
 			m._say({"kind": "rescued", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing, "strength": other.strength})

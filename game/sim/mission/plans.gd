@@ -249,7 +249,7 @@ static func of(m: Mission, s: Squad, action: String, target: int, from: int, kno
 					return _observe(m, s, plan, other, from)
 				"shoot":
 					plan = shot(m, s, from, other, other.hex, other.is_low(), other.pinned != Squad.FREE)
-					if plan.problem == "" and _hides(m, s, from, known_only):
+					if plan.problem == "" and s.pinned == Squad.FREE and _hides(m, s, from, known_only):
 						_make_sure(plan)
 					return plan
 				"suppress":
@@ -293,7 +293,7 @@ static func shot(m: Mission, s: Squad, from: int, other: Squad, at: int, is_low:
 	return plan
 
 
-## From hiding a shot always hits, and pins.
+## From hiding a shot always hits, and pins. Not for who is pinned himself.
 static func _make_sure(plan: Dictionary) -> void:
 	plan.chance = int(Odds.numbers.shooter_hidden)
 	plan.why = "hidden"
@@ -325,7 +325,7 @@ static func _suppress(m: Mission, s: Squad, plan: Dictionary, other: Squad, from
 
 ## Everyone that Suppress pins: the enemies within its blast that no wall protects.
 static func burst(m: Mission, s: Squad, hex: int) -> Array[Squad]:
-	return blast(m, hex, SquadType.number("suppress", "blast")).filter(func(other: Squad) -> bool: return other.side != s.side)
+	return blast(m, hex, SquadType.number("suppress", "blast")).filter(func(other: Squad) -> bool: return other.side != s.side and not other.spared)
 
 
 ## Everyone within so many hexes, except behind the wall of a house.
@@ -377,7 +377,6 @@ static func _rescue(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: 
 		return _no(plan, 3, "Not near", "%s must come next to %s, with nothing in between." % [s.name, other.name])
 	plan.chance = 100
 	plan.why = "always"
-	plan.back = threats(m, other, other.hex, other.is_low()).filter(func(one: Dictionary) -> bool: return m.knows(m.soldiers[one.id], other) or Senses.perceives(m, m.soldiers[one.id], other.hex, false, other.is_low()) == Senses.SEEN)
 	return plan
 
 

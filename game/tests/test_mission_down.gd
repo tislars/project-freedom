@@ -85,6 +85,36 @@ func test_a_friend_next_to_him_rescues_him() -> void:
 	same([corin.is_down(), corin.fate], [false, "lost"], "the second time is the last")
 
 
+func test_nobody_shoots_at_him_until_he_can_move() -> void:
+	for alarm: Dictionary in [{}, {"wave": []}]:
+		for i in 10:
+			var m := fresh()
+			m.seed_number = i
+			if not alarm.is_empty():
+				m.alarm = Alarm.new()
+				m.alarm.state = "alarm"
+			var corin := ours(m, "scout", 8, 5, "Corin")
+			var harker := ours(m, "rifleman", 7, 5, "Harker")
+			var enemy := m.add(Squad.THEIRS, "enemy_gunner", m.level.at(14, 5), 3)
+			m.look_round()
+			m._hurt(corin, 20)
+			Notice.sense(m, enemy)
+			m.act(harker.id, "rescue", corin.id)
+			enemy.group.found = 0
+			enemy.group.mark = "!"
+			enemy.group.knows = {corin.id: corin.hex, harker.id: harker.hex}
+			corin.exposed = true
+			harker.exposed = true
+			yes(corin.spared and corin not in m.foes(enemy) and harker in m.foes(enemy), "his friend is a target, he isn't")
+			yes(corin not in Plans.burst(m, enemy, harker.hex), "a burst at his friend doesn't pin him")
+			yes(Mission.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())), m.level).soldiers[0].spared, "also after loading")
+			var events := m.end_turn()
+			yes(events.any(func(e: Dictionary) -> bool: return e.kind in ["shot", "suppress"]), "the enemy does shoot")
+			yes(not events.any(func(e: Dictionary) -> bool: return e.kind == "shot" and e.target == corin.id), "but not at him")
+			same([corin.strength, corin.pinned, corin.spared], [3, Squad.FREE, false], "whole, and from now on a target like any other")
+			yes(corin in m.foes(enemy) or not m.knows(enemy, corin), "for who knows of him")
+
+
 func test_no_rescue_across_a_wall() -> void:
 	var m := fresh({"lines": [{"kind": "hedge", "points": [[1640, 700], [1640, 850]]}]})
 	ours(m, "scout", 10, 5)

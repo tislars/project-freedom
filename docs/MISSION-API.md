@@ -49,7 +49,6 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 - `if_unseen`: 1 when it is only sure while nobody you don't know of sees him. Show "if unseen". It is the one case in which the result can differ.
 - `min`, `max`: what a hit costs, never more than the strength that is left.
 - `hits`: everyone it touches, **friends too**: `id, min, max, pins`. Ask to hold when one of yours is in it.
-- `back`, only for `rescue`: the known enemies that can shoot at the one he rescues, as in `threats`.
 - `watchers`: known enemies that shoot on the way: `id, at, chance, why, min, max`. `threats`: known enemies that can shoot at him there in their turn, best first, without `at` but with `knows`: 0 when that enemy won't know he is there, so it won't shoot. They count the enemies as they are now, also the one you are about to shoot.
 
 - `hidden`: 1 when he is hidden on that hex, before he acts. `eyes`: each step in red, `at, id, sees` (1 sees him, 0 notices something).
@@ -89,7 +88,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `watch` | `id`, `facing`. An enemy that waits for who moves in its front |
 | `out` | `id`, `at`. He falls. One of yours: he is gone for good |
 | `down` | `id`, `at`, `turns` you have to rescue him. One of yours, for the first time |
-| `rescued` | `id`, `target`, `from`, `at`, `facing`, `strength` he is back with. He can act next turn |
+| `rescued` | `id`, `target`, `from`, `at`, `facing`, `strength` he is back with. He can act next turn, and until then nobody shoots at him (`spared`) |
 | `spotted`, `lost` | `id`, `at`. An enemy comes into view (`facing`, `new` 1 for the first time), or goes out of it |
 | `exposed`, `hidden` | `id`, one of yours. They know of him, and no longer |
 | `noise` | `level`, `at`, `reach`. Yours only |

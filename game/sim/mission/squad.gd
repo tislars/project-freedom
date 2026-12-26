@@ -24,6 +24,7 @@ var attacked_by: PackedInt32Array = []  ## Who attacked it since its last turn.
 var fallen: bool = false  ## It was down once. The next time is the last. Only for yours, like the next three.
 var down_till: int = 0  ## It lies there to be rescued until the end of this turn, 0 when it isn't down.
 var fate: String = ""  ## "home" when it is out of there, "lost" when it is gone for good.
+var spared: bool = false  ## It was rescued just now: nobody shoots at it until its own side's next turn. Only for yours.
 var exposed: bool = false  ## The enemy knows it is there. Only for yours.
 var spotted: bool = false  ## You know where it is. Only for theirs, like the next three.
 var last_hex: int = -1  ## Where you saw it last, -1 for never.
@@ -99,6 +100,7 @@ func start_turn() -> void:
 	moved = false
 	acted = false
 	attacked = false
+	spared = false
 	watching = false
 	lane = PackedInt32Array()
 	if pinned == PINNED:
@@ -108,7 +110,7 @@ func start_turn() -> void:
 func to_dict() -> Dictionary:
 	return {"side": side, "type": type.id, "name": name, "skill": skill, "hex": hex, "facing": facing, "strength": strength,
 			"pinned": pinned, "uses": uses.duplicate(), "lane": Array(lane), "watching": watching, "attacked_by": Array(attacked_by),
-			"exposed": exposed, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn,
+			"spared": spared, "exposed": exposed, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn,
 			"group": group.name if group else "", "cold": cold, "stowed": stowed, "post": post, "post_facing": post_facing, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand,
 			"route": route.map(func(stop: Vector2i) -> Array: return [stop.x, stop.y]),
 			"pace": pace, "steps": steps, "again": again, "moved": moved, "acted": acted, "attacked": attacked}
@@ -129,6 +131,7 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.lane = PackedInt32Array(d.lane)
 	s.watching = d.watching
 	s.attacked_by = PackedInt32Array(d.attacked_by)
+	s.spared = d.get("spared", false)
 	s.exposed = d.exposed
 	s.fallen = d.fallen
 	s.down_till = int(d.down_till)

@@ -16,6 +16,7 @@ turn 4
   Harker towards 21,1
   Marek towards 20,1
   Brandt towards 17,1
+  Corin sneak 14,1
 fight 12
 expect won
 expect turns 10

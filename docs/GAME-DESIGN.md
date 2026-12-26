@@ -90,10 +90,11 @@ Start at **75%** and use what applies. Nothing else counts: not range, weather o
 | Heavy cover between you, right next to the target | −30 |
 | Target is pinned | +25 |
 | The shooter is pinned | −50 |
-| **The shooter is hidden** | **always 100%, and the target is pinned** |
+| **The shooter is hidden,** and not pinned | **always 100%, and the target is pinned** |
 
 Never below 5 or above 100. So: at someone behind a low wall 45%, from his side 75%, **from his side while he is pinned 100%**.
 
+- **Who is pinned gets nothing for being hidden:** his shot is one like any other, at −50. **Lars** agreed.
 - **Cover is a thing, not a place.** A wall helps only against shots that come over it. Walk round it, and it is gone.
 - **Someone who is shot at turns to the shooter,** unless he is pinned. In his own turn he looks for cover from the shots he knows of. One draws his eye, the other gets the side.
 - The enemy follows the same table, but gets no bonus for being hidden.
@@ -111,7 +112,7 @@ Never below 5 or above 100. So: at someone behind a low wall 45%, from his side 
 ### Down
 
 - One of your units at 0 strength is **down** for two of your turns. Nobody shoots at it, and nobody can walk over it.
-- A friend next to it can **rescue** it: it is back with 3 strength and can act next turn.
+- A friend next to it can **rescue** it: it is back with 3 strength and can act next turn. **Nobody shoots at it until then.** **Lars** chose that: a rescue in sight of the enemy was worse than none.
 - **Too late means gone for good. So does going down twice in one mission,** and being down when the mission ends. Only when the job is done and no enemy is left in the fight, a friend who is down is carried home, wounded.
 - An enemy at 0 is out, and leaves a body.
 
@@ -123,7 +124,7 @@ Everyone on foot can:
 | --- | --- | --- |
 | **Shoot** | One enemy you choose, in range and in view | 3 |
 | **Distract** | Throw a stone up to 8 hexes. Whoever hears it turns to it, and comes to look | 2, where it lands |
-| **Rescue** | A friend who is down next to you. The preview says who can shoot him before he can move | 0 |
+| **Rescue** | A friend who is down next to you. Nobody shoots at him until your next turn | 0 |
 | **Knock out**, all but the scout | An enemy next to you, only if you are hidden. He is out cold through the enemy's next turn and your own after it, then he wakes. Do it again to someone who is out cold, and he is finished. Doesn't give you away | 0 |
 
 And what only they can do:

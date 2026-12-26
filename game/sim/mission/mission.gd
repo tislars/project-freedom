@@ -195,10 +195,10 @@ func rooms(soldier: int = -1, hex: int = -1) -> Array[Dictionary]:
 	return Rooms.looked_into(self, soldiers[soldier] if soldier >= 0 else null, hex)
 
 
-## The enemies of a soldier that he can do something with. For yours who you know, for theirs who its own group knows and has in view.
+## The enemies of a soldier that he can do something with. For yours who you know, for theirs who its own group knows and has in view, but nobody who was rescued just now.
 func foes(of: Squad) -> Array[Squad]:
 	return known(of.side).filter(func(s: Squad) -> bool:
-		return s.side != of.side and (of.side == Squad.OURS or is_open or (knows(of, s) and _group_sees(of.group, s))))
+		return s.side != of.side and (of.side == Squad.OURS or not s.spared and (is_open or (knows(of, s) and _group_sees(of.group, s)))))
 
 
 ## Whether the group of an enemy knows of one of yours.

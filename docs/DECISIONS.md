@@ -1213,4 +1213,6 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 - Houses aren't made safer. The screen shows what one of yours sees inside, and what nobody has looked at.
 - A preview uses the ghosts and the last sight of an enemy for its warnings. Both are on the screen already, so nothing is given away (ADR-006).
 
-**Consequences:** two soldiers can clear lone guards in silence without the scout. The missing reports have to keep that from being the best way, and the script that only waits tests it. Whether shooting from hiding is too strong stays open: it changes how the game feels.
+**Consequences:** two soldiers can clear lone guards in silence without the scout. The missing reports have to keep that from being the best way, and the script that only waits tests it. Whether shooting from hiding is too strong stays open: it changes how the game feels. A first small step is taken: who is pinned gets no bonus for being hidden (#175).
+
+**Rescue:** nobody shoots at a rescued man until his side's next turn (#176). This came in the place of a warning. He isn't pinned by a burst either, but a charge or a grenade of yours still hurts him. Measured with the simple commander, 20 games a way on five maps: on Halden 1.7 → 1.4 men lost, on the others hardly a difference. Going back for someone under fire still often costs the rescuer. It also helps who waits: on Brannock's second set waiting now does better than the open way. A test names that one exception until #183 is solved.

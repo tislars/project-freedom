@@ -237,11 +237,14 @@ static func _watch(m: Mission, s: Squad) -> void:
 	m.watch(s)
 
 
-## Who of yours it knows of, and where it saw him last: id -> hex.
+## Who of yours it knows of, and where it saw him last: id -> hex. Without who was rescued just now: nobody shoots at him, and he can't shoot either.
 static func _fears(m: Mission, s: Squad) -> Dictionary:
-	if not m.is_open:
-		return s.group.knows
 	var all := {}
+	if not m.is_open:
+		for id: int in s.group.knows:
+			if not m.soldiers[id].spared:
+				all[id] = s.group.knows[id]
+		return all
 	for other in m.foes(s):
 		all[other.id] = other.hex
 	return all

@@ -1,5 +1,5 @@
 extends TestSuite
-## What a preview can't promise, but does tell (design, section 5): lost enemies, rounds, and who can shoot a man you rescue.
+## What a preview can't promise, but does tell (design, section 5): enemies you lost sight of, and rounds that come by.
 
 
 static func fresh(parts: Dictionary = {}) -> Mission:
@@ -61,19 +61,3 @@ func test_goes_round_what_they_see() -> void:
 	same([plan.path[0], plan.path[-1]], [s.hex, to], "to the same place")
 	m.move(s.id, to)
 	same(m.is_hidden(s.id), true, "and does as he said")
-
-
-func test_a_rescue_says_who_can_shoot_him() -> void:
-	var m := fresh()
-	var s := ours(m, 8, 5)
-	var friend := ours(m, 9, 5, "Vale")
-	var him := guard(m, 13, 5, 3)
-	Notice.sense(m, him)
-	friend.strength = 0
-	friend.down_till = m.turn + 2
-	var plan := m.preview(s.id, "rescue", friend.id)
-	same(plan.problem, "", "he can")
-	same(plan.back.map(func(one: Dictionary) -> int: return one.id), [him.id], "but he is in view there")
-	him.facing = 0
-	him.group.knows = {}
-	same(m.preview(s.id, "rescue", friend.id).back, [], "not by someone who looks away and knows nothing")

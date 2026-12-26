@@ -622,6 +622,7 @@ func _rescue() -> void:
 	await f.wait(0.4)
 	await f.tap(f.body(1))
 	check(s.action == "rescue" and s.big.visible, "with someone next to him a tap on him is a rescue")
+	check("Nobody shoots at Corin" in s.bar.line, "and he is safe until next turn: " + s.bar.line)
 	await f.wait(0.35)
 	await picture("rescue")
 	await f.tap(s.big.get_global_rect().get_center())

@@ -810,8 +810,6 @@ func _show_tags(from: int) -> void:
 		for one: Dictionary in mission.preview(selected, "move", ghost).get("threats", []):
 			if one.knows == 1:
 				back[one.id] = "%d%%" % one.chance
-	for one: Dictionary in plan.get("back", []):  # At the one he rescues.
-		back[one.id] = "%d%%" % one.chance
 	var tags: Array[Dictionary] = []
 	var offers := {}
 	if action not in GROUND:
@@ -895,7 +893,7 @@ func _show_target(s: Squad) -> void:
 	if action == "work":
 		brings = "then he must hold there" if plan.turns <= 1 else "%d turns, then he must hold there" % plan.turns
 	elif action == "rescue":
-		brings = "back with %d, next turn" % SquadType.number("rescue", "strength") if plan.back.is_empty() else "back with %d, but in their sight" % SquadType.number("rescue", "strength")
+		brings = "back with %d, next turn" % SquadType.number("rescue", "strength")
 	elif action == "knock_out" and plan.max > 0:
 		brings = "he won't wake up"
 	elif brings == "":
@@ -907,8 +905,8 @@ func _show_target(s: Squad) -> void:
 			"why": brings, "noise": noise[0] + (", if unseen" if action == "knock_out" and plan.if_unseen == 1 else ""), "level": noise[1], "sure": plan.chance == 100 and not plain, "unseen": plan.if_unseen == 1 and action != "knock_out", "friends": friends if left_behind.is_empty() else left_behind, "hold": "%s stays behind: hold" % MissionWords.list(left_behind) if not left_behind.is_empty() else "Hits %s too: hold" % MissionWords.list(friends),
 			"first": "Goes there first" if ghost != NONE else ""})
 	bar.line = "%s is down and would be left behind. Hold the tag to do it anyway." % MissionWords.list(left_behind) if not left_behind.is_empty() else "This hits %s too. Hold the tag to do it anyway." % MissionWords.list(friends) if not friends.is_empty() else "Tap again to %s." % ("finish him" if action == "knock_out" and plan.max > 0 else MissionWords.DOES[action])
-	if action == "rescue" and not plan.back.is_empty():
-		bar.line = "%s can shoot %s there before he can move, and next time he is lost. Tap again to rescue him." % ["One" if plan.back.size() == 1 else str(plan.back.size()), mission.soldiers[target].name]
+	if action == "rescue":
+		bar.line = "Nobody shoots at %s until your next turn, but a second time down he is lost. Tap again to rescue him." % mission.soldiers[target].name
 
 
 func _place_big() -> void:
