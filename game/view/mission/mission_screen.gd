@@ -490,7 +490,7 @@ func _show_job() -> void:
 	for one: Dictionary in about.get("held", []):
 		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), 60.0), "text": "%s, held here" % one.name})
 	for one: Dictionary in about.get("stray", []):
-		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), 60.0), "text": "%s waits for you" % one.name})
+		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), 60.0), "text": ("%s, held here" if one.has("held") else "%s waits for you") % one.name})
 	if signs.notes.map(func(note: Dictionary) -> String: return note.text) != notes.map(func(note: Dictionary) -> String: return note.text):
 		signs.notes = notes
 	ink.queue_redraw()

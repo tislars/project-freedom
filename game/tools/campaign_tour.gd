@@ -34,8 +34,9 @@ func play() -> void:
 	CampaignSave.erase()
 
 
-## The part `ending`: the last mission, won and then the whole campaign is, and a campaign that is lost.
+## The part `ending`: a man who is missing and is freed, the last mission, won and then the whole campaign is, and a campaign that is lost.
 func play_ending() -> void:
+	await _held()
 	await _home_again()
 	await _too_few()
 	hand._limits()
@@ -101,6 +102,14 @@ func play_comfort() -> void:
 	await hand.picture("comfort-road")
 	check(it._bottom.get_combined_minimum_size().x <= it._bottom.size.x + 1, "nine soldiers fit in large letters: %d" % it.campaign.team.size())
 	check(it._box.get_combined_minimum_size().y <= it._panel.size.y and it._panel.get_global_rect().end.y <= it.size.y, "rest or march fits in large letters")
+	it.campaign.at = "corvane"
+	it.campaign.team.pop_back()
+	it.campaign.missing = Soldier.make("Tully", "rifleman").to_dict().merged({"mission": "orrin"})
+	it.refresh()
+	await f.wait(0.2)
+	await hand.picture("comfort-missing")
+	check(it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y and it._bottom.get_combined_minimum_size().x <= it._bottom.size.x + 1, "somebody who is missing fits in large letters")
+	it.campaign.missing = {}
 	for what: String in SettingsPage.CHOICES:
 		Comfort.turn(what, false)
 	for one in it.campaign.team:
@@ -134,6 +143,54 @@ func _at(id: String, names: Array, replacements: int = 6, before: String = "", f
 	await press("Choose who goes")
 	await press("Start")
 	await in_mission()
+
+
+## Ansel stayed behind at the mill, and is held at Halden.
+func _held() -> void:
+	var c := _left_ansel()
+	CampaignSave.erase()
+	CampaignSave.write(c)
+	start.home()
+	await f.wait(0.3)
+	await press("Continue")
+	await hand.picture("held-road")
+	await f.press(start._screen.cards["Ansel"])
+	await hand.picture("held-him")
+	await press("Back")
+	await press("Choose who goes")
+	await press("The north wood")
+	await hand.picture("held-choose")
+	await press("Start")
+	await in_mission()
+	await hand.picture("held-begin")
+	await hand.follow("halden_held", 5)
+	await f.wait(0.5)
+	var him := hand.s.mission.soldiers.filter(func(one: Squad) -> bool: return one.name == "Ansel")
+	check(him.size() == 1 and him[0].side == Squad.OURS and hand.s.mission.alarm.state == Alarm.QUIET, "Ansel is one of yours again, and nobody noticed")
+	check(him[0].strength == 5, "with half his strength")
+	await hand.choose(him[0].id)
+	await hand.picture("held-free")
+	await f.press(hand.s.menu)
+	await press("Break off")
+	await press("Break off")
+	await hand.picture("held-result")
+	await press("Go on")
+	check(start._campaign.missing.is_empty() and start._screen.cards.has("Ansel"), "and he is in the team")
+	await hand.picture("held-after")
+
+
+func _left_ansel() -> Campaign:
+	var c := Campaign.fresh(1)
+	c.at = "halden"
+	var him: Soldier = c.team.filter(func(one: Soldier) -> bool: return one.name == "Ansel")[0]
+	var team: Array = c.team.map(func(one: Soldier) -> Dictionary: return one.to_dict())
+	c.history.append({"id": "millbrook", "won": true, "setup": {}, "team": team, "came": [], "soldiers": [{"name": "Ansel", "fate": "missing"}], "joined": ""})
+	c.missing = him.to_dict().merged({"mission": "millbrook", "wounded": true}, true)
+	c.taken = 1
+	c.team.erase(him)
+	while posmod(Odds.draw(c.seed_number, 2), 2) != 0:
+		c.seed_number += 1
+	return c
 
 
 func _home_again() -> void:

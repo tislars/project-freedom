@@ -961,7 +961,7 @@ func follow(file: String, until: int = 0, since: int = 1) -> void:
 	var turn := 1
 	for line in FileAccess.get_file_as_string("res://tests/routes/%s.txt" % file).split("\n"):
 		var words := line.strip_edges().split(" ", false)
-		if words.is_empty() or words[0] in ["#", "mission", "seed", "set", "start", "expect"] or s.mission.over != "":
+		if words.is_empty() or words[0] in ["#", "mission", "seed", "set", "start", "held", "expect"] or s.mission.over != "":
 			continue
 		if words[0] == "turn":
 			turn = words[1].to_int()

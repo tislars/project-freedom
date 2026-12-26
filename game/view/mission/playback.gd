@@ -392,7 +392,7 @@ func _one(e: Dictionary, theirs: bool) -> void:
 		"freed":
 			await _go_to([_at(e.at)])
 			screen.join(e.id)
-			var held: bool = screen.mission.win.get("kind", "") == "free" and screen.mission.win.soldiers.any(func(one: Dictionary) -> bool: return one.name == e.name)
+			var held: bool = screen.mission.win.get("kind", "") == "free" and screen.mission.win.soldiers.any(func(one: Dictionary) -> bool: return one.name == e.name) or screen.mission.soldiers[e.id].fallen  # Who was left behind.
 			said.emit(("%s is free, and one of yours" if held else "%s joins you") % e.name)
 			effects.add("word", _breast(e.at, 170.0), {"text": "Free" if held else "Joins you", "colour": "ours"})
 			sound.make("paper")
