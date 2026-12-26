@@ -148,9 +148,6 @@ func _do(s: Squad, words: PackedStringArray) -> String:
 	var verb := words[0]
 	if s.is_out():
 		return "is out"
-	if verb == "face":
-		_note(m.turn_to(s.id, words[1].to_int()))
-		return "" if s.facing == words[1].to_int() else "can't turn"
 	if verb in ["move", "sneak", "towards", "creep"]:
 		return _move(s, verb, _hex(words[1]))
 	var target := s.hex

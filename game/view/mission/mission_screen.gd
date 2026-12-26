@@ -37,7 +37,6 @@ var action: String = "shoot"
 var ghost: int = NONE  ## The hex of the place he may go to.
 var target: int = NONE  ## A soldier, a hex or a lane, depending on the action.
 var studied: int = NONE  ## An enemy that was tapped to look at.
-var turning: bool = false
 var ending: bool = false  ## End turn was tapped once.
 var running: bool = false  ## Turns run by themselves, see _on_ahead.
 var ahead := BarCard.new()  ## Above End turn once that was tapped, while it is quiet.
@@ -139,8 +138,10 @@ func _ready() -> void:
 	_sync()
 	_refresh()
 	_first_look()
-	if campaign == null:  # Its briefing was on the route map.
+	if campaign == null:
 		_brief()
+	elif _is_new():  # The others had their briefing on the route map.
+		_open_first()
 
 
 func _process(delta: float) -> void:
@@ -714,11 +715,7 @@ func _show_chosen() -> void:
 		if one.problem != "" and one.action in Plans.CLOSE:
 			_close[one.action] = mission.within_reach(selected, one.action)
 	_show_actions(offers, from)
-	if turning:
-		bar.line = "Tap an arrow to turn %s." % s.name
-		signs.wedges = {"at": Vector2(mission.level.centre(s.hex)), "ways": range(6), "far": 200.0}
-	else:
-		bar.line = ""
+	bar.line = ""
 	if ghost != NONE:
 		_show_ghost(s)
 	if aims:
@@ -969,7 +966,6 @@ func _forget() -> void:
 	ghost = NONE
 	target = NONE
 	studied = NONE
-	turning = false
 	ending = false
 
 
@@ -1053,7 +1049,6 @@ func _on_action(which: String) -> void:
 			bar.line = one.tip
 			sound.make("pencil", 0.8)
 			return
-	turning = false
 	ending = false
 	studied = NONE
 	target = NONE
@@ -1147,12 +1142,6 @@ func _on_tap(ground: Vector2, picture: Vector2) -> void:
 	if mission.over != "":
 		return
 	var hex := mission.level.hex_at(Vector2i(ground))
-	if turning and selected != NONE:
-		var way := signs.wedge_at(picture)
-		if way >= 0:
-			if _is_again():
-				_turn(way)
-			return
 	if action == "lane" and target != NONE:
 		var arrow := signs.wedge_at(picture)
 		if arrow >= 0:
@@ -1177,10 +1166,6 @@ func _on_tap(ground: Vector2, picture: Vector2) -> void:
 		_tap_ground(mission.soldiers[who].hex)
 	elif action in ["go", "patch"] and who != selected and mission.targets(selected, ghost if ghost != NONE else -1, action).any(func(tag: Dictionary) -> bool: return tag.id == who and tag.problem == ""):
 		_tap_enemy(who)
-	elif who == selected and not turning:
-		_forget()
-		turning = not mission.soldiers[who].acted and not mission.soldiers[who].pinned
-		_preview()
 	else:
 		select(who)
 
@@ -1223,7 +1208,6 @@ func _tap_down(id: int) -> void:
 
 func _forget_target() -> void:
 	target = NONE
-	turning = false
 	ending = false
 
 
@@ -1243,7 +1227,6 @@ func _tap_enemy(id: int) -> void:
 		return
 	for tag in mission.targets(selected, ghost if ghost != NONE else -1, action):
 		if tag.id == id:
-			turning = false
 			ending = false
 			var near: Dictionary = _close.get(action, {})
 			if tag.problem == "" or near.has(id):
@@ -1294,12 +1277,11 @@ func _tap_ground(hex: int) -> void:
 				_move()
 		return
 	if hex >= 0 and mission.reach(selected).has(hex) and action not in GROUND:
-		turning = false
 		target = NONE
 		ghost = hex
 		_preview()
 		return
-	if ghost != NONE or target != NONE or turning or action != "shoot":
+	if ghost != NONE or target != NONE or action != "shoot":
 		_forget()
 		action = "shoot"
 	else:
@@ -1385,11 +1367,6 @@ func _move() -> void:
 	var hex := ghost
 	_learnt(2)
 	await _play(mission.move(selected, hex))
-	_after()
-
-
-func _turn(facing: int) -> void:
-	await _play(mission.turn_to(selected, facing))
 	_after()
 
 
@@ -1487,6 +1464,17 @@ func _brief() -> void:
 	open_sheet(MissionPage.make(mission.name, lines, [["Start", _close_sheet], ["Back", closed.emit]], 760.0))
 
 
+## Whether this is the very first mission, and nothing has been done in it yet.
+func _is_new() -> bool:
+	return campaign.at == campaign.data.first and mission.turn == 1 and mission.soldiers.all(func(s: Squad) -> bool: return not s.moved and not s.acted)
+
+
+## The job of the first mission, in the words of the route map.
+func _open_first() -> void:
+	var page := campaign.briefing()
+	open_sheet(MissionPage.make(page.name, [Paper.label(page.job, 30, Paper.bold), page.text, "%s go." % MissionWords.list(page.proposed)], [["Start", _close_sheet]], 760.0))
+
+
 ## Another place to start from, before the first move.
 func _start_from(id: String) -> void:
 	var choice := mission.setup.duplicate()
@@ -1552,7 +1540,7 @@ func _open_menu() -> void:
 
 
 func _open_key() -> void:
-	open_sheet(MissionPage.make("Symbols", [SymbolKey.new()], [["Continue", _close_sheet], ["Back", _open_menu]], 860.0))
+	open_sheet(MissionPage.make("Symbols", [SymbolKey.new()], [["Continue", _close_sheet], ["Back", _open_menu]], 1000.0))
 
 
 ## It can't be undone, so it says first what it costs.
@@ -1593,9 +1581,9 @@ func _show_hint() -> void:
 		var able := _able()  # The first is the scout, who can show how to sneak.
 		if not able.is_empty():
 			signs.hint = {"text": "Tap %s to choose him." % able[0].name, "near": views[able[0].id]}
-	elif _hints <= 1 and selected != NONE and ghost == NONE and target == NONE and not turning and action == "shoot" and not mission.reach(selected).hexes.is_empty():
+	elif _hints <= 1 and selected != NONE and ghost == NONE and target == NONE and action == "shoot" and not mission.reach(selected).hexes.is_empty():
 		signs.hint = {"text": "Tap dark blue ground to sneak. Tap again to go.", "near": views[selected]}
-	elif selected != NONE and target == NONE and not turning:
+	elif selected != NONE and target == NONE:
 		for tag in signs.tags:
 			if tag.text != "":
 				signs.hint = {"text": "Your chance to hit. Tap it, then tap again.", "tag": tag.id}

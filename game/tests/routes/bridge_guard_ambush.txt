@@ -15,7 +15,6 @@ turn 4
   Vale sneak 14,14
 turn 5
   Harker distract 21,14
-  Harker face 0
 turn 6
   Brandt suppress #4
   Harker sneak 19,15; grenades 21,13

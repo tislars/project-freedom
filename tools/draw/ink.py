@@ -1,4 +1,4 @@
-"""Pen and watercolour by day, chalk at night (ADR-064): ink over what measure.py saw. The same hand as docs/mockups/source/sketch/draw.py.
+"""Pen and watercolour by day, chalk at night (ADR-064): ink over what measure.py saw. The same hand as docs/mockups/source/sketch/draw.py at tag v0.9.
 A picture is drawn in blocks. All chance depends on the place in the whole picture, so neighbours fit."""
 import math, multiprocessing, numpy as np
 from concurrent.futures import ProcessPoolExecutor

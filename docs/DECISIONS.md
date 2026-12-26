@@ -1058,7 +1058,7 @@ Where he had a unit ready (140 battles per habit) it was 50.8% without a file, â
 
 **Decision:** an attack starts at 75%, with four modifiers and no more. An attack from hiding, or from the side on a pinned enemy, is certain. At 0 strength a unit is down for two turns and can be rescued.
 
-**Measured** with a throwaway trial ([combat_sim.py](revamp/combat_sim.py)): two rifles, a machine gun and scouts against riflemen and a machine gun in cover, 600 fights each.
+**Measured** with a throwaway trial ([combat_sim.py](https://github.com/tislars/project-freedom/blob/v0.9/docs/revamp/combat_sim.py), at tag `v0.9`): two rifles, a machine gun and scouts against riflemen and a machine gun in cover, 600 fights each.
 
 | Approach | Turns | Units lost | Against five: turns | Units lost |
 | --- | --- | --- | --- | --- |
