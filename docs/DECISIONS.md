@@ -1274,25 +1274,6 @@ Part of this is the rule and part is better written open ways. With the rules al
 
 Saved missions of an older version can't be continued. Whether two men in your back are exciting or unfair is for Lars to feel.
 
-## ADR-080: Six replacements for a road of seven missions
-
-**Status:** Proposed
-
-**Context:** with the four new missions a campaign plays seven instead of five, but command still sent four green soldiers. Who fights loses about one man a mission. So the open ways won only 37% of the campaigns, ambush 37% and mixed 55% (60 each).
-
-**Decision:** command sends six. The task force can have nine, because three can join on the way.
-
-**Measured,** campaigns won by the simple commander, who never rests, 60 each with four and 40 with six. Quiet loses nobody, so it wasn't run again:
-
-| Replacements | Quiet | Mixed | Ambush | Open |
-| --- | --- | --- | --- | --- |
-| 4 | 100% | 55% | 37% | 37% |
-| **6** | | 80% | 70% | 62% |
-
-That is about where it was with five missions (82, 68 and 72%). With eight it was 90, 87 and 72%, but those runs rest with two wounded, and losing somebody hardly mattered. Resting with two wounded gave 85, 72 and 65% with six.
-
-**Consequences:** a campaign saved halfway keeps the number it had left. A person plans better than the script, and may fight worse than it at the start: Lars has to feel whether six is right.
-
 ## ADR-070: A stone draws a street, a knock one guard, and an old hand nobody
 
 **Status:** Proposed
@@ -1309,21 +1290,23 @@ That is about where it was with five missions (82, 68 and 72%). With eight it wa
 
 **Consequences:** eight written ways at Sorrel and Orrin were played again. Their ambushes now bring two men to the stone instead of four, and two rifles finish what the grenades don't. The simple commander never throws a stone, so the balance runs say nothing about it. An old hand in a doorway also keeps his friends inside: the jailer at Orrin takes the back door.
 
-## ADR-077: One telephone calls the lorries, and it can be broken
+## ADR-073: Resting costs a sign and a turn
 
 **Status:** Proposed
 
-**Context:** an alarm always brought four more by road, and nothing you did before could change that. A second wave was planned to make it harder still (#188). The engineer had little to do on the way to the bridge (#182), and from the north there were turns with nothing to do at all (#181).
+**Context:** the only cure for a wound was to stay behind for a mission. #187 proposed a choice before the mission: march, or rest and start it suspicious with one of two signs. It has to be a real choice, so it was measured with the simple commander: 60 games for each mission, set of routes and way, with and without the rest, and with one or two of the men at half strength.
 
 **Decision:**
-- A level can have one `telephone`, outside, as a thing on its own hex. While it works the alarm brings reinforcements. Levels without one stay as they were.
-- An engineer cuts it with *Open the way*: silent, dead from his next turn. No new action, so the bar stays the same. Every blast breaks it at once, but that is heard everywhere: an alarm without lorries.
-- A dead telephone misses the next report. It is one sign, and the reserve goes there. So cutting it costs something too, and it can be used to draw the reserve.
-- Who was called before still comes. It is the moment of the alarm that counts.
-- It takes the place of the second wave. Something you can prevent asks for a plan, and a second wave only for more ammunition.
-- You see a red telephone above its pole from the start, like the bridge: both sides know the village. Only what you broke yourself strikes it out.
+- **One sign alone costs who comes in shooting nothing.** His alarm comes on turn 1 to 6 anyway. Always resting won 80% of the open campaigns instead of 65% (60 games each). So the reinforcements also come one turn sooner.
+- Now, in men lost on the open way (marching unhurt, rested, one hurt, two hurt): Halden 1.3, 2.2, 2.0, 2.6. Brannock 1.1, 1.8, 1.6, 2.0. Orrin 1.2, 1.2, 1.6, 2.2. Ostrel 1.6, 1.7, 1.7, 2.0. On the second sets resting costs nothing except at Halden (1.6 to 3.3), and one hurt man 0.4 to 0.8.
+- Whole campaigns, 200 each, never against always resting: open 66% and 69% won, mixed 90% and 90%. An earlier run gave ambush 93% and 90%. So neither is always right.
+- For who sneaks the sign is the price: he can't let one man be missed. Written quiet ways that take a guard before a report fail (Halden), those that take nobody don't notice it.
+- **Tried and left out:** one more man in the reserve, the nearest thing to the extra patrol of the issue. He cost more than two wounded men (Halden 3.4 lost), and stood in the way of written routes. Two turns sooner was as hard (Halden 4.2).
+- The mission doesn't know about resting. The campaign adds `signs` and `early` to its `alarm`. A mission without an alarm offers no rest, because it would be free.
+- The choice is kept beside the wounds, not carried out on them. So it can be taken back until the mission begins, also when an update makes the mission begin again.
 
-**Consequences:** the engineer has a reason to come along on the loud ways too. A mission maker has to put it where reaching it costs something. With ADR-068 the lorries come later, so it is worth less than when it was built: cutting it at Halden wins 52 of 60 instead of 45, a grenade on it loses more men than it saves. The numbers are in [Halden](missions/halden.md).
+**Consequences:** new missions need nothing for it, only an alarm with a wave. Old saves can be read: they have not rested, so `CampaignSave.VERSION` stays. The commander can't change his plan because of a sign, so what it costs a player who sneaks isn't measured. The numbers are `rest` in `campaign.json`.
+
 ## ADR-076: In the alarm you have to get clear to slip away
 
 **Status:** Proposed
@@ -1352,19 +1335,38 @@ That is about where it was with five missions (82, 68 and 72%). With eight it wa
 5 costs as many men as 8 and gives less to play. 8 is also a number the player knows: it is as far as they notice anything. With 8 without an alarm too, the quiet ways only got longer: a turn of walking at Orrin, and at Ostrel the report that was missed raised the alarm.
 
 **Consequences:** where everyone stands when the charge goes off matters now. Halden's written quiet ways bring all five clear first and still end on turn 7. Before that was changed, the simple commander lost up to two men there. A loud way in makes a dangerous way out: Orrin's open way now loses 2.1 men instead of 1.2, also because the commander goes back for who is down under fire. By hand it can be done without a loss. The simple commander knows the rule, but doesn't get clear before he sets off a charge.
-## ADR-073: Resting costs a sign and a turn
+
+## ADR-077: One telephone calls the lorries, and it can be broken
 
 **Status:** Proposed
 
-**Context:** the only cure for a wound was to stay behind for a mission. #187 proposed a choice before the mission: march, or rest and start it suspicious with one of two signs. It has to be a real choice, so it was measured with the simple commander: 60 games for each mission, set of routes and way, with and without the rest, and with one or two of the men at half strength.
+**Context:** an alarm always brought four more by road, and nothing you did before could change that. A second wave was planned to make it harder still (#188). The engineer had little to do on the way to the bridge (#182), and from the north there were turns with nothing to do at all (#181).
 
 **Decision:**
-- **One sign alone costs who comes in shooting nothing.** His alarm comes on turn 1 to 6 anyway. Always resting won 80% of the open campaigns instead of 65% (60 games each). So the reinforcements also come one turn sooner.
-- Now, in men lost on the open way (marching unhurt, rested, one hurt, two hurt): Halden 1.3, 2.2, 2.0, 2.6. Brannock 1.1, 1.8, 1.6, 2.0. Orrin 1.2, 1.2, 1.6, 2.2. Ostrel 1.6, 1.7, 1.7, 2.0. On the second sets resting costs nothing except at Halden (1.6 to 3.3), and one hurt man 0.4 to 0.8.
-- Whole campaigns, 200 each, never against always resting: open 66% and 69% won, mixed 90% and 90%. An earlier run gave ambush 93% and 90%. So neither is always right.
-- For who sneaks the sign is the price: he can't let one man be missed. Written quiet ways that take a guard before a report fail (Halden), those that take nobody don't notice it.
-- **Tried and left out:** one more man in the reserve, the nearest thing to the extra patrol of the issue. He cost more than two wounded men (Halden 3.4 lost), and stood in the way of written routes. Two turns sooner was as hard (Halden 4.2).
-- The mission doesn't know about resting. The campaign adds `signs` and `early` to its `alarm`. A mission without an alarm offers no rest, because it would be free.
-- The choice is kept beside the wounds, not carried out on them. So it can be taken back until the mission begins, also when an update makes the mission begin again.
+- A level can have one `telephone`, outside, as a thing on its own hex. While it works the alarm brings reinforcements. Levels without one stay as they were.
+- An engineer cuts it with *Open the way*: silent, dead from his next turn. No new action, so the bar stays the same. Every blast breaks it at once, but that is heard everywhere: an alarm without lorries.
+- A dead telephone misses the next report. It is one sign, and the reserve goes there. So cutting it costs something too, and it can be used to draw the reserve.
+- Who was called before still comes. It is the moment of the alarm that counts.
+- It takes the place of the second wave. Something you can prevent asks for a plan, and a second wave only for more ammunition.
+- You see a red telephone above its pole from the start, like the bridge: both sides know the village. Only what you broke yourself strikes it out.
 
-**Consequences:** new missions need nothing for it, only an alarm with a wave. Old saves can be read: they have not rested, so `CampaignSave.VERSION` stays. The commander can't change his plan because of a sign, so what it costs a player who sneaks isn't measured. The numbers are `rest` in `campaign.json`.
+**Consequences:** the engineer has a reason to come along on the loud ways too. A mission maker has to put it where reaching it costs something. With ADR-068 the lorries come later, so it is worth less than when it was built: cutting it at Halden wins 52 of 60 instead of 45, a grenade on it loses more men than it saves. The numbers are in [Halden](missions/halden.md).
+
+## ADR-080: Six replacements for a road of seven missions
+
+**Status:** Proposed
+
+**Context:** with the four new missions a campaign plays seven instead of five, but command still sent four green soldiers. Who fights loses about one man a mission. So the open ways won only 37% of the campaigns, ambush 37% and mixed 55% (60 each).
+
+**Decision:** command sends six. The task force can have nine, because three can join on the way.
+
+**Measured,** campaigns won by the simple commander, who never rests, 60 each with four and 40 with six. Quiet loses nobody, so it wasn't run again:
+
+| Replacements | Quiet | Mixed | Ambush | Open |
+| --- | --- | --- | --- | --- |
+| 4 | 100% | 55% | 37% | 37% |
+| **6** | | 80% | 70% | 62% |
+
+That is about where it was with five missions (82, 68 and 72%). With eight it was 90, 87 and 72%, but those runs rest with two wounded, and losing somebody hardly mattered. Resting with two wounded gave 85, 72 and 65% with six.
+
+**Consequences:** a campaign saved halfway keeps the number it had left. A person plans better than the script, and may fight worse than it at the start: Lars has to feel whether six is right.
