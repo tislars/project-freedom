@@ -199,8 +199,6 @@ static func _noises(m: Mission, s: Squad, action: String, target: int, result: D
 	if action != "move" and result.problem == "":
 		var made := noise_of(m, action, target, result.from)
 		_noise(m, s, made.x, made.y, result, action == "distract")
-		if action == "pull":
-			result.hears.erase(target)  # He won't tell.
 
 
 ## A stone for the hex next to him isn't thrown: he knocks there, softer, and also on the other side of a wall.

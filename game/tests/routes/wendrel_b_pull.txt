@@ -1,0 +1,24 @@
+# Past the man in the garden while he looks away. He sees through the kitchen door, so the clerk is pulled round the corner. With a takedown the man in the garden finds him in the next turn.
+mission wendrel
+skill Corin pull
+seed 1
+set 1
+start east
+turn 1
+  Corin sneak 32,8 ; observe Garden
+turn 2
+  Corin sneak 30,8
+turn 3
+  Corin sneak 24,8 ; observe Clerk
+turn 4
+  Corin sneak 23,8
+turn 5
+  Corin sneak 22,7 ; pull Clerk
+turn 6
+  Harker sneak 35,3 ; distract 31,2
+  Corin sneak 20,7
+turn 7
+  expect marks 0
+turn 8
+expect won
+expect losses 0

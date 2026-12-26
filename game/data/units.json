@@ -9,7 +9,7 @@
   ],
   "skills": [
     {"id": "knife", "type": "scout", "name": "Knife", "text": "Throw a knife, once per mission: a takedown from up to 4 hexes, only while hidden."},
-    {"id": "pull", "type": "scout", "name": "Pull in", "text": "A takedown that drags him to your hex, also through a window. Heard up to 4 hexes away."},
+    {"id": "pull", "type": "scout", "name": "Pull in", "text": "A takedown that drags him to your hex, also through a window."},
     {"id": "climb", "type": "rifleman", "name": "Climb", "text": "Go over a low wall, a hedge or a fence, or through a window."},
     {"id": "trap", "type": "rifleman", "name": "Tripwire", "text": "Lay a grenade next to you. It goes off under the first enemy who comes there."},
     {"id": "cut_down", "type": "gunner", "name": "Cut down", "text": "Shoot a hole in a hedge or wire, from afar."},
@@ -33,7 +33,7 @@
     "work": {"turns": 2, "turns_engineer": 1, "noise": 0},
     "leave": {"noise": 0, "clear": 8, "clear_quiet": 0},
     "knife": {"uses": 1, "range": 4, "damage": 6, "noise": 0},
-    "pull": {"noise": 1},
+    "pull": {"noise": 0},
     "climb": {"noise": 1},
     "trap": {"takes": "grenades", "damage": 3, "noise": 0, "noise_fired": 3},
     "cut_down": {"noise": 3},

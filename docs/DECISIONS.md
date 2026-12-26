@@ -1382,10 +1382,10 @@ That is about where it was with five missions (82, 68 and 72%). After the last c
 - *Pull in* is a takedown that drags the man to the hex of the scout. The body can be found there, like any other, and no longer where he stood.
 - It also works through a window. Nothing else does that in silence, so a guard at a window is no longer safe from behind it, and a room can be a place to strike from.
 - Who looks at him at that moment sees him go, as with a takedown. The preview warns of that, and shows the body where it will lie.
-- It makes noise 1, as climbing does. So *Takedown* stays the better one when a friend of his is within 4 hexes. He hears the pull, comes to look, and finds both of you.
+- It is silent. Noise 1 was tried first, so that *Takedown* stayed the better one near his friends. But near his friends is where you want a man to vanish: then it lost a man in one of 18 written ways and gained nothing in the others. A skill that takes two missions to earn may be the better takedown. The knife, once and from 4 hexes away, stays the other choice.
 - It is an action of its own in the bar, not a change of *Takedown*. You choose each time where the body lies.
 
-**Consequences:** a body is never hidden for good any more. An old save with *Hide body* has *Pull in* instead. The saved mission is version 6, so one that was halfway begins again from its briefing. The simple commander uses no skills, so its numbers stay. In 18 written ways with a takedown, *Pull in* instead of each one gave the same result in 17, and lost a man in one, where a neighbour heard it. So it isn't simply a better takedown: it is for windows, and for a body in the way of a patrol.
+**Consequences:** a body is never hidden for good any more. An old save with *Hide body* has *Pull in* instead. The saved mission is version 6, so one that was halfway begins again from its briefing. The simple commander uses no skills, so its numbers stay. In 53 written ways with a takedown, *Pull in* instead of each one gave the same result in 51. In two it was worse: at Ostrel the body then lies where a patrol passes, and at Brannock one more man noticed something. So where he will lie still matters. The way `wendrel_b_pull` is made for it: the man in the garden sees the clerk's place through the kitchen door, but not the corner beside it. With a takedown on the same turn he finds the body in the next, and the alarm sounds.
 
 
 ## ADR-084: What he lets slip
