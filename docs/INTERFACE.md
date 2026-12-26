@@ -96,6 +96,8 @@ The level is larger than the screen.
 | **?** and **!** | Hand-drawn above the head, never covered |
 | The telephone | A red telephone in a round above its pole. Struck out once it is dead. A tap says what it does |
 | Where they think you are | One pale flag |
+| Too near them to slip away | Inside one red line, only when the job is done and it is an alarm |
+| Who slips away, and who doesn't | The sign of *Leave* beside his strength, struck through when someone is too near |
 
 The red lies on the ground, under everything that stands on it. Colour never stands alone.
 

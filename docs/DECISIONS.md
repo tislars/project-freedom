@@ -1248,6 +1248,34 @@ All were won, except front with only shooting: 99% and 82%. So the special actio
 - You see a red telephone above its pole from the start, like the bridge: both sides know the village. Only what you broke yourself strikes it out.
 
 **Consequences:** the engineer has a reason to come along on the loud ways too. A mission maker has to put it where reaching it costs something. What it does in numbers is in [Halden](missions/halden.md).
+## ADR-076: In the alarm you have to get clear to slip away
+
+**Status:** Proposed
+
+**Context:** who was hidden after the job was home one enemy turn later. So most missions ended with the job, also with a patrol two hexes away (#178).
+
+**Decision:**
+- In the alarm a hidden soldier only slips away when no enemy is within 8 hexes after their turn. Who is out cold doesn't count. Without an alarm hiding is enough, as before.
+- There are three ways home: get clear, walk off over the edge, or lie low until they calm down after three turns. The last means that nobody has to walk to the edge.
+- The line on the ground and the preview use the enemies you know, where they will be after their turn, as the ghosts show them. When someone else is too near you only hear that he couldn't go, after their turn. That does tell you that somebody is within 8 hexes, never who or where. So a preview says "can", not "does".
+
+**Why 8 and not 5.** 30 games each on both sets of Halden, Ostrel, Orrin and Brannock: written ways up to the job, some also on the way out, and the simple commander for the rest. A turn is empty when nobody was seen or shot at and no known enemy was within 8 hexes.
+
+| Way | Rule | Won | Turns after the job | Empty | Lost on the way out | Lost in all |
+| --- | --- | --- | --- | --- | --- | --- |
+| Quiet | none | 100% | 0.5 | 0.1 | 0 | 0 |
+| | 5 | 100% | 0.6 | 0.1 | 0 | 0 |
+| | **8** | 100% | 0.8 | 0.1 | 0 | 0 |
+| Ambush | none | 99% | 0.8 | 0 | 0.1 | 0.3 |
+| | 5 | 98% | 1.1 | 0 | 0.1 | 0.3 |
+| | **8** | 98% | 2.0 | 0.2 | 0.1 | 0.3 |
+| Open | none | 91% | 1.4 | 0 | 0.6 | 1.2 |
+| | 5 | 88% | 2.2 | 0.1 | 0.9 | 1.6 |
+| | **8** | 90% | 2.7 | 0.2 | 0.9 | 1.5 |
+
+5 costs as many men as 8 and gives less to play. 8 is also a number the player knows: it is as far as they notice anything. With 8 without an alarm too, the quiet ways only got longer: a turn of walking at Orrin, and at Ostrel the report that was missed raised the alarm.
+
+**Consequences:** where everyone stands when the charge goes off matters now. Halden's written quiet ways bring all five clear first and still end on turn 7. Before that was changed, the simple commander lost up to two men there. A loud way in makes a dangerous way out: Orrin's open way now loses 2.1 men instead of 1.2, also because the commander goes back for who is down under fire. By hand it can be done without a loss. The simple commander knows the rule, but doesn't get clear before he sets off a charge.
 ## ADR-073: Resting costs a sign and a turn
 
 **Status:** Proposed

@@ -10,7 +10,7 @@ const FAR := 0.62  ## The zoom at which everything has its normal size.
 var view: LevelView
 var free := Rect2()  ## The part of the screen that no panel covers.
 var panels: Array[Rect2] = []
-var people: Array[Dictionary] = []  ## {"id", "view", "ours", "strength", "full", "sure", "may", "hidden", "mark", "hears", "pinned", "cold", "name"}
+var people: Array[Dictionary] = []  ## {"id", "view", "ours", "strength", "full", "sure", "may", "hidden", "mark", "hears", "pinned", "cold", "name", "way_home"}
 var tags: Array[Dictionary] = []  ## {"id", "view", "text", "more", "sure", "back"}. `text` is his chance, `back` that of the enemy.
 var steps: Array[Dictionary] = []  ## Eyes on a path: {"at": place in the picture, "sees"}
 var ghost: SoldierView
@@ -375,7 +375,12 @@ func _draw_signs(one: Dictionary, s: float) -> void:
 		var eye := at + Vector2(-17 * s, 3 * s)
 		pen.draw_circle(eye, 15 * s, Paper.of("sheet", 0.95))
 		Paper.eye(pen, eye + Vector2(0, -3 * s), 19 * s, colour, 0.0)
-	if one.pinned:
+	if one.get("way_home", "") in ["slip", "near", "again"]:  # Struck through when someone is too near.
+		var out := at + Vector2(wide + 17 * s, 3 * s)
+		_draw_stamp("leave", out, s, "ours" if one.way_home == "slip" else "faint")
+		if one.way_home != "slip":
+			pen.draw_line(out + Vector2(-12, 11) * s, out + Vector2(12, -11) * s, Paper.of("theirs"), 4.0 * s)
+	elif one.pinned:
 		_draw_stamp("pin", at + Vector2(wide + 15 * s, 4 * s), s)
 	if one.get("cold", false):
 		Paper.write_on_map(pen, Vector2(rect.get_center().x, at.y - 12 * s), "Out cold", int(27 * s), colour)
@@ -411,9 +416,9 @@ func _draw_down(one: Dictionary, rect: Rect2, s: float) -> void:
 
 
 ## How he is, beside his strength.
-func _draw_stamp(symbol: String, at: Vector2, s: float) -> void:
+func _draw_stamp(symbol: String, at: Vector2, s: float, colour: String = "ink") -> void:
 	pen.draw_circle(at, 15 * s, Paper.of("sheet", 0.95))
-	Symbols.draw(pen, symbol, at, 22 * s, Paper.of("ink"))
+	Symbols.draw(pen, symbol, at, 22 * s, Paper.of(colour))
 
 
 ## Drawn by hand and unlike each other in form, not only in sign: ? is an open round, ! a filled one with points.

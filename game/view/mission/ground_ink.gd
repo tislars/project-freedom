@@ -11,6 +11,7 @@ var noises: Array[Dictionary] = []  ## Of the preview: {"at": centimetres, "far"
 var spreading: Array[Dictionary] = []  ## Rings that run now: {"at", "far", "age", "life"}
 var places: Array[Vector2] = []  ## What the mission is about, in centimetres.
 var exits: Array[Dictionary] = []  ## Where yours can leave: {"at", "way"}, the way is off the map.
+var clear: PackedVector2Array = []  ## Round the hexes too near an enemy to slip away from, two points for each side, in centimetres.
 var things: Array[Dictionary] = []  ## What lies there: {"kind": "charge", "big", "trap", "crater" or "gone", "at"}
 var routes: Array[PackedVector2Array] = []  ## Where enemies walk next, in centimetres.
 
@@ -42,6 +43,12 @@ func _draw() -> void:
 		_dots(way, Paper.of("theirs", 0.8), 34.0, 4.0)
 	for one in things:
 		_thing(one)
+	if not clear.is_empty():
+		var points := PackedVector2Array()
+		for at in clear:
+			points.append(LevelProjection.to_picture(at))
+		pen.draw_multiline(points, Paper.of("sheet", 0.85), 11.0)
+		pen.draw_multiline(points, Paper.of("theirs", 0.9), 5.0)
 	for exit in exits:
 		for step: float in [-30.0, 14.0]:
 			var tip := LevelProjection.to_picture(exit.at + exit.way * (step + 34.0))

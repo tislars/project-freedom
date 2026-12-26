@@ -36,5 +36,6 @@ turn 7
 turn 8
   Harker towards 28,19
 turn 9
+fight 12
 expect won
 expect losses 0

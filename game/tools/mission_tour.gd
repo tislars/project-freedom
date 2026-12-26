@@ -61,6 +61,7 @@ func play_jobs() -> void:
 	await _alarm_and_wave()
 	await _blow_the_bridge()
 	await _get_out()
+	await _get_clear()
 	await _set_free()
 	await _telephone()
 	_limits()
@@ -784,6 +785,33 @@ func _get_out() -> void:
 	await picture("left")
 
 
+## The job is done in the alarm: one is clear, one is too near an enemy they see.
+func _get_clear() -> void:
+	await bridge([["Corin", "scout", 14, 23, 0], ["Harker", "rifleman", 8, 23, 0]], [["enemy_rifleman", 20, 23, 0]], {"kind": "take", "place": "bridge", "get_out": true}, {"alarm": {"wave": []}}, func(m: Mission) -> void:
+		m.job.state = "done"
+		m.alarm.state = Alarm.ALARM
+		m.alarm.heard = m.turn
+		m.soldiers[2].group.mark = "!"
+		m.look_round())
+	s._sync()
+	s._refresh()
+	check([s.mission.way_home(0), s.mission.way_home(1)] == ["near", "slip"], "one is too near, the other is clear: %s, %s" % [s.mission.way_home(0), s.mission.way_home(1)])
+	check("Get clear" in s.lamp.goal and not s.ink.clear.is_empty(), "a red line shows how near is too near: " + s.lamp.goal)
+	await picture("clear")
+	await choose(0)
+	check("too near" in s.bar.line, "and the bar says it: " + s.bar.line)
+	await f.show(spot(10, 24))
+	await f.tap(f.at(10, 24))
+	check("can slip away from there" in s.bar.line, "a place says so before he goes: " + s.bar.line)
+	await picture("clear-there")
+	await f.wait(0.4)
+	await f.tap(f.at(13, 23))
+	check("too near" in s.bar.line, "and one step isn't enough: " + s.bar.line)
+	await end_turn()
+	check(s.mission.soldiers[1].fate == "home" and s.mission.soldiers[0].fate == "", "Harker is home, Corin isn't: " + s.bar.line)
+	await picture("too-near")
+
+
 func _set_free() -> void:
 	await bridge([["Corin", "scout", 28, 10, 2], ["Harker", "rifleman", 26, 13, 5]], [["enemy_rifleman", 17, 3, 3]], {"kind": "free", "place": "bridge", "soldiers": [{"name": "Lena", "type": "rifleman", "hex": [28, 11], "facing": 3}]})
 	check(s._held.size() == 1 and "Free Lena" in s.lamp.goal, "who is held sits there: " + s.lamp.goal)
@@ -930,7 +958,7 @@ func _follow_one(id: int, words: PackedStringArray) -> void:
 			await go(id, level.column(to), level.row(to))
 		check(who.hex == to, "and %s is there" % who.name)
 	elif verb in Plans.ON_GROUND:
-		var at := who.hex if verb == "work" else s.mission.places(id, verb)[0] if words.size() < 2 else level.at(words[1].get_slice(",", 0).to_int(), words[1].get_slice(",", 1).to_int())
+		var at := who.hex if verb in ["work", "leave"] else s.mission.places(id, verb)[0] if words.size() < 2 else level.at(words[1].get_slice(",", 0).to_int(), words[1].get_slice(",", 1).to_int())
 		await aim(id, verb, at)
 		await confirm()
 	else:

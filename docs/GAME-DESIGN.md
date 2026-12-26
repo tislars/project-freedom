@@ -290,7 +290,8 @@ In this order: is the alarm still on · calls · reports · reinforcements arriv
 | **Break out** | Get a number of units over the marked edge |
 
 - **Anyone on foot can do the job.** Engineers place the big charge in one action, others need two turns. It doesn't use up their own charges. Two turns means the same person, on the same hex. A bridge that goes takes everyone on it along.
-- **Slip away.** Once the job is done, every unit that is hidden at the end of the next turn of the enemy is home. The others break contact first, or walk off the map. Nobody slips away while a friend is down and can still be rescued.
+- **Slip away.** Once the job is done, every unit that is hidden at the end of the next turn of the enemy is home. The others break contact first, or walk off the map. **In the alarm he also has to be clear: no enemy within 8 hexes of him, after their turn.** That is as far as they notice anything. Three turns unseen end the alarm, and then hiding is enough again. Nobody slips away while a friend is down and can still be rescued.
+- **Too near, never who.** You are told that someone is too near, also when it is an enemy you don't know. A preview speaks only of those you know.
 - Leaving is an action, on a hex of the edge.
 - **Leaving is always possible** over a marked edge, for the rest of the mission. If everyone leaves and the job isn't done, the mission has failed. So it has when nobody comes home, or when so many are lost that the job is no longer possible. The others can then still walk off.
 - **Someone may wait on the way.** A lost soldier joins as soon as one of yours stands next to him, and can move and act at once. Bring him home and he stays with your task force.

@@ -162,15 +162,16 @@ func _sum(files: PackedStringArray) -> void:
 		_print_campaigns(campaigns)
 
 
-## Turns are those of the games that were won, the rest is of all.
+## Turns are those of the games that were won, the rest is of all. The way out is how many turns came after the job, and how many of those were empty, see Tally.
 func _print_games(games: Dictionary) -> void:
-	print("| Mission | Way | Games | Won % | As written % | Turns | Lost | Down | Strength lost % | Alarm % | On turn | Enemies out % |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+	print("| Mission | Way | Games | Won % | As written % | Turns | Lost | Down | Strength lost % | Alarm % | On turn | Enemies out % | Way out | Empty | Lost on it |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 	for key: String in _sorted(games):
 		var all: Array = games[key]
 		var words := key.split(" ", false)
 		var alarmed := all.filter(func(d: Dictionary) -> bool: return d.alarm > 0)
-		print("| %s | %s | %d | %.0f | %.0f | %.1f | %.2f | %.2f | %.0f | %.0f | %.1f | %.0f |" % [words[0], words[1], all.size(), 100 * _mean(all, "won"), 100 * _mean(all, "written"), _mean(all.filter(func(d: Dictionary) -> bool: return d.won == 1), "turns"),
-				_mean(all, "lost"), _mean(all, "downs"), 100 * _mean(all, "strength") / _mean(all, "full"), 100.0 * alarmed.size() / all.size(), _mean(alarmed, "alarm"), 100 * _mean(all, "felled_enemies") / _mean(all, "enemies")])
+		print("| %s | %s | %d | %.0f | %.0f | %.1f | %.2f | %.2f | %.0f | %.0f | %.1f | %.0f | %.1f | %.2f | %.2f |" % [words[0], words[1], all.size(), 100 * _mean(all, "won"), 100 * _mean(all, "written"), _mean(all.filter(func(d: Dictionary) -> bool: return d.won == 1), "turns"),
+				_mean(all, "lost"), _mean(all, "downs"), 100 * _mean(all, "strength") / _mean(all, "full"), 100.0 * alarmed.size() / all.size(), _mean(alarmed, "alarm"), 100 * _mean(all, "felled_enemies") / _mean(all, "enemies"),
+				_mean(all.filter(func(d: Dictionary) -> bool: return d.after >= 0), "after"), _mean(all, "empty"), _mean(all, "lost_after")])
 
 
 func _print_deeds(deeds: Dictionary, felled: Dictionary) -> void:

@@ -111,7 +111,7 @@ func test_random_missions_never_tell_too_much_and_can_be_saved_anywhere() -> voi
 
 ## Everything the screen may ask.
 static func questions(m: Mission) -> String:
-	var all: Array = [m.remembered(), m.ghosts(), m.lamp(), m.objective(), m.down(), m.ahead(), m.charges]
+	var all: Array = [m.remembered(), m.ghosts(), m.lamp(), m.objective(), m.down(), m.ahead(), m.charges, m.too_near()]
 	for s in m.soldiers:
 		if s.side == Squad.THEIRS:
 			all.append(m.orders(s.id) if s.spotted else {})
@@ -119,7 +119,7 @@ static func questions(m: Mission) -> String:
 		if s.is_out():
 			continue
 		var reach := m.reach(s.id)
-		all.append_array([Array(reach.hexes), m.is_hidden(s.id), m.actions(s.id)])
+		all.append_array([Array(reach.hexes), m.is_hidden(s.id), m.way_home(s.id), m.actions(s.id)])
 		for i in range(0, reach.hexes.size(), 25):
 			all.append(m.preview(s.id, "move", reach.hexes[i]))
 			for one in m.actions(s.id, reach.hexes[i]):
@@ -140,6 +140,11 @@ func test_an_unknown_enemy_changes_no_answer() -> void:
 				if s.side == Squad.OURS and not s.is_out() and m.over == "":
 					do_something(m, s, i * 10000 + t * 100 + s.id)
 			m.end_turn()
+		if i % 4 < 2 and m.over == "":  # On the way out.
+			m.win.get_out = true
+			m.job.state = "done"
+			if m.alarm:
+				m.alarm.state = Alarm.ALARM
 		var unknown := m.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.THEIRS and not s.is_out() and not s.spotted)
 		if m.over != "" or unknown.is_empty():
 			continue
