@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs the test files four processes at a time. A file that does not parse never quits by itself, hence the timeout. TESTS="test_ai.gd test_maps.gd" runs only those.
+# Runs the test files four processes at a time. A file that does not parse never quits by itself, hence the timeout. TESTS="test_campaign.gd test_mission_job.gd" runs only those.
 cd "$(dirname "$0")/.." || exit 1
 logs=$(mktemp -d)
 for f in ${TESTS:-$(cd tests && ls test_*.gd)}; do echo "$f"; done |

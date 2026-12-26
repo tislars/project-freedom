@@ -1,6 +1,6 @@
 class_name Skills
 extends RefCounted
-## What a veteran learnt: one more action, two to choose from for each type (design, section 9). Which and how much is in data/squads.json. Works like Plans and Deeds: plan() changes nothing, do() does it.
+## What a veteran learnt: one more action, two to choose from for each type (design, section 9). Which and how much is in data/units.json. Works like Plans and Deeds: plan() changes nothing, do() does it.
 
 const ALL: Array[String] = ["knife", "stow", "climb", "trap", "cut_down", "go", "fuse", "patch"]
 const LOW: Array[String] = ["low_wall", "sandbags", "hedge", "fence", "window"]  ## What someone can climb over.

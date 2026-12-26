@@ -5,7 +5,7 @@ extends RefCounted
 static var numbers: Dictionary = SquadType.data.odds
 
 
-## The chance of a shot in percent. `applies` names the rows of the table in the design that count, as in data/squads.json: "light", "heavy".
+## The chance of a shot in percent. `applies` names the rows of the table in the design that count, as in data/units.json: "light", "heavy".
 static func chance(applies: PackedStringArray) -> int:
 	var sum := int(numbers.base)
 	for row in applies:

@@ -1,6 +1,6 @@
 # CLAUDE.md – Project Freedom
 
-An offline, single-player tactical game for Android tablets, in Godot 4 and GDScript. You lead a small task force behind enemy lines: move a unit, act, see the result at once. **The game is being rebuilt (ADR-058, ADR-062, ADR-063).** The secret, simultaneous battle in the code is the old game: don't add to it.
+An offline, single-player tactical game for Android tablets, in Godot 4 and GDScript. You lead a small task force behind enemy lines: move a unit, act, see the result at once. **The game was rebuilt after v0.8 (ADR-058, ADR-063).** The old one, with secret, simultaneous battles, is only at tag `v0.8`.
 
 Read `docs/GAME-DESIGN.md` before changing how the game plays, and `docs/DECISIONS.md` before changing how it is built. `docs/INTERFACE.md` says how it is controlled. `docs/PLAN.md` says which phase we are in. The rules of the old battle are in the design at tag `v0.8`.
 
@@ -26,6 +26,6 @@ Read `docs/GAME-DESIGN.md` before changing how the game plays, and `docs/DECISIO
 
 ## Commands
 
-Everything runs in Docker: `make test`, `make balance` (AI against AI), `make tour` (plays the real screen, pictures in `out/`), `make sprites` (renders the 3D units again), `make maps` (paints the menu's map pictures again, needed after changing a map), `make levels` (draws the levels of the new game again with Blender, needed after changing a file in `data/levels/`), `make web`, `make apk`. Run `test` and `tour` before every commit that touches `game/`.
+Everything runs in Docker: `make test`, `make tour` (plays the real screen, pictures in `out/`), `make levels` (draws the levels again with Blender, needed after changing a file in `data/levels/`), `make web`, `make apk`. Run `test` and `tour` before every commit that touches `game/`.
 
-GitHub Actions runs `test` and every part of the tour on each pull request. Long runs can go there too, see `.github/workflows/checks.yml`. Measure thinking time and build the APK here: the machines there differ, and the signing key is only here.
+GitHub Actions runs `test` and every part of the tour on each pull request. Long runs can go there too, see `.github/workflows/checks.yml`. Build the APK here: the signing key is only here.

@@ -1,8 +1,8 @@
 # Ideas for the next versions
 
-> **Archived.** These ideas belong to the old game. The revamp after v0.8 replaces them, see the [design](GAME-DESIGN.md).
+> **Archived.** These ideas belong to the old game. That game is no longer in the code, only at tag [`v0.8`](https://github.com/tislars/project-freedom/tree/v0.8). The new one is in the [design](GAME-DESIGN.md).
 
-**These were the proposals after v0.7. All are built in v0.8, except *Quiet hours*, *The Duchess* and *The long way round*, which Lars skipped for now.** The text below is as it was proposed. What was built can differ: the [design](GAME-DESIGN.md) has the rules, and the [ADRs](DECISIONS.md) say why. Lars asked for bigger ideas than the current rules and ADRs allow, so each idea says what it bends.
+**These were the proposals after v0.7. All are built in v0.8, except *Quiet hours*, *The Duchess* and *The long way round*, which Lars skipped for now.** The text below is as it was proposed. What was built can differ: the [design of v0.8](https://github.com/tislars/project-freedom/blob/v0.8/docs/GAME-DESIGN.md) has the rules, and the [ADRs](DECISIONS.md) say why. Lars asked for bigger ideas than the current rules and ADRs allow, so each idea says what it bends.
 
 Five designers each took an angle: Commandos, Hearts of Iron 4, Red Alert 2, XCOM, and "what only this game can do". Their 35 ideas went to two critics. One looked for exploits and dull choices, the other checked them against the code and the enemy's thinking. What follows is merged and corrected, plus what the critics missed in all of them.
 

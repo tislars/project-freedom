@@ -13,7 +13,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `Mission` | The whole state: `soldiers`, `turn`, `side` (whose turn), `over` ("", "won", "lost"), `level`. The only class that changes anything |
 | `Squad` | One soldier: `id`, `side` (`OURS` 0, `THEIRS` 1), `name`, `type`, `hex`, `facing`, `strength`, `pinned` (not 0: pinned), `watching`, `lane` (hexes), `skill`, `moved`, `acted`, `is_out()`. Yours: `exposed`, `is_down()`, `fallen` (was down once), `fate` ("", "home" or "lost"). Theirs: `group` |
 | `Group` | One enemy, or two who walk together: `mark` ("", "?" or "!") and `place`, where that was |
-| `SquadType` | Fixed values from `data/squads.json`: `strength`, `speed`, `reach`, `actions` |
+| `SquadType` | Fixed values from `data/units.json`: `strength`, `speed`, `reach`, `actions` |
 | `Level` | The place. A mission gets another one when something is opened or broken, so always ask `m.level`: `centre(hex)` in cm, `hex_at(point)`, `can_stand`, `distance`, `clear(a, b)` for sight, `cover(target, from)`, `house[hex]` (-1 outside) and `houses` (ids), `ground`, `places`, `edges`. At night (`is_night`) `lit` has the hexes in the light, and `is_dark(hex)` is where they see half as far. `red()` has that in it already |
 | `Reach` | `hexes`, `has(hex)`, `pace(hex)` "sneak" or "walk", `path(hex)` |
 

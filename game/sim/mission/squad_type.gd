@@ -1,8 +1,8 @@
 class_name SquadType
 extends RefCounted
-## The fixed values of a kind of soldier, read from data/squads.json.
+## The fixed values of a kind of soldier, read from data/units.json.
 
-static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/squads.json"))
+static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/units.json"))
 static var all: Dictionary = _load()  ## id -> SquadType
 
 var id: String

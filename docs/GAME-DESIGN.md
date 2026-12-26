@@ -1,6 +1,6 @@
 # Game design
 
-The revamp after v0.8. Lars chose the core (marked **Lars** in section 11). Every number is a starting value to be tuned by playing. Nothing here is built yet: [PLAN.md](PLAN.md) says what comes when. The old game and its design are at tag [`v0.8`](https://github.com/tislars/project-freedom/blob/v0.8/docs/GAME-DESIGN.md).
+The revamp after v0.8. Lars chose the core (marked **Lars** in section 11). Every number is a starting value to be tuned by playing. What is marked *later* isn't built, and [PLAN.md](PLAN.md) says what comes when. The old game and its design are at tag [`v0.8`](https://github.com/tislars/project-freedom/blob/v0.8/docs/GAME-DESIGN.md).
 
 ## 1. The game in short
 
@@ -371,7 +371,9 @@ Chosen for him, to judge in the first playable:
 
 **What we don't know yet.** Speeds, ranges, sight and noise were converted to life size at a desk. Only the walking and the sight were tried, in [the sample](mockups/README.md), and nobody could shoot in it. It isn't known either whether the tablet draws such a level fast enough: that is tested first. The other numbers come from a simple combat simulation without sight, alarm or noise (ADR-059 in [DECISIONS.md](DECISIONS.md)). In it an attack from hiding takes 2-3 turns and loses almost nobody, and a frontal one takes 5-6, which is longer than we want. That waiting doesn't pay follows from a rough model. Engineers haven't been simulated. None of it shows that the game is fun: the gates do.
 
-## 12. What goes
+## 12. What went
+
+All of this left with the old game in v0.9.0.
 
 **Modes:** the long front, choose your force, supply battles, separate battles, and the ten maps with hexes of 100 metres.
 
@@ -379,4 +381,4 @@ Chosen for him, to judge in the first playable:
 
 **Not coming back without a new decision:** building bases, production, research, card decks, online play, faked reports, disguises, rewards for playing unseen.
 
-*Weather, night and smoke* return when missions need them. None of the old pictures fit the new art style.
+*Weather and smoke* return when missions need them. Night is back, with its own rules (section 7).

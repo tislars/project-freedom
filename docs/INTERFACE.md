@@ -146,7 +146,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 
 ## 8. Around the mission
 
-- **Home:** *Continue*, *Campaign*, *Settings*. On the first start only *Begin*, straight into the first mission.
+- **Home:** *Continue*, *Campaign*, *Settings*. On the first start only *Begin*, straight into the first mission. Small, below that, *Trials*: two missions on their own that aren't saved, and the speed test.
 - **Briefing:** one page. The map, the job in one sentence, three ways in as arrows with three words each, your units, *Start*.
 - **End:** what changed on the road, who is hurt, lost or marked. No statistics.
 - **In a mission:** *Settings*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.

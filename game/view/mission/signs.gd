@@ -19,6 +19,7 @@ var hint: Dictionary = {}  ## At most one: {"text", "near": SoldierView, or "tag
 var big := Rect2()  ## Where the large tag is, that no other may cover.
 var buttons: Array[Dictionary] = []  ## Actions that have no place in the bar: {"at": place in the picture, "text", "action"}
 var gaps: Array[Dictionary] = []  ## What was opened: {"at": place in the picture, "kind": "cut" or "unlock"}
+var seen: Array[Dictionary] = []  ## The parts of a path in their view, in the picture: {"way", "sees"}. Above everything, so that no wall hides them.
 var orders: Array[Dictionary] = []  ## Rounds of observed enemies, in the picture: {"way", "stops", "noses", "clear"}. A dot for each turn.
 var flags: Array[Dictionary] = []  ## {"at": place in the picture, "post"}: where they think you are, or someone's post in the alarm.
 var notes: Array[Dictionary] = []  ## Names of places: {"at": place in the picture, "text"}
@@ -182,6 +183,8 @@ func _draw() -> void:
 		Paper.write(pen, Vector2(one.rect.get_center().x, one.rect.position.y + 42), one.text, 30, Paper.of("on_dark"), Paper.bold, true)
 	for d: int in wedges.get("ways", []):
 		_draw_wedge(d)
+	for part in seen:
+		_draw_seen(part, s)
 	for step in steps:
 		var at := view.to_screen(step.at)
 		var sees: bool = step.sees == 1  # Full and larger where he is seen.
@@ -193,6 +196,20 @@ func _draw() -> void:
 	_draw_tags(s)
 	_draw_arrows()
 	pen.done()
+
+
+## A full red line where they see him, dots where they notice something, on a rim of paper.
+func _draw_seen(part: Dictionary, s: float) -> void:
+	var way := PackedVector2Array()
+	for at: Vector2 in part.way:
+		way.append(view.to_screen(at))
+	pen.draw_polyline(way, Paper.of("sheet", 0.95), 16.0 * s)
+	if part.sees == 1:
+		pen.draw_polyline(way, Paper.of("theirs"), 9.0 * s)
+		return
+	for i in way.size() - 1:
+		for t: float in [0.2, 0.7]:
+			pen.draw_circle(way[i].lerp(way[i + 1], t), 5.0 * s, Paper.of("theirs"))
 
 
 ## The names of places each lie beside their place, clear of everyone. Out of view they wait at the edge.
@@ -215,6 +232,11 @@ func _place_notes() -> void:
 		for panel in panels:  # From far away every place ends in the same corner.
 			if panel.grow(4).intersects(note.rect):
 				note.rect.position.y = panel.end.y + 10
+		for other in notes:
+			if other == note:
+				break
+			if (other.rect as Rect2).grow(3).intersects(note.rect):
+				note.rect.position.y = other.rect.end.y + 8
 		note.spot = found[1]
 		taken.append([note.rect, 6.0])
 
