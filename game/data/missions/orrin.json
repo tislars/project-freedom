@@ -1,0 +1,48 @@
+{
+  "name": "The ferry", "level": "orrin",
+  "win": {"kind": "free", "place": "cell", "soldiers": [{"name": "Merrick", "type": "rifleman", "strength": 6, "hex": [25, 15], "facing": 3}, {"name": "Tess", "type": "gunner", "strength": 6, "hex": [25, 16], "facing": 3}]},
+  "briefing": "Two of a tank crew of ours sit in the boathouse at the ferry, and the boat will take them across the river.",
+  "goal": "Free the tank crew and get out",
+  "won": "They have lost their tank, but not their nerve. They walk with us.",
+  "lost": "The boat has gone, and they were on it.",
+  "soldiers": [
+    {"name": "Corin", "type": "scout"},
+    {"name": "Harker", "type": "rifleman"},
+    {"name": "Vale", "type": "rifleman"},
+    {"name": "Brandt", "type": "gunner"},
+    {"name": "Marek", "type": "engineer"}
+  ],
+  "starts": [
+    {"id": "east", "name": "The reeds in the east", "text": "Along the river, past the net shed, to the back of the boathouse.", "hexes": [[35, 18, 3], [37, 18, 3], [39, 18, 3], [38, 18, 3], [36, 18, 3]]},
+    {"id": "west", "name": "The bushes in the west", "text": "Past the ferry house, where they sleep, and over the road.", "hexes": [[3, 13, 0], [2, 13, 0], [2, 14, 0], [3, 15, 0], [1, 14, 0]]}
+  ],
+  "sets": [
+    {"enemies": [
+      {"name": "Door", "type": "enemy_rifleman", "hex": [19, 15], "facing": 3},
+      {"name": "Jailer", "type": "enemy_rifleman", "hex": [22, 15], "facing": 3, "looks": [0, 3, 3, 0, 3, 3, 3]},
+      {"name": "Landing", "type": "enemy_gunner", "hex": [18, 19], "facing": 4},
+      {"name": "Bank", "type": "enemy_rifleman", "hex": [22, 18], "facing": 3, "route": [[22, 18, 3], [26, 18, 3], [22, 18, 3], [22, 18, 3], [22, 18, 3], [22, 18, 3]]},
+      {"name": "Road", "type": "enemy_rifleman", "hex": [18, 11], "facing": 4, "route": [[18, 11], [18, 4], [18, 4], [18, 11]]},
+      {"name": "Yard", "type": "enemy_rifleman", "hex": [27, 12], "facing": 5, "route": [[27, 12, 5], [27, 12, 5], [24, 10], [21, 10, 3], [21, 10, 3], [21, 10, 3], [21, 10, 3], [24, 10]]},
+      {"name": "Nets", "type": "enemy_rifleman", "hex": [30, 17], "facing": 0, "looks": [0, 3, 0, 0, 0, 0]},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [11, 14], "facing": 0, "role": "reserve"},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 14], "facing": 0, "role": "reserve"}
+    ]},
+    {"enemies": [
+      {"name": "Door", "type": "enemy_rifleman", "hex": [19, 15], "facing": 3},
+      {"name": "Jailer", "type": "enemy_rifleman", "hex": [24, 16], "facing": 0, "looks": [0, 0, 3, 3, 3, 3]},
+      {"name": "Landing", "type": "enemy_gunner", "hex": [22, 19], "facing": 0, "looks": [0, 0, 0, 3, 3, 3, 3, 3]},
+      {"name": "Yard", "type": "enemy_rifleman", "hex": [22, 12], "facing": 0, "route": [[22, 12, 0], [26, 13, 5], [26, 13, 5], [22, 12, 3], [19, 8, 4], [19, 8, 4], [22, 12, 0]]},
+      {"name": "Road", "type": "enemy_rifleman", "hex": [18, 11], "facing": 4, "route": [[18, 11], [18, 4], [18, 4], [18, 4]]},
+      {"name": "Nets", "type": "enemy_rifleman", "hex": [28, 17], "facing": 0, "looks": [0, 1]},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [11, 14], "facing": 0, "role": "reserve"},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 14], "facing": 0, "role": "reserve"}
+    ]}
+  ],
+  "alarm": {"wave": [
+    {"name": "Boat", "type": "enemy_rifleman", "hex": [17, 21], "facing": 4, "goal": [22, 13, 5], "group": "boat 1"},
+    {"name": "Boat", "type": "enemy_rifleman", "hex": [18, 21], "facing": 4, "goal": [26, 16, 0], "group": "boat 1"},
+    {"name": "Boat", "type": "enemy_gunner", "hex": [17, 22], "facing": 4, "goal": [18, 17, 4], "group": "boat 2"},
+    {"name": "Boat", "type": "enemy_rifleman", "hex": [18, 22], "facing": 4, "goal": [19, 13, 5], "group": "boat 2"}
+  ]}
+}

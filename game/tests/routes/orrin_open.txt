@@ -1,0 +1,43 @@
+# Into the pen behind the house, and two grenades through the inner door. The river guards shoot back while the crew runs for the reeds.
+mission orrin
+seed 3
+set 0
+turn 1
+  Corin sneak 32,19 ; observe Nets
+  Marek sneak 33,19
+  Harker sneak 34,18
+  Brandt sneak 35,18
+  Vale sneak 36,18
+turn 2
+  Corin sneak 28,19
+  Marek sneak 29,19
+  Harker sneak 30,19
+  Vale sneak 32,19
+  Brandt sneak 33,18
+turn 3
+  Marek towards 28,18 ; open 27,17
+turn 4
+  Corin observe Bank
+  Harker sneak 29,19
+  Vale sneak 30,19
+  Brandt towards 32,19
+turn 5
+  Corin sneak 30,18 ; takedown Nets
+  Marek sneak 25,17
+  Harker towards 25,15 ; grenades 22,15
+  Vale towards 25,16 ; grenades 22,15
+  Brandt suppress 22,18
+turn 6
+  Corin towards 31,19
+  Tess towards 27,19
+  Vale towards 28,19
+  Harker towards 26,15
+  Marek towards 27,17
+  Vale distract 21,18
+  Merrick towards 25,17
+turn 7
+  ? Merrick towards 28,18
+  ? Harker towards 28,17
+turn 8
+expect won
+expect losses 0

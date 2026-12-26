@@ -1,0 +1,40 @@
+# Tess and Merrick hear the machine gun first, and then the grenade in the next room. The door stands open before the ferry house is awake.
+mission orrin
+seed 1
+set 1
+turn 1
+  Corin sneak 32,19 ; observe Nets
+  Marek sneak 33,19
+  Harker sneak 34,18
+  Brandt sneak 35,18
+  Vale sneak 36,18
+turn 2
+  Corin sneak 28,19
+  Marek sneak 31,19
+turn 3
+  Marek sneak 29,19
+  Corin observe Landing
+turn 4
+  Harker sneak 30,19
+turn 5
+  Corin sneak 28,18 ; takedown Nets
+  Marek sneak 27,18 ; open 27,17
+  Harker towards 28,19
+  Vale towards 29,19
+  Brandt towards 30,19
+turn 6
+  Brandt suppress Landing
+  Marek sneak 27,15
+  Harker towards 25,17 ; shoot Jailer
+  Vale towards 26,16 ; grenades 23,16
+turn 7
+  Corin towards 29,20
+  Vale towards 28,19
+  Tess towards 26,15
+  Harker towards 26,16
+  Merrick towards 25,16
+turn 8
+  Harker distract 20,18
+turn 9
+expect won
+expect losses 0

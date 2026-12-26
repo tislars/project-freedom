@@ -1,0 +1,39 @@
+# The stone from the reeds. This time the jailer goes along, and dies at the landing with the first of the reserve.
+mission orrin
+seed 1
+set 1
+turn 1
+  Corin sneak 32,19 ; observe Nets
+  Harker sneak 33,19
+  Marek sneak 34,18
+  Brandt sneak 35,18
+  Vale sneak 36,18
+turn 2
+  Corin sneak 28,19 ; observe Landing
+  Harker sneak 29,19
+  Marek sneak 31,19
+turn 3
+  Harker distract 22,20
+  Vale towards 32,19
+  Brandt towards 33,19
+turn 4
+  Corin sneak 26,19
+  Marek towards 28,18 ; open 27,17
+  Harker towards 28,20 ; grenades 22,20
+  Vale towards 27,19 ; grenades 22,20
+  Brandt towards 30,19
+turn 5
+  Marek towards 29,19
+  Corin sneak 26,17
+  Vale towards 25,19 ; grenades 20,20
+  Harker towards 26,20 ; grenades 20,20
+turn 6
+  Corin sneak 25,17
+turn 7
+  Harker shoot #11
+  Vale shoot #11
+  Brandt towards 28,19
+  Corin towards 26,16
+turn 8
+expect won
+expect losses 0

@@ -1,0 +1,26 @@
+# Through the reeds, a cut in the wire while the man at the net shed looks away, and into the boathouse behind the back of the jailer.
+mission orrin
+seed 1
+set 0
+turn 1
+  Corin sneak 32,19 ; observe Nets
+  Marek sneak 33,19
+  Harker sneak 34,18
+turn 2
+  Corin sneak 28,19
+  Marek sneak 29,19
+turn 3
+  Marek towards 28,18 ; open 27,17
+turn 4
+  Harker sneak 30,19
+  Corin observe Bank
+turn 5
+  Marek towards 25,17
+  Corin sneak 30,18 ; takedown Nets
+turn 6
+  Tess sneak 26,14
+  Merrick sneak 26,15
+  Marek towards 27,14
+turn 7
+expect won
+expect losses 0
