@@ -1,0 +1,46 @@
+# Through the cut wire with everybody at once: the loader first, two grenades on the crew and the nest, and Ansel at work behind the sandbags while they shoot at him.
+mission brannock
+seed 3
+set 0
+turn 1
+  Corin sneak 26,23 ; observe Wire
+  Harker sneak 24,22
+  Brandt sneak 24,23
+turn 2
+  Corin observe Track
+  Harker sneak 24,21
+  Brandt sneak 23,22
+  Ansel sneak 24,23
+turn 3
+  Corin sneak 26,20
+  Marek sneak 26,21
+  Ansel sneak 26,22
+  Vale sneak 24,22
+turn 4
+  Marek sneak 25,19 ; open 25,18
+  Harker sneak 24,19
+  Vale sneak 24,20
+  Ansel sneak 26,19
+  Brandt sneak 23,21
+turn 5
+  Marek sneak 26,17
+  Corin sneak 25,15 ; takedown Loader
+  Ansel towards 23,12 ; work
+  Harker grenades 20,15
+  Vale towards 24,18 ; grenades 20,15
+  Brandt shoot Wire
+  Marek shoot best
+turn 6
+  ? Harker towards 23,25
+  ? Vale towards 25,25
+  ? Marek towards 27,25
+  ? Corin towards 26,25
+  Ansel towards 24,21
+  ? Brandt towards 22,25
+  Brandt set_off
+turn 7
+  ? Ansel towards 24,24
+  ? Corin towards 26,26
+turn 8
+expect won
+expect losses 0

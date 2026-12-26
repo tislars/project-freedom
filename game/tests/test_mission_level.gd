@@ -217,3 +217,10 @@ func test_mistakes_in_a_level_are_found() -> void:
 	for text: String in wrong:
 		yes(text in "; ".join(open(wrong[text]).problems()), "finds: " + text)
 	same(open().problems(), PackedStringArray(), "an open field is fine")
+
+
+func test_a_gun_can_be_a_place() -> void:
+	var gun := {"things": [{"kind": "gun", "x": 880, "y": 636}], "places": [{"id": "gun", "hexes": [[5, 4]]}]}
+	same(open(gun).problems(), PackedStringArray(), "nobody stands on it, but you can get next to it")
+	gun.lines = [{"kind": "wire", "points": [[680, 428], [1080, 428], [1080, 845], [680, 845], [680, 428]]}]
+	yes("gun can't be reached" in "; ".join(open(gun).problems()), "not behind wire all round")

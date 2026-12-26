@@ -36,12 +36,19 @@ def ink_block(job):
     return (rgb * 255 + .5).astype('u1'), (z / STEP + .5).clip(0, 254).astype('u1'), float(f[e:-e, e:-e].min())
 
 
+def lit_windows(h):
+    """Where the light of a house falls out: just outside each lit window, and how far (LEVELS.md)."""
+    for v in h.get('windows', []):
+        if v.get('lit'):
+            a, s = v['at'], v['side']; x, y = {'n': (a, -6), 's': (a, h['d'] + 6), 'w': (-6, a), 'e': (h['w'] + 6, a)}[s]; yield (h['x'] + x) / 100, -(h['y'] + y) / 100, 2.9
+
+
 class Drawer:
     def __init__(self, level, time_):
         self.level, self.time = level, time_; self.scene = Scene(); rest, houses = things.build(level)
         self.x0, self.y0, self.w, self.h = frame(level, [rest] + [m for pair in houses.values() for m in pair]); self.scene.add(rest); self.houses = {k: (self.scene.add(a), self.scene.add(b)) for k, (a, b) in houses.items()}
         self.extent = {k: a.v + b.v for k, (a, b) in houses.items()}
-        self.lamps = [(t['x'] / 100, -t['y'] / 100) for t in level.get('things', []) if t['kind'] == 'lamp']
+        self.lamps = [(t['x'] / 100, -t['y'] / 100, 5.2) for t in level.get('things', []) if t['kind'] == 'lamp'] + [q for h in level['houses'] for q in lit_windows(h)]
         flip = lambda p: (p[0] / 100, -p[1] / 100)
         self.walls = [(flip(a), flip(b)) for h in level['houses'] for a, b in L.sides(h).values()] + [(flip(a), flip(b)) for l in level.get('lines', []) if l['kind'] == 'wall' for a, b in L.line_pieces(l)]
         self.warm = [(h['x'] / 100, -(h['y'] + h['d']) / 100, (h['x'] + h['w']) / 100, -h['y'] / 100) for h in level['houses'] if any(v.get('lit') for v in h.get('windows', []))]

@@ -1,0 +1,49 @@
+{
+  "name": "The gap", "level": "sorrel", "win": {"kind": "break_out", "edge": "west", "count": 3},
+  "briefing": "They are closing the ring round us, and tonight the lamps on the road still leave two dark holes in it.",
+  "goal": "Get three of us over the west edge",
+  "won": "We are out of the ring, and by morning we are far to the west.",
+  "lost": "The ring has closed. Who got through goes on alone.",
+  "soldiers": [
+    {"name": "Corin", "type": "scout"},
+    {"name": "Harker", "type": "rifleman"},
+    {"name": "Vale", "type": "rifleman"},
+    {"name": "Brandt", "type": "gunner"},
+    {"name": "Marek", "type": "engineer"}
+  ],
+  "stray": [{"name": "Lena", "type": "gunner", "hex": [12, 20], "facing": 3}],
+  "starts": [
+    {"id": "copse", "name": "The copse", "text": "In the bushes at the track, before the empty cottage.", "hexes": [[32, 13, 3], [33, 13, 3], [33, 14, 3], [32, 14, 3], [33, 15, 3]]}
+  ],
+  "sets": [
+    {"enemies": [
+      {"name": "Post", "type": "enemy_gunner", "hex": [18, 12], "facing": 0},
+      {"name": "North", "type": "enemy_rifleman", "hex": [18, 3], "facing": 1, "route": [[18, 3], [18, 9], [18, 9], [18, 3]]},
+      {"name": "South", "type": "enemy_rifleman", "hex": [18, 17], "facing": 1, "route": [[18, 17], [18, 25], [18, 25], [18, 17]]},
+      {"name": "Track", "type": "enemy_rifleman", "hex": [22, 12], "facing": 0, "route": [[22, 12], [28, 13], [28, 13], [22, 12]]},
+      {"name": "Yard", "type": "enemy_rifleman", "hex": [14, 12], "facing": 1, "looks": [1, 3]},
+      {"name": "Field", "type": "enemy_rifleman", "hex": [9, 11], "facing": 4, "route": [[9, 11], [10, 3], [4, 8], [9, 11]]},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 8], "facing": 1, "role": "reserve"},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [12, 9], "facing": 1, "role": "reserve"}
+    ]},
+    {
+      "stray": [{"name": "Lena", "type": "gunner", "hex": [15, 2], "facing": 0}],
+      "enemies": [
+        {"name": "Post", "type": "enemy_gunner", "hex": [18, 13], "facing": 0},
+        {"name": "North", "type": "enemy_rifleman", "hex": [18, 8], "facing": 1, "route": [[18, 8], [18, 1], [18, 1], [18, 8]]},
+        {"name": "South", "type": "enemy_rifleman", "hex": [18, 19], "facing": 0, "looks": [0, 1]},
+        {"name": "Track", "type": "enemy_rifleman", "hex": [22, 12], "facing": 0, "route": [[22, 12], [28, 13], [28, 13], [22, 12]]},
+        {"name": "Yard", "type": "enemy_rifleman", "hex": [15, 12], "facing": 0, "looks": [0, 2]},
+        {"name": "Field", "type": "enemy_rifleman", "hex": [9, 11], "facing": 2, "route": [[9, 11], [9, 20], [2, 14], [9, 11]]},
+        {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 23], "facing": 0, "role": "reserve"},
+        {"name": "Reserve", "type": "enemy_rifleman", "hex": [12, 24], "facing": 0, "role": "reserve"}
+      ]
+    }
+  ],
+  "alarm": {"wave": [
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [17, 0], "facing": 1, "goal": [13, 4, 1], "group": "lorry 1"},
+    {"name": "Lorry", "type": "enemy_gunner", "hex": [18, 0], "facing": 1, "goal": [10, 11, 0], "group": "lorry 1"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [17, 1], "facing": 1, "goal": [8, 16, 0], "group": "lorry 2"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [18, 1], "facing": 1, "goal": [16, 16, 0], "group": "lorry 2"}
+  ]}
+}

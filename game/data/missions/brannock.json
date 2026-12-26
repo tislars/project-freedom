@@ -1,0 +1,50 @@
+{
+  "name": "The road home", "level": "brannock",
+  "win": {"kind": "blow_up", "place": "guns"},
+  "briefing": "Two guns on the hill at Brannock close the last road. Behind them it is an hour's walk to our own lines.",
+  "goal": "Blow up both guns and get out",
+  "won": "The guns are silent. The road is open, and it leads home.",
+  "lost": "The guns still fire. The road home stays closed.",
+  "soldiers": [
+    {"name": "Corin", "type": "scout"},
+    {"name": "Harker", "type": "rifleman"},
+    {"name": "Vale", "type": "rifleman"},
+    {"name": "Brandt", "type": "gunner"},
+    {"name": "Marek", "type": "engineer"},
+    {"name": "Ansel", "type": "engineer"}
+  ],
+  "starts": [
+    {"id": "south", "name": "Under the vineyard", "text": "Through the bushes and past the wine house, to the wire behind the guns.", "hexes": [[26, 25, 5], [23, 25, 5], [24, 25, 5], [24, 26, 5], [25, 25, 5], [22, 25, 5]]},
+    {"id": "west", "name": "The gully in the west", "text": "Up between the bunkhouse, where they sleep, and the wire.", "hexes": [[7, 18, 0], [6, 17, 0], [7, 19, 0], [5, 17, 0], [6, 18, 0], [5, 16, 0]]}
+  ],
+  "sets": [
+    {"enemies": [
+      {"name": "Crew", "type": "enemy_rifleman", "hex": [20, 14], "facing": 3, "looks": [0, 3, 3, 3, 3, 3, 3, 0]},
+      {"name": "Loader", "type": "enemy_rifleman", "hex": [25, 14], "facing": 1, "looks": [1, 5, 5, 5, 5, 5, 1, 1]},
+      {"name": "Nest", "type": "enemy_gunner", "hex": [21, 16], "facing": 2},
+      {"name": "Wire", "type": "enemy_rifleman", "hex": [27, 19], "facing": 0, "route": [[27, 19, 0], [27, 19, 0], [20, 19], [18, 20, 3], [18, 20, 3], [18, 20, 3], [18, 20, 3], [20, 19]]},
+      {"name": "Terrace", "type": "enemy_rifleman", "hex": [12, 21], "facing": 0, "route": [[12, 21, 0], [12, 21, 0], [12, 21, 0], [12, 21, 0], [12, 21, 0], [12, 21, 0], [12, 21, 0], [19, 20]]},
+      {"name": "Track", "type": "enemy_rifleman", "hex": [31, 17], "facing": 1, "looks": [1, 1, 1, 1, 1, 0]},
+      {"name": "Hill", "type": "enemy_rifleman", "hex": [16, 9], "facing": 0, "route": [[16, 9], [22, 9], [28, 9, 5], [28, 9, 5], [28, 9, 5], [22, 9]]},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [11, 12], "facing": 0, "role": "reserve"},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 12], "facing": 0, "role": "reserve"}
+    ]},
+    {"enemies": [
+      {"name": "Loader", "type": "enemy_rifleman", "hex": [20, 14], "facing": 0, "looks": [3, 3, 3, 0, 0, 0, 0, 3]},
+      {"name": "Crew", "type": "enemy_rifleman", "hex": [25, 13], "facing": 1, "looks": [1, 1, 1, 0]},
+      {"name": "Nest", "type": "enemy_gunner", "hex": [35, 17], "facing": 2, "looks": [2, 2, 3, 3, 3]},
+      {"name": "Post", "type": "enemy_rifleman", "hex": [21, 17], "facing": 2, "looks": [2, 2, 2, 1, 1, 1, 1, 2]},
+      {"name": "Hill", "type": "enemy_rifleman", "hex": [14, 5], "facing": 2, "route": [[14, 5, 2], [14, 5, 2], [19, 8, 1], [22, 9, 0], [22, 9, 0], [22, 9, 0], [22, 9, 0], [19, 8, 1]]},
+      {"name": "Terrace", "type": "enemy_rifleman", "hex": [12, 21], "facing": 0, "route": [[12, 21, 0], [12, 21, 0], [19, 20, 0], [26, 19, 1], [26, 19, 1], [26, 19, 1], [19, 20, 3]]},
+      {"name": "Farm", "type": "enemy_rifleman", "hex": [34, 13], "facing": 2, "looks": [2, 2, 3]},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [11, 13], "facing": 0, "role": "reserve"},
+      {"name": "Corporal", "type": "enemy_rifleman", "hex": [13, 12], "facing": 5, "role": "reserve"}
+    ]}
+  ],
+  "alarm": {"wave": [
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [35, 26], "facing": 4, "goal": [22, 14, 2], "group": "lorry 1"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [36, 26], "facing": 4, "goal": [27, 16, 1], "group": "lorry 1"},
+    {"name": "Lorry", "type": "enemy_gunner", "hex": [35, 27], "facing": 4, "goal": [24, 16, 2], "group": "lorry 2"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [36, 27], "facing": 4, "goal": [28, 19, 2], "group": "lorry 2"}
+  ]}
+}

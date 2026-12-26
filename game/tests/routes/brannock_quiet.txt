@@ -1,0 +1,31 @@
+# Corin watches the patrols, Marek cuts the wire behind their backs, and Ansel sets it off from the bushes when all are out.
+mission brannock
+seed 1
+set 0
+turn 1
+  Corin sneak 26,23
+  Corin observe Wire
+  Marek sneak 24,23
+turn 2
+  Corin observe Track
+turn 3
+  Corin sneak 26,20
+  Marek sneak 26,21
+turn 4
+  Marek sneak 25,19 ; open 25,18
+turn 5
+  Marek sneak 25,17
+  Corin sneak 26,18
+turn 6
+  Corin sneak 25,15 ; takedown Loader
+  Marek towards 24,13 ; work
+turn 7
+  Corin sneak 26,20
+  Marek sneak 25,18
+turn 8
+  Corin sneak 26,25
+  Marek towards 27,25
+  Ansel set_off
+turn 9
+expect won
+expect losses 0

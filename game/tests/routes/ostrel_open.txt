@@ -1,0 +1,39 @@
+# Along the lower street behind the barn, three men taken in one turn, two grenades through the window, and out again before the lorries come.
+mission ostrel
+seed 3
+set 0
+turn 1
+  Corin sneak 15,14 ; observe Runner
+  Vale move 13,18
+  Harker towards 13,19
+  Brandt towards 12,20
+  Marek towards 12,19
+turn 2
+  Corin sneak 20,15 ; observe Gun
+  Brandt sneak 12,22
+  Harker sneak 13,21
+  Marek sneak 12,21
+turn 3
+  Corin sneak 22,19 ; takedown Gun
+  Vale towards 17,22 ; shoot Garden
+  Marek move 17,23 ; shoot Garden
+  Brandt suppress Runner
+  Harker move 20,22 ; storm Runner
+turn 4
+  Harker move 27,23 ; grenades 27,20
+  Corin towards 27,22 ; shoot Clerk
+  Vale towards 24,21
+  Marek towards 23,21
+  Brandt move 18,24
+turn 5
+  Vale towards 21,22 ; shoot #10
+  Marek towards 20,22 ; shoot #10
+  Corin towards 27,21
+  Harker towards 25,21
+turn 6
+  Corin creep 23,24
+  Vale towards 17,24
+  Marek towards 17,24
+turn 7
+expect won
+expect losses 0

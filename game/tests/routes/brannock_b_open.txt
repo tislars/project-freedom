@@ -1,0 +1,46 @@
+# In through the gully and everything at once on turn 5: the fastest way, but Corin lies in the open at the guns and usually pays for it.
+mission brannock
+seed 1
+start west
+set 1
+turn 1
+  Harker sneak 11,17
+  Vale sneak 11,19
+  Corin sneak 11,18 ; observe Terrace
+  Marek sneak 10,18
+  Brandt sneak 8,18
+  Ansel sneak 7,18
+turn 2
+  Harker sneak 13,18
+  Vale sneak 13,19
+  Corin sneak 12,18 ; observe Loader
+  Marek sneak 11,17
+  Brandt sneak 11,18
+turn 3
+  Harker sneak 14,17
+  Corin sneak 13,17 ; observe Post
+  Vale sneak 13,18
+  Ansel sneak 11,19
+turn 4
+  Corin sneak 15,15
+  Marek sneak 14,15
+  Harker sneak 14,16
+  Vale sneak 14,17
+  Brandt sneak 13,17
+turn 5
+  Corin sneak 19,15 ; takedown Loader
+  Harker towards 17,15 ; grenades 21,17
+  Vale towards 17,16 ; grenades 21,17
+  Marek towards 19,12 ; work
+  Brandt suppress 13,12
+turn 6
+  Marek towards 13,17
+  ? Corin towards 13,18
+  ? Harker towards 11,17
+  ? Vale towards 11,18
+  ? Brandt towards 10,17
+  Ansel set_off
+turn 7
+turn 8
+expect won
+expect losses 1

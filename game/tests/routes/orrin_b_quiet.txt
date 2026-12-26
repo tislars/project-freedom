@@ -1,0 +1,30 @@
+# Everyone waits in the reeds until the gunner and the jailer look at the ferry. Then two knives in two turns.
+mission orrin
+seed 1
+set 1
+turn 1
+  Corin sneak 32,19 ; observe Nets
+  Marek sneak 33,19
+  Harker sneak 34,18
+turn 2
+  Corin sneak 28,19
+  Marek sneak 31,19
+turn 3
+  Marek sneak 29,19
+  Corin observe Landing
+turn 4
+  Harker sneak 30,19
+turn 5
+  Corin sneak 28,18 ; takedown Nets
+  Marek towards 27,18 ; open 27,17
+turn 6
+  Marek sneak 25,17
+  Corin towards 25,16 ; takedown Jailer
+turn 7
+  Tess towards 27,17
+  Corin towards 27,15
+  Marek towards 26,16
+  Merrick towards 25,17
+turn 8
+expect won
+expect losses 0

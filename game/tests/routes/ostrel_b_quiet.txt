@@ -1,0 +1,20 @@
+# The orders are in the school. Corin lets the runner go by, crosses the lane behind him, lies behind the garden wall, and slips past the gunner's back and in by the front door.
+mission ostrel
+seed 1
+set 1
+turn 1
+  Corin sneak 15,14
+turn 2
+  Corin sneak 18,14 ; observe Runner
+turn 3
+  Corin move 26,13
+turn 4
+  Corin sneak 25,11 ; observe Gun
+turn 5
+  Corin sneak 24,7
+turn 6
+  Corin sneak 26,5 ; takedown Clerk
+turn 7
+turn 8
+expect won
+expect losses 0

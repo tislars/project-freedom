@@ -192,9 +192,13 @@ func _go_on(it: Dictionary, page: Dictionary) -> void:
 					lost.append({"name": s.name, "type": s.type, "mission": it.id})
 				else:
 					s.missions += 1
-	if page.won and it.has("joins") and team.size() < int(data.most):
-		team.append(Soldier.make(it.joins.name, it.joins.type))
-		page.joined = it.joins.name
+	if it.has("joins") and team.size() < int(data.most):
+		for one in mission.fates().slice(came.size()):  # Who you met on the way.
+			if mission.soldiers[one.id].name == it.joins.name and one.fate != "lost":
+				var s := Soldier.make(it.joins.name, it.joins.type)
+				s.is_wounded = one.fate == "wounded"
+				team.append(s)
+				page.joined = s.name
 	history.append({"id": it.id, "won": page.won, "setup": mission.setup.duplicate(), "team": before, "came": Array(came), "soldiers": page.soldiers.duplicate(true), "joined": page.joined})
 	at = it.won if page.won else it.failed
 	if at == "":

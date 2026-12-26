@@ -1,0 +1,49 @@
+{
+  "name": "Two villages", "level": "ostrel", "win": {"kind": "take", "place": "lower", "among": ["upper", "lower"], "get_out": true},
+  "briefing": "Their orders for the summer lie in the school or in the inn, and only the runner between them knows which.",
+  "goal": "Take the orders and slip away",
+  "won": "We have their orders, and they don't know where we are.",
+  "lost": "The orders are gone, and the villages are full of soldiers.",
+  "soldiers": [
+    {"name": "Corin", "type": "scout"},
+    {"name": "Harker", "type": "rifleman"},
+    {"name": "Vale", "type": "rifleman"},
+    {"name": "Brandt", "type": "gunner"},
+    {"name": "Marek", "type": "engineer"}
+  ],
+  "starts": [
+    {"id": "wood", "name": "The west wood", "text": "In the bushes at the edge of the field, halfway between the two villages.", "hexes": [[9, 14, 0], [8, 13, 0], [8, 15, 0], [9, 15, 0], [7, 13, 0], [7, 14, 0]]}
+  ],
+  "sets": [
+    {
+      "win": {"kind": "take", "place": "lower", "among": ["upper", "lower"], "get_out": true},
+      "enemies": [
+        {"name": "Runner", "type": "enemy_rifleman", "hex": [20, 9], "facing": 2, "route": [[20, 9], [21, 15], [21, 22, 0], [21, 15]], "tells": true, "alarm_post": [22, 23, 3]},
+        {"name": "Clerk", "type": "enemy_rifleman", "hex": [27, 20], "facing": 0, "looks": [0, 3]},
+        {"name": "Gun", "type": "enemy_gunner", "hex": [22, 20], "facing": 3},
+        {"name": "Garden", "type": "enemy_rifleman", "hex": [31, 17], "facing": 2, "route": [[31, 17, 2], [30, 23], [24, 23], [30, 22]], "alarm_post": [29, 22, 3]},
+        {"name": "Chapel", "type": "enemy_rifleman", "hex": [21, 8], "facing": 3},
+        {"name": "Reserve", "type": "enemy_rifleman", "hex": [24, 2], "facing": 3, "role": "reserve"},
+        {"name": "Reserve", "type": "enemy_rifleman", "hex": [28, 3], "facing": 2, "role": "reserve"}
+      ]
+    },
+    {
+      "win": {"kind": "take", "place": "upper", "among": ["upper", "lower"], "get_out": true},
+      "enemies": [
+        {"name": "Runner", "type": "enemy_rifleman", "hex": [21, 22], "facing": 5, "route": [[21, 22], [21, 15], [20, 9, 3], [21, 15]], "tells": true, "alarm_post": [21, 9, 2]},
+        {"name": "Clerk", "type": "enemy_rifleman", "hex": [27, 6], "facing": 3, "looks": [3, 0], "alarm_post": [27, 6, 0]},
+        {"name": "Gun", "type": "enemy_gunner", "hex": [21, 8], "facing": 3},
+        {"name": "Garden", "type": "enemy_rifleman", "hex": [30, 9], "facing": 3, "route": [[30, 9], [24, 9], [30, 8], [28, 3, 3], [28, 3, 3]], "alarm_post": [31, 9, 3]},
+        {"name": "Barn", "type": "enemy_rifleman", "hex": [15, 22], "facing": 3},
+        {"name": "Reserve", "type": "enemy_rifleman", "hex": [36, 26], "facing": 3, "role": "reserve"},
+        {"name": "Reserve", "type": "enemy_rifleman", "hex": [37, 25], "facing": 3, "role": "reserve"}
+      ]
+    }
+  ],
+  "alarm": {"wave": [
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [37, 13], "facing": 3, "goal": [33, 14, 3], "group": "lorry 1"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [37, 14], "facing": 3, "goal": [33, 12, 3], "group": "lorry 1"},
+    {"name": "Lorry", "type": "enemy_gunner", "hex": [36, 13], "facing": 3, "goal": [34, 21, 3], "group": "lorry 2"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [36, 14], "facing": 3, "goal": [33, 22, 3], "group": "lorry 2"}
+  ]}
+}

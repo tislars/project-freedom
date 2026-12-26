@@ -1,0 +1,6 @@
+# Lies in the reeds for eight turns, then goes for the boathouse by itself.
+mission orrin
+seed 1
+set 0
+wait 8
+fight 20

@@ -1,0 +1,51 @@
+# Two shots from the dark field take the gunner at the crossing. While they storm the field we are already in the bushes across the road.
+mission sorrel
+seed 1
+set 1
+turn 1
+  Corin move 28,10
+  Harker towards 27,8
+  Vale towards 27,7
+  Brandt towards 26,8
+  Marek towards 28,9
+turn 2
+  Corin sneak 28,12 ; takedown Track
+  Harker towards 22,8
+  Vale towards 21,8
+  Brandt towards 21,7
+  Marek towards 22,7
+turn 3
+  Harker shoot Post
+  Vale shoot Post
+  Marek towards 20,7
+  Brandt towards 20,8
+  Corin towards 21,6
+turn 4
+  Corin distract 25,9
+  Brandt towards 15,6
+  Marek towards 14,5
+  Vale towards 14,6
+  Harker towards 15,5
+turn 5
+  Marek towards 14,2
+  Vale towards 8,5
+  Brandt towards 8,4
+  Harker towards 9,4
+  Corin towards 13,4
+turn 6
+  Corin distract 16,8
+  Vale towards 0,6
+  Brandt towards 0,5
+  Harker towards 0,7
+  Lena towards 7,3
+  Marek towards 5,4
+turn 7
+  Vale towards 0,6 ; leave
+  Brandt towards 0,5 ; leave
+  Harker towards 0,7 ; leave
+  Marek towards 0,5
+  Lena towards 0,4
+  Corin towards 2,3
+turn 8
+expect won
+expect losses 0

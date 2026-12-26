@@ -1,0 +1,46 @@
+# From the gully: a stone brings the crew, the nest and half the reserve to the wire, and four grenades do the rest. Then Marek walks up the track.
+mission brannock
+seed 1
+start west
+set 0
+turn 1
+  Harker sneak 11,17
+  Vale sneak 11,19
+  Corin sneak 11,18
+  Marek sneak 10,18
+  Brandt sneak 8,18
+  Ansel sneak 7,18
+turn 2
+  Harker sneak 13,18
+  Vale sneak 14,18
+  Marek sneak 12,18
+  Brandt sneak 11,17
+  Ansel sneak 10,17
+  Harker distract 15,16
+turn 3
+  Harker grenades 15,16
+  Vale grenades 15,16
+  Brandt shoot Terrace
+  ? Corin shoot Terrace
+turn 4
+  Harker towards 13,15 ; grenades 13,12
+  Vale towards 13,16 ; grenades 13,12
+  Brandt shoot Wire
+  ? Corin shoot Wire
+  Marek towards 13,17
+turn 5
+  Marek towards 19,12 ; work
+  ? Brandt shoot best
+  ? Corin shoot best
+  ? Harker shoot best
+  ? Vale shoot best
+turn 6
+  Marek towards 13,17
+  ? Harker sneak 11,18
+  ? Vale sneak 11,19
+  ? Corin sneak 10,18
+  ? Brandt sneak 10,17
+  Ansel set_off
+turn 7
+expect won
+expect losses 0

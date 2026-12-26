@@ -1,0 +1,35 @@
+# Everyone who hears the stone walks to the landing. Two grenades later the boathouse stands empty.
+mission orrin
+seed 1
+set 0
+turn 1
+  Corin sneak 32,19 ; observe Nets
+  Marek sneak 33,19
+  Harker sneak 34,18
+  Brandt sneak 35,18
+  Vale sneak 36,18
+turn 2
+  Corin sneak 31,18 ; takedown Nets
+  Harker sneak 30,19
+  Vale sneak 32,19
+  Marek sneak 31,19
+  Brandt towards 33,19
+turn 3
+  Harker sneak 27,19 ; distract 20,20
+  Marek towards 28,18 ; open 27,17
+  Vale sneak 28,19
+  Brandt towards 30,19
+turn 4
+  Harker towards 25,19 ; grenades 20,20
+  Vale towards 26,20 ; grenades 20,20
+  Marek towards 27,15
+  Corin towards 28,19
+turn 5
+  Marek towards 25,17
+  Harker towards 27,19 ; distract 21,18
+turn 6
+  Tess towards 26,15
+  Merrick towards 27,15
+turn 7
+expect won
+expect losses 0

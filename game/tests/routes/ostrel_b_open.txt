@@ -1,0 +1,33 @@
+# Four shots at once from the crops: the gunner and the runner go down in the upper street before anyone has called. Then two men storm the school, and are gone before the lorries come.
+mission ostrel
+seed 1
+set 1
+turn 1
+  Corin sneak 15,14
+  Harker move 14,12
+  Vale move 14,13
+  Brandt move 14,14
+  Marek move 13,14
+turn 2
+  Corin sneak 18,14 ; observe Runner
+  Harker sneak 17,12
+  Vale sneak 18,12
+  Brandt sneak 16,12
+  Marek sneak 15,13
+turn 3
+  Harker shoot Gun
+  Corin shoot Gun
+  Vale shoot Runner
+  Brandt shoot Runner
+turn 4
+  Harker towards 24,6 ; grenades 27,6
+  Vale towards 23,6 ; grenades 27,6
+turn 5
+  Harker towards 26,5
+  ? Brandt shoot best
+turn 6
+  Harker creep 24,4
+  Vale creep 24,5
+turn 7
+expect won
+expect losses 0

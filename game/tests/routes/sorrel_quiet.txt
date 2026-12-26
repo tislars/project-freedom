@@ -1,0 +1,45 @@
+# The hole between the lamps. Corin takes the patrol on the track, five men cross behind the back of the one on the road, and a stone at the crossing turns every head while they go through the barn, where Lena sits.
+mission sorrel
+seed 1
+set 0
+turn 1
+  Corin move 28,10
+  Harker move 26,18
+  Vale move 27,19
+  Brandt move 28,18
+  Marek move 27,18
+turn 2
+  Corin sneak 28,12 ; takedown Track
+  Harker move 19,19
+  Marek move 20,18
+  Vale move 20,20
+  Brandt move 20,19
+turn 3
+  Harker sneak 15,20
+  Marek sneak 15,19
+  Vale sneak 16,20
+  Brandt sneak 16,19
+  Corin move 21,18
+turn 4
+  Harker distract 18,14
+  Marek towards 10,20
+  Vale towards 11,20
+  Brandt towards 11,19
+  Corin sneak 19,18
+turn 5
+  Marek move 2,21
+  Vale move 2,19
+  Lena move 5,21
+  Harker move 7,19
+  Brandt move 4,20
+  Corin move 9,20
+turn 6
+  Marek move 0,21 ; leave
+  Vale move 0,19 ; leave
+  Harker move 0,19 ; leave
+  Brandt move 0,18 ; leave
+  Lena move 0,21 ; leave
+  Corin move 0,21 ; leave
+turn 7
+expect won
+expect losses 0
