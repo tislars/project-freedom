@@ -1,4 +1,4 @@
-# A stone calls four of them out of the light into the dark, next to each other. Two grenades, and the road is open.
+# A stone calls the gunner and the north guard out of the light into the dark, next to each other. Two grenades and two rifles, and the road is open.
 mission sorrel
 seed 1
 set 0
@@ -16,32 +16,28 @@ turn 2
   Marek move 23,19
 turn 3
   Harker distract 21,15
-  Corin move 28,16
+  Corin towards 24,19
 turn 4
   Harker grenades 21,15
   Vale grenades 21,15
-  ? Corin shoot best
-  Brandt towards 21,19
-  Marek towards 20,19
-  Corin towards 21,20
+  Corin shoot South
+  Brandt shoot South
+  Marek towards 22,20
 turn 5
-  Marek move 13,19
-  Vale move 14,20
+  Marek move 14,20
+  Vale move 15,20
   Harker move 15,19
   Brandt towards 16,20
-  Corin move 16,19
+  Corin towards 13,19
 turn 6
   Marek towards 9,20
   Vale towards 9,21
-  Harker distract 15,14
+  Harker distract 15,16
   Brandt towards 11,20
   Corin towards 10,20
 turn 7
-  Corin towards 0,21
   Marek move 0,18 ; leave
   Vale move 1,19
-  Brandt towards 0,19
-  Lena towards 0,21
   Harker towards 6,20
 turn 8
   Vale towards 0,19 ; leave

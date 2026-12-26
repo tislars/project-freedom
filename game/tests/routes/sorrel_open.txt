@@ -30,10 +30,10 @@ turn 5
   Marek towards 10,20
   Harker towards 11,20
   Vale towards 9,21
-  Brandt towards 12,19
+  Brandt towards 12,19 ; distract 17,19
   Corin towards 13,18
 turn 6
-  Harker distract 15,14
+  Harker towards 5,20
   Vale towards 1,18
   Marek towards 1,21
   Brandt towards 5,21

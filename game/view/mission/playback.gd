@@ -699,8 +699,16 @@ func _grenade(e: Dictionary, who: SoldierView) -> void:
 
 func _stone(e: Dictionary, who: SoldierView) -> void:
 	await _go_to([_at(e.from), _at(e.at)])
-	said.emit("%s throws a stone" % screen.called(e.id, true))
+	said.emit(("%s knocks" if e.knock else "%s throws a stone") % screen.called(e.id, true))
 	who.turn(e.facing)
+	if e.knock:
+		who.take("strike")
+		for i in 2:
+			sound.make("drum", 1.9)
+			effects.add("puff", LevelProjection.to_picture(_at(e.at)))
+			await pause(0.2)
+		who.take(screen.rest_pose(e.id))
+		return
 	who.take("throw")
 	await pause(0.12)
 	effects.add("throw", _breast(e.from, 150.0), {"to": LevelProjection.to_picture(_at(e.at)), "life": 0.4})

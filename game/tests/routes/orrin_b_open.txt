@@ -29,12 +29,12 @@ turn 6
   Vale towards 26,16 ; grenades 23,16
 turn 7
   Corin towards 29,20
-  Vale towards 28,19
+  Vale towards 28,19 ; distract 21,20
   Tess towards 26,15
   Harker towards 26,16
   Merrick towards 25,16
 turn 8
-  Harker distract 20,18
+  Harker towards 28,19
 turn 9
 expect won
 expect losses 0
