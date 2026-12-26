@@ -3,7 +3,7 @@
   "win": {"kind": "free", "place": "shed", "among": ["shed", "kiln"], "soldiers": [{"name": "Merrick", "type": "rifleman", "strength": 6, "hex": [14, 18], "facing": 3}, {"name": "Tess", "type": "gunner", "strength": 6, "hex": [14, 19], "facing": 3}]},
   "briefing": "They have taken the tank crew from the ferry to the brickworks at Keldrow. They sit in the kiln or in the south shed, and the man who brings their bread knows which.",
   "goal": "Free the tank crew and get out",
-  "won": "Two days late, and red with brick dust. But they walk with us.",
+  "won": "Two days late, and red with brick dust. They take the hill path home, and we go on.",
   "lost": "The lorry has gone east, and they were on it.",
   "stray": [{"name": "Ivo", "type": "rifleman", "hex": [20, 23], "facing": 3}],
   "soldiers": [
