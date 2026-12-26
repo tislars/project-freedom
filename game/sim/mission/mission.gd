@@ -12,6 +12,7 @@ var setup: Dictionary = {}  ## How it began: "start" and "set", when there was a
 var level_id: String
 var level: Level
 var soldiers: Array[Squad] = []
+var tanks: Array[Squad] = []  ## Those of the soldiers that are a tank, also as a wreck.
 var groups: Dictionary = {}  ## Of the enemy: name -> Group
 var win: Dictionary = {}  ## What has to be done, from its data, see Job. Empty: nothing, and it never ends.
 var job := Job.new()  ## How far that is.
@@ -105,6 +106,8 @@ func add(of_side: int, type: String, hex: int, facing: int = 0, called: String =
 		if SquadType.data.actions[action].has("uses"):
 			s.uses[action] = SquadType.number(action, "uses")
 	soldiers.append(s)
+	if s.type.is_tank:
+		tanks.append(s)
 	return s
 
 
@@ -281,9 +284,9 @@ func ahead(events: Array[Dictionary] = []) -> String:
 	return ""
 
 
-## Whether one soldier has another in view, from where they would stand.
-func sees(a: int, b: int, b_is_low: bool) -> bool:
-	return level.clear(a, b) and not (b_is_low and level.hides(b) and level.distance(a, b) > 1)
+## Whether one soldier has another in view, from where they would stand. `but` is a tank that looks from where it doesn't stand yet.
+func sees(a: int, b: int, b_is_low: bool, but: Squad = null) -> bool:
+	return level.clear(a, b) and not Tank.blocks(self, a, b, but) and not (b_is_low and level.hides(b) and level.distance(a, b) > 1)
 
 
 ## Where a soldier can move to. Nobody can pass a hex where someone stands.
@@ -300,6 +303,7 @@ func reach(soldier: int, shuns: PackedInt32Array = []) -> Reach:
 	for other in soldiers:
 		if other.is_down():
 			taken[other.hex] = 1
+	taken = Tank.take(self, taken)
 	for hex in shuns:
 		taken[hex] = 1
 	var far := 0
@@ -501,6 +505,8 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 		s.group = m.groups.get(one.group)
 		s.id = m.soldiers.size()
 		m.soldiers.append(s)
+		if s.type.is_tank:
+			m.tanks.append(s)
 	return m
 
 
@@ -584,12 +590,12 @@ func look_at(s: Squad, hex: int) -> void:
 ## The nearest hex where nobody is, for someone who comes in.
 func free_hex(near: int) -> int:
 	var taken := soldiers.filter(func(s: Squad) -> bool: return s.is_there()).map(func(s: Squad) -> int: return s.hex)
-	if near not in taken:
+	if near not in taken and Tank.at(self, near) == null:
 		return near
 	var nobody := PackedByteArray()
 	nobody.resize(level.count)
 	for hex in Reach.find(level, near, level.count, 0, nobody).hexes:
-		if hex not in taken:
+		if hex not in taken and Tank.at(self, hex) == null:
 			return hex
 	return near
 
@@ -648,7 +654,7 @@ func _attacked(target: Squad, by: Squad) -> void:
 
 
 func _pin(s: Squad) -> void:
-	if s.pinned or s.is_out():
+	if s.pinned or s.is_out() or s.type.is_tank:
 		return
 	s.pinned = Squad.PINNED
 	s.watching = false

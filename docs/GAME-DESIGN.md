@@ -142,7 +142,7 @@ And what only they can do:
 | **Engineer** makes a way | 10 | 8 | **Charge**, 2 per mission | Place it next to you. In a later turn, set it off from anywhere: 8 on that hex and next to it, 4 one hex further, friends too. Breaks walls | 0, blast 3 |
 | | | | **Open the way** | Open wire, a hedge or a locked door next to you, or cut the telephone. Ready next turn | 0 or 2 |
 
-*Later.* A **tank** fills a street at this scale. It comes first as an enemy: rare, loud, and something to avoid or blow up. A **mortar** has no place in a level this small, but **smoke** may come as a grenade. Their rules are written when they are built.
+*Later.* A **mortar** has no place in a level this small, but **smoke** may come as a grenade. Its rules are written when it is built.
 
 **Close combat is for everyone.** **Lars** asked for it. A scout is done at once, the others need two actions: two of yours in one turn, or one who stays beside him. Leave him, and he wakes, knows that you are there, and calls a turn later. Out cold he sees and hears nothing and doesn't report, so a missed report counts. A shot wakes him. A friend who sees it happen knows, and the preview says so. One who finds him lying there goes to look, as after a stone.
 
@@ -166,7 +166,14 @@ Your units have no overwatch: waiting for the enemy to walk into a shot is what 
 | --- | --- |
 | **Rifleman** | *When* is he alone and looking away? |
 | **Machine gunner**, can suppress | His front is closed. Go round, or pin it first |
-| **Tank**, later | You need a charge. Or avoid it |
+| **Tank** (one, at Brannock) | *Where* will it be? Go past behind it, or blow it up |
+
+**The tank.** You hear it, so you always see where it is and where it drives. Its engine drowns noise 1 and 2 within 5 hexes, for everyone.
+
+- **It fills its hex and the six around it,** also as a wreck. Nobody sees or shoots through it: cover for who is behind it. It drives only where all seven are free, so never into a house, and never over anyone. It stops before who is in its way, and knows him.
+- **It sees and shoots only to its front,** as a machine gunner. Turning takes its whole turn.
+- **Bullets, knives and lanes do nothing to it** (*Armoured*). A charge up to 2 hexes from its middle destroys it, a tripwire it drives over, or a grenade by someone right beside or behind it. So a team without an engineer has a way too.
+- At **?** it drives on. In the alarm it goes to its post. A tank that is gone is a missed report.
 
 ## 7. Stealth and alarm
 
@@ -339,7 +346,7 @@ This is the first version: ten missions made, seven played.
 | **5B The brickworks** (Keldrow) | Free the crew you left at the ferry, from the kiln or the south shed. Observe the man with the bread to learn which |
 | **6A The farm** (Wendrel) | Take the maps from a walled farm. The reserve comes back through one gate |
 | **6B The halt** (Kestrane) | Blow up a train of ammunition. Dark lanes between long rows of wagons, and lit ones beside them. Edda, an engineer, hides in one of them |
-| **7 The road home** (Brannock) | Blow up the guns that close the road |
+| **7 The road home** ([Brannock](missions/brannock.md)) | Blow up the guns that close the road. On one of the two sets of routes a tank guards them |
 
 - **A failed mission changes the road.** The way on is harder, but there is a lost soldier on it who can join you.
 - **Your task force** starts with six and has at most nine: Corin (scout), Harker and Vale (riflemen), Brandt (machine gunner), Marek and Ansel (engineers). For each mission you choose who comes: at least three, and at most one scout. To the mill go Corin, Harker and Brandt.

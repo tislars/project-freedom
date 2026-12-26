@@ -67,6 +67,18 @@ def loop(x, seconds, cross=2.0):
     return out
 
 
+def engine(rng, seconds=1.9):
+    """A diesel that knocks and tracks that squeak, made up here: the only sound without a recording."""
+    x = np.zeros(int((seconds + 0.3) * SR))
+    knock = band(rng.normal(size=SR // 8), 70, 900) * np.exp(-np.arange(SR // 8) / SR * 38)
+    clank = band(rng.normal(size=SR // 14), 1400, 4200) * np.exp(-np.arange(SR // 14) / SR * 70)
+    for part, every, loud in ((knock, 0.052, 1.0), (clank, 0.171, 0.22)):
+        for t in np.arange(0, seconds, every):
+            i = int((t + rng.uniform(0, every / 7)) * SR)
+            x[i:i + len(part)] += part / np.abs(part).max() * loud * rng.uniform(0.7, 1)
+    return fade(x + band(rng.normal(size=len(x)), 90, 500) * 0.5, 0.25, 0.7)
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     rng = np.random.default_rng(3)
@@ -91,6 +103,7 @@ def main():
     save("paper_2", fade(load("snd_close_map.wav", 0.3, 1.4), 0.01, 0.4))
     for i, a in enumerate([0.05, 0.45, 0.85]):
         save(f"pencil_{i + 1}", fade(load("pencil_write.flac", a, a + 0.42), 0.03, 0.15))
+    save("engine_1", engine(np.random.default_rng(5)), -17)
     save("wind_1", loop(load("wind1.wav", 3, 25), 18), -20)
 
 

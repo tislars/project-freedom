@@ -35,6 +35,7 @@ The level is larger than the screen.
 - **Close combat goes there by itself.** *Storm*, *Takedown* and *Knock out* also have a tag on an enemy he can reach first. The bar then says "go there". One tap shows the place and the blow.
 - **A stone or a grenade goes to any hex in range** that he can throw to. Hexes are darker where a *known* enemy hears it or is hit. Elsewhere the bar says *"Nobody you know hears it"*. So the marks never give away an enemy you don't know. A stone on a hex next to him is a *Knock*.
 - **The old hand** has a long coat and a wide hat. A tap says *"The old hand won't leave his post, whatever he hears."*
+- **The tank** is always on the map, with its route's next place as a ghost. A tap on any part of it says what it does, and *Armoured* why a shot can't hurt it. It has no strength bar: it is whole, or it burns.
 - **Trying places is planning.** Tap five places and see where 45% becomes 75% or 100%. This replaces the forecast.
 - **The distance sets the pace.** The near band sneaks, the far band walks. No buttons for it.
 - The game picks the shortest path, or one round what a known enemy sees if that is possible at the same pace. For another way round, go in two turns or tap a nearer place.

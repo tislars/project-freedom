@@ -13,6 +13,7 @@ var reach: int  ## How far it shoots.
 var damage_min: int
 var damage_max: int
 var actions: PackedStringArray
+var is_tank: bool  ## See Tank.
 
 
 static func _load() -> Dictionary:
@@ -27,6 +28,7 @@ static func _load() -> Dictionary:
 		t.damage_min = int(d.damage[0])
 		t.damage_max = int(d.damage[1])
 		t.actions = PackedStringArray(d.actions)
+		t.is_tank = d.get("tank", false)
 		types[t.id] = t
 	return types
 
