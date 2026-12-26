@@ -35,5 +35,13 @@ turn 6
   Tess move 26,16
   Merrick move 25,16
 turn 7
+  Vale towards 36,18
+  Tess towards 34,18
+  Marek towards 35,18
+  Merrick towards 33,18
+turn 8
+  Marek move 33,18
+turn 9
+  Marek move 39,16 ; leave
 expect won
 expect losses 0

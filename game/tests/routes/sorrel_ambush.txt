@@ -43,5 +43,6 @@ turn 8
   Vale towards 0,19 ; leave
   Harker towards 0,19 ; leave
 turn 9
+fight 6
 expect won
 expect losses 0

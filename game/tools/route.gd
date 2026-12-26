@@ -244,7 +244,7 @@ func _expect(words: PackedStringArray) -> void:
 
 
 func _end_turn() -> void:
-	if _acts == 0:
+	if _acts == 0 and not (m.job.state == "done" and Job.gets_out(m)):  # Then walking is all there is to do.
 		idle.append(m.turn)
 	_acts = 0
 	story.append("  -- the enemy")
@@ -322,7 +322,7 @@ func _note(events: Array[Dictionary]) -> void:
 			"down":
 				downs += 1
 				story.append("     %s is down" % _who(e.id))
-			"pinned", "out", "exposed", "hidden", "home", "freed", "ready", "call", "rescued":
+			"pinned", "out", "exposed", "hidden", "home", "freed", "ready", "call", "rescued", "too_near":
 				story.append("     %s: %s" % [_who(e.get("target", e.id)), e.kind])
 			"suppress", "storm", "takedown", "knock_out", "cold", "woke", "grenade", "stone", "lane_fires", "blast", "work", "lane":
 				if e.get("id", -1) < 0 or m.soldiers[e.id].side == Squad.THEIRS or story.is_empty() or not story[-1].begins_with("  " + m.soldiers[e.id].name):

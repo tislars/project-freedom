@@ -42,5 +42,6 @@ turn 7
   ? Ansel towards 24,24
   ? Corin towards 26,26
 turn 8
+fight 12
 expect won
 expect losses 0

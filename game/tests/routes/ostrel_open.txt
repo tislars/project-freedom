@@ -35,5 +35,6 @@ turn 6
   Vale towards 17,24
   Marek towards 17,24
 turn 7
+fight 12
 expect won
 expect losses 0

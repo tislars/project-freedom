@@ -27,5 +27,6 @@ turn 6
 turn 7
   Vale creep 14,13
 turn 8
+fight 12
 expect won
 expect losses 0
