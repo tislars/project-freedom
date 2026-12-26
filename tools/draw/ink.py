@@ -45,10 +45,10 @@ def differs(a, t=1e-4):
 
 
 def lamplight(pos, lamps, walls):
-    """Two rings of light round each lamp, that stop at walls."""
+    """Two rings of light round each lamp and in front of each lit window, that stop at walls. A lamp is x, y and how far it reaches."""
     glow = np.zeros(pos.shape[:2], 'f'); X, Y = pos[..., 0], pos[..., 1]
-    for x, y in lamps:
-        d = np.hypot(X - x, Y - y); near = d < 5.2
+    for x, y, far in lamps:
+        d = np.hypot(X - x, Y - y); near = d < far
         if not near.any(): continue
         turn = np.linspace(-math.pi, math.pi, 1441); limit = np.full(len(turn), 99.)
         for (ax, ay), (bx, by) in walls:
@@ -57,7 +57,7 @@ def lamplight(pos, lamps, walls):
             t = (fx * -ey + fy * ex) / det; s = (dx * fy - dy * fx) / det
             limit = np.where((t > 0) & (s >= 0) & (s <= 1), np.minimum(limit, t), limit)
         q = np.where(near & (d < np.interp(np.arctan2(Y - y, X - x), turn, limit) + .02), d, 99)
-        glow = np.maximum(glow, (q < 5.2) * .5 + (q < 2.9) * .5)
+        glow = np.maximum(glow, (q < far) * .5 + (q < far * .56) * .5)
     return glow
 
 
