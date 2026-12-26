@@ -168,6 +168,40 @@ func test_what_makes_it_know_at_once() -> void:
 	same([witness.group.mark, other.group.mark], ["!", ""], "who sees him fall knows")
 
 
+func test_a_man_of_his_own_group_has_to_see_it_too() -> void:
+	for facing: int in [3, 0]:  # He looks away, or at his friend.
+		var m := fresh()
+		var s := ours(m, "scout", 15, 7)
+		var guard := theirs(m, "enemy_rifleman", 14, 7, 3, "pair")
+		var friend := theirs(m, "enemy_rifleman", 9, 7, facing, "pair")
+		m.look_round()
+		var plan := m.preview(s.id, "takedown", guard.id)
+		if facing == 0:
+			m._fall(guard)
+		else:
+			same([plan.problem, Array(plan.seen_by)], ["", []], "nobody sees it")
+			m.act(s.id, "takedown", guard.id)
+		same(friend.group.mark, "!" if facing == 0 else "", "facing %d" % facing)
+
+
+func test_the_preview_says_who_would_see_him_fall() -> void:
+	var m := fresh()
+	var s := ours(m, "scout", 15, 7)
+	var guard := theirs(m, "enemy_rifleman", 13, 7)
+	var witness := theirs(m, "enemy_rifleman", 5, 7, 0)
+	theirs(m, "enemy_rifleman", 5, 10, 3)
+	m.look_round()
+	var plan := m.preview(s.id, "takedown", guard.id, m.level.at(14, 8))
+	same([plan.problem, Array(plan.seen_by)], ["", [witness.id]], "who looks that way, and not who looks elsewhere")
+	same(Array(m.preview(s.id, "move", m.level.at(14, 8)).seen_by), [], "going there is no fall")
+	witness.spotted = false
+	same(Array(m.preview(s.id, "takedown", guard.id, m.level.at(14, 8)).seen_by), [], "nor does it tell of one you don't know")
+	m.look_round()
+	m.move(s.id, m.level.at(14, 8))
+	m.act(s.id, "takedown", guard.id)
+	same([guard.is_out(), witness.group.mark], [true, "!"], "and so it goes")
+
+
 func test_who_finds_you_in_its_own_turn_waits_with_shooting() -> void:
 	var m := fresh()
 	var s := ours(m, "rifleman", 5, 7)

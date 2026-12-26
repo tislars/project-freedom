@@ -27,7 +27,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `places(id, action, from = -1)` | For actions on the ground: the targets that make sense. `"grenades"` and `"distract"`: every hex in range that he can throw to, also where nobody known is. `"lane"`: each lane that can lie there. `"charge"` and `"open"`: hexes next to him. `"set_off"`: the hexes of charges that can go off. `"work"` and `"leave"`: his own hex |
 | `touching(id, action, from = -1)` | For `"grenades"` and `"distract"`: the `places()` where an enemy you know is hit or hears it |
 | `lane_target(hex, direction)` | The target of a lane that starts on a hex. `Plans.lane_hexes(m, target)` gives its 6 hexes |
-| `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats, hidden, noise, hears, eyes`. For `"move"` the target is the hex |
+| `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats, hidden, noise, hears, seen_by, eyes`. For `"move"` the target is the hex |
 | `known(side)` | Who that side knows of and is still in the fight. **Draw only these enemies** |
 | `rooms(id = -1, hex = -1)` | The houses your side looks into, as if he stood on `hex` when you give one: `house`, and `unseen`, its hexes that nobody sees |
 | `within_reach(id, action)` | For `storm`, `takedown` and `knock_out`: whom he can do it to if he moves first, and from where, enemy id -> hex |
@@ -57,6 +57,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 
 - `hidden`: 1 when he is hidden on that hex, before he acts. `eyes`: each step in red, `at, id, sees` (1 sees him, 0 notices something).
 - `noise`: up to two of `level, at, reach`, one for the move and one for the action. `hears`: the known enemies that hear it.
+- `seen_by`: the known enemies who will see their friend fall, for `takedown`, `knock_out`, `storm` and `knife`. They get a **!**. Not those who have one.
 
 ## Do: returns a list of events
 
@@ -137,7 +138,7 @@ For the screen it also has `briefing` (the job in one sentence), `goal` (the sam
 
 - An enemy can have `route`, its stops as [column, row] or [column, row, facing], one for each turn, starting where it stands. Or `looks`, a facing for each turn. After the last comes the first.
 - `"stays": true` makes a rifleman an old hand, who never leaves his post (ADR-070). He can have `looks`, but no `route` and no `role`. At most two in a set.
-- Enemies with the same `group` share what they notice.
+- Enemies with the same `group` share what they notice. When one of them falls, the others only know it if one of them sees it.
 - `"alarm": {}`: the enemy calls, reports, misses who is gone and has an alarm. Without it each group is on its own. `"alarm": {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group"}]}` are the reinforcements: they appear on `hex` and go to `goal`. On a level with a `telephone` only while it works. With `"role": "reserve"` one comes looking for you instead. `"wave_in"`: how many turns after the call, `alarm.wave` of units.json if not given. `"signs": 1` starts suspicious, `"early": 1` brings the reinforcements a turn sooner. The campaign adds these two after a rest.
 - An enemy with `"role": "reserve"` searches and attacks. A patrol with `"alarm_post": [column, row, facing]` goes there in the alarm, without one it stays where it is.
 - `"open": true`: everyone knows everyone from the start, and nobody can hide.
@@ -189,4 +190,4 @@ expect losses 0
 
 `game/tools/route.sh halden_quiet maps` tells the whole story, with a map in letters for each turn. Also what your side doesn't know, because it is for making missions. `seed=8` tries another seed, `seeds=20` gives one line for each of 20.
 
-**Playing by text, as a player sees it.** `game/tools/route.sh /path/to/my.txt maps known` plays a file from anywhere, and tells and draws only what your side knows. `ask Corin` lists his reach, actions and targets. `ask Corin move 9,8`, `ask Corin shoot #5` and `ask Corin takedown #5 9,8` (from there) tell what the first tap would show, and change nothing. Add a turn, play again, and read on: with the same seed the start stays the same.
+**Playing by text, as a player sees it.** `game/tools/route.sh /path/to/my.txt maps known` plays a file from anywhere, and tells and draws only what your side knows. `ask Corin` lists his reach, actions and targets. `ask Corin move 9,8`, `ask Corin shoot #5` and `ask Corin takedown #5 9,8` (from there) tell what the first tap would show, and change nothing. It also warns, as the screen does, of who comes by in the enemy's turn. Add a turn, play again, and read on: with the same seed the start stays the same.

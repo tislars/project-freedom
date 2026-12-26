@@ -950,6 +950,8 @@ func _show_target(s: Squad) -> void:
 		bar.line = MissionWords.cut_line(mission, action) if plan.has("telephone") else "It hits nobody you know. Tap again to throw."
 	elif action == "open" and plan.has("telephone"):
 		bar.line = MissionWords.cut_line(mission, action)
+	elif not plan.seen_by.is_empty() and friends.is_empty():
+		bar.line = "%s him fall, and will know. Tap again to do it anyway." % ("%s sees" % called(plan.seen_by[0], true) if plan.seen_by.size() == 1 else "%d of them see" % plan.seen_by.size())
 	if action == "rescue":
 		bar.line = "Nobody shoots at %s until your next turn, but a second time down he is lost. Tap again to rescue him." % mission.soldiers[target].name
 

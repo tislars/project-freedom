@@ -40,6 +40,7 @@ func play() -> void:
 
 func play_stealth() -> void:
 	await _silent()
+	await _seen_falling()
 	await _into_the_red()
 	await _nothing_unknown()
 	await _knock()
@@ -550,6 +551,18 @@ func _silent() -> void:
 	check(s.mission.soldiers[1].is_out() and s.mission.is_hidden(0) and s.shown[2].mark == "", "he is out, and nobody knows")
 	check(not ("rifles" in s.sound.made or "mg" in s.sound.made or "burst" in s.sound.made), "no shot was heard")
 	await picture("silence")
+
+
+## The same, but a friend of his looks that way. The preview says so.
+func _seen_falling() -> void:
+	await scene([["scout", 13, 18, 0, "Corin"], ["enemy_rifleman", 17, 18, 0], ["enemy_rifleman", 25, 18, 3]], 9)
+	await choose(0)
+	await f.tap(f.hex_at(spot(16, 18)))
+	await f.wait(0.4)
+	await f.press(s.bar.actions["takedown"])
+	await f.wait(0.35)
+	check(s.target == 1 and Array(s.plan.seen_by) == [2] and "sees him fall" in s.bar.line, "the line says who will see him fall: " + s.bar.line)
+	await picture("seen-falling")
 
 
 ## On purpose into the red. The preview says who sees him, and that is what happens.
