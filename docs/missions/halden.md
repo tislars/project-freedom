@@ -21,6 +21,7 @@ The first full mission. Level `game/data/levels/halden.json` (40 × 30 hexes), m
 | Inn | In by the east door, out over the square. Its window looks at the bridge |
 | Reeds along the bank | Hiding places on both sides of the bridge |
 | Road | The shortest way, and everybody looks at it. Reinforcements come along it from both ends |
+| Telephone, (20,12) | On the square, between the church and the inn. It calls the lorries |
 
 ## The enemy: 8 groups, two sets
 
@@ -38,21 +39,27 @@ The seed decides which set you meet. *Play another way* takes the other one.
 
 They report every 4 turns. A missing group draws the reserve to where it last reported. Six turns after an alarm two lorries come. The one from the east brings a machine gun and a rifle group to the bridge. The one from the west brings two rifle groups who come looking for you.
 
+**The telephone** stands in the open, next to a group of the reserve in the first set, and the street patrol comes past it. From the north wood the engineer can reach it on turn 4, between the church and the inn. He cuts it in silence, and it is dead on turn 5. A grenade from the corner of the church does it at once, but then the alarm sounds. From the south you have to cross the road.
+
 ## The ways that are tested
 
-`game/tests/routes/halden_*.txt` for the first set, `halden_b_*.txt` for the second. A test plays each of them with one seed. The numbers here are the averages over 40 seeds. In the ambush ways a simple commander plays on after the first turns, in the second open way it plays everything. Nobody has played them by hand yet.
+`game/tests/routes/halden_*.txt` for the first set, `halden_b_*.txt` for the second. A test plays each of them with one seed. The numbers here are the averages over 40 seeds, and 60 for the telephone. In the ambush ways a simple commander plays on after the first turns, in the second open way it plays everything. Nobody has played them by hand yet.
 
 | Way | Won | Turns | Lost |
 | --- | --- | --- | --- |
 | **Quiet,** from the south | 40 of 40 | 7 | 0 |
 | **Ambush,** from the north | 38 of 40 | 11.4 | 1.1 |
 | **Open,** from the south | 40 of 40 | 9.8 | 0.6 |
+| **Telephone,** from the north, with a grenade | 59 of 60 | 12.3 | 1.1 |
+| The same, but a shot instead of the grenade | 60 of 60 | 11.2 | 0.6 |
 | *Lying in wait* | 38 of 40 | 17.7 | 0.7 |
 | *Lying still* | 29 of 40 | 19.7 | 2.2 |
 | *Only waiting* | 0 of 40 | | 5 |
 | **Quiet,** second set, from the north | 40 of 40 | 7 | 0 |
 | **Ambush,** second set, from the south | 40 of 40 | 9.3 | 0.5 |
 | **Open,** second set, from the south | 39 of 40 | 7.6 | 0.9 |
+| **Telephone,** second set, from the north, cut | 52 of 60 | 12.1 | 1.7 |
+| The same without cutting it | 45 of 60 | 12.6 | 2.4 |
 | *Lying in wait,* second set | 36 of 40 | 17.1 | 1.5 |
 | *Lying still,* second set | 33 of 40 | 19.1 | 1.7 |
 | *Only waiting,* second set | 0 of 40 | | 5 |
@@ -66,3 +73,9 @@ Turns are those of the missions that were won. *Only waiting* stays put for nine
 **Quiet, first set.** T2: Corin takes the guard at the hedge. T4: he is missed, and the reserve goes there, while you slip through the boathouse. T5: Corin takes the patrol on the bank. T6: he takes the guard on the bridge, and Marek places the charge. T7: all of them come up under the bank, 8 hexes clear of the patrols, and then blow it.
 
 **Quiet, second set.** T2: Corin takes the guard in the orchard. The reserve goes there, while you follow the hedge to the river. T5: Corin takes the gun inside the inn. T6: Harker storms the bridge guard, Marek places the charge. T7: everyone gets behind the inn, and then blow it. The bank patrol comes, but nobody is there any more.
+
+So cutting it in silence pays. The grenade doesn't in the first set: the lorries come six turns after the alarm, when most of the fight is over, and Harker stands exposed for it.
+
+**Telephone, first set.** T3: Corin takes the patrol in the orchard. T5: Marek and Vale shoot the reserve that comes to look, and Harker throws a grenade at the telephone from beside the church. The alarm sounds, and no lorry comes.
+
+**Telephone, second set.** T2: Corin takes the guard in the orchard. T4: Marek sneaks past the church and cuts the telephone, while the reserve looks for the guard. T5: shoot them.

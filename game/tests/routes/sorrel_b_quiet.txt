@@ -1,4 +1,4 @@
-# This time the hole in the north is open. Four men cross behind the patrol and find Lena in the bushes, a stone turns every head, and Corin slips away on his own.
+# This time the hole in the north is open. Four men cross behind the patrol and find Lena in the bushes. A stone turns the road, and Vale knocks out the guard in the field when he looks away.
 mission sorrel
 seed 1
 set 1
@@ -15,28 +15,31 @@ turn 2
   Vale towards 20,6
   Marek towards 21,7
 turn 3
-  Brandt sneak 16,6
   Harker towards 14,6
-  Marek towards 15,6
+  Marek towards 15,4
   Vale towards 14,5
+  Brandt towards 15,5
   Corin towards 21,8
 turn 4
-  Harker distract 17,6
-  Marek towards 14,2
-  Vale towards 9,5
-  Brandt towards 9,6
+  Harker distract 19,7
+  Marek towards 15,2
+  Corin sneak 22,5
 turn 5
-  Marek towards 5,4
-  Lena towards 9,3
-  Vale towards 1,6
-  Brandt towards 2,6
+  Vale sneak 11,3 ; knock_out Field
+  Marek towards 9,1
   Harker towards 7,5
+  Brandt towards 12,2
+  Lena towards 9,2
 turn 6
-  Vale move 0,6 ; leave
-  Brandt move 0,7 ; leave
-  Marek towards 0,5 ; leave
-  Harker towards 0,5
-  Lena towards 0,5
+  Marek towards 6,4
+  Harker towards 0,6 ; leave
+  Vale knock_out Field
+  Lena towards 2,2
+  Brandt towards 5,3
 turn 7
+  Marek towards 0,4 ; leave
+  Lena towards 0,5 ; leave
+  Brandt towards 0,6 ; leave
+turn 8
 expect won
 expect losses 0

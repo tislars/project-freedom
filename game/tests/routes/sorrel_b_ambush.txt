@@ -30,20 +30,24 @@ turn 5
   Corin towards 14,4
   Lena towards 8,3
 turn 6
-  Marek towards 5,5
-  Vale towards 6,5
+  Vale towards 13,5 ; shoot Field
+  Marek move 13,4
+  ? Marek shoot Field
+  Lena towards 2,4
   Harker distract 18,8
   Brandt towards 8,5
 turn 7
-  Marek towards 0,5 ; leave
-  Vale towards 0,6 ; leave
+  Lena towards 0,4 ; leave
+  Marek towards 4,5
+  Vale towards 4,6
   Corin towards 0,4
   Harker towards 6,5
   Brandt towards 0,7
-  Lena towards 0,4
 turn 8
   Corin towards 0,4 ; leave
+  Marek towards 0,5 ; leave
   Brandt towards 0,7 ; leave
+  Vale towards 0,6 ; leave
   Harker towards 0,6
 turn 9
 fight 6

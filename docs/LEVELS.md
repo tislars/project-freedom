@@ -43,6 +43,7 @@ One file per level, `game/data/levels/<name>.json`. **The rules and the drawing 
 | `things` | `crates`, `well`, `rock`, `bricks` (a pile) | heavy cover, nobody stands on it |
 | | `gun`, with `"turn"`: where it points in degrees, 0 east, 90 south, only for the drawing | heavy cover, nobody stands on it |
 | | `tree`, `cart`, `barrel`, `table`, `shells` | light cover, nobody stands on it |
+| | `telephone`, at most one, and outside | light cover, nobody stands on it. While it works the alarm brings reinforcements. Without one on the level it always does |
 | | `lamp` | light at night, 520 far. Otherwise only to look at |
 | | `sign`, `bench`, `wheel` (of a mill, on its east wall over the water), `ferry` (on the water) | only to look at |
 

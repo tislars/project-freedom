@@ -169,6 +169,12 @@ def thing(m, t):
         m.box((x + .2, y + .05, .93), (.34, .26, .16), 'white'); m.box((x - .3, y - .1, .90), (.16, .16, .12), 'ink')
     elif kind == 'bench': m.box((x, y, .45), (1.5, .42, .10), 'wood'); [m.box((x + dx, y, .2), (.10, .36, .4), 'wood') for dx in (-.6, .6)]
     elif kind == 'lamp': m.tube(p, p + V((0, 0, 3.7)), .11, .09, 'ink', 6); m.loft([(p + V((0, 0, z)), V((1, 0, 0)), V((0, 1, 0)), q, q) for q, z in ((.16, 3.6), (.40, 3.95), (.40, 4.05), (.12, 4.35))], 'lamp', 6)
+    elif kind == 'telephone':    # a pole with four wires, and the box they call from on its south side
+        m.tube(p, p + V((0, 0, 4.7)), .13, .10, 'wood', 7); m.box((x, y, 4.25), (1.7, .12, .14), 'wood', r=.3); m.box((x, y, 3.85), (1.1, .12, .12), 'wood', r=.4)
+        for dx, z in ((-.75, 4.32), (-.40, 4.32), (.40, 4.32), (.75, 4.32), (-.45, 3.91), (.45, 3.91)): m.tube((x + dx, y, z), (x + dx, y, z + .20), .07, .05, 'white', 6)
+        m.box((x, y - .30, 1.42), (.72, .42, .92), 'ink', r=.4); m.box((x, y - .53, 1.40), (.54, .05, .70), 'white', r=.3); m.box((x, y - .34, 1.95), (.92, .62, .10), 'roof', r=.6)
+        m.tube((x - .14, y - .60, 1.20), (x - .14, y - .60, 1.62), .06, .06, 'ink', 6); m.box((x + .12, y - .58, 1.48), (.20, .05, .20), 'ink', r=.2)
+        m.beam((x - .06, y, 4.1), (x - 1.4, y + 1.0, 0), .035, .035, 'ink', r=.5)
     elif kind == 'sign': m.tube(p, p + V((0, 0, 2.1)), .07, .06, 'ink', 6); m.box((x + .35, y - .06, 1.85), (1.15, .08, .34), 'wood'); m.box((x - .25, y - .06, 1.45), (.95, .08, .30), 'wood')
     elif kind == 'wheel':    # of a mill, against an east wall
         c = p + V((.62, 0, 1.15)); n = 12; at = lambda i, q, dx: c + V((dx, q * math.cos(math.tau * i / n), q * math.sin(math.tau * i / n)))

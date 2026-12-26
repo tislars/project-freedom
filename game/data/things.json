@@ -29,6 +29,7 @@
     "table": {"stand": false, "cover": "light", "words": "behind a table"},
     "gun": {"stand": false, "cover": "heavy", "words": "behind a gun"},
     "shells": {"stand": false, "cover": "light", "words": "behind the shells"},
+    "telephone": {"stand": false, "cover": "light", "words": "behind the telephone"},
     "lamp": {}, "sign": {}, "bench": {}, "wheel": {}, "ferry": {}
   }
 }
