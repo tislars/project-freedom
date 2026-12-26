@@ -1,6 +1,6 @@
 # Out of the wagons: the man in the lane goes quietly, and then everyone fires from the dark at once.
 mission kestrane
-seed 1
+seed 4
 set 0
 start west
 turn 1

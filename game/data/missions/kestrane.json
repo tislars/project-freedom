@@ -14,7 +14,7 @@
   ],
   "starts": [
     {"id": "west", "name": "The cutting in the west", "text": "Along the wagons. Behind them no lamp reaches.", "hexes": [[3, 12, 0], [1, 11, 0], [1, 12, 0], [2, 11, 0], [2, 12, 0]]},
-    {"id": "north", "name": "The hill in the north", "text": "Down to the platform, and across the rails between two lamps.", "hexes": [[33, 2, 2], [32, 2, 2], [33, 1, 2], [34, 1, 2], [34, 2, 2]]}
+    {"id": "north", "name": "The hill in the north", "text": "Across the rails between two lamps. Be quiet: the reserve sleeps in the station.", "hexes": [[33, 2, 2], [32, 2, 2], [33, 1, 2], [34, 1, 2], [34, 2, 2]]}
   ],
   "sets": [
     {
@@ -47,9 +47,9 @@
     }
   ],
   "alarm": {"wave": [
-    {"name": "Railcar", "type": "enemy_rifleman", "hex": [39, 12], "facing": 3, "goal": [21, 17, 3], "group": "railcar 1"},
-    {"name": "Railcar", "type": "enemy_rifleman", "hex": [39, 13], "facing": 3, "goal": [25, 19, 2], "group": "railcar 1"},
-    {"name": "Railcar", "type": "enemy_gunner", "hex": [38, 12], "facing": 3, "goal": [20, 19, 3], "group": "railcar 2"},
-    {"name": "Railcar", "type": "enemy_rifleman", "hex": [38, 13], "facing": 3, "goal": [24, 13, 4], "group": "railcar 2"}
+    {"name": "Railcar", "type": "enemy_gunner", "hex": [39, 12], "facing": 3, "goal": [25, 17, 3], "group": "railcar"},
+    {"name": "Railcar", "type": "enemy_rifleman", "hex": [39, 14], "facing": 3, "goal": [26, 19, 3], "group": "railcar"},
+    {"name": "Patrol", "type": "enemy_rifleman", "hex": [20, 0], "facing": 2, "goal": [20, 14, 1], "group": "patrol", "role": "reserve"},
+    {"name": "Patrol", "type": "enemy_rifleman", "hex": [19, 2], "facing": 2, "goal": [16, 16, 1], "group": "patrol", "role": "reserve"}
   ]}
 }

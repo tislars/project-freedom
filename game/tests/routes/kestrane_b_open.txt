@@ -1,6 +1,6 @@
-# Straight along the lit side of the trucks.
+# Straight along the trucks, to a machine gun that looks the other way half the time.
 mission kestrane
-seed 5
+seed 3
 set 1
 start west
 fight 16

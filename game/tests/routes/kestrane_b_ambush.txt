@@ -1,4 +1,4 @@
-# Marek lays the charge unseen, and the others open fire from behind the trucks to get everybody out.
+# Marek lays the charge unseen, and from the dark at the end of the track everyone fires at once.
 mission kestrane
 seed 1
 set 1
@@ -35,5 +35,10 @@ turn 5
 turn 6
   Corin sneak 23,17
   Marek sneak 24,17 ; work
+turn 7
+  Vale creep 31,16
+  Marek towards 29,17
+  Corin sneak 27,17 ; observe Road
+  Edda sneak 26,17
 fight 20
 expect won

@@ -1,6 +1,6 @@
 # Lies still in the cutting for eight turns, then goes for the ammunition by itself.
 mission kestrane
-seed 1
+seed 4
 set 1
 wait 8
 fight 20

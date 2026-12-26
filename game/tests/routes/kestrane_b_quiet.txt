@@ -42,12 +42,11 @@ turn 7
   Edda sneak 26,17
 turn 8
   Harker towards 31,22
-  Vale towards 32,22
   Brandt towards 33,22
-  Marek set_off
-  Marek towards 31,22
-  Corin towards 30,22
+  Marek towards 30,22
+  Corin towards 29,22
   Edda towards 30,17
+  Vale towards 32,22 ; set_off
 turn 9
   Harker towards 31,26
   Marek towards 31,26

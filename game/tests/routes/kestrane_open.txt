@@ -1,7 +1,7 @@
-# Straight down the hill, over the platform and across the rails.
+# Out of the cutting and straight along the lit side of the trucks.
 mission kestrane
-seed 4
+seed 1
 set 0
-start north
+start west
 fight 16
 expect won
