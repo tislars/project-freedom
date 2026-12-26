@@ -51,23 +51,97 @@ func test_knife() -> void:
 	same(m.preview(0, "knife", 2).problem, "Not hidden", "never in his red")
 
 
-func test_a_hidden_body_is_not_found() -> void:
-	for hidden in 2:
-		var m := fresh("scout", "stow")
-		var other := m.add(Squad.THEIRS, "enemy_rifleman", m.level.at(16, 5), 3)
+func test_who_is_pulled_in_lies_with_the_scout() -> void:
+	for action: String in ["takedown", "pull"]:
+		var m := fresh("scout", "pull")
 		m.soldiers[0].hex = m.level.at(11, 5)
-		same(m.preview(0, "stow", m.level.at(12, 5)).problem, "No body", "he is alive")
-		m.soldiers[2].strength = 0
-		m.groups[m.soldiers[2].group.name].mark = ""
-		same(Array(m.places(0, "stow")), [m.level.at(12, 5)], "now there is one")
-		if hidden == 1:
-			same(m.act(0, "stow", m.level.at(12, 5))[0].body, 2, "told")
-			same(m.places(0, "stow").size(), 0, "only once")
-			goes_through_json(m)
-		m.soldiers[0].hex = m.level.at(0, 0)
-		m.soldiers[1].hex = m.level.at(0, 1)
+		var to := m.level.at(11 if action == "pull" else 12, 5)
+		var shown := m.preview(0, action, 2)
+		same([shown.problem, shown.chance, shown.min, shown.get("lies", -1)], ["", 100, 6, to if action == "pull" else -1], action + ": the preview says where he will lie")
+		same(shown.noise.map(func(n: Dictionary) -> int: return n.level), [1] if action == "pull" else [], "only the pull is heard")
+		same(shown.hears, [], "and not by him")
+		var events := m.act(0, action, 2)
+		same(kinds(events).slice(0, 3), [action, "hurt", "out"], "he falls")
+		same([m.soldiers[2].hex, "dragged" in kinds(events), m.soldiers[0].exposed], [to, action == "pull", false], "and lies there")
+		goes_through_json(m)
+
+
+## Corin is in a house at (6,5) and a guard stands right outside, at (5,5), with his back to him.
+static func inside(opening: String) -> Mission:
+	var house := {"id": "house", "x": 1000, "y": 567, "w": 640, "d": 417, "doors": [{"side": "e", "at": 208}]}
+	house[opening] = house.get(opening, []) + [{"side": "w", "at": 208}]
+	var m := fresh("scout", "pull", {"houses": [house]}, 3)
+	m.soldiers[0].hex = m.level.at(6, 5)
+	m.soldiers[1].hex = m.level.at(23, 0)
+	m.soldiers[2].hex = m.level.at(5, 5)
+	return m
+
+
+func test_a_body_is_found_where_it_lies() -> void:
+	for action: String in ["takedown", "pull"]:
+		var m := inside("doors")
+		m.look_round()
+		yes(not m.act(0, action, 2).is_empty(), action)
+		var other := m.add(Squad.THEIRS, "enemy_rifleman", m.level.at(5, 11), 4)  # He sees where the guard stood, and not into the house.
 		m.end_turn()
-		same(other.group.mark, "" if hidden == 1 else "?", "hidden %d" % hidden)
+		same(other.group.mark, "?" if action == "takedown" else "", action + ": found only when he lies where he stood")
+
+
+func test_a_friend_who_looks_sees_him_go() -> void:
+	var m := inside("windows")
+	var other := m.add(Squad.THEIRS, "enemy_rifleman", m.level.at(5, 11), 4)
+	var away := m.add(Squad.THEIRS, "enemy_rifleman", m.level.at(7, 11), 1)
+	m.look_round()
+	same(Array(m.preview(0, "pull", 2).seen_by), [other.id], "the preview warns")
+	m.act(0, "pull", 2)
+	same([other.group.mark, away.group.mark, m.soldiers[2].hex], ["!", "", m.level.at(6, 5)], "and he knows, the other doesn't")
+
+
+func test_pulled_through_a_window() -> void:
+	for kind: String in ["windows", "doors", "locked", "wall"]:
+		var side := {"side": "w", "at": 208}
+		var house := {"id": "house", "x": 1000, "y": 567, "w": 640, "d": 417, "doors": [{"side": "e", "at": 208}]}
+		if kind == "windows":
+			house.windows = [side]
+		elif kind == "doors":
+			house.doors.append(side)
+		elif kind == "locked":
+			house.doors.append({"side": "w", "at": 208, "locked": true})
+		var m := fresh("scout", "pull", {"houses": [house]})
+		m.soldiers[2].hex = m.level.at(6, 5)
+		m.look_round()
+		if kind not in ["windows", "doors"]:
+			same(m.preview(0, "pull", 2).problem, "No target" if not m.soldiers[2].spotted else "Not near", kind)
+			continue
+		same([m.preview(0, "takedown", 2).problem, m.preview(0, "pull", 2).problem], ["Not near" if kind == "windows" else "", ""], kind)
+		m.act(0, "pull", 2)
+		same([m.soldiers[2].is_out(), m.soldiers[2].hex, m.level.house[m.soldiers[2].hex]], [true, m.level.at(5, 5), -1], "he lies outside")
+
+
+func test_he_goes_to_the_window_first() -> void:
+	var m := fresh("scout", "pull", {"houses": [{"id": "house", "x": 1000, "y": 567, "w": 640, "d": 417, "doors": [{"side": "e", "at": 208}], "windows": [{"side": "w", "at": 208}]}]})
+	m.soldiers[2].hex = m.level.at(6, 5)
+	m.soldiers[1].hex = m.level.at(0, 0)
+	m.look_round()
+	m.soldiers[0].hex = m.level.at(3, 5)
+	same([m.within_reach(0, "pull"), m.within_reach(0, "takedown").has(2)], [{2: m.level.at(5, 5)}, false], "under the window, where a takedown can't")
+	same(m.preview(0, "pull", 2, m.level.at(5, 5)).lies, m.level.at(5, 5), "and there he will lie")
+
+
+func test_who_hid_bodies_pulls_them_in_now() -> void:
+	same(Soldier.from_dict({"name": "Corin", "type": "scout", "skill": "stow", "missions": 3, "wounded": false}).skill, "pull", "an old save has the new skill")
+	var c := Campaign.fresh(5)
+	c.begin(c.briefing().proposed)
+	var d: Dictionary = JSON.parse_string(JSON.stringify(c.to_dict()))
+	d.team[0].skill = "stow"
+	d.mission.version = 5  # Halfway a mission by the old rules.
+	d.mission.soldiers[0].skill = "stow"
+	d.mission.soldiers[-1].stowed = true
+	yes(Campaign.fits(d), "it can still be read")
+	var back := Campaign.from_dict(d)
+	same([back.mission, back.roster()[0].skill], [null, "pull"], "the mission begins again from its briefing, and he has the new skill")
+	back.begin(back.briefing().proposed)
+	yes(back.mission.soldiers[0].can("pull"), "and can use it")
 
 
 func test_climb() -> void:

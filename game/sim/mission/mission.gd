@@ -4,7 +4,7 @@ extends RefCounted
 ## Each action returns what happened, as events that a screen plays one after another (docs/MISSION-API.md). An action that isn't allowed returns none and changes nothing.
 ## What an action would do is worked out in Plans, and what the enemy does in Guards.
 
-const VERSION := 5  ## One more when a saved mission can no longer be read as it is.
+const VERSION := 6  ## One more when a saved mission can no longer be read as it is.
 
 var id: String  ## Its file in data/missions/.
 var name: String
@@ -340,7 +340,7 @@ func within_reach(soldier: int, action: String) -> Dictionary:
 	for other in foes(s):
 		for pace: String in ["sneak", "walk"]:
 			for hex in way.hexes:
-				if not found.has(other.id) and way.pace(hex) == pace and level.is_next(hex, other.hex) and Plans.of(self, s, action, other.id, hex).problem == "":
+				if not found.has(other.id) and way.pace(hex) == pace and level.distance(hex, other.hex) == 1 and Plans.of(self, s, action, other.id, hex).problem == "":
 					found[other.id] = hex
 	return found
 

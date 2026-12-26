@@ -2,8 +2,9 @@ class_name Skills
 extends RefCounted
 ## What a veteran learnt: one more action, two to choose from for each type (design, section 9). Which and how much is in data/units.json. Works like Plans and Deeds: plan() changes nothing, do() does it.
 
-const ALL: Array[String] = ["knife", "stow", "climb", "trap", "cut_down", "go", "fuse", "patch"]
+const ALL: Array[String] = ["knife", "pull", "climb", "trap", "cut_down", "go", "fuse", "patch"]
 const LOW: Array[String] = ["low_wall", "sandbags", "hedge", "fence", "window"]  ## What someone can climb over.
+const WAS := {"stow": "pull"}  ## Skills that gave way to another: who learnt it before has the new one.
 const FRIENDS: Array[String] = ["go", "patch"]  ## Those that are for a friend.
 
 
@@ -24,13 +25,13 @@ static func plan(m: Mission, s: Squad, action: String, it: Dictionary, target: i
 			return _climb(m, s, it, target, from)
 		"cut_down":
 			return _cut_down(m, s, it, target, from)
-		"stow":
-			return Works._sure(it) if body_at(m, target, from) else Plans._no(it, 1, "No body", tip(s, action))
 	for other in Plans.whom(m, s, action):
 		if other.id == target:
 			match action:
 				"knife":
 					return _knife(m, s, it, other, from)
+				"pull":
+					return _pull(m, s, it, other, from)
 				"go":
 					return _go(m, s, it, other, from)
 				"patch":
@@ -50,6 +51,19 @@ static func _knife(m: Mission, s: Squad, it: Dictionary, other: Squad, from: int
 	it.if_unseen = 1
 	Plans._harm(it, other, SquadType.number("knife", "damage"), SquadType.number("knife", "damage"), false)
 	return it
+
+
+## A takedown that also works through a window, and brings the body along.
+static func _pull(m: Mission, s: Squad, it: Dictionary, other: Squad, from: int) -> Dictionary:
+	it = Plans._takedown(m, s, it, other, from, true)
+	if it.problem == "":
+		it.lies = from
+	return it
+
+
+## Whether he can pull someone from there: next to him, with nothing in between but a window.
+static func can_pull(m: Mission, from: int, at: int) -> bool:
+	return m.level.can_stand(from) and m.level.distance(from, at) == 1 and m.level.between(from, at).all(func(line: Barrier) -> bool: return line.kind == "window")
 
 
 static func _go(m: Mission, s: Squad, it: Dictionary, other: Squad, from: int) -> Dictionary:
@@ -106,16 +120,6 @@ static func line_before(m: Mission, target: int, from: int) -> Barrier:
 	return null
 
 
-## An enemy who fell on a hex that he can touch, and lies there still.
-static func body_at(m: Mission, hex: int, from: int) -> Squad:
-	if hex != from and not m.level.is_next(from, hex):
-		return null
-	for s in m.soldiers:
-		if s.side == Squad.THEIRS and s.is_out() and not s.stowed and s.hex == hex:
-			return s
-	return null
-
-
 static func places(m: Mission, s: Squad, action: String, from: int, one: bool = false) -> PackedInt32Array:
 	var list := PackedInt32Array()
 	var hexes: Array = range(m.level.count) if action == "cut_down" else [from] + range(6).map(func(d: int) -> int: return m.level._neighbour(from, d))
@@ -130,10 +134,8 @@ static func places(m: Mission, s: Squad, action: String, from: int, one: bool = 
 ## Why there is nothing it could be for.
 static func tip(s: Squad, action: String) -> String:
 	match action:
-		"knife":
+		"knife", "pull":
 			return "%s knows of no enemy." % s.name
-		"stow":
-			return "%s hides the body of an enemy next to him." % s.name
 		"climb":
 			return "%s climbs over a low wall, a hedge or a fence, or through a window, right in front of him." % s.name
 		"trap":
@@ -161,11 +163,14 @@ static func do(m: Mission, s: Squad, action: String, target: int) -> void:
 			m._say(event)
 			m._hurt(m.soldiers[target], SquadType.number("knife", "damage"))
 			m._attacked(m.soldiers[target], s)
-		"stow":
-			var body := body_at(m, target, s.hex)
-			body.stowed = true
-			event.body = body.id
+		"pull":
+			var other := m.soldiers[target]
 			m._say(event)
+			m._hurt(other, SquadType.number("takedown", "damage"))  # Who looks at him sees him go.
+			m._attacked(other, s)
+			if other.is_out():
+				m._say({"kind": "dragged", "id": other.id, "from": other.hex, "at": s.hex})
+				other.hex = s.hex
 		"climb":
 			m._say(event)
 			Deeds.walk(m, s, PackedInt32Array([s.hex, target]), s.pace if s.pace != "" else "sneak")

@@ -73,7 +73,7 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 				m.alarm.reports_known = true
 			m._aim(s, other.hex)
 			m._say({"kind": "observe", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing})
-		"knife", "stow", "climb", "trap", "cut_down", "go", "fuse", "patch":
+		"knife", "pull", "climb", "trap", "cut_down", "go", "fuse", "patch":
 			Skills.do(m, s, action, target)
 		"charge":
 			Works.place_charge(m, s, target)

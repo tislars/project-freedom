@@ -1371,3 +1371,18 @@ Saved missions of an older version can't be continued. Whether two men in your b
 That is about where it was with five missions (82, 68 and 72%). After the last changes to Halden and Wendrel, 60 each: mixed 80%, ambush 77%, open 63%, with 6 to 7 men lost in a campaign. Most that fail, fail at Brannock. With eight it was 90, 87 and 72%, but those runs rest with two wounded, and losing somebody hardly mattered. Resting with two wounded gave 85, 72 and 65% with six.
 
 **Consequences:** a campaign saved halfway keeps the number it had left. A person plans better than the script, and may fight worse than it at the start: Lars has to feel whether six is right.
+
+## ADR-083: Pull in takes the place of Hide body
+
+**Status:** Proposed
+
+**Context:** *Hide body* cost a scout his action of the next turn, for something that only mattered when a patrol came by. Nobody would choose it over the knife, and no written way used it (#189).
+
+**Decision:**
+- *Pull in* is a takedown that drags the man to the hex of the scout. The body can be found there, like any other, and no longer where he stood.
+- It also works through a window. Nothing else does that in silence, so a guard at a window is no longer safe from behind it, and a room can be a place to strike from.
+- Who looks at him at that moment sees him go, as with a takedown. The preview warns of that, and shows the body where it will lie.
+- It makes noise 1, as climbing does. So *Takedown* stays the better one when a friend of his is within 4 hexes. He hears the pull, comes to look, and finds both of you.
+- It is an action of its own in the bar, not a change of *Takedown*. You choose each time where the body lies.
+
+**Consequences:** a body is never hidden for good any more. An old save with *Hide body* has *Pull in* instead. The saved mission is version 6, so one that was halfway begins again from its briefing. The simple commander uses no skills, so its numbers stay. In 18 written ways with a takedown, *Pull in* instead of each one gave the same result in 17, and lost a man in one, where a neighbour heard it. So it isn't simply a better takedown: it is for windows, and for a body in the way of a patrol.

@@ -925,7 +925,7 @@ func _skills_one() -> void:
 	await bridge([["Corin", "scout", 20, 13, 0, "knife"], ["Harker", "rifleman", 8, 8, 4, "climb"], ["Brandt", "gunner", 7, 10, 5, "go"]], [["enemy_rifleman", 23, 13, 0]], {"kind": "all_out"})
 	await strike(0, "knife", 3)
 	check(s.mission.soldiers[3].is_out(), "the knife takes him out")
-	await bridge([["Corin", "scout", 20, 13, 0, "stow"], ["Harker", "rifleman", 8, 8, 4, "climb"], ["Brandt", "gunner", 7, 10, 5, "go"]], [["enemy_rifleman", 21, 13, 0], ["enemy_rifleman", 17, 3, 3]], {"kind": "all_out"}, {"alarm": {}})  # Bodies only matter with an alarm.
+	await bridge([["Corin", "scout", 20, 6, 0, "pull"], ["Harker", "rifleman", 8, 8, 4, "climb"], ["Brandt", "gunner", 7, 10, 5, "go"]], [["enemy_rifleman", 21, 6, 0], ["enemy_rifleman", 17, 3, 3]], {"kind": "all_out"}, {"alarm": {}})
 	await go(1, 7, 8)
 	await strike(2, "go", 1)
 	check(not s.mission.reach(1).hexes.is_empty(), "Go! lets Harker move once more")
@@ -935,11 +935,14 @@ func _skills_one() -> void:
 	await picture("climb")
 	await confirm()
 	check(s.mission.level.row(s.mission.soldiers[1].hex) == 7, "Harker is over the hedge")
-	await strike(0, "takedown", 3)
-	await end_turn()
-	await aim(0, "stow", spot(21, 13))
+	await choose(0)
+	await f.press(s.bar.actions["pull"])
+	check(s.target == 3 and "where Corin is" in s.bar.line, "through the window, and it says where the body will lie: " + s.bar.line)
+	await picture("pull")
+	await f.wait(0.4)
 	await confirm()
-	check(not s.views[3].visible, "nobody sees the body any more")
+	check(s.mission.soldiers[3].is_out() and s.views[3].visible and s.views[3].ground == Vector2(s.mission.level.centre(spot(20, 6))), "he lies outside, with Corin")
+	await picture("pulled")
 
 
 func _skills_two() -> void:

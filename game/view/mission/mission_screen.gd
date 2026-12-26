@@ -304,7 +304,7 @@ func _sync() -> void:
 	for s in mission.soldiers:
 		var was_known: bool = shown[s.id].known
 		_remember(s)
-		if s.fate == "home" or s.stowed:
+		if s.fate == "home":
 			if views.has(s.id):
 				(views[s.id] as SoldierView).hide()
 		elif s.side == Squad.OURS or shown[s.id].known:
@@ -893,6 +893,9 @@ func _show_target(s: Squad) -> void:
 	plan = one
 	_show_senses()
 	var from := Vector2(mission.level.centre(plan.from))
+	if plan.has("lies"):  # The body comes along.
+		_pale_soldier(mission.soldiers[target], plan.lies, mission.soldiers[target].facing, 0.6).pose = "fallen"
+		ink.routes.append(PackedVector2Array([Vector2(mission.level.centre(mission.soldiers[target].hex)), from]))
 	var friends: Array = plan.hits.filter(func(hit: Dictionary) -> bool: return mission.soldiers[hit.id].side == Squad.OURS).map(func(hit: Dictionary) -> String: return mission.soldiers[hit.id].name)
 	if action not in GROUND and action not in FOR_FRIENDS:
 		effects.aim = PackedVector2Array([LevelProjection.to_picture(from, 95), LevelProjection.to_picture(Vector2(mission.level.centre(mission.soldiers[target].hex)), 95)])
@@ -952,6 +955,8 @@ func _show_target(s: Squad) -> void:
 		bar.line = MissionWords.cut_line(mission, action)
 	elif not plan.seen_by.is_empty() and friends.is_empty():
 		bar.line = "%s him fall, and will know. Tap again to do it anyway." % ("%s sees" % called(plan.seen_by[0], true) if plan.seen_by.size() == 1 else "%d of them see" % plan.seen_by.size())
+	elif action == "pull":
+		bar.line = "His body will lie where %s is. Tap again to pull him in." % s.name
 	if action == "rescue":
 		bar.line = "Nobody shoots at %s until your next turn, but a second time down he is lost. Tap again to rescue him." % mission.soldiers[target].name
 

@@ -200,7 +200,7 @@ A group looks to its front: 60° to either side. Walls of houses block the view,
 | Noise | Reach | For example |
 | --- | --- | --- |
 | 0 | – | Sneaking, observing, a takedown, a knock-out |
-| 1 | 4 hexes | Walking, a knock |
+| 1 | 4 hexes | Walking, a knock, pulling someone in |
 | 2 | 7 hexes | A storm, a stone, building, an engine |
 | 3 | The whole level | Shots and explosions |
 
@@ -352,7 +352,7 @@ This is the first version: ten missions made, seven played.
 | Type | Skill | Rule | Noise |
 | --- | --- | --- | --- |
 | **Scout** | **Knife**, 1 per mission | Always 6 on an enemy in view up to 4 hexes away, only if hidden. Doesn't give you away | 0 |
-| | **Hide body** | An enemy who fell next to you is never found. He still misses his report | 0 |
+| | **Pull in** | A takedown that drags him to your hex, also through a window. So the body lies with you, and not where he stood | 1 |
 | **Rifleman** | **Climb** | One hex over a low wall, sandbags, a hedge or a fence, or through a window. Not when pinned | 1 |
 | | **Tripwire** | Lay one of your grenades next to you. It goes off under the first enemy who comes there: 3 to everyone on that hex and next to it, friends too, and he stops | 0, then 3 |
 | **Machine gunner** | **Cut down** | Shoot a hole in the hedge or wire right in front of a hex in range and in view. Gives you away, as an attack does | 3 |
