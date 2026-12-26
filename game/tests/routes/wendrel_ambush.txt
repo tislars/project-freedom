@@ -38,15 +38,15 @@ turn 6
   Brandt lane 18,17 0
   Marek knock_out Clerk
   Harker knock_out Stable
-  Corin sneak 23,16
+  Corin sneak 20,11
 turn 7
-  Vale sneak 17,16
+  Vale towards 18,14
   Marek sneak 20,5
   Brandt lane 18,17 0
-  Corin sneak 24,15
+  Corin sneak 18,9
 turn 8
   Marek sneak 20,5
-  Vale sneak 16,14
+  Vale towards 16,14
   Brandt sneak 16,10 ; distract 13,9
 turn 9
 expect won
