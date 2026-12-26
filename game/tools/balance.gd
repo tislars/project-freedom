@@ -2,6 +2,7 @@ extends SceneTree
 ## Plays missions or whole campaigns many times with the real rules, and prints a line of JSON for each. With "sum" and files of such lines it prints the tables. Run it with balance.sh.
 ## Arguments: map, way, how many, first seed. A map is a mission, with "_b" for the second set of routes, or "campaign".
 ## Ways: "quiet", "ambush", "open" and "wait" play tests/routes/<map>_<way>.txt and let the commander finish it, "fight" is the commander alone, "camp" lets him lie still first and only shoot back. "mixed", only for a campaign, draws one of the first three for each mission.
+## RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded.
 ## TUNE changes numbers of data/units.json for this run only, as in TUNE="senses.noise.2=6 types.enemy_rifleman.damage.1=4".
 
 const FOLDER := "res://tests/routes/"
@@ -49,7 +50,19 @@ func _mission(map: String, way: String, number: int) -> Dictionary:
 	var choice := {"set": set_number}
 	if _head(text, "start") != "":
 		choice.start = _head(text, "start")
-	return Tally.of(Mission.start(mission, number, choice), text, false, way == "camp").result()
+	var m := Mission.start(mission, number, choice)
+	if _number("RESTED") > 0 and m.alarm:
+		m.alarm = Alarm.from_data(Setup.fill(Setup.read(mission), number, choice).alarm.merged(Campaign.story.rest, true), m.level)
+	var fit := m.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS)
+	for i in mini(_number("HURT"), fit.size()):  # Chance says who.
+		var s: Squad = fit.pop_at(Odds.draw(number, 6000 + i) % fit.size())
+		@warning_ignore("integer_division")
+		s.strength = (s.type.strength + 1) / 2
+	return Tally.of(m, text, false, way == "camp").result()
+
+
+func _number(key: String) -> int:
+	return OS.get_environment(key).to_int()
 
 
 ## A whole campaign: the soldiers it proposes, a green one for each who is lost, and no skills. A route that doesn't fit who is left goes over to the commander.
@@ -60,6 +73,8 @@ func _campaign(way: String, number: int) -> Dictionary:
 		for one: Dictionary in c.lost:
 			if c.can_call().has(one.type) and c.team.filter(func(s: Soldier) -> bool: return s.type == one.type).size() < c.data.team.filter(func(d: Dictionary) -> bool: return d.type == one.type).size():
 				c.call_in(one.type)
+		if _number("REST") > 0 and c.rest_choice().get("who", []).size() >= _number("REST"):
+			c.rest(true)
 		var names: Array = c.briefing().proposed
 		var this: String = ["quiet", "ambush", "open"][Odds.draw(number, 5000 + played.size()) % 3] if way == "mixed" else way
 		var why := c.begin(names, _head(_route(c.at, 0, this), "start"))
@@ -73,7 +88,7 @@ func _campaign(way: String, number: int) -> Dictionary:
 		var tally := Tally.of(c.mission, _with_names(text, c), true)
 		if c.mission.over == "":
 			c.mission.give_up()
-		var it := {"id": c.at, "way": this, "men": c.came.size(), "wounded": c.team.filter(func(s: Soldier) -> bool: return s.name in c.came and s.is_wounded).size(), "turns": tally.m.turn}
+		var it := {"id": c.at, "way": this, "rested": 1 if c.rests else 0, "men": c.came.size(), "wounded": c.team.filter(func(s: Soldier) -> bool: return s.name in c.came and s.is_wounded).size(), "turns": tally.m.turn}
 		var page := c.close()
 		it.won = 1 if page.won else 0
 		it.lost = page.soldiers.filter(func(s: Dictionary) -> bool: return s.fate == "lost").size()

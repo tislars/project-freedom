@@ -26,6 +26,7 @@ func play() -> void:
 	await _the_mill()
 	await _the_road()
 	await _halden()
+	await _rest_or_march()
 	await _skill_and_call()
 	await _another_way()
 	await _again_from_the_start()
@@ -231,6 +232,34 @@ func _halden() -> void:
 	await press("Go on")
 	await hand.picture("road-2")
 	check(start._campaign.at == "ostrel" and start._campaign.history.size() == 2, "the road goes on to Ostrel")
+
+
+## Two are wounded: march, or rest and be looked for.
+func _rest_or_march() -> void:
+	var it: CampaignScreen = start._screen
+	check(not it.buttons.has("Rest"), "nobody is wounded, so there is nothing to choose")
+	for i in 2:
+		it.campaign.team[i].is_wounded = true  # As if they had been down.
+	it.refresh()
+	check(it.buttons.has("March") and it.buttons.has("Rest"), "march or rest")
+	await hand.picture("march")
+	await press("Rest")
+	check(CampaignSave.read().rests and it.cards["Corin"].strength == 8, "resting makes them well, and it is saved")
+	await hand.picture("rest")
+	await press("Choose who goes")
+	await hand.picture("rested")
+	await press("Start")
+	await in_mission()
+	check(hand.s.mission.lamp().state == "suspicious" and hand.s.lamp.state == "wonder", "and the lamp says so on turn 1")
+	await hand.picture("rested-mission")
+	hand.s.closed.emit()
+	await f.wait(0.3)
+	start._campaign.mission = null  # As if it had not begun.
+	start._campaign.rests = false
+	for one: Soldier in start._campaign.team:
+		one.is_wounded = false
+	CampaignSave.write(start._campaign)
+	await press("Continue")
 
 
 func _skill_and_call() -> void:

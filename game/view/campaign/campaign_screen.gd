@@ -212,8 +212,33 @@ func _show_next() -> void:
 	elif page.fixed:
 		_text("%s go." % MissionWords.list(page.proposed))
 	_push_down()
+	if not page.rest.is_empty():
+		_show_rest(page.rest)
 	if page.problem == "":
 		_add("Start" if page.fixed else "Choose who goes", _choose.bind(-1), true)
+
+
+## Rest or march, side by side with what each costs.
+func _show_rest(rest: Dictionary) -> void:
+	_text("%s wounded. March, or rest first?" % ("One is" if rest.who.size() == 1 else "%d are" % rest.who.size()), 27, Paper.bold)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	_box.add_child(row)
+	var hurt := "\n".join(PackedStringArray(rest.who.map(func(s: Dictionary) -> String: return "%s: %d of %d" % [s.name, s.strength, s.full]))) if rest.who.size() < 4 else "They have half their strength"
+	for one: Array in [["March", hurt + "\nThey know nothing", false], ["Rest", "All are well\nSuspicious: %d man missed, %d is the alarm\nReinforcements %d turn sooner" % [rest.signs, rest.signs_most, rest.early], true]]:
+		var side := VBoxContainer.new()
+		side.size_flags_horizontal = SIZE_EXPAND_FILL
+		side.custom_minimum_size.x = 1  # Both as wide.
+		row.add_child(side)
+		var b := PaperBox.paint(Button.new(), 28, one[2] == rest.rests)
+		b.text = one[0]
+		b.custom_minimum_size.y = Paper.TOUCH
+		b.pressed.connect(_rest.bind(one[2]))
+		side.add_child(b)
+		buttons[one[0]] = b
+		var words := Paper.label(one[1], 23)
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		side.add_child(words)
 
 
 func _show_choice() -> void:
@@ -238,6 +263,8 @@ func _show_choice() -> void:
 				_text(one.text)
 	_text("Tap your soldiers below. %d to %d can go." % [page.least, page.most] if page.least < page.most else "Tap your soldiers below. %d can go." % page.most)
 	_push_down()
+	if page.rest.get("rests", false):
+		_text("They have rested. The enemy is suspicious.", 24)
 	var why := campaign.problem(chosen, _which)
 	_text(why + "." if why != "" else "%s go." % MissionWords.list(cards.keys().filter(func(one: String) -> bool: return one in chosen)), 27, Paper.bold)
 	var go := _add("Start", _begin, why == "")
@@ -375,6 +402,12 @@ func _choose(which: int) -> void:
 		_begin()
 		return
 	choosing = true
+	refresh()
+
+
+func _rest(yes: bool) -> void:
+	if campaign.rest(yes):
+		CampaignSave.write(campaign)
 	refresh()
 
 
