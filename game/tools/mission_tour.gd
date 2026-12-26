@@ -61,6 +61,7 @@ func play_jobs() -> void:
 	await _orders()
 	await _he_talks()
 	await _alarm_and_wave()
+	await _they_search()
 	await _blow_the_bridge()
 	await _get_out()
 	await _get_clear()
@@ -830,6 +831,32 @@ func _alarm_and_wave() -> void:
 			await end_turn()
 	check(s.mission.over != "" or s.mission.lamp().wave < 0 and "Reinforcements" not in s.lamp.facts, "the reinforcements came: " + s.lamp.facts)
 	await picture("wave")
+
+
+## Whoever looks for you shows with his ghost which house is next, and who wants to hide there is warned.
+func _they_search() -> void:
+	await bridge([["Harker", "rifleman", 14, 21, 5], ["Corin", "scout", 22, 23, 5]], [["enemy_rifleman", 24, 20, 0, {"role": "reserve"}]], {"kind": "take", "place": "bridge"}, {"alarm": {"wave": []}}, func(m: Mission) -> void:
+		m.alarm.flag = m.level.at(20, 17)
+		m.alarm.heard = 1
+		m.alarm._raise(m)
+		Sweep.plan(m, m.alarm.flag)
+		m.alarm.is_searching = true)
+	var barn: int = s.mission.level.houses.find("barn")
+	check(s.mission.level.house[s.mission.ghosts()[0].hex] == barn, "his ghost goes into the barn")
+	await picture("search")
+	var inside := -1
+	for hex in s.mission.reach(0).hexes:
+		if s.mission.level.house[hex] == barn and s.mission.preview(0, "move", hex).hidden == 1:
+			inside = hex
+	await choose(0)
+	await f.tap(f.hex_at(inside))
+	check("They will search that house" in s.bar.line, "the line warns: " + s.bar.line)
+	await picture("search-warning")
+	s.mission.alarm._calm_down(s.mission)
+	s.lamp_now = s.mission.lamp()
+	s._refresh()
+	check("They search houses" in s.lamp.facts, "and after the alarm the lamp: " + s.lamp.facts)
+	await picture("search-after")
 
 
 func _blow_the_bridge() -> void:

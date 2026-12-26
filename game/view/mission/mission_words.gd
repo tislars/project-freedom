@@ -89,6 +89,8 @@ static func lamp(now: Dictionary) -> Array[String]:
 		elif now.cut == 1:
 			facts.append("{phone_cut} No reinforcements")
 	else:
+		if now.get("searches", 0) == 1:
+			facts.append("They search houses")
 		facts.append("Men missed %s{to}{alert}" % _steps(now.signs, now.signs_most))
 		if now.report >= 0:
 			facts.append("{fuse} Report %s" % ("after this turn" if now.report == 0 else "in %d turn%s" % [now.report, "" if now.report == 1 else "s"]))
@@ -171,6 +173,8 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		text += {"slip": ". He can slip away from there", "near": ". Hidden, but too near them to slip away"}.get(m.way_home(s.id, plan), ". He stays hidden")
 	elif plan.eyes.any(func(eye: Dictionary) -> bool: return eye.at == plan.path[-1] and eye.sees == 1):
 		text += ", and stands in view there"
+	if plan.hidden == 1 and m.is_searched(plan.path[-1]):
+		text += ". They will search that house"
 	if m.level.is_night:
 		text += ", in the dark" if m.level.is_dark(plan.path[-1]) else ", in the light"
 	for room: Dictionary in m.rooms(s.id, plan.path[-1]):

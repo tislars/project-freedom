@@ -255,7 +255,11 @@ This is what stops you from waiting in a wood and taking them one by one.
 | **Alarm** | Guards stay, patrols go to their alarm posts, the reserve attacks the place where you were last seen or heard, and reinforcements come, in 5 turns unless the mission says otherwise |
 
 - **Reinforcements come as two pairs from two sides.** The pair with the machine gun goes to the objective. The other joins the reserve: it comes to where you were last seen or heard. So who lies still after a shot gets visitors from behind. Once they are called, the lamp says how soon they come and from which sides of the map.
-- After 3 turns in which nobody sees or hears you, the alarm drops to suspicious. It never becomes quiet again, and all stay at their posts. Losses until then are known and count no more: two new signs make a new alarm. The reserve goes back to its place.
+- **They search the houses.** Once one of the reserve has been at that place and found nobody, they search every house within 8 hexes of it, one by one, the nearest to them first, and each once. They look into every corner, and who is right next to one of them is found, in cover or not. They only know the place, never where you are: a new call is a new place, and draws them away.
+  - Who finds you that way shoots a turn later, also in the alarm. So a friend behind the door has a turn.
+  - When the alarm is over they finish it, for 5 turns at most, and then go back.
+  - The preview says it when he would hide in such a house. The ghost of a man who searches goes into the next one.
+- After 3 turns in which nobody sees or hears you, the alarm drops to suspicious. It never becomes quiet again, and all stay at their posts. Losses until then are known and count no more: two new signs make a new alarm. The reserve goes back to its place, after the houses.
 - Reinforcements that were called still come.
 
 **The telephone.** On some maps one telephone calls the reinforcements. Break it, and no alarm brings them.

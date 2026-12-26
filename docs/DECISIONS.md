@@ -1372,6 +1372,30 @@ That is about where it was with five missions (82, 68 and 72%). After the last c
 
 **Consequences:** a campaign saved halfway keeps the number it had left. A person plans better than the script, and may fight worse than it at the start: Lars has to feel whether six is right.
 
+## ADR-081: In the alarm they search the houses
+
+**Status:** Proposed
+
+**Context:** the reserve went to where you were last seen or heard, looked round and stopped (#189). In a house near it you were often safe until the alarm was over.
+
+**Decision:**
+- Once one of the reserve has been at the flag, they search the houses within 8 hexes of it, see `Sweep`. A hex is done when one of them stood where he would have found someone lying still there. So no corner is safe, and it always ends.
+- What is left is shared by the reserve, like a call. It is worked out from the flag alone (ADR-006). Guards, the pair at the objective, old hands and tanks don't search.
+- **It goes on after the alarm,** for at most 5 turns. The reserve needs one or two turns to get there and three quiet turns end the alarm, so within the alarm alone it hardly ever came to a house.
+- **Who finds you by searching shoots a turn later.** On the way to the flag the alarm has no such grace, as before. Without it, who sat behind a blind wall was shot before he could do anything.
+- The warnings: the ghost, the line of a preview, and the lamp after the alarm. The preview warns of all houses near the flag, also those already done, because you can't know that. That the lamp says they still search does tell a little about enemies out of view. Fair warning counts for more.
+
+**Measured.** A shot 6 hexes away on both sets of nine missions, and one man who lies still in a house, 165 places in all:
+
+| | Found within 12 turns | Within 3 | After the alarm |
+| --- | --- | --- | --- |
+| Before | 66% | 54% | 10% |
+| **Searching** | 100% | 65% | 33% |
+
+The written and scripted ways, 40 games on both sets of all ten missions, stay as they were: won and lost are the same to within 0.02 men on average. The simple commander never hides.
+
+**Consequences:** hiding in the open isn't searched. `camp` and `lie` are no worse than before. On Ostrel nobody finds them in the 12 turns they wait, so there is no alarm at all, and at Halden and Corvane they go on shooting, so the reserve knows where they are. What makes waiting cheap there is not the houses.
+
 ## ADR-083: Pull in takes the place of Hide body
 
 **Status:** Proposed
