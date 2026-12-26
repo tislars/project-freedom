@@ -60,6 +60,6 @@ They report every 4 turns. Five turns after an alarm two pairs come: the one wit
 
 In the open ways the commander takes over after the fourth turn. Going in costs less than lying in wait in both sets. Who only fights loses more in the first set than at Brannock (2.7 against 2.0 men).
 
-**Ambush, first set.** T3: Marek opens the wire. T5: Corin takes the yard patrol, Harker and Marek knock out the gunner and the clerk, and Brandt lays his lane behind the gate. The reserve walks into it and is pinned. T6: Vale storms the first of them. T7: Marek goes for the maps, and the others go back through the hole. T8: he follows, out of their reach.
+**Ambush, first set.** T3: Marek opens the wire. T5: Corin takes the yard patrol, Harker and Marek knock out the gunner and the clerk, and Brandt lays his lane behind the gate. The reserve walks into it and is pinned. T6: Vale storms the first of them. T7: Marek goes for the maps, and the others go back through the hole. T8: he leaves by the yard, out of their reach.
 
 **Ambush, second set.** T2: Corin takes the guard in the garden. T4: he is missed, so the reserve comes to look. T5: it walks into Brandt's lane beside the barn, while Corin takes the old hand in the kitchen. T6: Vale storms who is pinned, Corin goes for the maps. T8: he is out by the back door.
