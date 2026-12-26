@@ -33,7 +33,7 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 - **Waiting pays too well.** Lying still and only shooting back when found won Halden in 60 of 60 games, with fewer men lost than going in. Lars didn't wait when he played, so it is no hurry. In the other missions waiting wins 78 to 100%, at twice the turns. So rule 6 for a map isn't met.
 - The curve isn't smooth: for who fights, Halden and Orrin are harder than Brannock, and Sorrel is no harder than Ostrel.
 - When the job is done, hidden soldiers slip home by themselves, so the way out is hardly played.
-- The mill takes 4 or 5 turns. Is that right for a first lesson?
+- The mill takes 5 or 6 turns by its written ways, and who only waits for eight turns first loses a man or two. Who runs straight in still wins in 2 or 3. Is that right for a first lesson?
 
 **The art style** is chosen: a field sketch, in watercolour by day and in chalk at night (ADR-064, [#157](https://github.com/tislars/project-freedom/issues/157)). All levels and soldiers are drawn in it.
 
