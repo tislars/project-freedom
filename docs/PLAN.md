@@ -17,10 +17,10 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 | --- | --- | --- |
 | A | Everything | Gate A |
 | B | The village fight, the bridge guard, the speed test | Lars plays both ([#147](https://github.com/tislars/project-freedom/issues/147), [#151](https://github.com/tislars/project-freedom/issues/151)), and the speed on the tablet ([#158](https://github.com/tislars/project-freedom/issues/158)) |
-| C | Halden, with two starts and two sets of routes. *Ahead* and the slowest frame in the menu are in the last pull request | Gate C ([#152](https://github.com/tislars/project-freedom/issues/152)), 30 frames per second ([#52](https://github.com/tislars/project-freedom/issues/52)) |
+| C | Halden, with two starts and two sets of routes. *Ahead*, and the slowest frame in the menu | Gate C ([#152](https://github.com/tislars/project-freedom/issues/152)), 30 frames per second ([#52](https://github.com/tislars/project-freedom/issues/52)) |
 | D | The new home page, and the old game is gone | Gate D ([#153](https://github.com/tislars/project-freedom/issues/153)) |
 | E | Six missions, the road, wounds, skills, replacements, saving | Gate E, what a tank does, names for the two countries ([#154](https://github.com/tislars/project-freedom/issues/154)) |
-| F | Night. Larger text, a calm picture, left-handed, scars and the roll of the lost are in the last pull request | Four more missions, smoke, a second wave, weather ([#155](https://github.com/tislars/project-freedom/issues/155)). Only what the gates ask for |
+| F | Night, larger text, a calm picture, left-handed, scars and the roll of the lost | Four more missions, smoke, a second wave, weather ([#155](https://github.com/tislars/project-freedom/issues/155)). Only what the gates ask for |
 
 **To decide after playing**
 
