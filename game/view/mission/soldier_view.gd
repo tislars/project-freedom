@@ -106,6 +106,11 @@ func walking() -> bool:
 	return not _path.is_empty()
 
 
+## How many steps he has set in this walk. Sneaking doesn't count: nobody hears that.
+func steps() -> int:
+	return 0 if _sneaking or not walking() else int(_walked / WALK_STRIDE * 2.0)
+
+
 ## Ends his walk at once, at the end of his path.
 func finish() -> void:
 	if walking():
@@ -155,9 +160,11 @@ func _process(delta: float) -> void:
 			queue_redraw()
 	else:
 		_turning = 0.0
-	if is_tank() and pose == "fallen":  # It burns.
+	if is_tank() and pose == "fallen":  # It burns, in six pictures a second.
+		var before := int(_burnt * 6.0)
 		_burnt += delta
-		queue_redraw()
+		if int(_burnt * 6.0) != before:
+			queue_redraw()
 	if walking():
 		_walk(delta * (SNEAK_PACE if _sneaking else WALK_PACE))
 
