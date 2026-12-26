@@ -68,10 +68,19 @@ func play_comfort() -> void:
 	await press("Back")
 	await f.press(start._screen.cards["Corin"])
 	await hand.picture("comfort-scars")
+	await press("Back")
+	var it: CampaignScreen = start._screen
+	for i in 3:
+		it.campaign.team[i].is_wounded = true  # As if they had been down.
+	it.refresh()
+	await f.wait(0.2)
+	await hand.picture("comfort-rest")
+	check(it._box.get_combined_minimum_size().y <= it._panel.size.y and it._panel.get_global_rect().end.y <= it.size.y, "rest or march fits in large letters")
 	for what: String in SettingsPage.CHOICES:
 		Comfort.turn(what, false)
-	await press("Back")
-	start._screen.refresh()
+	for one in it.campaign.team:
+		one.is_wounded = false
+	it.refresh()
 	await hand.picture("scars")
 	hand._limits()
 
