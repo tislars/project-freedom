@@ -12,6 +12,9 @@ const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexe
 const BRINGS := {"knock_out": "wakes after your next turn", "suppress": "they can't watch, and hardly shoot", "lane": "pins and stops who enters", "observe": "you learn his orders", "charge": "set it off from next turn", "fuse": "goes off in two turns, by itself", "set_off": "goes off now", "leave": "he is home", "open": "open next turn", "trap": "for who steps on it",
 		"stow": "nobody will find him", "go": "he may move once more", "patch": "3 strength back", "cut_down": "makes a hole"}
 
+## Whether he slips away after the enemy's turn, from where he is. Never who is too near.
+const WAY_HOME := {"slip": ", and can slip away", "near": ", but too near them to slip away", "again": ", but someone is too near to slip away"}
+
 ## What to know when something happens for the first time, the most urgent first. At most 10 words.
 const FIRST_TIMES := {"down": "Bring a friend next to him, to rescue him.", "knows": "He knows. Stop him, or get out of his sight.", "wonder": "He noticed something and comes to look. Stay hidden.", "report": "They report every %d turns. A missing man is noticed."}
 
@@ -30,12 +33,13 @@ static func list(names: Array) -> String:
 
 
 ## Someone who is chosen and hasn't tapped anything else yet.
-static func chosen(s: Squad, can_move: bool, tags: int, hidden: bool, action: String = "shoot") -> String:
+static func chosen(s: Squad, can_move: bool, tags: int, hidden: bool, action: String = "shoot", way_home: String = "") -> String:
 	if s.is_out():
 		return "%s is out of the fight." % s.name
+	var home: String = WAY_HOME.get(way_home, "")
 	if s.acted:
-		return "%s is done for this turn." % s.name
-	var state := " is pinned and can only crawl." if s.pinned else " is hidden." if hidden else ""
+		return "%s is done for this turn%s." % [s.name, home]
+	var state := " is pinned and can only crawl." if s.pinned else " is hidden%s." % home if hidden else ""
 	var start := s.name + (state if state != "" else ":")
 	if tags > 0 and action != "shoot":
 		return start + (" Tap" if state != "" else " tap") + " who he should %s." % {"observe": "watch", "suppress": "keep down", "rescue": "rescue", "go": "send on", "patch": "patch up"}.get(action, "strike")
@@ -52,7 +56,7 @@ static func chosen(s: Squad, can_move: bool, tags: int, hidden: bool, action: St
 static func job(m: Mission, places: Dictionary) -> String:
 	var about := m.objective()
 	if about.state != "" and about.get_out == 1:
-		return "Done. Stay hidden to slip away, or leave" if about.state == "done" else "It failed. Get everyone out"
+		return ("Done. Get clear: hidden, and past the red line" if m.alarm and m.alarm.is_on() else "Done. Stay hidden to slip away, or leave") if about.state == "done" else "It failed. Get everyone out"
 	var names: Array = (m.win.among if about.get("unsure", 0) == 1 else [m.win.get("place", "")]).map(func(id: String) -> String:
 		var name: String = places.get(id, "")
 		return name.left(1).to_lower() + name.substr(1))
@@ -133,7 +137,7 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 	elif not risks.later.is_empty():
 		text += ". Hidden for now, but one is coming by"
 	elif plan.hidden == 1 and not _is_blind(m, s, plan.path[-1]):
-		text += ". He stays hidden"
+		text += {"slip": ". He can slip away from there", "near": ". Hidden, but too near them to slip away"}.get(m.way_home(s.id, plan), ". He stays hidden")
 	elif plan.eyes.any(func(eye: Dictionary) -> bool: return eye.at == plan.path[-1] and eye.sees == 1):
 		text += ", and stands in view there"
 	if m.level.is_night:

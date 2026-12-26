@@ -15,7 +15,8 @@ const MEANS: Array[Array] = [
 	["pips", "Strength he will and may lose", "ink"], ["flag", "They think you are here", "theirs"],
 	["out", "A hit puts him out for good", "ink"], ["round", "His round, a dot for each turn", "theirs"],
 	["pin", "Pinned: crawls, hardly hits", "ink"], ["next", "Pale: where he goes next", "theirs"],
-	["knock_out", "Out cold: he will wake up", "ink"], ["last", "Pale in a ring: last seen here", "theirs"]]
+	["knock_out", "Out cold: he will wake up", "ink"], ["last", "Pale in a ring: last seen here", "theirs"],
+	["leave", "Done, hidden: can slip away", "ours"], ["line", "Inside it: too near to slip away", "theirs"]]
 
 
 func _init() -> void:
@@ -67,6 +68,8 @@ func _sign(pen: Ink, name_: String, at: Vector2, colour: Color) -> void:
 			cloth.append(cloth[0])
 			pen.draw_polyline(cloth, colour, 2.5)
 			Paper.write(pen, at + Vector2(1, 3), "?", 22, colour, Paper.title, true)
+		"line":
+			pen.draw_polyline(PackedVector2Array([at + Vector2(-20, 8), at + Vector2(-12, 8), at + Vector2(-6, -4), at + Vector2(6, -4), at + Vector2(12, 8), at + Vector2(20, 8)]), colour, 3.5)
 		"round":
 			pen.draw_line(at + Vector2(-9, 6), at + Vector2(9, -6), colour, 3.0)
 			for end: float in [-1.0, 1.0]:
