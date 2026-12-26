@@ -70,7 +70,7 @@ func _campaign(way: String, number: int) -> Dictionary:
 	var c := Campaign.fresh(number)
 	var played := []
 	while c.over == "" and played.size() < MISSIONS:
-		for one: Dictionary in c.lost:
+		for one: Dictionary in c.lost + ([] if c.missing.is_empty() else [c.missing]):
 			if c.can_call().has(one.type) and c.team.filter(func(s: Soldier) -> bool: return s.type == one.type).size() < c.data.team.filter(func(d: Dictionary) -> bool: return d.type == one.type).size():
 				c.call_in(one.type)
 		if _number("REST") > 0 and c.rest_choice().get("who", []).size() >= _number("REST"):
@@ -92,6 +92,9 @@ func _campaign(way: String, number: int) -> Dictionary:
 		var page := c.close()
 		it.won = 1 if page.won else 0
 		it.lost = page.soldiers.filter(func(s: Dictionary) -> bool: return s.fate == "lost").size()
+		it.missing = page.soldiers.filter(func(s: Dictionary) -> bool: return s.fate == "missing").size()
+		it.held = 0 if page.found.is_empty() else 1
+		it.freed = 1 if page.found.get("fate", "") in ["home", "wounded"] else 0
 		it.left = c.team.size()
 		played.append(it)
 	return {"over": c.over, "won": 1 if c.over == "won" else 0, "team": c.team.size(), "wounded": c.team.filter(func(s: Soldier) -> bool: return s.is_wounded).size(), "lost": c.lost.size(), "green": int(c.data.replacements) - c.replacements, "missions": played}
@@ -201,7 +204,7 @@ func _into(table: Dictionary, key: String, deed: Array, chance: int) -> void:
 
 
 func _print_campaigns(campaigns: Dictionary) -> void:
-	print("\n| Campaigns | Number | Won % | Lost % | Missions | Failed | Men lost | Green called | Men left when won | Fell short at |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+	print("\n| Campaigns | Number | Won % | Lost % | Missions | Failed | Men lost | Green called | Men left when won | Fell short at | Missing | Held | Freed |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 	var by := {}
 	for key: String in _sorted(campaigns):
 		var all: Array = campaigns[key]
@@ -212,11 +215,13 @@ func _print_campaigns(campaigns: Dictionary) -> void:
 			one.failed = one.missions.filter(func(d: Dictionary) -> bool: return d.get("won", 0) == 0).size()
 			if one.won == 0:
 				short[one.missions[-1].id] = short.get(one.missions[-1].id, 0) + 1
+			for what: String in ["missing", "held", "freed"]:
+				one[what] = one.missions.reduce(func(sum: int, d: Dictionary) -> int: return sum + int(d.get(what, 0)), 0)
 			for d: Dictionary in one.missions:
 				var row := "%s | %s" % [key.split(" ", false)[1], d.id]
 				by[row] = _add(by.get(row, [0, 0, 0, 0, 0]), [1, d.get("won", 0), d.get("lost", 0), d.get("men", 0), d.get("left", 0)])
-		print("| %s | %d | %.0f | %.0f | %.1f | %.1f | %.1f | %.1f | %.1f | %s |" % [key.split(" ", false)[1], all.size(), 100 * _mean(all, "won"), 100.0 * all.filter(func(d: Dictionary) -> bool: return d.over == "lost").size() / all.size(),
-				_mean(all, "count"), _mean(all, "failed"), _mean(all, "lost"), _mean(all, "green"), _mean(won, "team"), " ".join(PackedStringArray(short.keys().map(func(id: String) -> String: return "%s %d" % [id, short[id]])))])
+		print("| %s | %d | %.0f | %.0f | %.1f | %.1f | %.1f | %.1f | %.1f | %s | %.2f | %.2f | %.2f |" % ([key.split(" ", false)[1], all.size(), 100 * _mean(all, "won"), 100.0 * all.filter(func(d: Dictionary) -> bool: return d.over == "lost").size() / all.size(),
+				_mean(all, "count"), _mean(all, "failed"), _mean(all, "lost"), _mean(all, "green"), _mean(won, "team"), " ".join(PackedStringArray(short.keys().map(func(id: String) -> String: return "%s %d" % [id, short[id]])))] + ["missing", "held", "freed"].map(func(what: String) -> float: return _mean(all, what))))
 	print("\n| Campaigns | Mission | Played | Won % | Lost each | Men who went | Team after |\n| --- | --- | --- | --- | --- | --- | --- |")
 	for row: String in _sorted(by):
 		var it: Array = by[row]
