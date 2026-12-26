@@ -1,6 +1,6 @@
 # One turn down the hill in the dark, and then straight over the platform.
 mission kestrane
-seed 1
+seed 5
 set 1
 start north
 turn 1
