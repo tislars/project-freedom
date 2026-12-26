@@ -33,6 +33,7 @@ One file per level, `game/data/levels/<name>.json`. **The rules and the drawing 
 | | `crops`, `bushes` | light cover for who stands in it; blocks sight to who sneaks or is still in it, unless right next to it |
 | | `water` | can't be entered |
 | | `bridge`, `ford` | open, also over water |
+| | `rails` (a track; the first two points are its north side, from west to east), `platform` (planks) | open |
 | `houses` (rectangle, `x`,`y` is its north-west corner) | | walls stop sight, shots and walking |
 | `doors`, 120 wide (`"locked": true` possible) | | walk, see and shoot through. Heavy cover for who stands right behind it |
 | `windows`, 100 wide | | see and shoot through. Heavy cover for who stands right behind it. With `"lit": true`, at night (`"time": "night"`), all of the house is light inside, and light falls 290 out of the window |
@@ -40,7 +41,8 @@ One file per level, `game/data/levels/<name>.json`. **The rules and the drawing 
 | | `low_wall`, `sandbags` | heavy cover, can't be crossed |
 | | `hedge`, `fence` | light cover, can't be crossed |
 | | `wire` | no cover, can't be crossed |
-| `things` | `crates`, `well`, `rock`, `bricks` (a pile) | heavy cover, nobody stands on it |
+| `things` | `crates`, `well`, `rock`, `bricks` (a pile), `tower` (for water, at a railway) | heavy cover, nobody stands on it |
+| | `wagon`, an open truck. Wagons on hexes next to each other are drawn as one. `"load"` on the first says what lies in it: `shells`, `crates`, or nothing for a tarpaulin | heavy cover, nobody stands on it |
 | | `gun`, with `"turn"`: where it points in degrees, 0 east, 90 south, only for the drawing | heavy cover, nobody stands on it |
 | | `tree`, `cart`, `barrel`, `table`, `shells` | light cover, nobody stands on it |
 | | `telephone`, at most one, and outside | light cover, nobody stands on it. While it works the alarm brings reinforcements. Without one on the level it always does |
@@ -83,4 +85,4 @@ down  = (x·sin35 + y·cos35)·sin50 − z·cos50
 
 `view/mission/projection.gd` and `tools/draw/camera.py` use this same formula. `tools/draw/check_camera.py` compares it with Blender itself, and `test_drawn_levels.gd` keeps the outcome.
 
-**After a change to a level file: `make levels`.** A test fails when the pictures belong to an older file. The drawing is in `game/view/mission/levels/<name>/`: tiles of the level, one picture of each house cut open, and `height.png`, how high everything is in steps of 5 cm. Godot leaves the WebP pictures as they are (`importer="keep"`), and the game packs them when a mission opens (ADR-064), so use `Pictures.one()` for them and not `load()`. Only for the drawing are `ridge`, `roof` (`tile` or `slate`), `chimney`, `"church": true` for a high house with tall windows and a bell tower, and `"kiln": true` for brick walls and a tall chimney.
+**After a change to a level file: `make levels`.** A test fails when the pictures belong to an older file. The drawing is in `game/view/mission/levels/<name>/`: tiles of the level, one picture of each house cut open, and `height.png`, how high everything is in steps of 5 cm. Godot leaves the WebP pictures as they are (`importer="keep"`), and the game packs them when a mission opens (ADR-064), so use `Pictures.one()` for them and not `load()`. Only for the drawing are `ridge`, `roof` (`tile` or `slate`), `chimney`, `"wagon": true` for a covered railway wagon, `"church": true` for a high house with tall windows and a bell tower, and `"kiln": true` for brick walls and a tall chimney.

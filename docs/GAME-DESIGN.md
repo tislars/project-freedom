@@ -320,11 +320,12 @@ The first full mission is [Halden bridge](missions/halden.md).
 > This spring Dravern crossed the river. In one night the front moved sixty kilometres, and passed over your heads. You are six soldiers of Tolmark, behind their lines, with a radio that works on dry days. Every bridge, depot and gun you take away on your way home makes the road shorter for the army that must come back.
 
 ```
-1 Millbrook ── 2 Halden ──won──> 3A Ostrel ──┬──> 4 Orrin ──won────────────────┬──> 7 Brannock
-                   └────failed──> 3B Sorrel ─┘        └──failed──> 5B Keldrow ─┘
+1 Millbrook ── 2 Halden ──won──> 3A Ostrel ──┬──> 4 Orrin ──won────────────────won─┬──> 7 Brannock
+                   └────failed──> 3B Sorrel ─┘        └──failed──> 5B Keldrow ─┤
+                                                          6B Kestrane <──failed─┘
 ```
 
-This is the first version: seven missions made, five or six played. Later, three more come between Orrin and Brannock.
+This is the first version: eight missions made, five to seven played. Later, the depot and the farm come between Orrin and Brannock.
 
 | Mission | Job |
 | --- | --- |
@@ -334,10 +335,11 @@ This is the first version: seven missions made, five or six played. Later, three
 | **3B The gap** (Sorrel) | Break out with three units. More patrols, because they are looking for you |
 | **4 The ferry** (Orrin) | Free a tank crew. Whether they bring the tank is decided in phase E |
 | **5B The brickworks** (Keldrow) | Free the crew you left at the ferry, from the kiln or the south shed. Observe the man with the bread to learn which |
+| **6B The halt** (Kestrane) | Blow up a train of ammunition. Dark lanes between long rows of wagons, and lit ones beside them. Edda, an engineer, hides in one of them. |
 | **7 The road home** (Brannock) | Blow up the guns that close the road |
 
 - **A failed mission changes the road.** The way on is harder, but there is a lost soldier on it who can join you.
-- **Your task force** starts with six and has at most eight: Corin (scout), Harker and Vale (riflemen), Brandt (machine gunner), Marek and Ansel (engineers). For each mission you choose who comes: at least three, and at most one scout. To the mill go Corin, Harker and Brandt.
+- **Your task force** starts with six and has at most nine: Corin (scout), Harker and Vale (riflemen), Brandt (machine gunner), Marek and Ansel (engineers). For each mission you choose who comes: at least three, and at most one scout. To the mill go Corin, Harker and Brandt.
 - **The last mission** is played until it is won, each time against the other routes. So losses are what ends a campaign.
 - **Breaking off** a mission counts as failed. Who is down stays behind, whom they know of gets away wounded, and the others get home.
 - **Strength is full again** before each mission. A unit that was down is wounded: it rests one mission, or comes along at half strength (rounded up). After that one mission it is well again, unless it went down once more.

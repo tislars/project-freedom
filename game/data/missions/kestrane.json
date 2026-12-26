@@ -1,0 +1,55 @@
+{
+  "name": "The halt", "level": "kestrane",
+  "win": {"kind": "blow_up", "place": "truck"},
+  "briefing": "A train full of shells stands on a siding at Kestrane, high in the hills. The engine that takes it to the front comes at first light.",
+  "goal": "Blow up the ammunition and get out",
+  "won": "The hills throw the bang back for a minute. No train goes over Kestrane this spring.",
+  "lost": "At first light the engine comes, and the wagons roll to the front.",
+  "soldiers": [
+    {"name": "Corin", "type": "scout"},
+    {"name": "Harker", "type": "rifleman"},
+    {"name": "Vale", "type": "rifleman"},
+    {"name": "Brandt", "type": "gunner"},
+    {"name": "Marek", "type": "engineer"}
+  ],
+  "starts": [
+    {"id": "west", "name": "The cutting in the west", "text": "Along the wagons. Behind them no lamp reaches.", "hexes": [[3, 12, 0], [1, 11, 0], [1, 12, 0], [2, 11, 0], [2, 12, 0]]},
+    {"id": "north", "name": "The hill in the north", "text": "Across the rails between two lamps. Be quiet: the reserve sleeps in the station.", "hexes": [[33, 2, 2], [32, 2, 2], [33, 1, 2], [34, 1, 2], [34, 2, 2]]}
+  ],
+  "sets": [
+    {
+      "stray": [{"name": "Edda", "type": "engineer", "hex": [7, 15], "facing": 3}],
+      "enemies": [
+        {"name": "Platform", "type": "enemy_gunner", "hex": [20, 11], "facing": 2, "looks": [2, 2, 1]},
+        {"name": "Truck", "type": "enemy_rifleman", "hex": [22, 20], "facing": 1, "looks": [1, 2, 4, 2]},
+        {"name": "Lane", "type": "enemy_rifleman", "hex": [16, 17], "facing": 0, "route": [[16, 17, 0], [25, 17, 0], [25, 17, 3], [16, 17, 3], [8, 17, 3], [8, 17, 0]]},
+        {"name": "Line", "type": "enemy_rifleman", "hex": [8, 12], "facing": 3, "route": [[8, 12, 3], [8, 12, 3], [16, 12, 0], [16, 12, 0]], "alarm_post": [17, 14, 3]},
+        {"name": "Box", "type": "enemy_gunner", "hex": [31, 10], "facing": 3},
+        {"name": "Hill", "type": "enemy_rifleman", "hex": [27, 5], "facing": 5, "looks": [5, 0, 5, 4]},
+        {"name": "Road", "type": "enemy_rifleman", "hex": [36, 22], "facing": 3, "route": [[36, 22, 3], [28, 22, 3], [28, 22, 2], [36, 22, 0]], "alarm_post": [26, 19, 1]},
+        {"name": "Reserve", "type": "enemy_gunner", "hex": [18, 6], "facing": 2, "role": "reserve"},
+        {"name": "Reserve", "type": "enemy_rifleman", "hex": [22, 6], "facing": 1, "role": "reserve"}
+      ]
+    },
+    {
+      "stray": [{"name": "Edda", "type": "engineer", "hex": [24, 16], "facing": 1}],
+      "enemies": [
+        {"name": "Platform", "type": "enemy_rifleman", "hex": [25, 11], "facing": 2, "stays": true, "looks": [2, 2, 1, 2]},
+        {"name": "Truck", "type": "enemy_gunner", "hex": [21, 20], "facing": 3, "looks": [3, 2, 3, 5]},
+        {"name": "Lane", "type": "enemy_rifleman", "hex": [20, 14], "facing": 2, "route": [[20, 14, 2], [20, 19, 2], [20, 19, 3], [20, 14, 4]]},
+        {"name": "West", "type": "enemy_rifleman", "hex": [12, 19], "facing": 3, "looks": [3, 4, 3, 2], "alarm_post": [17, 17, 3]},
+        {"name": "Line", "type": "enemy_rifleman", "hex": [33, 12], "facing": 3, "route": [[33, 12, 3], [33, 12, 5], [24, 12, 3], [24, 12, 3], [24, 12, 3]], "alarm_post": [26, 15, 0]},
+        {"name": "Hill", "type": "enemy_rifleman", "hex": [26, 6], "facing": 5, "route": [[26, 6, 5], [29, 2, 1], [29, 2, 1], [29, 2, 0], [29, 2, 1], [26, 6, 4]], "alarm_post": [25, 14, 1]},
+        {"name": "Road", "type": "enemy_rifleman", "hex": [11, 22], "facing": 2, "route": [[11, 22, 3], [20, 23, 0], [29, 22, 0], [20, 23, 3]], "alarm_post": [21, 19, 3]},
+        {"name": "Reserve", "type": "enemy_rifleman", "hex": [21, 7], "facing": 3, "role": "reserve"},
+        {"name": "Reserve", "type": "enemy_gunner", "hex": [18, 6], "facing": 2, "role": "reserve"}
+      ]
+    }
+  ],
+  "alarm": {"wave": [
+    {"name": "Railcar", "type": "enemy_gunner", "hex": [39, 12], "facing": 3, "goal": [25, 17, 3], "group": "railcar"},
+    {"name": "Railcar", "type": "enemy_rifleman", "hex": [39, 14], "facing": 3, "goal": [26, 19, 3], "group": "railcar"},
+    {"name": "Patrol", "type": "enemy_rifleman", "hex": [20, 0], "facing": 2, "goal": [20, 14, 1], "group": "patrol", "role": "reserve"},
+    {"name": "Patrol", "type": "enemy_rifleman", "hex": [19, 2], "facing": 2, "goal": [16, 16, 1], "group": "patrol", "role": "reserve"}
+  ]}
+}

@@ -251,9 +251,9 @@ func test_a_veteran_chooses_one_skill_for_good() -> void:
 func test_the_roads() -> void:
 	var c := fresh()
 	play(c, true)
-	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "now", "ahead", "ahead", "ahead", "ahead", "ahead"], "both roads are open")
+	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "now", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead"], "both roads are open")
 	same(play(c, true).next, "ostrel", "won")
-	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "won", "now", "passed", "ahead", "ahead", "ahead"], "the other one isn't taken")
+	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "won", "now", "passed", "ahead", "ahead", "ahead", "ahead"], "the other one isn't taken")
 	for won in 2:
 		c = fresh()
 		play(c, false)
@@ -269,7 +269,7 @@ func test_a_failed_ferry_leads_to_the_brickworks() -> void:
 	for won in 2:
 		var c := fresh()
 		c.at = "keldrow"
-		same(play(c, won == 1).next, "brannock", "and on, won %d" % won)
+		same(play(c, won == 1).next, "brannock" if won == 1 else "kestrane", "and on, won %d" % won)
 
 
 func test_there_is_room_for_all_who_can_join() -> void:
