@@ -716,7 +716,7 @@ func _orders() -> void:
 
 func _alarm_and_wave() -> void:
 	await bridge([["Harker", "rifleman", 22, 13, 5], ["Corin", "scout", 14, 23, 0]], [["enemy_rifleman", 28, 11, 3], ["enemy_rifleman", 25, 9, 2]], {"kind": "take", "place": "bridge"},
-			{"alarm": {"wave": [{"type": "enemy_rifleman", "hex": [11, 10], "facing": 0, "goal": [19, 11, 0]}, {"type": "enemy_rifleman", "hex": [11, 11], "facing": 0, "goal": [20, 12, 0]}]}})
+			{"alarm": {"wave_in": 3, "wave": [{"type": "enemy_rifleman", "hex": [11, 10], "facing": 0, "goal": [19, 11, 0]}, {"type": "enemy_rifleman", "hex": [11, 11], "facing": 0, "goal": [20, 12, 0]}]}})
 	await strike(0, "shoot", 2)
 	await end_turn()
 	if s.mission.lamp().state != "alarm":
@@ -724,6 +724,9 @@ func _alarm_and_wave() -> void:
 	check(s.lamp.state == "alert" and s.lamp.words.begins_with("Alarm") and "Reinforcements" in s.lamp.facts, "the alarm: %s, %s" % [s.lamp.words, s.lamp.facts])
 	check(s.signs.flags.size() == 1, "a flag shows where they think you are")
 	await picture("alarm")
+	await choose(0)
+	check("stays exposed until he moves" in s.bar.line, "who shot from here isn't hidden here again: " + s.bar.line)
+	await picture("marked")
 	for i in 4:
 		if s.mission.over == "" and s.mission.lamp().wave >= 0:
 			await end_turn()
@@ -792,6 +795,7 @@ func _get_clear() -> void:
 		m.alarm.state = Alarm.ALARM
 		m.alarm.heard = m.turn
 		m.soldiers[2].group.mark = "!"
+		m.soldiers[1].pinned = Squad.PINNED  # He shows both signs.
 		m.look_round())
 	s._sync()
 	s._refresh()
@@ -1125,6 +1129,10 @@ func _first_times() -> void:
 	var watched := [["scout", 11, 18, 0, "Corin"], ["rifleman", 9, 17, 0, "Harker"], ["enemy_rifleman", 19, 18, 3], ["enemy_rifleman", 27, 16, 3]]
 	await scene(watched, 4, alarm)
 	check(s.signs.hint.is_empty(), "nothing happened yet, so there is no hint")
+	await scene(watched, 4, func(m: Mission) -> void: m.soldiers[2].stays = true)
+	await go(0, 13, 18)
+	check(s.shown[2].mark == "?" and s.signs.hint.is_empty(), "an old hand doesn't come to look, so nobody says so")
+	await scene(watched, 4, alarm)
 	await go(0, 13, 18)
 	await _told("wonder", "comes to look")
 	for what: String in ["larger_text", "left_handed"]:

@@ -3,6 +3,8 @@ extends RefCounted
 ## Plays your side by itself, for trials and tests. Simple on purpose: one soldier after the other, looking one action ahead, with only what your side knows.
 ## It doesn't plan for two, so a person may do better.
 
+const LIES := 3  ## How far who lies still goes from his place, in hexes.
+
 
 ## Moves one soldier and has him act: a rescue, the job, or the fight. Returns the events.
 static func play(m: Mission, s: Squad) -> Array[Dictionary]:
@@ -12,6 +14,12 @@ static func play(m: Mission, s: Squad) -> Array[Dictionary]:
 			if not (_rescue(m, s, events) or _do_job(m, s, events)):
 				fight(m, s, false, _goal(m, s), events)
 	return events
+
+
+## The order in which they go: who can pin others first, so that the rest shoot at who is pinned.
+static func order(m: Mission) -> Array[Squad]:
+	var mine := m.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS)
+	return mine.filter(func(s: Squad) -> bool: return s.can("suppress")) + mine.filter(func(s: Squad) -> bool: return not s.can("suppress"))
 
 
 ## Stays where he is, and only takes an enemy whom no other known enemy would miss at once, in silence.
@@ -36,7 +44,7 @@ static func is_loner(m: Mission, enemy: Squad) -> bool:
 
 
 ## The hexes that a shot, a job or a rescue is worth going to, the best by a sum of what it does and what it risks. `goal` is where he should end up, or -1.
-static func fight(m: Mission, s: Squad, only_shoot: bool, goal: int, events: Array[Dictionary]) -> void:
+static func fight(m: Mission, s: Squad, only_shoot: bool, goal: int, events: Array[Dictionary], home: int = -1) -> void:
 	var foes := m.foes(s)
 	var best := -1e9
 	var choice: Array = [s.hex, "", 0]
@@ -46,6 +54,8 @@ static func fight(m: Mission, s: Squad, only_shoot: bool, goal: int, events: Arr
 		nobody.resize(m.level.count)
 		way = Reach.find(m.level, goal, m.level.count, 0, nobody).steps
 	for hex: int in [s.hex] + Array(m.reach(s.id).hexes):
+		if home >= 0 and m.level.distance(hex, home) > LIES:
+			continue
 		var near := 99
 		for other in foes:
 			near = mini(near, m.level.distance(hex, other.hex))
@@ -56,7 +66,7 @@ static func fight(m: Mission, s: Squad, only_shoot: bool, goal: int, events: Arr
 		var fear := 0.0
 		for threat in Plans.threats(m, s, hex, false):
 			fear += threat.chance / 100.0 * 4
-		var base := -0.3 * fear - 0.1 * near
+		var base := -0.6 * fear - 0.1 * near
 		if goal >= 0:
 			base -= 0.3 * (way[hex] if way[hex] >= 0 else 99)
 		if not m.is_open and Plans._hides(m, s, hex, true):

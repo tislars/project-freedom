@@ -35,16 +35,18 @@ turn 6
   Marek towards 25,17
   Brandt towards 28,19
 turn 7
-  Tess move 28,20
-  Marek towards 30,18
+  Vale distract 20,18
+  Tess move 26,17
   Merrick move 26,16
-  Brandt creep 35,18
-  Corin creep 36,18
-  Harker creep 33,18
-  Vale towards 30,19
+  Marek towards 32,18
+  Brandt towards 36,18
+  Corin towards 37,18
+  Harker towards 33,18
 turn 8
-  Merrick move 34,18
+  Tess towards 34,18
+  Merrick towards 34,17
+  Vale towards 32,19
 turn 9
-  Merrick move 39,16 ; leave
+fight 6
 expect won
 expect losses 0

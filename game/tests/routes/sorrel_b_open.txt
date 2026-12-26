@@ -1,30 +1,35 @@
-# Two shots from the dark field take the gunner at the crossing. While they storm the field we are already in the bushes across the road.
+# Four shots from the dark field take the gun and the patrol, and everyone ducks into the crops. While they come to look, Marek and Corin shoot the guard in the north field. Then a simple commander plays on.
 mission sorrel
 seed 1
 set 1
 turn 1
   Corin move 28,10
-  Harker towards 27,8
-  Vale towards 27,7
-  Brandt towards 26,8
-  Marek towards 28,9
+  Harker towards 27,7
+  Vale towards 27,6
+  Brandt towards 28,6
+  Marek towards 28,5
 turn 2
   Corin sneak 28,12 ; takedown Track
-  Harker towards 22,8
-  Vale towards 21,8
-  Brandt towards 21,7
-  Marek towards 22,7
+  Brandt towards 24,5
+  Marek towards 23,6
 turn 3
   Harker shoot Post
   Vale shoot Post
-  Marek towards 20,7
-  Brandt towards 20,8
-  Corin towards 21,6
+  Corin towards 23,5 ; shoot North
+  Brandt shoot North
+  Marek sneak 21,5
 turn 4
-  Corin towards 16,5 ; distract 22,6
-  Brandt towards 15,6
   Marek towards 14,5
-  Vale towards 14,6
-  Harker towards 15,5
-fight 12
+  Corin sneak 24,4
+  Harker sneak 26,5
+  Vale sneak 26,4
+  Brandt sneak 22,5
+turn 5
+  Marek sneak 12,4 ; shoot Field
+  Corin towards 14,4
+  ? Corin shoot Field
+turn 6
+  ? Corin shoot Field
+  ? Marek shoot Field
+fight 14
 expect won

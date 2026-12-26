@@ -207,11 +207,12 @@ Noise counts from the hex where the unit stands after its action, or where the s
 
 ### Hidden
 
-> A unit is hidden if it isn't **exposed** and stands in nobody's red. It becomes exposed when a group sees it or when it attacks. It stops being exposed at the end of an enemy turn in which it was in nobody's red.
+> A unit is hidden if it isn't **exposed** and stands in nobody's red. It becomes exposed when a group sees it or when it attacks. It stops being exposed at the end of an enemy turn in which it was in nobody's red. **But who attacked stays exposed until he leaves that hex.**
 
 - It is counted **per unit**. When Harker fires, Vale is still hidden.
 - *Attacks* are Shoot, Storm, Grenades, Suppress and a fire lane that goes off. The other actions aren't.
 - Behind a guard's back you are hidden, also on open ground.
+- **They know where a shot came from.** So the first shot from a good place is certain, and a second from the same place never is. Shoot, move, hide, and shoot again. Takedowns, knock-outs and stones don't give your place away.
 
 ### ? and !
 
@@ -235,7 +236,7 @@ This is what stops you from waiting in a wood and taking them one by one.
 - **After a rest** (section 9) they start with one sign. The reserve waits, because nobody knows yet where to look. The first who is missed is then the alarm. Once an alarm has passed, all is as always, except that the reinforcements were called sooner.
 - Who finds a body goes to look as after a stone, and tells of it at the start of the next enemy turn, like a call. So you can still stop him. The reserve then goes to the body.
 
-*Example.* You take a patrol on turn 2. On turn 4 it doesn't report, and two men come looking. If you take them too, two more reports are missing on turn 8, and that is the alarm. By turn 11 fresh troops stand at the objective. You have won four small fights, and the real one has become harder.
+*Example.* You take a patrol on turn 2. On turn 4 it doesn't report, and two men come looking. If you take them too, two more reports are missing on turn 8, and that is the alarm. By turn 13 fresh troops stand at the objective. You have won four small fights, and the real one has become harder.
 
 ### Quiet, suspicious, alarm
 
@@ -243,9 +244,9 @@ This is what stops you from waiting in a wood and taking them one by one.
 | --- | --- |
 | **Quiet** | Guards stand, patrols walk, the reserve waits |
 | **Suspicious** | The reserve searches. The rest carry on |
-| **Alarm** | Guards stay, patrols go to their alarm posts, the reserve attacks the place where you were last seen or heard, and reinforcements come by road in 3 turns |
+| **Alarm** | Guards stay, patrols go to their alarm posts, the reserve attacks the place where you were last seen or heard, and reinforcements come, in 5 turns unless the mission says otherwise |
 
-- Only the reserve ever attacks you. Reinforcements go to the objective. So waiting at the edge of the map brings you nothing.
+- **Reinforcements come as two pairs from two sides.** The pair with the machine gun goes to the objective. The other joins the reserve: it comes to where you were last seen or heard. So who lies still after a shot gets visitors from behind.
 - After 3 turns in which nobody sees or hears you, the alarm drops to suspicious. It never becomes quiet again, and all stay at their posts. Losses until then are known and count no more: two new signs make a new alarm. The reserve goes back to its place.
 - Reinforcements that were called still come.
 
@@ -256,7 +257,7 @@ This is what stops you from waiting in a wood and taking them one by one.
 - Reinforcements that were called before still come.
 - So it is a trade: two turns of an engineer and a sign for them, or a grenade and the alarm, but an alarm without lorries.
 
-**The alarm is a change of play, not a failure.** It closes the quiet way. But patrols leave the outer map, the reserve leaves its place, noise no longer costs anything, and you have three turns before the lorries come. It never lowers a reward.
+**The alarm is a change of play, not a failure.** It closes the quiet way. But patrols leave the outer map, the reserve leaves its place, noise no longer costs anything, and you have a few turns before the lorries come, which the lamp counts. It never lowers a reward.
 
 ### What the enemy knows, and what you know
 
@@ -306,7 +307,7 @@ Each is a test on the data.
 2. On no way more than one turn in a row without a useful action. The first choice comes on turn 1 or 2.
 3. At most 9 groups at the start, and at most 3 within 10 hexes of the objective.
 4. A lone group is seen by another for most of its route, so a quiet kill needs timing.
-5. The two of the reserve stand and walk at least 4 hexes apart, so one burst doesn't pin both. Neighbours are a puzzle we place on purpose.
+5. The two of the reserve stand and walk at least 4 hexes apart, so one burst doesn't pin both. Neighbours are a puzzle we place on purpose. The two pairs of the reinforcements come in at least 8 hexes apart.
 6. A script that only waits and takes loners does worse than all three ways.
 7. At most one scout of yours, until tested.
 8. Everything you can walk to can be reached, and every house has a door. No place that matters is hidden from the camera, except inside a house, where the roof opens.

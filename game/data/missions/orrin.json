@@ -39,10 +39,10 @@
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 14], "facing": 0, "role": "reserve"}
     ]}
   ],
-  "alarm": {"wave": [
-    {"name": "Boat", "type": "enemy_rifleman", "hex": [17, 21], "facing": 4, "goal": [22, 13, 5], "group": "boat 1"},
-    {"name": "Boat", "type": "enemy_rifleman", "hex": [18, 21], "facing": 4, "goal": [26, 16, 0], "group": "boat 1"},
-    {"name": "Boat", "type": "enemy_gunner", "hex": [17, 22], "facing": 4, "goal": [18, 17, 4], "group": "boat 2"},
-    {"name": "Boat", "type": "enemy_rifleman", "hex": [18, 22], "facing": 4, "goal": [19, 13, 5], "group": "boat 2"}
+  "alarm": {"wave_in": 6, "wave": [
+    {"name": "Boat", "type": "enemy_gunner", "hex": [17, 21], "facing": 4, "goal": [18, 17, 4], "group": "boat"},
+    {"name": "Boat", "type": "enemy_rifleman", "hex": [18, 22], "facing": 4, "goal": [26, 16, 0], "group": "boat"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [17, 0], "facing": 1, "goal": [22, 13, 5], "group": "lorry", "role": "reserve"},
+    {"name": "Lorry", "type": "enemy_rifleman", "hex": [18, 4], "facing": 1, "goal": [19, 13, 5], "group": "lorry", "role": "reserve"}
   ]}
 }

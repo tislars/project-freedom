@@ -1,8 +1,24 @@
-# Straight in from the south wood.
+# Through the crops to the corner house. A shot out of nowhere pins the gun, before they know we are there, and then straight through the village.
 mission halden
-seed 4
+seed 1
 set 0
 start south
-fight 16
+turn 1
+  Corin sneak 17,28
+  Harker move 17,29
+  Vale move 16,29
+  Brandt move 16,28
+  Marek move 15,28
+turn 2
+  Corin sneak 19,28 ; takedown Path
+  Harker towards 18,24
+  Vale towards 17,24
+  Marek towards 18,25
+  Brandt towards 17,25
+turn 3
+  Vale shoot Gun
+  Marek towards 21,27
+turn 4
+fight 12
 expect won
 expect turns 10

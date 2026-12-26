@@ -39,7 +39,7 @@ static func chosen(s: Squad, can_move: bool, tags: int, hidden: bool, action: St
 	var home: String = WAY_HOME.get(way_home, "")
 	if s.acted:
 		return "%s is done for this turn%s." % [s.name, home]
-	var state := " is pinned and can only crawl." if s.pinned else " is hidden%s." % home if hidden else ""
+	var state := " is pinned and can only crawl." if s.pinned else " is hidden%s." % home if hidden else " attacked from here, so he stays exposed until he moves." if s.is_marked() else ""
 	var start := s.name + (state if state != "" else ":")
 	if tags > 0 and action != "shoot":
 		return start + (" Tap" if state != "" else " tap") + " who he should %s." % {"observe": "watch", "suppress": "keep down", "rescue": "rescue", "go": "send on", "patch": "patch up"}.get(action, "strike")
@@ -56,7 +56,7 @@ static func chosen(s: Squad, can_move: bool, tags: int, hidden: bool, action: St
 static func job(m: Mission, places: Dictionary) -> String:
 	var about := m.objective()
 	if about.state != "" and about.get_out == 1:
-		return ("Done. Get clear: hidden, and past the red line" if m.alarm and m.alarm.is_on() else "Done. Stay hidden to slip away, or leave") if about.state == "done" else "It failed. Get everyone out"
+		return ("Done. Get clear: hidden, and past the red line" if m.alarm and m.alarm.is_on() or not m.too_near().is_empty() else "Done. Stay hidden to slip away, or leave") if about.state == "done" else "It failed. Get everyone out"
 	var names: Array = (m.win.among if about.get("unsure", 0) == 1 else [m.win.get("place", "")]).map(func(id: String) -> String:
 		var name: String = places.get(id, "")
 		return name.left(1).to_lower() + name.substr(1))

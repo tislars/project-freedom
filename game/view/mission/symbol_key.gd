@@ -8,7 +8,7 @@ const MEANS: Array[Array] = [
 	["far", "Light blue: he walks there", "ours"], ["dotted", "Red dots: they notice you here", "theirs"],
 	["hidden", "Hidden: nobody sees him", "ours"], ["seen", "They see him on this step", "theirs"],
 	["silent", "Silent: nobody hears it", "ink"], ["noticed", "They notice him on this step", "theirs"],
-	["ring", "How far you can hear it", "ink"], ["ear", "This enemy hears it", "theirs"],
+	["ring", "How far it can be heard", "ink"], ["ear", "This enemy hears it", "theirs"],
 	["walk", "He can still move", "ink"], ["wonder", "Suspicious: comes to look", "theirs"],
 	["shoot", "He can still act", "ink"], ["alert", "Alarmed: knows where you are", "theirs"],
 	["sure", "Dark tag: it can't fail", "ink"], ["back", "Their chance to hit you", "theirs"],

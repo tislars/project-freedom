@@ -131,11 +131,11 @@ func test_the_example_of_the_design() -> void:
 		m.end_turn()
 		same(m.alarm.state, "suspicious", "nothing until turn 8")
 	m.end_turn()
-	same([m.alarm.state, m.alarm.signs, m.alarm.due], ["alarm", 2, 11], "turn 8: two more are missing")
-	same(m.lamp().wave, 2, "the lamp counts down")
-	for t in 2:
+	same([m.alarm.state, m.alarm.signs, m.alarm.due], ["alarm", 2, 13], "turn 8: two more are missing")
+	same(m.lamp().wave, 4, "the lamp counts down")
+	for t in 4:
 		m.end_turn()
-	same(m._enemies().size(), 0, "turn 11: not yet")
+	same(m._enemies().size(), 0, "turn 13: not yet")
 	m.end_turn()
 	same(m._enemies().size(), 1, "and there they are")
 	same([m.soldiers[-1].hex, m.lamp().wave], [m.level.at(39, 13), -1], "on the road")
@@ -146,6 +146,23 @@ func test_the_example_of_the_design() -> void:
 	for t in 6:
 		m.end_turn()
 	same(m._enemies().size(), 1, "one wave")
+
+
+## One pair of the reinforcements goes to the objective, the other comes for you, and a mission can say when.
+func test_reinforcements_with_a_role_come_looking() -> void:
+	var m := fresh({"wave_in": 2, "wave": [{"type": "enemy_rifleman", "hex": [39, 13], "facing": 3, "goal": [30, 5, 3], "group": "post"},
+			{"type": "enemy_rifleman", "hex": [39, 1], "facing": 3, "goal": [30, 5, 3], "group": "hunt", "role": "reserve"}]})
+	ours(m, "rifleman", 3, 5).strength = 99
+	theirs(m, 10, 5, 3)
+	m.look_round()
+	while not m.alarm.is_on():
+		m.end_turn()
+	same(m.alarm.due, m.turn - 1 + 2, "two turns after the call")
+	m = Mission.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())), m.level)
+	for t in 4:
+		m.end_turn()
+	var far := m._enemies().slice(1).map(func(s: Squad) -> int: return m.level.distance(s.hex, m.level.at(30, 5)))
+	same([far[0] <= 1, far[1] > 5], [true, true], "one at the objective, one after you: %s" % [far])
 
 
 func test_a_body_is_a_sign_once() -> void:
@@ -431,7 +448,40 @@ func test_lorries_that_were_called_still_come() -> void:
 	var harker := ours(m, "rifleman", 9, 5)
 	m.alarm._raise(m)
 	m.act(harker.id, "grenades", m.level.at(15, 5))
-	same([m.level.is_cut_off, m.lamp().wave, m.lamp().cut], [true, 3, 0], "they are on their way")
+	same([m.level.is_cut_off, m.lamp().wave, m.lamp().cut], [true, m.alarm.wave_in, 0], "they are on their way")
+
+
+## At Halden both pairs hang on the telephone, also the one that comes looking for you, and in the turn that the mission says.
+func test_the_telephone_at_halden_calls_both_pairs() -> void:
+	for when: String in ["never", "before", "after"]:
+		var m := Mission.start("halden", 3)
+		for s in m.soldiers:
+			if s.side == Squad.OURS:
+				s.strength = 1000
+		if when == "before":
+			Works.break_telephone(m)
+		m.alarm._raise(m)
+		if when == "after":
+			Works.break_telephone(m)
+		var due := m.turn + m.alarm.wave_in
+		same([m.alarm.wave_in, m.alarm.due], [6, 0 if when == "before" else due], "called, cut %s" % when)
+		m.alarm.flag = m.level.at(12, 28)
+		while m.turn < due - 1:
+			m.end_turn()
+		var there := m.soldiers.filter(func(s: Squad) -> bool: return s.name == "Lorry").size()
+		same(there, 0, "not yet, cut %s" % when)
+		m.end_turn()
+		m.end_turn()
+		var came := m.soldiers.filter(func(s: Squad) -> bool: return s.name == "Lorry")
+		same(came.size(), 0 if when == "before" else 4, "who comes, cut %s" % when)
+		same(came.filter(func(s: Squad) -> bool: return s.group.role == "reserve").size(), 0 if when == "before" else 2, "who looks for you, cut %s" % when)
+		if when != "before":
+			m.alarm.flag = m.level.at(12, 28)
+			var pair := came.filter(func(s: Squad) -> bool: return s.group.role == "reserve")
+			var far := func() -> int: return pair.reduce(func(sum: int, s: Squad) -> int: return sum + m.level.distance(s.hex, m.alarm.flag), 0)
+			var was: int = far.call()
+			m.end_turn()
+			yes(far.call() < was, "they come nearer to where they think you are: %d, was %d" % [far.call(), was])
 
 
 func test_the_cut_telephone_is_one_sign_at_the_next_report() -> void:

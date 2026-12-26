@@ -2,7 +2,6 @@ extends TestSuite
 ## Ways through a mission, written down and played out (design, section 8, rules for a mission map), and the commander that plays by itself.
 
 const FOLDER := "res://tests/routes/"
-const WAITING_PAYS: Array[String] = ["brannock_b_open"]  ## Ways that do worse than waiting, which they should not (issue 183).
 
 
 ## A field with a hedge, a place in the east, and a guard on it who looks away.
@@ -110,7 +109,17 @@ func test_the_ways_through_each_mission() -> void:
 			var route: Route = ways["%s_%s" % [mission, way]]
 			yes(route.won(), "%s %s wins: %s" % [mission, way, route.summary()])
 			yes(route.longest_idle() <= 1 and not (1 in route.idle and 2 in route.idle), "%s %s: something to do in every other turn: %s" % [mission, way, route.summary()])
-			same(route.cost() < ways[mission + "_wait"].cost(), "%s_%s" % [mission, way] not in WAITING_PAYS, "%s %s does better than waiting: %s" % [mission, way, route.summary()])
+			yes(route.cost() < ways[mission + "_wait"].cost(), "%s %s does better than waiting: %s" % [mission, way, route.summary()])
+
+
+## Lying in wait until they find you, and then fighting, costs more than going in (issue 183). A few games here, many with tools/balance.sh.
+func test_lying_in_wait_pays_less_than_going_in() -> void:
+	var cost := {"": 0, "camp": 0}
+	for seed_ in [1, 2, 3]:
+		for camps: String in cost:
+			var text := FileAccess.get_file_as_string(FOLDER + "halden_open.txt") if camps == "" else ""
+			cost[camps] += Tally.of(Mission.start("halden", seed_, {"start": "south", "set": 0}), text, false, camps).cost()
+	yes(cost[""] < cost.camp, "going in and lying in wait: %s" % cost)
 
 
 ## A mission can begin in more than one way, and a saved one remembers how.
@@ -154,6 +163,13 @@ func test_all_missions_name_what_is_there() -> void:
 				yes(not d.has("stays") or d.type == "enemy_rifleman" and not d.has("route") and not d.has("role"), "%s: %s can be an old hand" % [file, d.get("name", d.type)])
 				spots.append_array(d.get("route", []) + ([d.alarm_post] if d.has("alarm_post") else []))
 		for d: Dictionary in data.get("alarm", {}).get("wave", []):
+			yes(d.get("role", "") in ["", "reserve"], file + ": a role that exists")
 			spots.append_array([d.hex, d.goal])
+		var pairs := {}
+		for d: Dictionary in data.get("alarm", {}).get("wave", []):
+			pairs[d.group] = level.at(int(d.hex[0]), int(d.hex[1]))
+		for a: String in pairs:
+			for b: String in pairs:
+				yes(a == b or level.distance(pairs[a], pairs[b]) >= 8, file + ": the reinforcements come from more than one side")
 		for spot: Array in spots:
 			yes(level.can_stand(level.at(int(spot[0]), int(spot[1]))), "%s: %s is free" % [file, spot])

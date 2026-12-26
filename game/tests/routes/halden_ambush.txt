@@ -1,6 +1,6 @@
 # Take the orchard patrol, and shoot the reserve when it comes to look.
 mission halden
-seed 4
+seed 1
 set 0
 start north
 turn 2
