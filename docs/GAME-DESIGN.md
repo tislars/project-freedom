@@ -320,12 +320,12 @@ The first full mission is [Halden bridge](missions/halden.md).
 > This spring Dravern crossed the river. In one night the front moved sixty kilometres, and passed over your heads. You are six soldiers of Tolmark, behind their lines, with a radio that works on dry days. Every bridge, depot and gun you take away on your way home makes the road shorter for the army that must come back.
 
 ```
-1 Millbrook ── 2 Halden ──won──> 3A Ostrel ──┬──> 4 Orrin ──won────────────────won─┬──> 7 Brannock
-                   └────failed──> 3B Sorrel ─┘        └──failed──> 5B Keldrow ─┤
-                                                          6B Kestrane <──failed─┘
+1 Millbrook ── 2 Halden ──won──> 3A Ostrel ──┬──> 4 Orrin ──won──────────────────────┬──> 6A Wendrel ──┬──> 7 Brannock
+                   └────failed──> 3B Sorrel ─┘        └──failed──> 5B Keldrow ──won──┘                 │
+                                                                        └──failed──> 6B Kestrane ──────┘
 ```
 
-This is the first version: eight missions made, five to seven played. Later, the depot and the farm come between Orrin and Brannock.
+This is the first version: nine missions made, six or seven played. Later, the depot comes after Orrin.
 
 | Mission | Job |
 | --- | --- |
@@ -335,6 +335,7 @@ This is the first version: eight missions made, five to seven played. Later, the
 | **3B The gap** (Sorrel) | Break out with three units. More patrols, because they are looking for you |
 | **4 The ferry** (Orrin) | Free a tank crew. Whether they bring the tank is decided in phase E |
 | **5B The brickworks** (Keldrow) | Free the crew you left at the ferry, from the kiln or the south shed. Observe the man with the bread to learn which |
+| **6A The farm** (Wendrel) | Take the maps from a walled farm. The reserve comes back through one gate |
 | **6B The halt** (Kestrane) | Blow up a train of ammunition. Dark lanes between long rows of wagons, and lit ones beside them. Edda, an engineer, hides in one of them. |
 | **7 The road home** (Brannock) | Blow up the guns that close the road |
 

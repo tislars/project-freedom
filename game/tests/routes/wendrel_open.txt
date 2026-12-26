@@ -1,0 +1,33 @@
+# A small charge through the west wall of the house, and the machine gun in the hole keeps the yard away until the maps are ours.
+mission wendrel
+seed 1
+set 0
+start west
+turn 1
+  Corin sneak 7,8 ; observe Orchard
+  Marek creep 9,8
+  Harker creep 9,7
+  Vale creep 9,7
+  Brandt creep 9,7
+turn 2
+  Corin sneak 11,8 ; takedown Orchard
+  Marek towards 12,9
+  Harker towards 12,7
+  Vale towards 11,7
+  Brandt towards 11,6
+turn 3
+  Marek towards 15,7 ; charge 16,7
+  Harker creep 13,7
+  Vale creep 13,8
+  Brandt creep 12,8
+  Corin sneak 13,6
+turn 4
+  Marek sneak 14,5 ; set_off
+  Harker towards 19,7 ; shoot Clerk
+  Vale towards 18,7
+  ? Vale grenades 21,6
+  Corin towards 17,7
+  Brandt towards 18,8 ; lane 18,14 0
+turn 5
+fight 12
+expect won

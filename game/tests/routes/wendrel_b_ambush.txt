@@ -1,0 +1,48 @@
+# The reserve comes to look for the man in the garden, and walks into the fire lane between the fences.
+mission wendrel
+seed 1
+set 1
+start east
+turn 1
+  Corin sneak 32,8 ; observe Garden
+  Brandt creep 33,5
+  Marek creep 33,5
+  Harker creep 34,4
+  Vale creep 34,4
+turn 2
+  Corin sneak 30,6 ; takedown Garden
+  Brandt creep 31,7
+  Marek creep 32,6
+  Vale creep 32,7
+  Harker creep 33,7
+turn 3
+  Corin sneak 25,5
+  Brandt creep 31,7
+  Vale creep 32,8
+  Harker creep 33,7
+turn 4
+  Brandt sneak 31,8 ; lane 31,14 0
+turn 5
+  Corin sneak 23,6 ; takedown Clerk
+  Brandt lane 31,14 0
+turn 6
+  Brandt suppress #12
+  Vale towards 32,13 ; storm #11
+  Marek towards 33,5
+  Corin sneak 21,5
+turn 7
+  Brandt suppress #10
+  Vale towards 32,7
+  Harker towards 35,3
+  Corin towards 24,5
+turn 8
+  ? Brandt towards 33,5
+  ? Corin towards 19,3
+  ? Vale towards 35,3
+turn 9
+  ? Corin towards 13,2
+  ? Brandt towards 36,2
+turn 10
+  ? Corin towards 9,2
+turn 11
+expect won

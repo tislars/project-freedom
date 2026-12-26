@@ -23,13 +23,15 @@
       "job": "Take the orders", "text": "Their marching orders lie in one of two villages. A runner knows which. Watch him.", "won": "orrin", "failed": "orrin"},
     {"id": "sorrel", "name": "The gap", "place": "Sorrel", "at": [58, 26], "most": 5, "joins": {"name": "Lena", "type": "gunner"},
       "job": "Break out with three", "text": "They are looking for us and closing the ring. Get three of us through the gap. Lena, a gunner who lost the others, hides somewhere on the way.", "won": "orrin", "failed": "orrin"},
-    {"id": "orrin", "name": "The ferry", "place": "Orrin", "at": [33, 45], "most": 5,
-      "job": "Free the tank crew", "text": "A tank crew of ours is locked up at the ferry. Get them out before the boat comes.", "won": "brannock", "failed": "keldrow"},
-    {"id": "keldrow", "name": "The brickworks", "place": "Keldrow", "at": [42, 28], "most": 5, "joins": {"name": "Ivo", "type": "rifleman"},
-      "job": "Free the tank crew", "text": "They took the crew from the ferry to a brickworks. Their driver, Ivo, got away and hides near the clay pit. Find the others, in the kiln or in the south shed.", "won": "brannock", "failed": "kestrane"},
-    {"id": "kestrane", "name": "The halt", "place": "Kestrane", "at": [20, 26], "most": 5, "joins": {"name": "Edda", "type": "engineer"},
+    {"id": "orrin", "name": "The ferry", "place": "Orrin", "at": [44, 46], "most": 5,
+      "job": "Free the tank crew", "text": "A tank crew of ours is locked up at the ferry. Get them out before the boat comes.", "won": "wendrel", "failed": "keldrow"},
+    {"id": "keldrow", "name": "The brickworks", "place": "Keldrow", "at": [38, 20], "most": 5, "joins": {"name": "Ivo", "type": "rifleman"},
+      "job": "Free the tank crew", "text": "They took the crew from the ferry to a brickworks. Their driver, Ivo, got away and hides near the clay pit. Find the others, in the kiln or in the south shed.", "won": "wendrel", "failed": "kestrane"},
+    {"id": "wendrel", "name": "The farm", "place": "Wendrel", "at": [25, 50], "most": 5,
+      "job": "Take the maps", "text": "The staff of an army corps sleeps at a farm. Their maps show every gun on the last road. Take them.", "won": "brannock", "failed": "brannock"},
+    {"id": "kestrane", "name": "The halt", "place": "Kestrane", "at": [19, 22], "most": 5, "joins": {"name": "Edda", "type": "engineer"},
       "job": "Blow up the ammunition", "text": "Shells for the front stand on a siding at Kestrane, high in the hills, until the engine comes at first light. Edda, an engineer who jumped from a prison train, hides in one of the wagons.", "won": "brannock", "failed": "brannock"},
-    {"id": "brannock", "name": "The road home", "place": "Brannock", "at": [14, 62], "most": 6,
+    {"id": "brannock", "name": "The road home", "place": "Brannock", "at": [11, 72], "most": 6,
       "job": "Blow up the guns", "text": "Two guns close the last road. They stand together, so one big charge takes both. Blow them up, and we are home.", "won": "", "failed": "brannock"}
   ]
 }

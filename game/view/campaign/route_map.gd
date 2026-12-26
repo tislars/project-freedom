@@ -174,8 +174,8 @@ func _draw_signs() -> void:
 			if next == "":
 				Paper.write_on_map(pen, to + Vector2(46, -22), "Our lines", Comfort.letters(26), Paper.of("ours"))
 				pen.draw_colored_polygon(PackedVector2Array([to + Vector2(-16, 0), to + Vector2(8, -13), to + Vector2(8, 13)]), Paper.of("ours"))
-			elif one.won != one.failed and open:
-				Paper.write_on_map(pen, from.lerp(to, 0.5) + (to - from).orthogonal() * 0.09 + Vector2(0, 34 if to.y > from.y else 8), "if it works" if way == "won" else "if it fails", Comfort.letters(23), Paper.of("ink"), Paper.plain)
+			elif one.won != one.failed and one.state == "now":  # Only where you stand now, or the words cover each other.
+				Paper.write_on_map(pen, from.lerp(to, 0.62) + (to - from).orthogonal() * 0.09 + Vector2(0, 34 if to.y > from.y else 8), "if it works" if way == "won" else "if it fails", Comfort.letters(23), Paper.of("ink"), Paper.plain)
 	for one in _road:
 		_draw_place(pen, one)
 	pen.done()
