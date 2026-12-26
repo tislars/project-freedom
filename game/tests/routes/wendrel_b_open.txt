@@ -1,4 +1,4 @@
-# Shots through the kitchen window. The machine gun lies in the hall door and holds the yard.
+# Shots through the back door, and the kitchen is taken. Then it is a fight for the maps and for the way out.
 mission wendrel
 seed 1
 set 1
@@ -27,8 +27,5 @@ turn 4
   Brandt towards 24,8
   Marek towards 27,5
 turn 5
-  Corin towards 21,5
-  Brandt towards 21,8 ; lane 20,10 1
-turn 6
-turn 7
+fight 12
 expect won

@@ -37,7 +37,7 @@ The sixth stop on the road, right before the last. Level `game/data/levels/wendr
 | Road | Guard, south-east of the gate | Patrol, along the road to the east |
 | Reserve | Two men in the barn | The same |
 
-They report every 4 turns. Three turns after an alarm, four more come by lorry from the west.
+They report every 4 turns. Five turns after an alarm two pairs come: the one with a machine gun from the west, to the yard, and one from the east that looks for you.
 
 ## The ways that are tested
 
@@ -46,18 +46,20 @@ They report every 4 turns. Three turns after an alarm, four more come by lorry f
 | Way | Won | Turns | Lost | Strength lost |
 | --- | --- | --- | --- | --- |
 | **Quiet,** from the west | 40 of 40 | 6 | 0 | 0% |
-| **Ambush,** from the west | 40 of 40 | 9.2 | 0.8 | 32% |
-| **Open,** from the west | 39 of 40 | 9.3 | 1.6 | 53% |
-| *Only fighting* | 38 of 40 | 7.5 | 1.2 | 48% |
-| *Only waiting* | 36 of 40 | 16 | 1.9 | 60% |
+| **Ambush,** from the west | 40 of 40 | 8.6 | 0.7 | 18% |
+| *The same without the fire lane* | 40 of 40 | 9.7 | 1.6 | 52% |
+| **Open,** from the west | 40 of 40 | 7.5 | 0.6 | 39% |
+| *Only fighting* | 30 of 40 | 8.4 | 2.7 | 74% |
+| *Lying in wait* | 36 of 40 | 20.6 | 2.4 | 71% |
 | **Quiet,** second set, from the north-east | 40 of 40 | 7 | 0 | 0% |
-| **Ambush,** second set, from the north-east | 40 of 40 | 8.2 | 0 | 19% |
-| **Open,** second set, from the north-east | 40 of 40 | 8.2 | 0.9 | 31% |
-| *Only fighting,* second set | 38 of 40 | 8.4 | 1.9 | 58% |
-| *Only waiting,* second set | 40 of 40 | 15.7 | 0.9 | 38% |
+| **Ambush,** second set, from the north-east | 40 of 40 | 8.2 | 0.2 | 20% |
+| *The same without the fire lane* | 39 of 40 | 11.8 | 1.7 | 63% |
+| **Open,** second set, from the north-east | 40 of 40 | 8.2 | 0.3 | 31% |
+| *Only fighting,* second set | 38 of 40 | 8.8 | 1.5 | 56% |
+| *Lying in wait,* second set | 40 of 40 | 20.5 | 1.2 | 48% |
 
-For who only fights that is harder than Brannock (0.6 and 0.5 lost) and easier than Orrin (3.7 and 2.4 lost). Waiting still wins too often here, as in most missions.
+In the open ways the commander takes over after the fourth turn. Going in costs less than lying in wait in both sets. Who only fights loses more in the first set than at Brannock (2.7 against 2.0 men).
 
-**Ambush, first set.** T3: Marek opens the wire. T5: Corin takes the yard patrol, Harker and Marek knock out the gunner and the clerk, and Brandt lays his lane behind the gate. The reserve walks into it and is pinned. T6: Vale storms the first of them. T7: Marek has the maps.
+**Ambush, first set.** T3: Marek opens the wire. T5: Corin takes the yard patrol, Harker and Marek knock out the gunner and the clerk, and Brandt lays his lane behind the gate. The reserve walks into it and is pinned. T6: Vale storms the first of them. T7: Marek goes for the maps, and the others go back through the hole. T8: he follows, out of their reach.
 
-**Ambush, second set.** T2: Corin takes the guard in the garden. T4: he is missed, so the reserve comes to look. T5: it walks into Brandt's lane beside the barn, while Corin takes the old hand in the kitchen. T6: Vale storms who is pinned, Corin takes the maps.
+**Ambush, second set.** T2: Corin takes the guard in the garden. T4: he is missed, so the reserve comes to look. T5: it walks into Brandt's lane beside the barn, while Corin takes the old hand in the kitchen. T6: Vale storms who is pinned, Corin goes for the maps. T8: he is out by the back door.

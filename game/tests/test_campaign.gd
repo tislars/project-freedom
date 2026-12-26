@@ -86,6 +86,19 @@ func test_every_mission_that_has_a_file_fits_the_campaign() -> void:
 					places[s.hex] = true
 
 
+## The farm came later between Orrin and Brannock.
+func test_a_campaign_saved_before_a_mission_was_added() -> void:
+	var c := Campaign.fresh(7)
+	c.at = "brannock"
+	for id: String in ["millbrook", "halden", "ostrel", "orrin"]:
+		c.history.append({"id": id, "won": true})
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(c.to_dict()))
+	yes(Campaign.fits(saved), "it still fits")
+	var again := Campaign.from_dict(saved)
+	same(again.road().map(func(d: Dictionary) -> String: return "%s %s" % [d.id, d.state]).slice(-3), ["orrin won", "wendrel passed", "brannock now"], "the farm is passed by")
+	same(again.begin(Array(again.briefing().proposed)), "", "and it goes on")
+
+
 func test_the_level_that_comes_next() -> void:
 	var c := Campaign.fresh(7)
 	same(c.next_level(), Setup.read(c.node(c.at).get("file", c.at)).level, "the pictures that are read beforehand")

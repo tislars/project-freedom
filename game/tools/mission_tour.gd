@@ -925,6 +925,8 @@ func follow(file: String, until: int = 0, since: int = 1) -> void:
 			continue
 		if turn < since:
 			continue
+		if words[0] == "?":
+			words.remove_at(0)
 		var id := f.called(words[0])
 		for part in " ".join(words.slice(1)).split(";", false):
 			await _follow_one(id, part.split(" ", false))

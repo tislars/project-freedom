@@ -1,6 +1,6 @@
 # Everyone in the yard falls at once. The reserve comes back through the gate, into the fire lane of Brandt.
 mission wendrel
-seed 1
+seed 2
 set 0
 start west
 turn 1
@@ -40,13 +40,29 @@ turn 6
   Harker knock_out Stable
   Corin sneak 20,11
 turn 7
-  Vale towards 18,14
-  Marek sneak 20,5
   Brandt lane 18,17 0
+  Marek sneak 20,5
+  Vale towards 18,12
+  Harker towards 17,12
   Corin sneak 18,9
 turn 8
-  Marek sneak 20,5
-  Vale towards 16,14
-  Brandt sneak 16,10 ; distract 13,9
+  ? Brandt towards 13,9
+  ? Corin towards 13,7
+  ? Harker towards 14,8
+  ? Vale towards 15,9
+  ? Marek towards 18,9
 turn 9
+  ? Brandt towards 6,8
+  ? Corin towards 6,6
+  ? Harker towards 7,8
+  ? Vale towards 8,7
+  ? Marek towards 12,7
+turn 10
+  ? Marek towards 5,7
+  ? Vale towards 3,7
+  ? Harker towards 3,8
+  ? Brandt towards 2,8
+turn 11
+  ? Marek towards 2,7
+turn 12
 expect won

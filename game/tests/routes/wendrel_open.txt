@@ -29,17 +29,5 @@ turn 4
   Corin towards 17,7
   Brandt towards 18,8 ; lane 18,14 0
 turn 5
-  Harker shoot Clerk
-  ? Corin shoot Clerk
-  Brandt suppress #12
-turn 6
-  Harker sneak 21,5
-  Vale towards 17,7
-  Brandt towards 14,6
-  Corin towards 15,7
-turn 7
-  Vale towards 15,8
-  Harker towards 14,4
-  Corin distract 13,10
-turn 8
+fight 12
 expect won
