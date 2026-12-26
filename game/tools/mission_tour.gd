@@ -202,6 +202,9 @@ func picture(name: String) -> void:
 	if calls > CALLS:
 		print("     %d draw calls in %s" % [calls, name])
 	most_calls = maxi(most_calls, calls)
+	if memory() > MEMORY:  # Those of the mission before may still be on their way out. What stays is too much.
+		print("     %.0f MB in %s" % [memory(), name])
+		await f.wait(0.5)
 	most_memory = maxf(most_memory, memory())
 
 
