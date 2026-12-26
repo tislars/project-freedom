@@ -191,22 +191,29 @@ static func _noises(m: Mission, s: Squad, action: String, target: int, result: D
 		_noise(m, s, int(SquadType.data.moving[result.pace].noise), result.from, result)
 	if action != "move" and result.problem == "":
 		var made := noise_of(m, action, target, result.from)
-		_noise(m, s, made.x, made.y, result)
+		_noise(m, s, made.x, made.y, result, action == "distract")
+
+
+## A stone for the hex next to him isn't thrown: he knocks there, softer, and also on the other side of a wall.
+static func is_knock(m: Mission, action: String, target: int, from: int) -> bool:
+	return action == "distract" and m.level.distance(from, target) == 1
 
 
 ## How much noise an action makes, and on which hex.
 static func noise_of(m: Mission, action: String, target: int, from: int) -> Vector2i:
 	if action == "open" and Works.is_door(m, from, target):
 		return Vector2i(SquadType.number("open", "noise_door"), from)
+	if is_knock(m, action, target, from):
+		return Vector2i(SquadType.number("distract", "noise_near"), target)
 	return Vector2i(SquadType.number(action, "noise"), target if action in ["distract", "set_off", "climb"] else from)
 
 
-static func _noise(m: Mission, s: Squad, noise: int, at: int, result: Dictionary) -> void:
+static func _noise(m: Mission, s: Squad, noise: int, at: int, result: Dictionary, lures: bool = false) -> void:
 	if noise == 0:
 		return
 	result.noise.append({"level": noise, "at": at, "reach": Senses.carries(noise)})
 	for other in m.foes(s):
-		if Senses.hears(m, other, noise, at) and other.id not in result.hears:
+		if Senses.hears(m, other, noise, at) and other.id not in result.hears and not (lures and Senses.is_busy(m, other, true)):
 			result.hears.append(other.id)
 
 
@@ -393,6 +400,8 @@ static func _distract(m: Mission, s: Squad, plan: Dictionary, target: int, from:
 		return _no(plan, 1, "No room", "A stone must land where someone can stand.")
 	if m.level.distance(from, target) > SquadType.number("distract", "range"):
 		return _no(plan, 2, "Too far", "%s throws a stone up to %d hexes." % [s.name, SquadType.number("distract", "range")])
+	if not is_knock(m, "distract", target, from) and not m.level.clear(from, target):
+		return _no(plan, 3, "No view", "A wall is in between. Throw through a window or a door, or knock on the wall from next to it.")
 	plan.chance = 100
 	plan.why = "always"
 	return plan
@@ -435,21 +444,13 @@ static func _lane(m: Mission, s: Squad, plan: Dictionary, target: int, from: int
 	return plan
 
 
-## Where an action aimed at the ground makes sense: for grenades where it hits an enemy, for a stone where one hears it, for a lane everywhere it can lie.
+## Where an action aimed at the ground can go: for a stone, a grenade or a lane everywhere it can come, so that it never tells whether someone is there.
 ## With `one` it stops at the first.
 static func places(m: Mission, s: Squad, action: String, from: int, one: bool = false) -> PackedInt32Array:
 	var list := PackedInt32Array()
 	if action in ["grenades", "distract"]:
-		var blast_far := SquadType.number("grenades", "blast")
-		var foes := m.foes(s)
 		for hex in m.level.count:
-			if m.level.distance(from, hex) > SquadType.number(action, "range"):
-				continue
-			var good := foes.any(func(other: Squad) -> bool:
-				if action == "distract":
-					return Senses.hears(m, other, SquadType.number("distract", "noise"), hex)
-				return m.level.distance(hex, other.hex) <= blast_far and m.level.clear(hex, other.hex))
-			if good and of(m, s, action, hex, from).problem == "":
+			if hex != from and m.level.distance(from, hex) <= SquadType.number(action, "range") and of(m, s, action, hex, from).problem == "":
 				list.append(hex)
 				if one:
 					return list
@@ -472,6 +473,21 @@ static func places(m: Mission, s: Squad, action: String, from: int, one: bool = 
 		return Works.places(m, s, action, from)
 	elif action in Skills.ALL:
 		return Skills.places(m, s, action, from, one)
+	return list
+
+
+## Which of those places touch an enemy you know: a grenade that hits him, or a stone that he hears.
+static func touching(m: Mission, s: Squad, action: String, from: int) -> PackedInt32Array:
+	var foes := m.foes(s)
+	if action == "distract":
+		foes = foes.filter(func(other: Squad) -> bool: return not Senses.is_busy(m, other, true))
+	var list := PackedInt32Array()
+	for hex in places(m, s, action, from):
+		var noise := noise_of(m, action, hex, from).x
+		for other in foes:
+			if Senses.hears(m, other, noise, hex) if action == "distract" else m.level.distance(hex, other.hex) <= SquadType.number(action, "blast") and m.level.clear(hex, other.hex):
+				list.append(hex)
+				break
 	return list
 
 
@@ -614,10 +630,6 @@ static func _tip(m: Mission, s: Squad, action: String, problem: String) -> Strin
 				return "There is no charge that can go off."
 			if action == "rescue":
 				return "Nobody is down."
-			if action == "distract":
-				return "Nobody you know of would hear a stone from here."
-			if action == "grenades":
-				return "No enemy that a grenade reaches. Go within %d hexes." % (SquadType.number("grenades", "range") + 1)
 			if action == "lane":
 				return "%s sees no line of %d hexes from here." % [s.name, SquadType.number("lane", "length")]
 			return "%s knows of no enemy." % s.name

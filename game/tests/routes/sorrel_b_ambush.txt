@@ -1,4 +1,4 @@
-# The same stone in the other hole: four of them walk out of the light, and two grenades clear the road. Then straight into the north field with Lena.
+# The same stone in the other hole: the gunner and the man in the yard walk out of the light, and two grenades and two rifles clear the road. Then straight into the north field with Lena.
 mission sorrel
 seed 1
 set 1
@@ -20,15 +20,15 @@ turn 3
 turn 4
   Harker grenades 20,11
   Vale grenades 20,11
-  Corin towards 21,6
-  Brandt towards 19,7
-  Marek towards 20,7
+  Corin shoot North
+  Brandt shoot North
 turn 5
   Brandt towards 15,6
-  Marek towards 14,5
+  Marek towards 14,3
   Vale towards 14,6
   Harker towards 15,5
-  Corin towards 14,3
+  Corin towards 14,4
+  Lena towards 8,3
 turn 6
   Marek towards 5,5
   Vale towards 6,5
@@ -40,12 +40,11 @@ turn 7
   Corin towards 0,4
   Harker towards 6,5
   Brandt towards 0,7
-  Lena towards 8,3
+  Lena towards 0,4
 turn 8
   Corin towards 0,4 ; leave
   Brandt towards 0,7 ; leave
   Harker towards 0,6
-  Lena towards 0,5
 turn 9
 expect won
 expect losses 0

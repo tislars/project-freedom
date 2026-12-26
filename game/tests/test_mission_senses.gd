@@ -90,7 +90,7 @@ func test_red_is_where_it_sees_you() -> void:
 func test_the_table_of_what_they_hear() -> void:
 	var m := fresh({"cols": 40})
 	var guard := theirs(m, "enemy_rifleman", 0, 5)
-	for want: Array in [[0, 0], [1, 4], [2, 10]]:
+	for want: Array in [[0, 0], [1, 4], [2, 7]]:
 		var far: int = want[1]
 		same([Senses.hears(m, guard, want[0], m.level.at(maxi(far, 1), 5)), Senses.hears(m, guard, want[0], m.level.at(far + 1, 5))], [far > 0, false], "noise %d" % want[0])
 	yes(Senses.hears(m, guard, 3, m.level.at(39, 13)), "noise 3 carries over the whole level")
@@ -348,3 +348,89 @@ func test_no_event_tells_of_an_unknown_enemy() -> void:
 						yes(known[e[key]], "%d: %s of %s" % [i, e.kind, e[key]])
 				if e.kind == "lost":
 					known[e.id] = false
+
+
+# The stone
+
+
+const INN := {"houses": [{"id": "inn", "x": 1000, "y": 567, "w": 960, "d": 556, "doors": [], "windows": [{"side": "w", "at": 208}]}]}
+
+
+func test_a_knock_is_for_the_next_room_and_a_stone_for_the_village() -> void:
+	var m := fresh(INN)
+	var s := ours(m, "rifleman", 12, 4)  # Against the east wall, which has no window.
+	var in_room := theirs(m, "enemy_gunner", 9, 6, 3)
+	var far := theirs(m, "enemy_rifleman", 20, 4, 0)
+	m.look_round()
+	in_room.spotted = true
+	var wall := m.level.at(11, 4)
+	yes(m.level.can_stand(wall) and not m.level.clear(s.hex, wall), "there is a wall between them")
+	var knock := m.preview(s.id, "distract", wall)
+	same([knock.problem, knock.noise, knock.hears], ["", [{"level": 1, "at": wall, "reach": 4}], [in_room.id]], "a knock wakes the room")
+	same(m.preview(s.id, "distract", m.level.at(10, 4)).problem, "No view", "further away the wall is in between")
+	yes(m.level.at(10, 4) not in m.places(s.id, "distract"), "so it is no place for a stone")
+	var events := m.act(s.id, "distract", wall)
+	same([events[0].kind, events[0].knock], ["stone", 1], "a knock")
+	same([in_room.group.mark, in_room.facing, far.group.mark], ["?", m.level.direction(in_room.hex, wall), ""], "he turns to it, and nobody else")
+
+
+func test_a_stone_goes_through_a_window() -> void:
+	var m := fresh(INN)
+	var s := ours(m, "rifleman", 3, 5)
+	m.look_round()
+	var inside := m.level.at(8, 5)
+	yes(m.level.house[inside] >= 0, "in the room")
+	same([m.preview(s.id, "distract", inside).problem, m.preview(s.id, "distract", inside).noise[0].level], ["", 2], "through the window")
+	same(m.act(s.id, "distract", inside)[0].knock, 0, "a throw")
+
+
+func test_a_stone_or_grenade_can_go_where_you_know_nobody() -> void:
+	var m := fresh({"lines": [{"kind": "wall", "points": [[1240, 0], [1240, 1700]]}]})
+	var s := ours(m, "rifleman", 2, 5)
+	theirs(m, "enemy_rifleman", 12, 5)
+	m.look_round()
+	same(m.known(Squad.OURS).size(), 1, "nobody knows of him")
+	for action: String in ["distract", "grenades"]:
+		var where := m.places(s.id, action)
+		yes(m.level.at(5, 5) in where and m.level.at(2, 9) in where, action + " can go anywhere in range")
+		yes(m.level.at(8, 5) not in where, action + ", but not through a wall")
+		same(m.touching(s.id, action).size(), 0, action + " touches nobody you know")
+		same(m.actions(s.id).filter(func(one: Dictionary) -> bool: return one.action == action)[0].problem, "", action + " can be done")
+	same(m.preview(s.id, "distract", m.level.at(5, 5)).hears, [], "nobody you know hears it")
+	same(kinds(m.act(s.id, "distract", m.level.at(5, 5))), ["stone", "noise"], "and it doesn't tell of him")
+
+
+func test_touching_is_where_one_you_know_hears_it() -> void:
+	var m := fresh()
+	var s := ours(m, "rifleman", 2, 5)
+	var guard := theirs(m, "enemy_rifleman", 14, 5, 0)
+	m.look_round()
+	var those := m.touching(s.id, "distract")
+	for hex in m.places(s.id, "distract"):
+		same(hex in those, m.preview(s.id, "distract", hex).hears == [guard.id], "hex %d" % hex)
+	yes(those.size() > 0 and those.size() < m.places(s.id, "distract").size(), "some of them")
+
+
+func test_who_knows_turns_to_a_stone_unless_he_has_someone_in_view() -> void:
+	var m := fresh({"lines": [{"kind": "wall", "points": [[1240, 0], [1240, 900]]}]})
+	var s := ours(m, "rifleman", 5, 2)
+	var guard := theirs(m, "enemy_rifleman", 12, 7)
+	guard.spotted = true
+	Notice.know(m, guard.group, m.level.at(8, 7))
+	Notice.settle(m)
+	var stone := m.level.at(6, 8)
+	same(m.preview(s.id, "distract", stone).hears, [guard.id], "he hears it")
+	m.act(s.id, "distract", stone)
+	same([guard.group.mark, guard.facing, guard.group.place], ["!", m.level.direction(guard.hex, stone), stone], "and turns to it")
+	m = fresh()
+	s = ours(m, "rifleman", 5, 7)
+	guard = theirs(m, "enemy_rifleman", 12, 7)
+	m.look_round()
+	Notice.expose(m, s)
+	Notice.know(m, guard.group, s.hex, s)
+	Notice.settle(m)
+	stone = m.level.at(9, 2)
+	same(m.preview(s.id, "distract", stone).hears, [], "he has eyes for one of yours")
+	yes(stone not in m.touching(s.id, "distract"), "so that is no good place")
+	m.act(s.id, "distract", stone)
+	same([guard.facing, guard.group.place], [3, s.hex], "nothing happens")

@@ -4,13 +4,23 @@ extends RefCounted
 
 const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", "takedown": "take him down", "knock_out": "knock him out", "grenades": "throw", "distract": "throw the stone", "lane": "lay the lane", "rescue": "rescue him", "observe": "watch him and learn his orders", "charge": "lay the charge", "open": "open it", "set_off": "set it off", "work": "work on the big charge", "leave": "leave",
 		"knife": "throw the knife", "stow": "hide the body", "climb": "climb over", "trap": "lay the tripwire", "cut_down": "shoot a hole in it", "go": "send him on", "fuse": "lay the charge", "patch": "patch him up"}
-const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.",
+const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look. Right next to him he only knocks.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.",
 		"stow": "Tap the body that has to go.", "climb": "Tap the other side.", "trap": "Tap a marked hex to lay the tripwire there.", "cut_down": "Tap a marked hex: a hole comes in what stands before it.", "fuse": "Tap a marked hex. It goes off by itself, after their second turn."}
 const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "the charge", "work": "lay it here", "leave": "over the edge", "observe": "his orders",
 		"knife": "%d left", "stow": "next to him", "climb": "over or through", "trap": "%d left", "cut_down": "hedge or wire", "go": "a friend", "rescue": "back with 3", "fuse": "%d left", "patch": "%d left"}
 ## What it brings, when that isn't damage.
 const BRINGS := {"knock_out": "wakes after your next turn", "suppress": "they can't watch, and hardly shoot", "lane": "pins and stops who enters", "observe": "you learn his orders", "charge": "set it off from next turn", "fuse": "goes off in two turns, by itself", "set_off": "goes off now", "leave": "he is home", "open": "open next turn", "trap": "for who steps on it",
 		"stow": "nobody will find him", "go": "he may move once more", "patch": "3 strength back", "cut_down": "makes a hole"}
+
+## What to know when something happens for the first time, the most urgent first. At most 10 words.
+const FIRST_TIMES := {"down": "Bring a friend next to him, to rescue him.", "knows": "He knows. Stop him, or get out of his sight.", "wonder": "He noticed something and comes to look. Stay hidden.", "report": "They report every %d turns. A missing man is noticed."}
+
+
+## `lamp` is that of the mission: someone who knows can still call the others while there is no alarm.
+static func first_time(key: String, lamp_: Dictionary) -> String:
+	if key == "knows" and lamp_.get("state", "alarm") != "alarm":
+		return "He knows, and will call the others. Stop him first."
+	return FIRST_TIMES[key] % int(Alarm.numbers.report) if key == "report" else FIRST_TIMES[key]
 
 
 static func list(names: Array) -> String:

@@ -87,6 +87,14 @@ static func hears(m: Mission, listener: Squad, noise: int, at: int) -> bool:
 	return noise > 0 and not listener.is_cold() and m.level.distance(listener.hex, at) <= carries(noise)
 
 
+## Whether his group knows of one of yours and has him in view. Then no stone makes them look away. With `known_only` as far as your side can know.
+static func is_busy(m: Mission, listener: Squad, known_only: bool = false) -> bool:
+	if listener.group.mark != "!":
+		return false
+	var eyes := m.soldiers.filter(func(o: Squad) -> bool: return o.group == listener.group and not o.is_out() and not o.is_cold() and (o.spotted or not known_only))
+	return m.soldiers.any(func(o: Squad) -> bool: return o.side == Squad.OURS and not o.is_out() and m.knows(listener, o) and eyes.any(func(eye: Squad) -> bool: return m.sees(eye.hex, o.hex, o.is_low())))
+
+
 ## Whether one of yours, on a hex, isn't exposed and in nobody's red. With `known_only` as far as your side can know.
 ## `turned` has the direction of who would look another way: id -> facing.
 static func is_hidden(m: Mission, s: Squad, hex: int, still: bool, low: bool, known_only: bool, turned: Dictionary = {}) -> bool:

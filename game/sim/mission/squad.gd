@@ -35,6 +35,7 @@ var cold: int = 0  ## Knocked out: it lies there, pinned, and notices nothing, u
 var stowed: bool = false  ## It is out, and nobody will find its body.
 var post: int  ## Where it belongs.
 var post_facing: int
+var stays: bool = false  ## An old hand: he never takes a step, whatever he hears. You know him by his long coat.
 var route: Array[Vector2i] = []  ## The stops of a patrol, one for each turn: the hex, and where it looks there or -1. A guard has none.
 var looks: PackedInt32Array = []  ## Where a guard looks, one for each turn. Empty: always the same way.
 var alarm_post := Vector2i(-1, -1)  ## Where a patrol goes in the alarm: the hex, and where it looks there.
@@ -111,7 +112,7 @@ func to_dict() -> Dictionary:
 	return {"side": side, "type": type.id, "name": name, "skill": skill, "hex": hex, "facing": facing, "strength": strength,
 			"pinned": pinned, "uses": uses.duplicate(), "lane": Array(lane), "watching": watching, "attacked_by": Array(attacked_by),
 			"spared": spared, "exposed": exposed, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn,
-			"group": group.name if group else "", "cold": cold, "stowed": stowed, "post": post, "post_facing": post_facing, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand,
+			"group": group.name if group else "", "cold": cold, "stowed": stowed, "post": post, "post_facing": post_facing, "stays": stays, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand,
 			"route": route.map(func(stop: Vector2i) -> Array: return [stop.x, stop.y]),
 			"pace": pace, "steps": steps, "again": again, "moved": moved, "acted": acted, "attacked": attacked}
 
@@ -144,6 +145,7 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.stowed = d.stowed
 	s.post = int(d.post)
 	s.post_facing = int(d.post_facing)
+	s.stays = d.get("stays", false)
 	s.looks = PackedInt32Array(d.looks)
 	s.alarm_post = Vector2i(int(d.alarm_post[0]), int(d.alarm_post[1]))
 	s.step = int(d.step)
