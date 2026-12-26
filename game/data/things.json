@@ -1,6 +1,6 @@
 {
   "ground": {
-    "grass": {}, "road": {}, "path": {}, "yard": {}, "field": {}, "floor": {}, "bridge": {}, "ford": {},
+    "grass": {}, "road": {}, "path": {}, "yard": {}, "field": {}, "floor": {}, "rails": {}, "platform": {}, "bridge": {}, "ford": {},
     "crops": {"cover": "light", "hides": true, "words": "in the crops"},
     "bushes": {"cover": "light", "hides": true, "words": "in the bushes"},
     "water": {"stand": false}
@@ -27,6 +27,8 @@
     "table": {"stand": false, "cover": "light", "words": "behind a table"},
     "gun": {"stand": false, "cover": "heavy", "words": "behind a gun"},
     "shells": {"stand": false, "cover": "light", "words": "behind the shells"},
+    "wagon": {"stand": false, "cover": "heavy", "words": "behind a wagon"},
+    "tower": {"stand": false, "cover": "heavy", "words": "behind the water tower"},
     "lamp": {}, "sign": {}, "bench": {}, "wheel": {}, "ferry": {}
   }
 }
