@@ -369,7 +369,7 @@ func _fork_fits(name_: String) -> void:
 		it.campaign.echo = {"from": from, "won": true, "habit": ""}
 		var echoes: Dictionary = it.campaign.node(from).echo
 		for one: String in echoes:
-			echoes[one].text += "\nThey walk in pairs now, so nobody is alone."  # As long as a habit can be.
+			echoes[one].text += "\n" + Habits.words(Habits.OLD_HAND)  # The longest habit.
 		it.campaign.missing = Soldier.make("Tully", "rifleman").to_dict().merged({"mission": from})
 		for i in 3:
 			it.campaign.team[i].is_wounded = true

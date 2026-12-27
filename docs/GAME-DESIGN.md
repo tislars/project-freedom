@@ -339,28 +339,32 @@ The first full mission is [Halden bridge](missions/halden.md).
 > This spring Dravern crossed the river. In one night the front moved sixty kilometres, and passed over your heads. You are six soldiers of Tolmark, behind their lines, with a radio that works on dry days. Every bridge, depot and gun you take away on your way home makes the road shorter for the army that must come back.
 
 ```
-1 Millbrook ── 2 Halden ──won──> 3A Ostrel ──┬──> 4 Orrin ──won──> 5A Corvane ──won──┬──> 6A Wendrel ──┬──> 7 Brannock
-                   └────failed──> 3B Sorrel ─┘        │                └──failed──┐  │                 │
-                                                      └──failed──> 5B Keldrow ──won──┘                 │
-                                                                       └──failed──┴──> 6B Kestrane ────┘
+                  won ┌─> 3A Ostrel ─┐            won ┌─> 5A Corvane ─┐ won ┌─> 6A Wendrel ──┐
+1 Mill ── 2 Halden ───┤              ├── 4 Orrin ─────┤               ├─────┤                ├── 7 Brannock
+                      └─> 3B Sorrel ─┘                └─> 5B Keldrow ─┘     └─> 6B Kestrane ─┘
+               won or failed                    won or failed          won or failed
 ```
 
-This is the first version: ten missions made, seven played.
+Won: you choose between the two ways. Failed: you take the lower one. Ten missions made, seven played on every road.
 
 | Mission | Job |
 | --- | --- |
 | **1 The mill** (Millbrook) | A short lesson of 5 to 7 turns: three units against a loner, one on his round, a machine gunner in the yard and one inside the mill. Take the mill. No alarm yet |
 | **2 Halden bridge** | Blow up the bridge |
 | **3A Two villages** (Ostrel) | Take the orders, in one of two villages. Observe a runner to learn which |
-| **3B The gap** (Sorrel) | Break out with three units. More patrols, because they are looking for you |
+| **3B The gap** (Sorrel) | Break out with three units. More patrols, because they are looking for you. Lena, a gunner, hides there |
 | **4 The ferry** (Orrin) | Free a tank crew. They take the hill path home, without the tank |
 | **5A The depot** ([Corvane](missions/corvane.md)) | At night, blow up the shells in a ring of wire, and get out. The engineer's short way is through the wire; without him there are the gate and the store shed |
-| **5B The brickworks** (Keldrow) | Free the crew you left at the ferry, from the kiln or the south shed. Observe the man with the bread to learn which |
+| **5B The brickworks** (Keldrow) | Free the crew you left at the ferry, or two other prisoners when you won there, from the kiln or the south shed. Observe the man with the bread to learn which. Ivo, a rifleman, hides there |
 | **6A The farm** (Wendrel) | Take the maps from a walled farm. The reserve comes back through one gate |
 | **6B The halt** (Kestrane) | Blow up a train of ammunition. Dark lanes between long rows of wagons, and lit ones beside them. Edda, an engineer, hides in one of them |
 | **7 The road home** ([Brannock](missions/brannock.md)) | Blow up the guns that close the road. On one of the two sets of routes a tank guards them |
 
 - **A failed mission changes the road.** The way on is harder, but there is a lost soldier on it who can join you.
+- **Choose your road.** After Halden, the ferry, and the depot or the brickworks, a victory lets you choose between the two ways. So a good player can also take the harder one, for the soldier who hides there. After a failure they choose for you: the harder one.
+  - Each way shows its job and what it offers, and whether a missing friend is held there. You can change your mind until the mission begins.
+  - The echo, the rest and the missing friend go by the way you choose.
+  - A mission tells another story when you come to it after a victory. Then two other prisoners sit in the brickworks, because the tank crew is home already. The mission itself is the same.
 - **Your task force** starts with six and has at most nine: Corin (scout), Harker and Vale (riflemen), Brandt (machine gunner), Marek and Ansel (engineers). For each mission you choose who comes: at least three, and at most one scout. To the mill go Corin, Harker and Brandt.
 - **The last mission** is played until it is won, each time against the other routes. So losses are what ends a campaign.
 - **Breaking off** a mission counts as failed. Who is down stays behind, whom they know of gets away wounded, and the others get home.
@@ -374,12 +378,12 @@ This is the first version: ten missions made, seven played.
 
 | Mission | Won | Failed |
 | --- | --- | --- |
-| Halden bridge | Ostrel: reinforcements a turn later | Sorrel: nothing extra, it is harder already |
+| Halden bridge | Ostrel or Sorrel: reinforcements a turn later | Sorrel: nothing extra, it is harder already |
 | Two villages | Orrin: you know where the reserve waits | Orrin: one sign at the start |
 | The gap | Orrin: reinforcements a turn later | Orrin: one sign at the start |
-| The ferry | Corvane: you know where the reserve waits | Keldrow: nothing extra |
-| The depot | Wendrel: a rifleman comes in the place of their machine gun | Kestrane: one guard is an old hand |
-| The brickworks | Wendrel: you know where the reserve waits | Kestrane: one guard is an old hand |
+| The ferry | Corvane: you know where the reserve waits. Keldrow: reinforcements a turn later | Keldrow: nothing extra |
+| The depot | Wendrel or Kestrane: a rifleman comes in the place of their machine gun | Kestrane: one guard is an old hand |
+| The brickworks | Wendrel or Kestrane: you know where the reserve waits | Kestrane: one guard is an old hand |
 | The farm | Brannock: you know where the reserve waits | Brannock: reinforcements a turn sooner |
 | The halt | Brannock: a rifleman comes in the place of their machine gun | Brannock: reinforcements a turn sooner |
 
