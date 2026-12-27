@@ -243,7 +243,7 @@ func test_a_habit_is_told_when_every_set_has_something_for_it() -> void:
 	for habit: String in ["", Habits.PAIRS, Habits.OLD_HAND, Habits.SOONER, Habits.LOOKS, "nonsense"]:
 		for id: String in ["halden", "ostrel", "orrin", "corvane", "wendrel"]:
 			var c := after(id, true, habit)
-			var works := habit != "" and not (habit == Habits.SOONER and c.node(id).echo.won.has("late")) and range(Setup.sets(c.at)).all(func(i: int) -> bool: return Habits.adapt(Setup.fill(Setup.read(c.at), 1, {"set": i}), habit))
+			var works: bool = habit != "" and not (habit == Habits.SOONER and c.node(id).echo.won.has("late")) and range(Setup.sets(c.at)).all(func(i: int) -> bool: return Habits.adapt(Setup.fill(Setup.read(c.at), 1, {"set": i}), habit))
 			var said: Array[String] = [c.node(id).echo.won.text]
 			if works and Habits.words(habit) != "":
 				said.append(Habits.words(habit))
