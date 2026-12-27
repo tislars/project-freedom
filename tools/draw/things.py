@@ -210,6 +210,9 @@ def thing(m, t):
             for dy in (-.3, .3): m.box((x + dx, y + dy, .38), (.10, .10, .76), 'wood')
         m.box((x + .2, y + .05, .93), (.34, .26, .16), 'white'); m.box((x - .3, y - .1, .90), (.16, .16, .12), 'ink')
     elif kind == 'bench': m.box((x, y, .45), (1.5, .42, .10), 'wood'); [m.box((x + dx, y, .2), (.10, .36, .4), 'wood') for dx in (-.6, .6)]
+    elif kind == 'bell':    # the rope that comes down from the tower, with its end in a coil
+        m.tube((x, y, .10), (x, y, 3.6), .045, .045, 'white', 6, r=.3); m.lathe((x, y, 0), [(.07, .95), (.11, 1.05), (.11, 1.45), (.07, 1.55)], 'red', 7, r=.4)
+        for q in range(9): m.beam((x + .24 * math.cos(q * .7), y + .24 * math.sin(q * .7), .07), (x + .24 * math.cos(q * .7 + .7), y + .24 * math.sin(q * .7 + .7), .07), .08, .08, 'white', r=.5)
     elif kind == 'lamp': m.tube(p, p + V((0, 0, 3.7)), .11, .09, 'ink', 6); m.loft([(p + V((0, 0, z)), V((1, 0, 0)), V((0, 1, 0)), q, q) for q, z in ((.16, 3.6), (.40, 3.95), (.40, 4.05), (.12, 4.35))], 'lamp', 6)
     elif kind == 'telephone':    # a pole with four wires, and the box they call from on its south side
         m.tube(p, p + V((0, 0, 4.7)), .13, .10, 'wood', 7); m.box((x, y, 4.25), (1.7, .12, .14), 'wood', r=.3); m.box((x, y, 3.85), (1.1, .12, .12), 'wood', r=.4)

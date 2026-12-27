@@ -19,7 +19,7 @@
      "doors": [{"side": "s", "at": 400}],
      "windows": [{"side": "e", "at": 208, "lit": true}, {"side": "w", "at": 347}, {"side": "s", "at": 640}],
      "inner": [{"from": [1720, 150], "to": [1720, 706], "doors": [347]}],
-     "things": [{"kind": "table", "x": 1360, "y": 358}]},
+     "things": [{"kind": "table", "x": 1360, "y": 358}, {"kind": "bell", "x": 1560, "y": 358}]},
     {"id": "shed", "x": 360, "y": 1262, "w": 480, "d": 417, "ridge": "y", "roof": "thatch", "chimney": false,
      "doors": [{"side": "e", "at": 208}, {"side": "w", "at": 208, "locked": true}],
      "windows": []}

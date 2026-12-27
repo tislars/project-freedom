@@ -1,0 +1,43 @@
+# One rings the church bell. Five come to look, and the bridge stands alone for the two turns that Marek needs. Harker is out of the church before they are in it, and lies in the bushes beside it.
+mission halden
+seed 1
+set 1
+start north
+turn 1
+  Harker towards 14,4
+turn 2
+  Harker move 17,5
+turn 3
+  Harker move 15,7
+turn 4
+  Corin move 14,0
+  Vale towards 12,1
+  Marek towards 13,1
+turn 5
+  Corin towards 17,1 ; takedown Orchard
+  Marek towards 21,1
+turn 6
+  Harker sneak 15,9
+  Marek towards 27,3
+  Corin towards 26,1
+turn 7
+  Harker use 15,10 ; move 17,5
+  Marek sneak 27,5
+  Corin sneak 27,4
+turn 8
+  Marek towards 28,13 ; work
+turn 9
+  Corin sneak 26,8 ; takedown Bridge
+  Marek sneak 27,10
+  Vale set_off
+  Harker towards 11,0 ; leave
+turn 10
+  Vale towards 8,0 ; leave
+  Corin towards 27,1
+  ? Marek move 27,1
+turn 11
+  ? Corin towards 26,0
+  ? Marek towards 26,0
+turn 14
+expect won
+expect losses 0

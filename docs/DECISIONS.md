@@ -1761,3 +1761,78 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 **Drop it if** Lars always picks the same six.
 
 **Consequences:** a soldier saves his `quirk`. Older saves go on without. An action of one of yours has to be asked of the soldier, not of his type.
+
+## ADR-095: The village works for you
+
+**Status:** Proposed
+
+**Context:** a map is walls, cover and enemies. Nothing in it works for you, so each village plays by the same few tools. The first of these things is a church bell, because Halden has a church and nothing has to be drawn again but a rope.
+
+**Decision:**
+- One action for everything, *Use*, for anyone on foot who stands next to such a thing. It is only in the bar there. `Use` in `game/sim/` knows what stands where, and `Level` holds what became of it, as with the telephone (ADR-077).
+- **The bell** is a stone for half the village: noise 2, but 15 hexes far. 14 doesn't reach the guard on the bridge. What a stone does it does too: a **?** each, an old hand only turns, and it ends a search. Once per mission, and not once they all fight.
+- **Who rang may still move,** if he hasn't yet. They all come to his hex, so otherwise ringing would be giving him up. It is the only action with a move after it.
+- The preview tells who of those you know hears it, and no more (ADR-006).
+- **A lamp** at night can be put out, which overturns *lamps can't be put out*. It is silent. Whoever looks at it from within 8 hexes, now or later, gets a **?**, comes, and lights it again in a turn of his own. An old hand only turns. The light of a window stays on.
+- That a lamp burns again is told even when nobody sees who lit it: the light on the ground is always drawn, and it can be seen from afar.
+
+**Measured** at Halden, both sets, on turns 4, 6, 7 and 9, with none of yours in the way:
+
+| | The bell | The best stone, 7 hexes |
+| --- | --- | --- |
+| Who comes to look | 6 or 7 men of 8 | 3 or 4, once 6, and it must be thrown among them |
+| Turns, of the next 5, in which someone could stand at the bridge unseen | 1 or 2 in the first set, 3 or 4 in the second | 2 or 3, mostly the last of the five |
+| Without either | 0 | 0 |
+
+- It isn't free. Of 250 places to go after ringing, 2 left him hidden after their turn.
+- One written way, `halden_bell`: won 40 of 40, 1 of those with two men lost, in 12 turns and with the alarm. The quiet way there takes 7 turns and loses nobody. The same way without ringing was not won in any of 5 seeds, and with a stone from the same church in 1 of 5, with two men lost.
+- So it is stronger than a stone, but it makes no way shorter that we know. It didn't simply replace the stone: that one works from 8 hexes away and any time, and brings one or two.
+
+**Measured** for the lamps, the 13 of Sorrel, Corvane and Kestrane, in both sets:
+
+- It is a small thing. One lamp less takes 0 to 11% off the red of all enemies together.
+- Someone alone who stays unseen can already reach nearly the whole map in 8 turns. With a lamp out from the start that is 0 to 21 hexes more, of about 850, and never the objective sooner or for the first time.
+- Mostly 0 to 3 men look at a lamp in a turn. Some are never missed.
+- One written way, `sorrel_lamp`: won 40 of 40 in 8 turns, nobody lost or seen. But the same way with the lamp left on was won as well, 5 of 5. A stone thrown instead lost 5 of 5, because it turns the guard round.
+- So no way that we know needs a lamp. What it gives is a way to do it: a silent lure, and a dark place where you want one.
+
+**Not done: fuel drums** that a shot sets off, the third thing of the idea. As the barrels stand now, in the ten missions with both sets, 15 of 60 times a barrel has an enemy within the blast of a charge in at least half of the first ten turns, and 6 times close to it. So most would be a bang for nothing. To be worth a shot they need places of their own on each map, their own picture whole and blown up, and a shot at the ground, which no soldier has now. That is a feature by itself.
+
+**Not measured:** the simple commander doesn't use either, so nothing says how a campaign changes. Nobody has played it.
+
+**Consequences:** a level with a church can have a `bell`. If ringing turns out to be the answer every time, take the move after it away first. If the lamps turn out to be never worth a turn, take them out again: they are one commit.
+
+## ADR-098: Loose ends
+
+**Status:** Proposed
+
+**Context:** idea 10. Everything on a map serves the job, so nothing asks how greedy you are.
+
+**Decision:**
+- At most one thing lies off your way in a mission, and the job never needs it. The rules are in the design, sections 8 and 9.
+- **Two finds:** the medical chest in the barn at Wendrel, and grenades in the ferry house at Orrin. Both lie beside the reserve.
+- A map in the inn at Halden was built too, and taken out. A commander who went for it while he fought by the written ambush got it in 97% of 80 games and lost no more men. A find without a risk is only a detour.
+- Standing on it is enough. An action would be one more button for something you do once. The enemy doesn't notice that it is gone.
+- It counts when who carries it gets home, also after a failure. So he is somebody to look after.
+- The briefing says where it lies, but not that the reserve is beside it.
+- What it does goes through `Setup.change()`, as an echo does. The chest is the only one you hand out yourself.
+- The page of the fork says it in the line of that way. For Wendrel that was *Nobody to find*.
+
+**Measured.** The simple commander only fights and sends who is nearest. 80 games each, with the officer (ADR-093):
+
+| | Got it home | Men lost with it | Without |
+| --- | --- | --- | --- |
+| Orrin, first set | 55% | 1.5 | 1.1 |
+| Orrin, second set | 35% | 1.5 | 1.1 |
+| Wendrel, first set | 1% | 1.6 | 1.6 |
+| Wendrel, second set | 0% | 1.0 | 0.9 |
+
+- **Orrin** asks a price: about 0.4 men. A written way that plans for it, 20 games each, brought it home in 10 with 1.9 men lost in the first set, but in 19 with 0.15 lost in the second. There it is close to free for who knows how.
+- **Wendrel** he can't do. The barn has one door, on the far side, and the others finish the job first. A written way got it in both sets, each with one chosen seed: nobody lost in the first, two in the second. In the first set that was one of 60 rough tries. It may be too hard. No quiet way was found.
+- Whole campaigns, 20 each, before the officer came: mixed 80% won with finds and 70% without, open 60 and 50%, only fighting 25 and 25%. Twenty are too few to tell these apart. That commander hardly ever has the chest, so they say nothing about it.
+
+**Not tested:** whether people go for it, which is the whole question. Not played on a tablet.
+
+**Drop it if** everybody always takes it, or nobody ever does. The second is the bigger danger at Wendrel.
+
+**Consequences:** once the job is done, who is hidden slips away by himself, also when the chest is still there. So you go before the maps, not after. When the officer falls, nobody sends the reserve out, and it stays beside the chest. The chest can only be used at Brannock, because Wendrel comes right before it. A mission saves its `find`, the campaign `finds` and `treats`, and older saves go on without.

@@ -41,6 +41,7 @@ static func sense(m: Mission, watcher: Squad, react: bool = true) -> void:
 	for s in m.soldiers:
 		if s.side == Squad.OURS and not s.is_out():
 			perceive(m, watcher, s)
+	Use.miss(m, watcher)
 	_find_cold(m, watcher)
 	if m.alarm:
 		_find_bodies(m, watcher)
@@ -184,13 +185,14 @@ static func expose(m: Mission, s: Squad) -> void:
 			m._say({"kind": "exposed", "id": s.id})
 
 
-## With `lures`, for a stone, also who has a ! turns to it, unless he has one of yours in view.
-static func noise(m: Mission, noise: int, at: int, by: Squad, lures: bool = false) -> void:
+## With `lures`, for a stone or the bell, also who has a ! turns to it, unless he has one of yours in view.
+## `far` as in Senses.hears().
+static func noise(m: Mission, noise: int, at: int, by: Squad, lures: bool = false, far: int = -1) -> void:
 	if noise == 0 or m.is_open or Tank.drowns(m, noise, at):
 		return
-	m._say({"kind": "noise", "level": noise, "at": at, "reach": Senses.carries(noise)})
+	m._say({"kind": "noise", "level": noise, "at": at, "reach": far if far >= 0 else Senses.carries(noise)})
 	for other in m._enemies():
-		if not Senses.hears(m, other, noise, at):
+		if not Senses.hears(m, other, noise, at, far):
 			continue
 		if by.attacked and at == by.hex and m.sees(other.hex, by.hex, false):
 			know(m, other.group, at, by)  # It looks up, and sees who does it.
