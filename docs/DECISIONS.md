@@ -1826,7 +1826,7 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 | --- | --- |
 | The written quiet way, in the rain | Still won without loss on 11 of the 16 sets. On Ostrel, Sorrel and the first set of Keldrow it is lost, because it goes through crops: a patrol sees the track |
 | The same, in the fog | Still won without loss on all |
-| Another quiet way, for those five in the rain | Won on all five, without a loss or a **!**, in 7 or 8 turns (`*_rain.txt`). He walks round the crops, or stays so deep in them that nobody sees the track. A script searched for most of them |
+| Another quiet way, for those five in the rain | Won on all five, without a loss or a **!**, in 7 or 8 turns (`*_rain.txt`). He walks round the crops, or stays so deep in them that nobody sees the track. A script searched for most of them. Since the dog walks at Keldrow (ADR-100), that one starts at the clay pit. From the west none is known |
 | Loud ways, rain | As on an ordinary day |
 | Loud ways, fog by day | A little up or down on each set, no pattern |
 
@@ -1838,7 +1838,7 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 | Mixed | 73% | 77% | 6.7 | 6.6 |
 | Open | 57% | 63% | 8.2 | 7.9 |
 
-All of this was measured before the officer, the dog, the bell and smoke. Only the quiet ways were played again with them. Chance alone makes about 8 points either way, so only the quiet way may be harder, for who walks it as if it were dry.
+All of this was measured before the officer, the dog, the bell, smoke and what you find. Only the quiet ways were played again with them. Chance alone makes about 8 points either way, so only the quiet way may be harder, for who walks it as if it were dry.
 
 So **rain gives another plan where crops lie on your way, and hardly anything elsewhere. Fog changes what you know, not where you walk.** The weak one of the two is the fog.
 
