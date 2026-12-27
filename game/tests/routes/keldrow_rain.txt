@@ -1,0 +1,22 @@
+# In the rain nobody hears him walk, and the crops would keep his track. So he goes round them at a walk, and is behind the old hand a turn sooner.
+mission keldrow
+seed 1
+set 0
+day rain
+turn 1
+  Corin move 6,18
+turn 2
+  Corin move 6,20
+turn 3
+  Corin move 15,21
+turn 4
+  Corin move 15,20 ; takedown Door
+turn 5
+  Corin sneak 14,19
+turn 6
+  Corin sneak 15,20
+  Merrick sneak 14,20
+  Tess sneak 13,20
+turn 7
+expect won
+expect losses 0

@@ -1,0 +1,15 @@
+# In the rain nobody hears him walk. So Corin goes round the north at a walk, where no crops keep his track, and is in the school before the runner is.
+mission ostrel
+seed 1
+set 1
+day rain
+turn 1
+  Corin move 12,3
+turn 2
+  Corin move 23,2
+turn 3
+  Corin move 28,6 ; takedown Clerk
+turn 4
+turn 5
+expect won
+expect losses 0

@@ -273,7 +273,7 @@ func _show_fork(fork: Array[Dictionary], high: int) -> void:
 		b.pressed.connect(_go.bind(one.id))
 		side.add_child(b)
 		buttons[one.name] = b
-		for line: Array in [[one.job, Paper.bold], [one.offer, Paper.plain]] + ([] if one.held.is_empty() else [["They hold %s there." % one.held.name, Paper.bold]]) + ([] if one.day == "" else [[one.day, Paper.bold]]):
+		for line: Array in [[one.job, Paper.bold], [one.offer if one.day == "" else "%s. %s" % [one.day, one.offer], Paper.plain]] + ([] if one.held.is_empty() else [["They hold %s there." % one.held.name, Paper.bold]]):
 			var words := Paper.label(line[0], high, line[1])
 			words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			side.add_child(words)

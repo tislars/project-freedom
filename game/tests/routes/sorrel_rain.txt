@@ -1,0 +1,47 @@
+# The hole between the lamps again, but the patrol in the south looks at the crops when he turns. So Corin stays out of them on his way to the road.
+mission sorrel
+seed 1
+set 0
+day rain
+turn 1
+  Corin move 28,10
+  Harker move 26,18
+  Vale move 27,19
+  Brandt move 28,18
+  Marek move 27,18
+turn 2
+  Corin sneak 28,12 ; takedown Track
+  Harker move 19,19
+  Marek move 20,18
+  Vale move 20,20
+  Brandt move 20,19
+turn 3
+  Harker sneak 15,20
+  Marek sneak 15,19
+  Vale sneak 16,20
+  Brandt sneak 16,19
+  Corin move 20,17
+turn 4
+  Harker distract 18,14
+  Marek sneak 13,18
+  Corin sneak 19,18
+turn 5
+  Marek sneak 10,20 ; knock_out Field
+  Vale move 11,20
+  Brandt move 11,19
+  Harker move 13,18
+  Corin move 15,20
+turn 6
+  Marek knock_out Field ; towards 4,21
+  Vale towards 3,20
+  Lena towards 4,20
+  Harker towards 5,18
+  Brandt towards 4,18
+  Corin move 5,21
+turn 7
+  Corin move 0,21 ; leave
+  Harker towards 0,18 ; leave
+  Marek towards 0,21 ; leave
+turn 8
+expect won
+expect losses 0

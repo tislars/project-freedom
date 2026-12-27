@@ -135,7 +135,22 @@ func _fits() -> void:
 			await hand.picture(name_ + ("-hurt" if hurt else ""))
 			check(it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y and it.find_children("*", "Label", true, false).any(func(one: Label) -> bool: return "Fog" in one.text), "it fits and says fog: %s above %s" % [it._panel.get_global_rect(), it._bottom.get_global_rect()])
 		await way._echo_fits(name_ + "-echo")
+		await _at_the_fork(name_)
 	Comfort.turn("larger_text", false)
+
+
+## Where the road forks each way says what day it is there.
+func _at_the_fork(name_: String) -> void:
+	await _at("ostrel", "fog", "halden")
+	var it: CampaignScreen = start._screen
+	it.campaign.echo = {"from": "halden", "won": true, "habit": Habits.OLD_HAND}
+	for hurt: bool in [false, true]:
+		for i in 3 if hurt else 0:
+			it.campaign.team[i].is_wounded = true
+		it.refresh()
+		await f.wait(0.2)
+		await hand.picture(name_ + "-fork" + ("-hurt" if hurt else ""))
+		check(not it.campaign.choices().is_empty() and way._says("Fog") and it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y, "the fork fits, with the fog: %s" % it._panel.get_global_rect())
 
 
 func _by_night() -> void:
