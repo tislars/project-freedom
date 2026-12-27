@@ -2066,4 +2066,4 @@ On the new seeds open missions were won 97.5% without and 96.5% with smoke, figh
 **Consequences:**
 - Whatever the rules look at must be in `Mission.to_dict()`, or an old answer can stay. Tests check it for every field.
 - At night the light of the lamps is always shown, so there the sheet is always drawn.
-- The two fonts take 1 MB in the game instead of 45 kB, before packing.
+- The two fonts take 0.8 MB in the game instead of 45 kB, before packing.
