@@ -1838,7 +1838,7 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 | Mixed | 73% | 77% | 6.7 | 6.6 |
 | Open | 57% | 63% | 8.2 | 7.9 |
 
-Chance alone makes about 8 points either way, so only the quiet way may be harder, for who walks it as if it were dry.
+All of this was measured before the officer, the dog, the bell and smoke. Only the quiet ways were played again with them. Chance alone makes about 8 points either way, so only the quiet way may be harder, for who walks it as if it were dry.
 
 So **rain gives another plan where crops lie on your way, and hardly anything elsewhere. Fog changes what you know, not where you walk.** The weak one of the two is the fog.
 
