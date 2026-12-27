@@ -123,6 +123,8 @@ New rules add new kinds, so skip a kind you don't know.
 
 `to_dict()` is fit for JSON, `Mission.from_dict(JSON.parse_string(text))` goes on exactly the same. The seed is text in it, because JSON has no large whole numbers. `diary` is what the campaign keeps of it (`Diary`, in `game/sim/campaign/`): it reads the same events as the screen, and no rule reads it.
 
+`m.did` is how often yours did each action, by its name, and `blast`, `lane_fires` and `trap_fires` for what went off. It is saved too. `Habits.of(m)` makes a habit of it once the mission is over.
+
 ## A mission file
 
 `game/data/missions/<id>.json`: `name`, `level` (a file in `data/levels/`), `win` (below), `soldiers` and `enemies`, each with `type`, `hex` [column, row] and `facing`, and yours with a `name`, and a `strength` if that isn't full, and a `skill` if he has one.
@@ -147,6 +149,10 @@ For the screen it also has `briefing` (the job in one sentence), `goal` (the sam
 - An enemy can have `route`, its stops as [column, row] or [column, row, facing], one for each turn, starting where it stands. Or `looks`, a facing for each turn. After the last comes the first.
 - `"slips": "Gun"` lets an enemy know about all others with that name in the same set (ADR-084). At most one in a set, not where someone `tells`, another man in each set, and not one a scout can sneak up to in his first turn.
 - `"stays": true` makes a rifleman an old hand, who never leaves his post (ADR-070). He can have `looks`, but no `route` and no `role`. At most two in a set.
+- `"learned": {"pairs": [...], "old_hand": [...], "looks": [...]}` in a set: what the enemy changes there because of how you won the mission before (design, section 9). Each is a list of changes to its `enemies`: `name` says who, and must be the only one with that name. What else is in it takes the place of what he had, and `null` takes it away.
+  - `pairs`: a guard without a `route` gets the same `group` as a lone patrol, and a `route` beside it with as many stops. Who comes first in `enemies` walks first, so in a narrow lane he must not have to pass the other. `old_hand`: a rifleman gets `stays`. `looks`: a guard gets `looks`, and the first is where he looked before.
+  - The reinforcements of `sooner` need nothing here, only an `alarm` with a `wave`.
+  - `Habits.adapt(filled, habit)` puts it in the result of `Setup.fill`, after a rest. It says `false` when nothing is prepared. What counts as a habit, from how many, and the words for the briefing are `habits` in `units.json`. `test_habits.gd` checks every set that you reach by winning.
 - `"type": "enemy_tank"` takes up its hex and the six around it (ADR-085). Its stops and `alarm_post` need room on all sides, `test_mission_tank.gd` checks it. You always know where it is. `m.tanks` has them all, also as a wreck. A knife, a shot or a lane on it has the problem "Armoured", and so has a grenade from the wrong place. A stop with a facing is where it stands: turning takes a turn.
 - Enemies with the same `group` share what they notice. When one of them falls, the others only know it if one of them sees it.
 - `"alarm": {}`: the enemy calls, reports, misses who is gone and has an alarm. Without it each group is on its own. `"alarm": {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group"}]}` are the reinforcements: they appear on `hex` and go to `goal`. On a level with a `telephone` only while it works. With `"role": "reserve"` one comes looking for you instead. `"wave_in"`: how many turns after the call, `alarm.wave` of units.json if not given. `"signs": 1` starts suspicious, `"early": 1` brings the reinforcements a turn sooner. A number below 0 brings them later. Never more signs than one below the alarm, and never sooner than `alarm.wave_least` turns after the call. The campaign adds to these two after a rest or for an echo.
@@ -194,6 +200,7 @@ expect losses 0
 - `start north` and `set 1` under `mission` choose how it begins. The routes against the second set of Halden are called `halden_b_quiet` and so on.
 - `skill Corin pull` under `mission` gives a soldier a skill, as a veteran in the campaign has.
 - `held Ansel engineer` puts a missing soldier in it, with half his strength.
+- `habit pairs` has the enemy prepared for a habit: `pairs`, `old_hand`, `sooner` or `looks`. `HABIT=pairs` does the same for `balance.sh`.
 - `turn 3` ends turns until it is turn 3. After `#` and a space comes a remark.
 - **Going:** `move 9,8` goes there, `sneak 9,8` too but it is wrong if that is a walk, `towards 9,8` and `creep 9,8` go as far as they can this turn.
 - **Doing:** any action by the name it has in the rules: `shoot`, `suppress`, `storm`, `takedown`, `observe`, `rescue` with a soldier, `grenades`, `distract`, `charge`, `open` with a hex, `lane 9,8 0` with a direction, `work`, `leave`, and `set_off` with or without a hex.

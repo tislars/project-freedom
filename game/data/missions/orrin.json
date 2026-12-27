@@ -27,7 +27,12 @@
       {"name": "Nets", "type": "enemy_rifleman", "hex": [30, 17], "facing": 0, "looks": [0, 3, 0, 0, 0, 0]},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [11, 14], "facing": 0, "role": "reserve"},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 14], "facing": 0, "role": "reserve"}
-    ]},
+    ], "learned": {
+      "pairs": [{"name": "Jailer", "group": "bank", "hex": [23, 18], "facing": 3, "route": [[23, 18, 3], [27, 18, 3], [23, 18, 0], [23, 18, 3], [23, 18, 3], [23, 18, 0]], "looks": null},
+        {"name": "Bank", "group": "bank"}],
+      "old_hand": [{"name": "Jailer", "stays": true}],
+      "looks": [{"name": "Landing", "looks": [4, 4, 0, 4]}]
+    }},
     {"enemies": [
       {"name": "Door", "type": "enemy_rifleman", "hex": [19, 15], "facing": 3, "stays": true},
       {"name": "Jailer", "type": "enemy_rifleman", "hex": [24, 16], "facing": 0, "looks": [0, 0, 3, 3, 3, 3]},
@@ -37,7 +42,12 @@
       {"name": "Nets", "type": "enemy_rifleman", "hex": [28, 17], "facing": 0, "looks": [0, 1]},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [11, 14], "facing": 0, "role": "reserve"},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 14], "facing": 0, "role": "reserve"}
-    ]}
+    ], "learned": {
+      "pairs": [{"name": "Nets", "group": "yard", "hex": [23, 12], "facing": 3, "route": [[23, 12, 3], [25, 13, 5], [25, 13, 2], [23, 12, 3], [19, 7, 4], [19, 7, 1], [23, 12, 3]], "looks": null},
+        {"name": "Yard", "group": "yard"}],
+      "old_hand": [{"name": "Nets", "stays": true}],
+      "looks": [{"name": "Nets", "looks": [0, 1, 0, 3]}]
+    }}
   ],
   "alarm": {"wave_in": 6, "wave": [
     {"name": "Boat", "type": "enemy_gunner", "hex": [17, 21], "facing": 4, "goal": [18, 17, 4], "group": "boat"},
