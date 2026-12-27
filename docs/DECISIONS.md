@@ -1505,3 +1505,32 @@ Less damage at 16 hexes hardly helped (68% and 51%). A full, fresh team now has 
 **Left out:** a wreck that lights the place (Brannock is by day), pictures by night, a tank of yours, and a gun that breaks walls.
 
 **Consequences:** the level had to be made wider in places, so its pictures were drawn again. A mission saved halfway at Brannock is gone, the campaign stays. A tank in a night mission first needs its pictures: a test says so.
+
+## ADR-088: Every result echoes
+
+**Status:** Proposed
+
+**Context:** a mission won or failed only changed the road and your own soldiers. Lars wants winning and losing to matter in later missions.
+
+**Decision:**
+- A result changes the next mission, for that one only: one opening after a win, at most one complication after a failure. The table is in the design, section 9.
+- It is data, on the mission that causes it, with the sentence for the page. `Setup.change()` does it to a filled mission, and resting goes through the same function. So they add up, where a rest used to overwrite the alarm.
+- The two limits, never in the alarm at the start and at least 2 turns before reinforcements come, are in `Alarm`, so nothing can go round them.
+- *You know where the reserve waits* is the rule of ADR-084, at the start. So nothing new is told that the player couldn't have heard. A man who knew only that has nothing to say any more, or a detour to him would be for nothing.
+- After a rest the reserve still waits until the first man is missed, so what you know of it stays on the map until then. Before, it went off as soon as the lamp wasn't quiet.
+- What the enemy learns is only said when it works in every set of routes. Otherwise the page would tell which set it is.
+- The old hand at Kestrane is the guard at the ammunition in the first set, and the one on the lit side of the trucks in the second.
+
+**Measured,** 15 whole campaigns each, the same seeds, without habits:
+
+| Campaigns won | Before | After | Men lost |
+| --- | --- | --- | --- |
+| Quiet | 100% | 100% | 0 → 0 |
+| Mixed | 93% | 93% | 4.4 → 4.3 |
+| Open | 53% | 53% | 7.6 → 7.8 |
+
+A test plays every written quiet way under each echo that can come before it: all are still won without a loss.
+
+**Not tested:** whether anyone plays differently because of it. The simple commander doesn't use what you know of the reserve, and few of his missions fail, so these numbers only say that nothing broke. 15 campaigns are too few to see a small change. Not yet played on a tablet.
+
+**Consequences:** the campaign saves one thing more, `echo`, and an older save goes on without it. If a soldier of yours is held at Kestrane after a failure, there are three old hands in the second set: the two of the set and his guard.

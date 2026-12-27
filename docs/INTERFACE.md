@@ -165,6 +165,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - **Briefing:** one page. The map, the job in one sentence, where to start, your units, *Start*.
 - **Rest or march:** on the page before the briefing, only when someone is wounded. Two buttons side by side, and under each what it costs. The soldiers below show at once how strong they would be.
 - **Missing:** a pale card beside the soldiers, *missing*. A tap tells where he was left and where they hold him. The page before the mission and the one to choose say it in bold, and in the mission a note stands there: *Ansel, held here*. With larger text and somebody wounded, that page leaves out the story of the mission, which the mission itself tells again.
+- **What the last mission changes:** one or two sentences, on the page before the mission and the one to choose. When a page is full, the story goes first. In larger text also the job. *Start* and *Back* then stand side by side.
 - **End:** what changed on the road, who is hurt, missing, lost or marked, and what became of who was held. No statistics.
 - **In a mission:** *Settings*, *Symbols*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.
 - **Settings:** how loud, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).
