@@ -5,6 +5,7 @@ extends SceneTree
 ## RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded, and ROAD=second takes the second way wherever the road forks after a victory.
 ## TEAM="Tove Joss Ilse Rusk Petra Quill" begins a campaign with those six, and TEAM=new with the six that aren't the usual ones.
 ## HABIT=pairs starts every mission as after that habit (Habits), and says so when it has nothing prepared for it.
+## DAY=rain starts every mission on that kind of day (Day). DAY=none keeps every day of a campaign an ordinary one.
 ## FIND=1 has the commander fetch what lies off his way (Finds) before he does the job.
 ## SKILL=smoke gives that skill to each of yours who can learn it. The commander uses only smoke, and only throws it to break their view of who they know of.
 ## TUNE changes numbers of data/units.json for this run only, as in TUNE="senses.noise.2=6 types.enemy_rifleman.damage.1=4".
@@ -61,6 +62,7 @@ func _mission(map: String, way: String, number: int) -> Dictionary:
 	var habit := OS.get_environment("HABIT")
 	if habit != "" and not Habits.adapt(data, habit):
 		push_error("%s has nothing prepared for %s" % [map, habit])
+	data.day = OS.get_environment("DAY")
 	var m := Mission.from_data(data, number)
 	m.id = mission
 	_learn(m)
@@ -100,7 +102,11 @@ func _team() -> Array:
 
 ## A whole campaign: the soldiers it proposes, a green one for each who is lost, and no skills. A route that doesn't fit who is left goes over to the commander.
 func _campaign(way: String, number: int) -> Dictionary:
-	var c := Campaign.fresh(number, Campaign.story, _team())
+	var road := Campaign.story
+	if OS.get_environment("DAY") == "none":
+		road = road.duplicate(true)
+		road.other_days = 0
+	var c := Campaign.fresh(number, road, _team())
 	var began := c.team.map(func(s: Soldier) -> String: return s.type)
 	var played := []
 	while c.over == "" and played.size() < MISSIONS:
@@ -125,7 +131,7 @@ func _campaign(way: String, number: int) -> Dictionary:
 		var tally := Tally.of(c.mission, _with_names(text, c), true)
 		if c.mission.over == "":
 			c.mission.give_up()
-		var it := {"id": c.at, "way": this, "rested": 1 if c.rests else 0, "men": c.came.size(), "wounded": c.team.filter(func(s: Soldier) -> bool: return s.name in c.came and s.is_wounded).size(), "turns": tally.m.turn}
+		var it := {"id": c.at, "way": this, "day": c.mission.day.id, "rested": 1 if c.rests else 0, "men": c.came.size(), "wounded": c.team.filter(func(s: Soldier) -> bool: return s.name in c.came and s.is_wounded).size(), "turns": tally.m.turn}
 		var page := c.close()
 		if OS.get_environment("ROAD") == "second" and not c.choices().is_empty():
 			c.choose(c.choices()[1].id)

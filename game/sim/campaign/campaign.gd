@@ -89,14 +89,14 @@ func ways(id: String) -> Array:
 	return won if won is Array else [won]
 
 
-## Where the road forks after a victory, until the mission begins: {"id", "name", "place", "job", "offer", "held" (see held_there), "chosen"} for each way. Empty when there is nothing to choose.
+## Where the road forks after a victory, until the mission begins: {"id", "name", "place", "job", "offer", "held" (see held_there), "day" (its name, "" for an ordinary one), "chosen"} for each way. Empty when there is nothing to choose.
 func choices() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	if mission or over != "" or not _after_win(-1) or ways(history[-1].id).size() < 2 or at not in ways(history[-1].id):
 		return list
 	for id: String in ways(history[-1].id):
 		var it := _told(id, -1)
-		list.append({"id": id, "name": it.name, "place": it.place, "job": it.job, "offer": it.get("offer", ""), "held": _held(id, missing), "chosen": id == at})
+		list.append({"id": id, "name": it.name, "place": it.place, "job": it.job, "offer": it.get("offer", ""), "held": _held(id, missing), "day": Day.named(_day_at(id)).name, "chosen": id == at})
 	return list
 
 
@@ -124,7 +124,7 @@ func road() -> Array[Dictionary]:
 	return list
 
 
-## Everything for the page before a mission: {"id", "name", "place", "job", "text", "least", "most", "fixed", "team" you can choose from (see roster), "proposed" names, "starts" to choose from (see Setup), "rest" (see rest_choice), "held" (see held_there), "echo" (sentences: what the last mission changes here, at most two, and what you found there), "find" (a sentence: what lies off your way, or ""), "problem" when it can't be played}.
+## Everything for the page before a mission: {"id", "name", "place", "job", "text", "least", "most", "fixed", "team" you can choose from (see roster), "proposed" names, "starts" to choose from (see Setup), "rest" (see rest_choice), "held" (see held_there), "echo" (sentences: what the last mission changes here, at most two, and what you found there), "find" (a sentence: what lies off your way, or ""), "day" ({"id", "name", "words"}, empty on an ordinary one), "problem" when it can't be played}.
 ## With `which` it is about one of the history, to play it another way with the soldiers you had then.
 func briefing(which: int = -1) -> Dictionary:
 	var it := _told(history[which].id if which >= 0 else at, which)
@@ -132,12 +132,36 @@ func briefing(which: int = -1) -> Dictionary:
 		return {"problem": "The road ends here"}
 	var file := _file(it)
 	var page := {"id": it.id, "name": it.name, "place": it.place, "job": it.job, "text": it.text, "least": int(data.least), "most": _most(it), "fixed": it.has("types"),
-			"team": roster(which), "proposed": Array(_proposed(it, _soldiers(which))), "starts": Setup.starts(file) if is_made(it.id) else [] as Array[Dictionary], "rest": rest_choice() if which < 0 else {}, "held": held_there(which), "echo": _echo_words(which), "find": _find_words(it) if which < 0 else "", "problem": ""}
+			"team": roster(which), "proposed": Array(_proposed(it, _soldiers(which))), "starts": Setup.starts(file) if is_made(it.id) else [] as Array[Dictionary], "rest": rest_choice() if which < 0 else {}, "held": held_there(which), "echo": _echo_words(which), "find": _find_words(it) if which < 0 else "", "day": {}, "problem": ""}
+	var day := Day.named(day_of(which))
+	if day.id != "":
+		page.day = {"id": day.id, "name": day.name, "words": day.words}
 	if not is_made(it.id):
 		page.problem = "This mission isn't made yet"
 	elif page.team.size() < page.least:
 		page.problem = "Call for replacements first"
 	return page
+
+
+## What kind of day it is in the mission that comes next, or was in one of the history: an id of Day, "" for an ordinary one.
+## Chance says so from the seed, so nothing of it is saved until it has been played. Never two such days in a row, and only the kinds that campaign.json gives this mission.
+func day_of(which: int = -1) -> String:
+	if which >= 0:
+		return history[which].get("day", "")
+	if mission and again < 0:
+		return mission.day.id
+	return _day_at(at)
+
+
+## Where the road forks it is the same day on both, unless one of them can't have it.
+func _day_at(id: String) -> String:
+	var number := Odds.draw(seed_number, 500 + history.size())
+	if number % 100 >= int(data.get("other_days", 0)) or (not history.is_empty() and history[-1].get("day", "") != ""):
+		return ""
+	var kinds := Day.all.keys().slice(1)
+	@warning_ignore("integer_division")
+	var day: String = kinds[number / 100 % kinds.size()]
+	return day if day in node(id).get("days", []) else ""
 
 
 ## Rest or march, for the page before a mission: {"who" is wounded: [{"name", "strength", "full"}], "rests", "signs" they start with if you rest, "now" if you march, "signs_most", "early": how many turns sooner their reinforcements come than if you march}. Empty when there is nothing to choose.
@@ -315,6 +339,7 @@ func begin(names: Array, start: String = "", which: int = -1) -> String:
 	if not held.is_empty():
 		var s := Soldier.from_dict(held)
 		Setup.hold(filled, {"name": s.name, "type": s.type, "strength": s.strength(), "skill": s.skill, "quirk": s.quirk})
+	filled.day = day_of(which)
 	mission = Mission.from_data(filled, number)
 	mission.id = file
 	again = which
@@ -413,7 +438,7 @@ func _go_on(it: Dictionary, page: Dictionary) -> void:
 		for one: Dictionary in page.soldiers:
 			one.fate = "lost" if one.fate == "missing" else one.fate
 		missing = {}
-	history.append({"echo": echo, "id": it.id, "won": page.won, "setup": mission.setup.duplicate(), "team": before, "came": Array(came), "soldiers": page.soldiers.duplicate(true), "joined": page.joined, "rested": rests, "held": held, "found": page.found, "finds": _helps(-1), "diary": mission.diary.to_dict()})
+	history.append({"echo": echo, "id": it.id, "won": page.won, "setup": mission.setup.duplicate(), "team": before, "came": Array(came), "soldiers": page.soldiers.duplicate(true), "joined": page.joined, "rested": rests, "held": held, "found": page.found, "finds": _helps(-1), "diary": mission.diary.to_dict(), "day": mission.day.id})
 	echo = {"from": it.id, "won": page.won, "habit": Habits.of(mission) if page.won else ""}
 	rests = false
 	finds.assign(finds.filter(_is_kept) + ([page.brought.kind] if not page.brought.is_empty() else []))

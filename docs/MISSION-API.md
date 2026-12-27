@@ -27,7 +27,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `places(id, action, from = -1)` | For actions on the ground: the targets that make sense. `"grenades"` and `"distract"`: every hex in range that he can throw to, also where nobody known is. `"lane"`: each lane that can lie there. `"charge"` and `"open"`: hexes next to him. `"set_off"`: the hexes of charges that can go off. `"work"` and `"leave"`: his own hex |
 | `touching(id, action, from = -1)` | For `"grenades"` and `"distract"`: the `places()` where an enemy you know is hit or hears it |
 | `lane_target(hex, direction)` | The target of a lane that starts on a hex. `Plans.lane_hexes(m, target)` gives its 6 hexes |
-| `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats, hidden, noise, hears, seen_by, eyes`. For `"move"` the target is the hex |
+| `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats, hidden, noise, hears, seen_by, eyes`, and `track`: the hexes in the crops where he would leave one. For `"move"` the target is the hex |
 | `pairs(id, action, target)` | Who of yours could strike another enemy in the same moment as he does this: a list of `id, action, target`. Only for `takedown`, `knock_out`, `pull` and `knife`, and only from where both stand. Someone who can do it in two ways is in it twice |
 | `preview_together(id, action, target, with)` | `with` is one of `pairs()`. `first` and `second`, a preview of each, and `seen_by`: who sees either of them fall, without the two themselves. `problem` when it can't be done |
 | `known(side)` | Who that side knows of and is still in the fight. **Draw only these enemies** |
@@ -35,7 +35,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `within_reach(id, action)` | For `storm`, `takedown`, `knock_out` and `pull`: whom he can do it to if he moves first, and from where, enemy id -> hex |
 | `knows_something(id)` | Whether you see that this enemy can let something slip that you haven't heard yet |
 | `told()` | Enemies you only heard of: `id, hex, inside` (the house, or -1). They are in `remembered()` and have `orders()` too. Not any more once you see them, nor the reserve once it goes looking. In a mission that starts suspicious it still waits |
-| `risks(id, plan = {})` | What may go wrong that a preview doesn't promise: `lost`, ids of enemies you lost sight of who were looking at his way, `near`, ids of those who looked elsewhere but were last seen within 4 hexes of where he ends, and `later`, ids of those whose ghost comes to see him, `smells`, ids of those whose dog comes to smell him, and `trail`, of those whose dog only comes to find his trail. Without a plan it is about where he stands |
+| `risks(id, plan = {})` | What may go wrong that a preview doesn't promise: `lost`, ids of enemies you lost sight of who were looking at his way, `near`, ids of those who looked elsewhere but were last seen within 4 hexes of where he ends, and `later`, ids of those whose ghost comes to see him, `smells`, ids of those whose dog comes to smell him, `trail`, of those whose dog only comes to find his trail, and `tracked`, ids of those who will see his track in the crops. Without a plan it is about where he stands |
 | `remembered()` | Enemies you saw before and don't see now: `id, hex, facing, turn` of the last time |
 | `loose_end()` | What lies off your way: `kind, name, hex, state` ("there", "carried", "home", "lost") and `by`: the id of who has it, or -1. Empty when the mission has nothing |
 | `objective()` | What has to be done: `kind`, `state` ("", "done", "failed"), `hexes` it is about, `get_out` 1 if everyone has to leave after it, `exits` (hexes where they can). And `count, over` (break_out), `ready` 1 when the big charge lies there (blow_up), `held`, who can be freed: `name, type, hex, facing` (free). With `unsure` 1 you don't know yet at which place it is, and `hexes` has them all, and `held` is empty. `stray`, only while there is someone: who can join you on the way, the same as `held`, and with `held` 1 when the enemy has him |
@@ -71,6 +71,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 - `noise`: up to two of `level, at, reach`, one for the move and one for the action. `hears`: the known enemies that hear it.
 - `smelled_by`: the known enemies whose dog smells him where he ends his move.
 - `seen_by`: the known enemies who will see their friend fall, for `takedown`, `knock_out`, `storm`, `knife` and `pull`. They get a **!**. Not those who have one.
+
+**Days:** `m.day` is a `Day` (`days` in `units.json`): `id, name, words` (one sentence), `help` (all of it), `sight` (how far anyone sees at most), `keeps_tracks` and `hushes` (nobody hears who walks). `m.tracks` are those in the crops: `id` of who made it, `hexes` in the order he went, `found`. They are only yours, so you may show them all. A mission file or the result of `Setup.fill` has it as `"day": "rain"`.
 
 **Quirks:** some of yours have a `quirk` (`Quirks`, and `quirks` in `units.json`): `without` some actions of their type, other `numbers` for an action, and `hears`, `sneak` or `guns_on`. So ask `s.can(action)`, `s.actions()`, `s.sneak()` and `s.number(action, what)`, not his type. In a mission file it is `"quirk"` of a soldier. The plan of `"open"` has `turns`: 0 when it is open at once, and its event then has `now` 1.
 
@@ -126,6 +128,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `alarm` | `state`, `flag`. The lamp changes |
 | `sign` | `signs`: they miss a group, or with `phone` 1 their telephone |
 | `call`, `report` | `id`, `at`. One you see calls the others, or reports |
+| `track` | `id`, `at`: an enemy sees a track in the crops, of which this is the last hex. His `mark` follows |
 | `flag` | `at`. In the alarm they think you are somewhere else now |
 | `wave` | The reinforcements are there. Those in view follow as `spotted` |
 | `smelled` | `id` of the handler, `of`: who of yours, `at` where. His `mark` follows |
@@ -223,6 +226,7 @@ expect losses 0
 - `skill Corin pull` under `mission` gives a soldier a skill, as a veteran in the campaign has.
 - `held Ansel engineer` puts a missing soldier in it, with half his strength.
 - `habit pairs` has the enemy prepared for a habit: `pairs`, `old_hand`, `sooner` or `looks`. `HABIT=pairs` does the same for `balance.sh`.
+- `day rain` or `day fog` under `mission` is the kind of day. `route.sh` also takes `day=fog`, and `DAY=fog` does it for `balance.sh`.
 - `turn 3` ends turns until it is turn 3. After `#` and a space comes a remark.
 - **Going:** `move 9,8` goes there, `sneak 9,8` too but it is wrong if that is a walk, `towards 9,8` and `creep 9,8` go as far as they can this turn.
 - **Doing:** any action by the name it has in the rules: `shoot`, `suppress`, `storm`, `takedown`, `observe`, `rescue` with a soldier, `grenades`, `distract`, `charge`, `open`, `use` with a hex, `lane 9,8 0` with a direction, `work`, `leave`, and `set_off` with or without a hex.

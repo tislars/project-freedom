@@ -303,7 +303,7 @@ func _at(id: String, names: Array, replacements: int = 6, before: String = "", f
 			if fates.get(one.name) == "lost":
 				c.lost.append({"name": one.name, "type": one.type, "mission": before})
 	c.team = c.team.filter(func(one: Soldier) -> bool: return one.name in names)
-	while posmod(Odds.draw(c.seed_number, c.history.size() + 1), 2) != 0:
+	while posmod(Odds.draw(c.seed_number, c.history.size() + 1), 2) != 0 or c.day_of() != "":  # And on an ordinary day.
 		c.seed_number += 1
 	CampaignSave.erase()
 	CampaignSave.write(c)
@@ -465,7 +465,7 @@ func _begin() -> void:
 	for n in 1000:  # Chance decides which routes they walk. The written ways are for the first set of both missions.
 		seed(n)
 		var number := randi()
-		if posmod(Odds.draw(number, 1), 2) == 0 and posmod(Odds.draw(number, 2), 2) == 0:
+		if posmod(Odds.draw(number, 1), 2) == 0 and posmod(Odds.draw(number, 2), 2) == 0 and Odds.draw(number, 502) % 100 >= int(Campaign.story.other_days):  # And an ordinary day in the third.
 			seed(n)
 			break
 	await press("Begin")

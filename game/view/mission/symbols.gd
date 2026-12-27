@@ -5,6 +5,9 @@ extends RefCounted
 
 ## Each is made of strokes on a field from -12 to 12, y down: a line, a filled "area", a "ring" and a "dot" [x, y, radius].
 const SHAPES := {
+	# What kind of day it is.
+	"rain": [["area", -10, 0, -8, -6, -3, -7, 0, -11, 6, -9, 7, -5, 11, -3, 10, 1], ["line", -5, 4, -8, 11], ["line", 1, 4, -2, 11], ["line", 7, 4, 4, 11]],
+	"fog": [["line", -9, -8, 6, -8], ["line", -6, -3, 11, -3], ["line", -11, 2, 5, 2], ["line", -5, 7, 9, 7]],
 	# What an action does.
 	"shoot": [["ring", 0, 0, 7.5], ["line", 0, -12, 0, -4], ["line", 0, 4, 0, 12], ["line", -12, 0, -4, 0], ["line", 4, 0, 12, 0], ["dot", 0, 0, 1.6]],
 	"suppress": [["line", -11, -7, 2, -7], ["area", 2, -10, 9, -7, 2, -4], ["line", -6, 0, 5, 0], ["area", 5, -3, 12, 0, 5, 3], ["line", -11, 7, 2, 7], ["area", 2, 4, 9, 7, 2, 10]],

@@ -1,0 +1,22 @@
+# In the rain the crops would keep his track, and it is quiet to walk. So Corin goes round the south, along the backs of the houses, and in by the back door of the inn.
+mission ostrel
+seed 1
+set 0
+day rain
+turn 1
+  Corin move 10,19
+turn 2
+  Corin move 18,21
+turn 3
+  Corin move 15,23
+turn 4
+  Corin move 26,25
+turn 5
+  Corin move 27,22
+turn 6
+  Corin move 28,20 ; takedown Clerk
+turn 7
+  Corin move 29,20
+turn 8
+expect won
+expect losses 0

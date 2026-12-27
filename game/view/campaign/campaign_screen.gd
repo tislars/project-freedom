@@ -233,19 +233,22 @@ func _show_next() -> void:
 	var find: String = page.find if fork.is_empty() else ""  # The fork says in a few words what lies there.
 	var extra := [page.echo, page.held, page.rest, fork, chest, find].filter(func(what: Variant) -> bool: return not what.is_empty()).size()
 	var is_large := Comfort.is_on("larger_text")
-	var is_full := is_large and extra >= 3 or fork.is_empty() and extra >= 4
-	var is_fullest := is_full and (not fork.is_empty() or extra >= 4)
+	var more := extra if page.day.is_empty() else extra + 1
+	var is_full := is_large and more >= 3 or fork.is_empty() and more >= 4
+	var is_fullest := is_full and (not fork.is_empty() or more >= 4)
 	if is_full or (is_large and not fork.is_empty()):  # Every line counts. The job is on the page to choose too.
 		_box.add_theme_constant_override("separation", 8)
 	if not fork.is_empty():
 		_show_fork(fork, 21 if is_full else 23)
 	else:
-		_title(page.name, "Next, at %s" % page.place)
+		_title(page.name, "Next, at %s" % page.place if page.day.is_empty() else "Next, at %s. %s" % [page.place, page.day.name])
 		if not is_full:
 			_text(page.job, 30, Paper.bold)
-	var has_room: bool = extra < (2 if is_large else 3) if fork.is_empty() else extra < 3 if is_large else page.rest.is_empty()
+	var has_room: bool = more < (2 if is_large else 3) if fork.is_empty() else more < 3 if is_large else page.rest.is_empty()
 	if has_room:  # Not all of it fits then, and the mission tells it again.
 		_text(page.text)
+	if not (is_full and is_large) and (fork.is_empty() or (page.rest.is_empty() and page.held.is_empty())):  # Else its name has to do, above the title or at the fork. The mission says the sentence too.
+		_text_day(page.day)
 	_text_echo(page.echo, 24 if is_full else 27)
 	if fork.is_empty() or extra < 4:  # The fork says it too.
 		_text_held(page.held, 24 if is_fullest else 27)
@@ -279,10 +282,16 @@ func _show_fork(fork: Array[Dictionary], high: int) -> void:
 		b.pressed.connect(_go.bind(one.id))
 		side.add_child(b)
 		buttons[one.name] = b
-		for line: Array in [[one.job, Paper.bold], [one.offer, Paper.plain]] + ([] if one.held.is_empty() else [["They hold %s there." % one.held.name, Paper.bold]]):
+		for line: Array in [[one.job, Paper.bold], [one.offer if one.day == "" else "%s. %s" % [one.day, one.offer], Paper.plain]] + ([] if one.held.is_empty() else [["They hold %s there." % one.held.name, Paper.bold]]):
 			var words := Paper.label(line[0], high, line[1])
 			words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			side.add_child(words)
+
+
+## What kind of day it is there.
+func _text_day(day: Dictionary) -> void:
+	if not day.is_empty():
+		_text(day.words)
 
 
 ## What the last mission changes in this one.
@@ -332,10 +341,10 @@ func _show_rest(rest: Dictionary, is_full: bool = false) -> void:
 func _show_choice() -> void:
 	var page := campaign.briefing(_which)
 	var is_large := Comfort.is_on("larger_text")
-	var is_full: bool = [page.echo, page.held, page.find].filter(func(what: Variant) -> bool: return not what.is_empty()).size() > (0 if is_large else 1)
+	var is_full: bool = [page.echo, page.held, page.find].filter(func(what: Variant) -> bool: return not what.is_empty()).size() > (0 if is_large else 1) or is_large and page.starts.size() > 1  # Two places take four lines there.
 	if is_full:  # Every line counts.
 		_box.add_theme_constant_override("separation", 8)
-	_title(page.name, "Another way" if _which >= 0 else "Who goes?")
+	_title(page.name, ("Another way" if _which >= 0 else "Who goes?") if page.day.is_empty() else ("Another way. " if _which >= 0 else "Who goes? ") + page.day.name)
 	_text(page.job, 30, Paper.bold)
 	_text_echo(page.echo, 24 if is_full else 27)
 	_text_held(page.held, 24 if is_full and is_large else 27)

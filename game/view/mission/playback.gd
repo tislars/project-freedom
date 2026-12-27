@@ -175,7 +175,7 @@ func _guess(step: Array) -> float:
 			return 1.0
 		"work", "lamp", "lit", "charge", "trap", "fuse", "open", "observe", "knife", "job", "wave", "alarm", "blast":
 			return 0.7
-		"sign", "ready", "opened", "freed", "took", "learned", "slipped", "call", "report", "home", "too_near", "go", "climb", "cut_down", "trap_fires", "smoke_lifts":
+		"sign", "ready", "opened", "freed", "took", "learned", "slipped", "call", "report", "home", "too_near", "track", "go", "climb", "cut_down", "trap_fires", "smoke_lifts":
 			return 0.45
 		"hurt", "out", "end", "down", "dragged":
 			return 0.45
@@ -564,6 +564,12 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			screen.lamp_now.flag = e.at
 			changed.emit()
 			await pause(0.1)
+		"track":
+			await _go_to([_at(e.at)])
+			said.emit("%s sees a track, and comes to look" % screen.called(e.id, true))
+			effects.add("word", _breast(e.at, 40.0), {"text": "A track", "colour": "theirs", "size": 34})
+			sound.make("pencil", 0.7)
+			await pause(0.45)
 		"wave":
 			screen.lamp_now.wave = -1
 			changed.emit()

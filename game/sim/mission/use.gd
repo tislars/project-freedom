@@ -41,9 +41,9 @@ static func notices(m: Mission, s: Squad, target: int) -> Array:
 	return m.foes(s).filter(func(other: Squad) -> bool: return looks_at(m, other, target)).map(func(other: Squad) -> int: return other.id)
 
 
-## Whether someone would miss the light of a lamp now. It can be seen from as far as anything by day.
+## Whether someone would miss the light of a lamp now. It can be seen from as far as anything by day, or as far as the fog allows.
 static func looks_at(m: Mission, s: Squad, lamp: int) -> bool:
-	return not s.is_cold() and not s.type.is_tank and s.group.mark != "!" and m.level.distance(s.hex, lamp) <= int(Senses.numbers.light) \
+	return not s.is_cold() and not s.type.is_tank and s.group.mark != "!" and m.level.distance(s.hex, lamp) <= mini(int(Senses.numbers.light), m.day.sight) \
 			and (s.hex == lamp or m.level.in_front(s.hex, s.facing, lamp)) and m.level.clear(s.hex, lamp)
 
 

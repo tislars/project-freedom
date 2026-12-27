@@ -82,13 +82,14 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 	elif from < 0:
 		from = s.hex
 	var result := {"problem": "", "tip": "", "from": from, "pace": s.pace, "path": PackedInt32Array([s.hex]),
-			"hidden": 0, "if_unseen": 0, "noise": [], "hears": [], "seen_by": [], "smelled_by": PackedInt32Array(), "notices": [], "eyes": [], "watchers": [], "threats": []}
+			"hidden": 0, "if_unseen": 0, "noise": [], "track": PackedInt32Array(), "hears": [], "seen_by": [], "smelled_by": PackedInt32Array(), "notices": [], "eyes": [], "watchers": [], "threats": []}
 	if action == "move" or from != s.hex:
 		result.merge(move(m, s, from), true)
 		if result.problem != "":
 			return result
 		result.eyes = _eyes(m, s, result.path, result.pace)
 		result.watchers = _watchers(m, s, result.path, result.pace)
+		result.track = Tracks.of(m, result.path)
 	var hides := _hides(m, s, from, true)
 	result.hidden = 1 if hides else 0
 	if result.path.size() > 1:
@@ -137,7 +138,7 @@ static func _hides(m: Mission, s: Squad, hex: int, known_only: bool) -> bool:
 
 ## What a preview can't promise, see Mission.risks.
 static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
-	var found := {"lost": PackedInt32Array(), "near": PackedInt32Array(), "later": PackedInt32Array(), "smells": PackedInt32Array(), "trail": PackedInt32Array()}
+	var found := {"lost": PackedInt32Array(), "near": PackedInt32Array(), "later": PackedInt32Array(), "smells": PackedInt32Array(), "trail": PackedInt32Array(), "tracked": PackedInt32Array()}
 	if m.is_open or s.side != Squad.OURS or s.is_out() or (s.exposed and plan.is_empty()):
 		return found
 	var path: PackedInt32Array = plan.get("path", PackedInt32Array([s.hex]))
@@ -149,6 +150,8 @@ static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
 				found.lost.append(last.id)
 			elif m.level.distance(last.hex, path[-1]) <= int(Senses.numbers.dark):
 				found.near.append(last.id)  # He may have turned since.
+	if m.day.keeps_tracks:
+		found.tracked = Tracks.seen_by(m, s, path, _turned(m, s, path[-1], plan.pace, plan.eyes) if path.size() > 1 else {})
 	if plan.get("hidden", 1 if m.is_hidden(s.id) else 0) == 0:
 		return found  # Then that is what you are told.
 	var warned: Array = Array(plan.get("smelled_by", PackedInt32Array())) + plan.get("hears", []) + plan.get("notices", []) + plan.get("eyes", []).map(func(eye: Dictionary) -> int: return eye.id)
@@ -180,7 +183,7 @@ static func _turned(m: Mission, s: Squad, hex: int, pace: String, eyes: Array[Di
 	for id in Nose.at(m, s, hex):
 		places[m.soldiers[id].group] = hex
 	for other in m.foes(s):
-		if Senses.hears(m, other, int(SquadType.data.moving[pace].noise), hex):
+		if Senses.hears(m, other, m.day.noise_of(pace), hex):
 			places[other.group] = hex
 	var turned := {}
 	for other in m.foes(s):
@@ -214,7 +217,7 @@ static func _noises(m: Mission, s: Squad, action: String, target: int, result: D
 	if m.is_open:
 		return
 	if result.path.size() > 1:
-		_noise(m, s, int(SquadType.data.moving[result.pace].noise), result.from, result)
+		_noise(m, s, m.day.noise_of(result.pace), result.from, result)
 	if action != "move" and result.problem == "":
 		var made := noise_of(m, action, target, result.from)
 		_noise(m, s, made.x, made.y, result, is_lure(m, action, target), carries(m, action, target))
@@ -366,9 +369,15 @@ static func _in_view(m: Mission, s: Squad, plan: Dictionary, from: int, at: int,
 		_no(plan, 2, "Too far", "%d away, range %d." % [far, s.type.reach])
 	elif s.type.is_tank and not m.level.in_front(from, s.facing, at):
 		_no(plan, 3, "Not in front", "It has to turn first.")
+	elif far > m.day.sight:
+		_no(plan, 2, "Too far", too_foggy(m))
 	elif not m.sees(from, at, is_low):
 		_no(plan, 3, "No view", "%s can't see him from there. Go round what is in between." % s.name)
 	return plan.problem == ""
+
+
+static func too_foggy(m: Mission) -> String:
+	return "In the %s nobody sees further than %d hexes." % [m.day.name.to_lower(), m.day.sight]
 
 
 static func _suppress(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: int) -> Dictionary:
