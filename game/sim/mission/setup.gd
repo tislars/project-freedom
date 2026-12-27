@@ -39,8 +39,25 @@ static func fill(data: Dictionary, with_seed: int, choice: Dictionary = {}) -> D
 	var routes: Array = data.get("sets", [])
 	if not routes.is_empty():
 		it.setup.set = posmod(int(choice.get("set", with_seed)), routes.size())
-		it.merge(routes[it.setup.set], true)
+		it.merge(routes[it.setup.set].duplicate(true), true)
 	return it
+
+
+## What came before changes a filled mission, on top of what it has: a rest or an echo of campaign.json (design, section 9).
+## "signs", "early" and "late" in turns are added to its alarm. "instead" says who comes in the place of whom with the reinforcements: a type for a type.
+## "told" is the role of whom you know from the start, see Talk. "old_hand" makes one of the guard whom the set names in its own "old_hand".
+static func change(it: Dictionary, by: Dictionary) -> void:
+	if it.has("alarm"):
+		it.alarm.signs = int(it.alarm.get("signs", 0)) + int(by.get("signs", 0))
+		it.alarm.early = int(it.alarm.get("early", 0)) + int(by.get("early", 0)) - int(by.get("late", 0))
+		for d: Dictionary in it.alarm.get("wave", []):
+			d.type = by.get("instead", {}).get(d.type, d.type)
+	if by.has("told"):
+		it.told = by.told
+	if by.get("old_hand", false):
+		for d: Dictionary in it.enemies:
+			if d.get("name", "") == it.get("old_hand", ""):
+				d.stays = true
 
 
 ## Puts a soldier who was left behind in a filled mission that has a place for him, with a guard of his own. `who` is {"name", "type", "strength", "skill"}. Without a place it changes nothing.

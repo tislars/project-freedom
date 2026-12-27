@@ -115,8 +115,8 @@ The result is already known and saved. The picture tells it: **aim, shot, hit, m
 
 | Second | Picture | Sound |
 | --- | --- | --- |
-| 0.0-0.3 | The tag snaps shut, the view glides in a little | Wind drops |
-| 0.3-0.6 | The shooter turns. **A short breath with nothing** | Bolt, then silence |
+| 0.0-0.3 | The tag snaps shut. The view only moves when the place is off the screen | Wind drops |
+| 0.3-0.6 | The shooter turns. **A short breath with nothing** | Bolt, then silence. A sure shot has no bolt |
 | 0.6 | Flash and tracers | The weapon |
 | 0.8 | **Hit:** he staggers, strength falls off one by one. **Miss:** the wall behind splinters, "Missed" | Thud, or ricochet |
 | 1.2 | He turns to you, ducks, or falls | |
@@ -126,6 +126,9 @@ The result is already known and saved. The picture tells it: **aim, shot, hit, m
 - **A sure shot has no breath.** It goes at once, and feels like mastery.
 - **A silent takedown is the opposite:** close, one thud, and only wind. No ring. The silence is the reward.
 - **A miss is honest.** The tag comes back for a second with the chance it had.
+- **A grenade leaves soot** on the ground, a small star in pen, until you close the mission. A charge leaves a crater, larger and darker, and that one is saved.
+- **The drum is for bad news:** a call, the alarm, someone out. A hit is a thud.
+- **Who walks has footsteps, who sneaks has none.** One row of steps, also when many walk. Never for an enemy who isn't on the map.
 - No screen shake, no slow motion, no blood.
 
 **The enemy's turn.** Undisturbed groups all walk at once, in at most 3 s. Then the news, one at a time. A shot at you shows its chance. Afterwards a line for each shot stays until your first action, so you can skip and miss nothing.
@@ -165,9 +168,11 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - **Briefing:** one page. The map, the job in one sentence, where to start, your units, *Start*.
 - **Rest or march:** on the page before the briefing, only when someone is wounded. Two buttons side by side, and under each what it costs. The soldiers below show at once how strong they would be.
 - **Missing:** a pale card beside the soldiers, *missing*. A tap tells where he was left and where they hold him. The page before the mission and the one to choose say it in bold, and in the mission a note stands there: *Ansel, held here*. With larger text and somebody wounded, that page leaves out the story of the mission, which the mission itself tells again.
+- **What the last mission changes:** one or two sentences, on the page before the mission and the one to choose. When a page is full, the story goes first. In larger text also the job. *Start* and *Back* then stand side by side.
 - **End:** what changed on the road, who is hurt, missing, lost or marked, and what became of who was held. No statistics.
 - **In a mission:** *Settings*, *Symbols*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.
 - **Settings:** how loud, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).
+- **At most 30 frames a second,** and a screen on which nothing moves isn't drawn again (ADR-086). The tablet may turn its screen off, but not during the enemy's turn. *Menu* says in small letters how steady that turn was.
 - **The lost:** a button on the road map once somebody is, with a name, what he was, and where he stayed. Who was down and lived keeps a scar on his card, and his page says from where.
 - **Teaching:** at most one hint at a time, at most 10 words, at a place on the map, gone by doing it. No page to read. First how to choose, move and act. Then, in any mission, once ever, what to do about a **?**, a **!**, a report and someone who is down. A tap puts those away after a second. The last one stays until nobody is down. A hint never covers a soldier or a mark: without a place for it, it waits.
 
@@ -180,3 +185,4 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - In control again within 3 s after an action, and within 10 s after *End turn*.
 - No tag covers a unit, a **?** or a **!**.
 - The pictures can also be read in grey.
+- A page or a mission that waits is drawn at most twice in 3 s.

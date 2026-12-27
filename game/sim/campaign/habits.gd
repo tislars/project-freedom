@@ -40,7 +40,7 @@ static func _has_attacked(m: Mission) -> bool:
 ## After a rest it comes on top: so first the rest, then this.
 static func adapt(filled: Dictionary, habit: String) -> bool:
 	if habit == SOONER:
-		if filled.get("alarm", {}).get("wave", []).is_empty():
+		if not filled.has("learned") or filled.get("alarm", {}).get("wave", []).is_empty():  # Halden comes too early to be learnt against.
 			return false
 		filled.alarm = filled.alarm.duplicate(true)
 		filled.alarm.early = int(filled.alarm.get("early", 0)) + int(_about(SOONER).early)

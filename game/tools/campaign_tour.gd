@@ -110,6 +110,8 @@ func play_comfort() -> void:
 	await hand.picture("comfort-missing")
 	check(it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y and it._bottom.get_combined_minimum_size().x <= it._bottom.size.x + 1, "somebody who is missing fits in large letters")
 	it.campaign.missing = {}
+	it.campaign.team.append(Soldier.make("Moss", "rifleman"))
+	await _echo_fits("comfort-echo")
 	for what: String in SettingsPage.CHOICES:
 		Comfort.turn(what, false)
 	for one in it.campaign.team:
@@ -327,6 +329,41 @@ func _halden() -> void:
 	await press("Go on")
 	await hand.picture("road-2")
 	check(start._campaign.at == "ostrel" and start._campaign.history.size() == 2, "the road goes on to Ostrel")
+	check(_says(Campaign.story.missions[1].echo.won.text), "and the page says what the bridge changes there")
+	await press("Choose who goes")
+	check(_says(Campaign.story.missions[1].echo.won.text), "the page to choose too")
+	await hand.picture("echo-choose")
+	await press("Back")
+	await _echo_fits("echo-full")
+
+
+func _says(text: String) -> bool:
+	return start.find_children("*", "Label", true, false).any(func(one: Label) -> bool: return one.text == text and one.is_visible_in_tree())
+
+
+## The fullest page there can be: two sentences of what the last mission changes, somebody held there, and three who are wounded.
+func _echo_fits(name_: String) -> void:
+	var it: CampaignScreen = start._screen
+	var c := it.campaign
+	it.campaign = Campaign.from_dict(c.to_dict(), Campaign.story.duplicate(true))
+	it.campaign.at = "kestrane"
+	it.campaign.echo = {"from": "corvane", "won": false, "habit": ""}
+	var echo: Dictionary = it.campaign.node("corvane").echo.failed
+	echo.text += "\n" + Habits.words(Habits.OLD_HAND)  # The longest habit.
+	it.campaign.missing = Soldier.make("Tully", "rifleman").to_dict().merged({"mission": "corvane"})
+	for i in 3:
+		it.campaign.team[i].is_wounded = true
+	it.refresh()
+	await f.wait(0.2)
+	await hand.picture(name_)
+	check(_says(echo.text) and it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y and it._panel.get_global_rect().end.x <= it.size.x, "all of it fits on the page: %s above %s" % [it._panel.get_global_rect(), it._bottom.get_global_rect()])
+	it.campaign.rests = true
+	await press("Choose who goes")
+	await hand.picture(name_ + "-choose")
+	check(_says(echo.text) and it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y and it._panel.get_global_rect().end.x <= it.size.x, "and on the page to choose: %s" % it._panel.get_global_rect())
+	await press("Back")
+	it.campaign = c
+	it.refresh()
 
 
 ## Two are wounded: march, or rest and be looked for.

@@ -198,7 +198,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-021: 30 frames per second
 
-**Status:** Accepted. Replaces the 60 frames per second of ADR-009. Still applies. The numbers in the battle menu are gone, the speed test has its own (#158)
+**Status:** Accepted. Replaces the 60 frames per second of ADR-009. Still applies, and ADR-086 goes further: a still screen isn't drawn at all. The numbers are in the menu of a mission and in the speed test
 
 **Context:** v0.5 ran at 90 frames per second on the tablet. Lars found that a waste of battery for a game that waits for you most of the time.
 
@@ -248,7 +248,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-027: Recorded sounds, and only what the player may hear
 
-**Status:** Proposed, to be judged by Lars by ear on the tablet. Still applies: the recordings, their sources, and the script that cuts them. `Sound.heard` and the sounds that nothing plays are gone
+**Status:** Proposed, to be judged by Lars by ear on the tablet. Still applies: the recordings, their sources, and the script that cuts them. `Sound.heard` and the sounds that nothing plays are gone. Added for #229: a bolt, a thud, a ricochet and footsteps
 
 **Context:** the game was silent. An enemy sound can give away what the map hides, and guns that sound all the time become annoying.
 
@@ -1505,6 +1505,80 @@ Less damage at 16 hexes hardly helped (68% and 51%). A full, fresh team now has 
 **Left out:** a wreck that lights the place (Brannock is by day), pictures by night, a tank of yours, and a gun that breaks walls.
 
 **Consequences:** the level had to be made wider in places, so its pictures were drawn again. A mission saved halfway at Brannock is gone, the campaign stays. A tank in a night mission first needs its pictures: a test says so.
+
+## ADR-086: A still screen isn't drawn
+
+**Status:** Proposed. The battery is not measured on the tablet yet
+
+**Context:** the game waits for you most of the time, but drew the whole screen 30 times a second. Lars wants it stable at 30 frames per second at most, and light on the battery (#224, #225).
+
+**Decision:**
+- Godot's low-processor mode is on: the screen is only drawn when something on it changed. The limit of 30 stays, for everyone. A choice of 20, 30 or 60 was planned (#226), and Lars dropped it.
+- What moves by itself asks for a new picture only when it has one. A burning tank does so 6 times a second.
+- The tablet may turn its screen off, because everything is saved at once. It stays on during the enemy's turn, also with *Ahead*, and in the speed test.
+- After the game comes back to the front it draws for a second, in case the tablet lost its picture.
+- The clock for steadiness starts before the enemy thinks. A frame is late over 1.5 times its share, 50 ms. The slowest tap is measured from the finger to the end of its work.
+- The speed test draws what a mission draws, and draws all the time, because that is what it measures. It starts at 30. *Free* is only a button there.
+
+**Measured** on a computer: 0 pictures in 3 seconds on the home page, the briefing, a waiting mission and a chosen soldier. The tour checks it. The scripts still run 30 times a second.
+
+**Consequences:** whatever changes on the screen must tell Godot so, or it stays frozen until the next change. Code that waits for a drawn picture on a still screen waits for ever, so the tour turns the mode off for its pictures.
+
+## ADR-087: He keeps looking
+
+**Status:** Proposed
+
+**Context:** Lars played, and sneaking felt safe: you can mostly walk away before they get close. A guard with a **?** walked to the hex where he noticed something, looked round once and gave up the turn after. So being noticed cost nothing but a pause.
+
+**Decision:**
+- Who *saw* something and finds nobody searches 2 turns longer, in the nearest crops, bushes or house within 6 hexes that he can reach that turn. 6 is as far as a scout sneaks in a turn. The numbers are in `units.json`, `senses.search`.
+- A place is done once he stood where he would have found someone lying still there. So he doesn't look at the same corn twice, and two men of one group divide it.
+- What he does depends on the level, the place and his friends, never on yours (ADR-006). A test plays the same turns with someone hidden in four places.
+- Not after a noise. Otherwise one stone would keep a guard away for three turns, and sneaking would become easier.
+- A stone during the search draws him away and ends it. Before, a stone in a later round made him know. This is the one exception, so that luring stays a way out. It works once: his next notice is a **!**. While he is still on his way to the place, a stone makes him know as before.
+- `Guards.next_step` is the one source of what he does and of his ghost. `Search` holds the rule. The preview warns when the ghost looks round next to where he would hide, or comes to that very hex.
+
+**Measured:** the written ways and the simple commander say nothing about this. No written way ever makes a guard search, so none had to be played again. Halden, both sets, and Wendrel, 10 games for quiet, ambush and open, are the same before and after to the last number.
+
+So a script put one soldier near a place where a guard had just seen something, on all ten missions and both sets, and let him lie there for 6 turns, doing nothing. He had not been where he was seen, but in the nearest crops or house, or as far as he could get in 9 steps, out of their sight:
+
+| A guard knows (**!**) within 6 turns | Before | After |
+| --- | --- | --- |
+| In the nearest place to hide (308 cases) | 59% | 98% |
+| Up to 9 steps away, hidden (336 cases) | 56% | 63% |
+
+With 4 hexes instead of 6 that is 92 and 61%, with 8 it is 97 and 63%.
+
+**Consequences:** the nearest corn is no longer safe if you stay in it. Getting further away is hardly more dangerous than it was. Whether that is a chase or only waiting longer, nobody has played yet. If it is only waiting, try the other idea: he fetches a friend. The script's soldier did nothing, so it doesn't tell how often a player gets away. A man you don't see can still find you without a warning.
+
+## ADR-088: Every result echoes
+
+**Status:** Proposed
+
+**Context:** a mission won or failed only changed the road and your own soldiers. Lars wants winning and losing to matter in later missions.
+
+**Decision:**
+- A result changes the next mission, for that one only: one opening after a win, at most one complication after a failure. The table is in the design, section 9.
+- It is data, on the mission that causes it, with the sentence for the page. `Setup.change()` does it to a filled mission, and resting goes through the same function. So they add up, where a rest used to overwrite the alarm.
+- The two limits, never in the alarm at the start and at least 2 turns before reinforcements come, are in `Alarm`, so nothing can go round them.
+- *You know where the reserve waits* is the rule of ADR-084, at the start. So nothing new is told that the player couldn't have heard. A man who knew only that has nothing to say any more, or a detour to him would be for nothing.
+- After a rest the reserve still waits until the first man is missed, so what you know of it stays on the map until then. Before, it went off as soon as the lamp wasn't quiet.
+- What the enemy learns is only said when it works in every set of routes. Otherwise the page would tell which set it is.
+- The old hand at Kestrane is the guard at the ammunition in the first set, and the one on the lit side of the trucks in the second.
+
+**Measured,** 15 whole campaigns each, the same seeds, without habits:
+
+| Campaigns won | Before | After | Men lost |
+| --- | --- | --- | --- |
+| Quiet | 100% | 100% | 0 → 0 |
+| Mixed | 93% | 93% | 4.4 → 4.3 |
+| Open | 53% | 53% | 7.6 → 7.8 |
+
+A test plays every written quiet way under each echo that can come before it: all are still won without a loss.
+
+**Not tested:** whether anyone plays differently because of it. The simple commander doesn't use what you know of the reserve, and few of his missions fail, so these numbers only say that nothing broke. 15 campaigns are too few to see a small change. Not yet played on a tablet.
+
+**Consequences:** the campaign saves one thing more, `echo`, and an older save goes on without it. If a soldier of yours is held at Kestrane after a failure, there are three old hands in the second set: the two of the set and his guard.
 
 ## ADR-089: They learn, one thing at a time
 

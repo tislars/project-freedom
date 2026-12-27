@@ -225,12 +225,17 @@ Noise counts from the hex where the unit stands after its action, or where the s
 ### ? and !
 
 - **?** *Something is there.* From light red, from moving in cover in dark red, or from noise 1 or 2. The group turns to it at once, walks there in its own turn, looks around, and goes back. The second time it notices something, in a later round, it becomes a **!**.
+- **He keeps looking when he saw something.** If he finds nobody there, he searches 2 turns longer. In each he goes to the nearest place where someone could hide and that he hasn't looked at yet: crops, bushes or a house, within 6 hexes of where he saw it, and as far as he gets in one turn. There he looks all round, and who is right next to him is found, in cover or not. Then he goes back.
+  - He only knows the place, never where you are. When there is nowhere to hide near by, he goes back at once.
+  - Not after a noise or a body: then he looks once. Old hands and tanks don't search, and the reserve doesn't when it is sent to look.
+  - **A stone or a knock ends the search**, and doesn't make him know. He goes there, looks once and goes back. Anything else he notices is the second time: a **!**.
+  - His ghost shows where he looks next, and the preview warns when he would find him there. Who finds you that way shoots a turn later.
 - **!** *He knows.* From seeing you, from noise 3, from being attacked, or from seeing a friend fall. **He calls at the start of the enemy's turn.** Until then you can still take him out.
 - **A stone also turns who has a !**, unless he has one of yours in view. He has something better to look at then. It never calms him: he keeps the !.
 - **An old hand never leaves his post.** He wears a long coat and a wide hat, so you know him before you tap him. He hears, sees and calls like anyone. But at a ? he only turns, and in his own turn he looks back to where he was. The second time he knows. Also in the alarm and under fire he takes no step, so what lures the others doesn't work on him. At most two in a mission, not counting the one who guards a missing friend.
 - A group that finds you in its own turn doesn't shoot until its next one. During the alarm that grace is gone.
 - Groups don't know what another one noticed until somebody calls.
-- A group reacts when your action is over, not halfway a move. A **?** walks there at full speed, looks all round, and goes back the turn after. A guard goes no further than 15 hexes from its post.
+- A group reacts when your action is over, not halfway a move. A **?** walks there at full speed, looks all round, and goes back the turn after, unless he saw something. A guard goes no further than 15 hexes from its post.
 - Who hears an attack and has the attacker in view knows who it was. The others only know where it was. A group forgets you when you are hidden again.
 
 ### Missing men
@@ -362,7 +367,24 @@ This is the first version: ten missions made, seven played.
   - To free him, bring somebody next to him. He can act at once, with half his strength. He has his gun, but nothing that runs out, and going down again is the end. He must get home like everyone, and is wounded after it. He keeps his name and skill.
   - Not freed there: lost for good. Also when the campaign ends before that. Command can send someone in his place, and then you may have one more.
 - **Strength is full again** before each mission. A unit that was down is wounded: it rests one mission, or comes along at half strength (rounded up). After that one mission it is well again, unless it went down once more.
-- **Rest or march.** Only when someone is wounded, and only before a mission with an alarm. *March:* as above, and they know nothing. *Rest:* all are well, but the mission starts *suspicious* with one of the two signs, and reinforcements come one turn sooner. You see both sides before you choose, and can change your mind until the mission begins. It holds for one mission: at Brannock you choose again each time.
+- **Rest or march.** Only when someone is wounded, and only before a mission with an alarm. *March:* as above, and they know nothing. *Rest:* all are well, but the mission starts *suspicious* with one of the two signs, and reinforcements come one turn sooner. You see both sides before you choose, and can change your mind until the mission begins. It holds for one mission: at Brannock you choose again each time. It comes on top of an echo (below), but never with more than that one sign: is it there already, resting only costs the turn.
+- **Every result echoes.** What became of a mission changes the next one, and only that one. *Won:* one opening. *Failed:* no opening, and at most one complication. The page before the mission says it in one sentence. After a win the enemy also adapts to how you did it, see *They learn*.
+
+| Mission | Won | Failed |
+| --- | --- | --- |
+| Halden bridge | Ostrel: reinforcements a turn later | Sorrel: nothing extra, it is harder already |
+| Two villages | Orrin: you know where the reserve waits | Orrin: one sign at the start |
+| The gap | Orrin: reinforcements a turn later | Orrin: one sign at the start |
+| The ferry | Corvane: you know where the reserve waits | Keldrow: nothing extra |
+| The depot | Wendrel: a rifleman comes in the place of their machine gun | Kestrane: one guard is an old hand |
+| The brickworks | Wendrel: you know where the reserve waits | Kestrane: one guard is an old hand |
+| The farm | Brannock: you know where the reserve waits | Brannock: reinforcements a turn sooner |
+| The halt | Brannock: a rifleman comes in the place of their machine gun | Brannock: reinforcements a turn sooner |
+
+  - The mill and Brannock have none, so Brannock played again is as it always was.
+  - *You know where the reserve waits:* as if somebody had let it slip (section 7), until it goes looking. Who could only have told that has nothing left to say.
+  - It all adds up, but no mission starts in the alarm, and reinforcements never come sooner than 2 turns after the call.
+  - *Play another way* has the echo of then.
 - **They learn.** After a mission you won, the enemy prepares for what you did most in it. It is one change, for the next mission only, and the briefing says it in one sentence. After a failure they change nothing.
 
   | What you did most | Counts from | What they do in the next mission |
@@ -372,7 +394,7 @@ This is the first version: ten missions made, seven played.
   | Attacked out loud: shots, storms, grenades, suppressing, and charges, tripwires and lanes that go off | 5 attacks | The reinforcements come one turn sooner, on top of what a rest does |
   | Touched nobody | no attack at all | A guard who always looked away also looks behind him, part of the time |
 
-  The habit that reached its number the most times over counts. When two are equal, it is the first in this table. Below all of them, but with an attack, there is no habit. The big charge of the job doesn't count, and who was out cold already is no second man. There are never more men than before, and there is always a quiet way left.
+  The habit that reached its number the most times over counts. When two are equal, it is the first in this table. Below all of them, but with an attack, there is no habit. The big charge of the job doesn't count, and who was out cold already is no second man. There are never more men than before, and there is always a quiet way left. Halden comes too early for it. When your result makes the reinforcements come later, they never also come sooner: the opening counts.
 - **Veterans.** After it came home from two missions, won or failed, a unit chooses one of two skills, for good. A skill is something new to do, never a better chance. Kills count for nothing.
 
 | Type | Skill | Rule | Noise |

@@ -10,6 +10,7 @@ signal _tick
 const FAST := 3.0
 const OWN_LIMIT := 2.3  ## Seconds that your own action takes at most.
 const THEIR_LIMIT := 8.5  ## The same for the enemy's turn.
+const STEP_REST := 0.17  ## Seconds between two footsteps at least, however fast it goes.
 const MARCH := 2.4  ## The longest that anyone walks in one go.
 const CROWDS: Array[String] = ["spotted", "call", "report", "home", "too_near"]  ## Of these, some in a row are shown at once.
 const FREE_KINDS: Array[String] = ["move", "turn", "spotted", "lost", "hidden", "free", "watch", "side"]  ## In the enemy's turn these happen side by side.
@@ -31,12 +32,39 @@ var _pace: float = 1.0
 var _home: Vector2  ## Where the player was looking.
 var _stays: bool = false  ## The view doesn't move now.
 var _went: bool = false
+var _walker: int = -1  ## The one whose steps are heard.
+var _steps_heard: int = 0
+var _since_step: float = 0.0
 
 
 func _process(delta: float) -> void:
 	if playing:
 		took += delta
+		_footsteps(delta)
 	_tick.emit()
+
+
+## One row of steps, also when many walk at once. Only of somebody who is on the map, and never of who sneaks.
+func _footsteps(delta: float) -> void:
+	_since_step += delta
+	if not _is_heard(_walker):
+		_walker = -1
+		_steps_heard = 0
+		for id: int in screen.views:
+			if _is_heard(id):
+				_walker = id
+				break
+	if _walker >= 0 and screen.views[_walker].steps() > _steps_heard and _since_step >= STEP_REST:
+		_steps_heard = screen.views[_walker].steps()
+		_since_step = 0.0
+		sound.make("step")
+
+
+func _is_heard(id: int) -> bool:
+	if not screen.views.has(id) or not screen.shown[id].known:
+		return false
+	var one: SoldierView = screen.views[id]
+	return one.steps() > 0 and one.visible and not one.is_tank()
 
 
 func hurry() -> void:
@@ -156,6 +184,33 @@ func pause(seconds: float) -> void:
 	while left > 0.0:
 		await _tick
 		left -= get_process_delta_time() * rate()
+
+
+## Takes him to a place that he doesn't walk to: a crawl, or a body that is pulled along.
+func _slide(who: SoldierView, to: Vector2, seconds: float) -> void:
+	var from := who.ground
+	var t := 0.0
+	while t < 1.0:
+		await _tick
+		t = minf(1.0, t + get_process_delta_time() * rate() / seconds)
+		who.ground = from.lerp(to, t)
+		screen.signs.queue_redraw()
+		ink.queue_redraw()
+
+
+## His strength falls off one by one, within this time. In a calm picture it goes at once.
+func _fall_off(id: int, to: int, seconds: float) -> void:
+	var from: int = screen.shown[id].strength
+	var t := 1.0 if Comfort.is_calm() or to >= from else 0.0
+	while t < 1.0:
+		await _tick
+		t = minf(1.0, t + get_process_delta_time() * rate() / seconds)
+		var now := from - ceili((from - to) * t)
+		if now != screen.shown[id].strength and t < 1.0:
+			screen.shown[id].strength = now
+			changed.emit()
+	screen.shown[id].strength = to
+	changed.emit()
 
 
 ## Quiet things of several soldiers at once. What one soldier does stays in its own row.
@@ -362,7 +417,7 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			await pause(0.15)
 			effects.add("tracer", _breast(e.from, 130.0), {"to": _breast(e.at), "life": 0.22})
 			await pause(0.24)
-			sound.make("drum", 0.8)
+			sound.make("thud")
 			effects.add("blow", _breast(e.at))
 			who.take(screen.rest_pose(e.id))
 			await pause(0.1)
@@ -584,8 +639,7 @@ func _move(e: Dictionary, who: SoldierView, theirs: bool) -> void:
 	who.speed = _walk_speed[who] * rate()
 	who.modulate.a = 1.0
 	if who.pose == "pinned":  # He crawls.
-		who.ground = way[-1]
-		await pause(0.3)
+		await _slide(who, way[-1], 0.3)
 	elif who.position.distance_to(LevelProjection.to_picture(way[-1])) > 1.0:
 		if who.is_tank():
 			sound.make("engine")
@@ -627,6 +681,8 @@ func _shot(e: Dictionary, who: SoldierView) -> void:
 	if sure:
 		await pause(0.18)
 	else:
+		if who and not who.is_tank():
+			sound.make("bolt")
 		sound.hush(true)
 		await pause(0.5)  # A short breath with nothing.
 	if who:
@@ -643,17 +699,17 @@ func _shot(e: Dictionary, who: SoldierView) -> void:
 	if at_us and e.from >= 0:
 		shots.append({"from": from, "to": to + miss - way * (50.0 if e.hit == 1 else 0.0), "hit": e.hit == 1})
 	if e.hit == 1:
-		sound.make("drum", 1.3)
+		sound.make("thud")
 		effects.add("blow", to)
 		effects.add("word", to - Vector2(0, 60), {"text": "-%d" % e.damage, "size": 46, "colour": "ours" if at_us else "theirs"})
-		screen.shown[e.target].strength = e.strength
-		changed.emit()
 		if target and target.pose not in SoldierView.LYING:
 			target.take("hit")
-		await pause(0.42)
+		await _fall_off(e.target, e.strength, 0.3)
+		await pause(0.12 if not Comfort.is_calm() else 0.42)
 		if target and target.pose == "hit":
 			target.take(screen.rest_pose(e.target))
 	else:
+		sound.make("ricochet")
 		effects.add("splinter", to + miss)
 		effects.add("word", to - Vector2(0, 105), {"text": "Missed" if sure else "Missed, %d%%" % e.chance, "size": 36})
 		await pause(0.5)
@@ -697,7 +753,7 @@ func _strike(e: Dictionary, who: SoldierView) -> void:
 	await pause(0.18)
 	if e.kind == "storm":
 		sound.make("burst")
-	sound.make("drum", 1.0 if e.kind == "storm" else 0.8)
+	sound.make("thud")
 	effects.add("blow", _breast(e.at))
 	await pause(0.2)
 	who.create_tween().tween_property(who, "ground", rest, 0.14 / rate())
@@ -711,9 +767,7 @@ func _dragged(e: Dictionary, who: SoldierView) -> void:
 		return
 	said.emit("%s is pulled in" % screen.called(e.id, true))
 	sound.make("paper", 0.7)
-	who.create_tween().tween_property(who, "ground", _at(e.at), 0.3 / rate()).set_ease(Tween.EASE_OUT)
-	await pause(0.34)
-	who.ground = _at(e.at)
+	await _slide(who, _at(e.at), 0.34)
 
 
 func _grenade(e: Dictionary, who: SoldierView) -> void:
@@ -726,6 +780,7 @@ func _grenade(e: Dictionary, who: SoldierView) -> void:
 	await pause(0.45)
 	sound.make("shells")
 	effects.add("blast", LevelProjection.to_picture(_at(e.at)))
+	screen.marks.add(_at(e.at))
 	who.take(screen.rest_pose(e.id))
 	await pause(0.25)
 
@@ -753,12 +808,15 @@ func _stone(e: Dictionary, who: SoldierView) -> void:
 
 
 func _hurt(e: Dictionary, who: SoldierView) -> void:
-	screen.shown[e.id].strength = e.strength
-	changed.emit()
-	if who and not who.is_tank():
+	if who == null or who.is_tank():
+		screen.shown[e.id].strength = e.strength
+		changed.emit()
+	else:
 		effects.add("word", who.position - Vector2(0, 110), {"text": "-%d" % e.damage, "size": 46, "colour": who.side if who.side == "ours" else "theirs"})
 		if who.pose not in SoldierView.LYING:
 			who.take("hit")
-		await pause(0.25)
+		await _fall_off(e.id, e.strength, 0.25)
+		if Comfort.is_calm():
+			await pause(0.25)
 		if who.pose == "hit":
 			who.take(screen.rest_pose(e.id))
