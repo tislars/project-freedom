@@ -1,0 +1,26 @@
+# Corin comes in through the south door of the ferry house while Harker's stone has the reserve look away, and takes the grenades.
+mission orrin
+seed 6
+set 1
+start west
+turn 1
+  Corin sneak 8,15
+  Harker creep 9,14
+  Vale creep 9,14
+  Marek creep 9,14
+  Brandt creep 9,14
+turn 2
+  Corin sneak 10,16
+  Harker creep 9,14
+  Vale creep 9,14
+  Marek creep 9,14
+  Brandt creep 9,14
+turn 3
+  Harker distract 10,14
+  Corin sneak 11,15 ; takedown 11,14
+turn 4
+  Corin sneak 10,13
+  expect find carried
+fight 14
+expect won
+expect find home

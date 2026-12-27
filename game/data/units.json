@@ -59,7 +59,6 @@
   ],
   "finds": {
     "chest": {"name": "Medical chest", "there": "A medical chest stands {where}. It makes one wounded soldier well before a mission.", "home": "{who} brought the medical chest.", "keeps": true},
-    "map": {"name": "Map", "there": "A map of theirs lies {where}. It shows where the next reserve waits.", "home": "{who} brought their map.", "told": "reserve", "text": "The map we found shows where the reserve waits."},
     "grenades": {"name": "Grenades", "there": "A crate of grenades stands {where}. It gives each rifleman one more in the next mission.", "home": "{who} brought the grenades.", "more": {"grenades": 1}, "text": "Each rifleman has one grenade more, from the crate."}
   },
   "senses": {"dark": 4, "light": 8, "noise": [0, 4, 7, 999], "engine": 5, "search": {"turns": 2, "near": 6}},

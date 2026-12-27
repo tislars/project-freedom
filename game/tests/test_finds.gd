@@ -137,8 +137,8 @@ func test_nothing_when_it_stays_or_is_lost() -> void:
 
 ## A mission that failed can still have been worth something.
 func test_it_counts_after_a_failure_too() -> void:
-	var c := after("map", "halden", false)
-	same([c.at, Array(c.finds)], ["sorrel", ["map"]], "on the other road")
+	var c := after("grenades", "orrin", false)
+	same([c.at, Array(c.finds)], ["keldrow", ["grenades"]], "on the other road")
 
 
 func test_the_chest_makes_one_well() -> void:
@@ -186,30 +186,21 @@ func test_the_chest_and_a_rest() -> void:
 
 
 func test_no_chest_no_cure() -> void:
-	var c := after("map")
+	var c := after("grenades")
 	same([Array(c.can_treat()), c.treat("Vale")], [[], false], "only with a chest")
 
 
-## It works in both sets of every mission it can be brought to, and the page before it says so.
-func test_the_map_and_the_grenades() -> void:
-	for d: Dictionary in Campaign.story.missions:
-		var find: Dictionary = Setup.read(d.id).get("find", {})
-		if find.is_empty() or Finds.all[find.kind].get("keeps", false):
-			continue
-		for way in Campaign.story.missions.filter(func(one: Dictionary) -> bool: return one.id == d.id)[0].won.size() + 1:  # Every way of the fork, and the one after a failure.
-			var c := really(d.id, find.kind, way > 0, maxi(way - 1, 0))
-			yes(Finds.all[find.kind].text in c.briefing().echo, "%s: the briefing says it" % d.id)
-			for i in Setup.sets(c.at):
-				var data := Setup.fill(Setup.read(c.at), 1, {"set": i})
-				c._prepare(data, -1, false)
-				var m := Mission.from_data(data, 1)
-				var what := "%s to %s, set %d" % [d.id, c.at, i]
-				if find.kind == "map":
-					yes(m.told().all(func(one: Dictionary) -> bool: return m.soldiers[one.id].group.role == "reserve") and m._enemies().all(func(s: Squad) -> bool: return s.group.role != "reserve" or s.told or s.spotted), what + ": where the reserve waits, or you see it")
-				else:
-					for s in m.soldiers:
-						if s.side == Squad.OURS:
-							same(s.left("grenades"), 3 if s.type.id == "rifleman" else -1, "%s: %s" % [what, s.name])
+## On both roads after it and after a failure, in every set, and the page before the mission says so.
+func test_the_grenades() -> void:
+	for way in Campaign.fresh(7).ways("orrin").size() + 1:
+		var c := really("orrin", "grenades", way > 0, maxi(way - 1, 0))
+		yes(Finds.all.grenades.text in c.briefing().echo, "the briefing says it")
+		for i in Setup.sets(c.at):
+			var data := Setup.fill(Setup.read(c.at), 1, {"set": i})
+			c._prepare(data, -1, false)
+			for s in Mission.from_data(data, 1).soldiers:
+				if s.side == Squad.OURS:
+					same(s.left("grenades"), 3 if s.type.id == "rifleman" else -1, "%s, set %d: %s" % [c.at, i, s.name])
 
 
 ## Who can carry less gets one more as well, and who has none gets none. The card of a quirk stays true about the rest.
@@ -279,14 +270,14 @@ func test_a_campaign_saved_before_there_was_anything_to_find() -> void:
 
 
 func test_with_an_echo_a_habit_and_a_rest() -> void:
-	var c := really("halden", "map")
-	c.echo = {"from": "halden", "won": true, "habit": Habits.PAIRS}
+	var c := really("orrin", "grenades")
+	c.echo = {"from": "orrin", "won": true, "habit": Habits.PAIRS}
 	c._named("Vale", c.team).is_wounded = true
 	c.rest(true)
 	same(c.briefing().echo.size(), 3, "a sentence each: %s" % [c.briefing().echo])
 	same([c.rest_choice().signs, c.rest_choice().early], [1, 1], "resting costs the same")
 	c.begin(Array(c.briefing().proposed))
-	same([c.mission.alarm.signs, c.mission.alarm.early, c.mission.told().is_empty()], [1, 0, false], "all of it counts")
+	same([c.mission.alarm.signs, c.mission.alarm.early, c.mission.told().is_empty(), c.mission.soldiers.any(func(s: Squad) -> bool: return s.left("grenades") == 3)], [1, 1, false, true], "all of it counts")
 
 
 # On the maps.
@@ -298,7 +289,7 @@ func finders() -> Array:
 
 ## A choice, so there is always somebody near, and it is never on the way.
 func test_where_they_lie() -> void:
-	same(finders().size(), 3, "a few good ones")
+	same(finders().size(), 2, "a few good ones")
 	for id: String in finders():
 		var data := Setup.read(id)
 		yes(Finds.all.has(data.find.kind), id + ": something that exists")

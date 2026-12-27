@@ -1,0 +1,19 @@
+# Lies in wait and fights until the reserve is gone. Then Marek goes into the barn for the medical chest, while the others hold the yard. One is lost.
+mission wendrel
+seed 1
+set 0
+wait 8
+fight 5
+turn 14
+  Harker towards 23,8
+  Vale towards 23,8
+  Marek towards 26,10
+  expect find there
+turn 15
+  Marek towards 26,10
+turn 16
+  Marek towards 26,10
+  expect find carried
+fight 12
+expect won
+expect find home

@@ -4,7 +4,6 @@
   "goal": "Blow up the bridge", "won": "The bridge lies in the river.", "lost": "The bridge still carries their lorries.",
   "soldiers": [{"name": "Corin", "type": "scout"}, {"name": "Harker", "type": "rifleman"}, {"name": "Vale", "type": "rifleman"}, {"name": "Brandt", "type": "gunner"}, {"name": "Marek", "type": "engineer"}],
   "held": {"hex": [4, 10], "facing": 2, "where": "behind the farm, at the west end of the village"},
-  "find": {"kind": "map", "hex": [21, 9], "where": "in the back room of the inn"},
   "starts": [
     {"id": "south", "name": "The south wood", "text": "Past the field and the boathouse, to the river bank.", "hexes": [[13, 29, 0], [14, 28, 0], [11, 29, 0], [12, 27, 0], [11, 28, 0]]},
     {"id": "north", "name": "The north wood", "text": "Behind the orchard hedge, to the back of the inn.", "hexes": [[10, 3, 0], [10, 2, 0], [11, 2, 0], [5, 3, 0], [6, 2, 0]]}
