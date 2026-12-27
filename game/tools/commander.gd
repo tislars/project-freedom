@@ -4,6 +4,7 @@ extends RefCounted
 ## It doesn't plan for two, so a person may do better.
 
 const LIES := 3  ## How far who lies still goes from his place, in hexes.
+const GRENADE := 3.0  ## What smoke must be worth before he spends a grenade on it, about the harm that one does.
 
 
 ## Moves one soldier and has him act: a rescue, the job, or the fight. Returns the events.
@@ -96,14 +97,12 @@ static func fight(m: Mission, s: Squad, only_shoot: bool, goal: int, events: Arr
 				if base + worth > best:
 					best = base + worth
 					choice = [hex, action, target]
-	var use := OS.get_environment("USE")  # For a trial: "spare" counts what the grenade is worth, "leaving" only covers who goes home or is down.
-	var job := m.objective()
-	var leaves: bool = job.state == "failed" or job.kind == "break_out" or (job.state == "done" and job.get_out == 1) or not m.down().is_empty()
-	if s.can("smoke") and not only_shoot and (use != "leaving" or leaves):
+	if s.can("smoke") and not only_shoot:
 		for hex: int in [choice[0], s.hex]:
 			var cloud := _best_smoke(m, s, hex)
-			if bases[hex] + cloud[1] - (3.0 if use == "spare" else 0.0) > best:
-				best = bases[hex] + cloud[1] - (3.0 if use == "spare" else 0.0)
+			var worth: float = bases[hex] + cloud[1] - GRENADE
+			if worth > best:
+				best = worth
 				choice = [hex, "smoke", cloud[0]]
 	_go_and_act(m, s, choice[0], choice[1], choice[2], events)
 
