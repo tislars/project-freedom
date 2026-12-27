@@ -2044,7 +2044,7 @@ On the new seeds open missions were won 97.5% without and 96.5% with smoke, figh
 - **How it knows that something changed:** it takes a hash of the whole saved mission at each tap, about 0.1 ms at the start of one, and looks whether the level is the same. So nothing has to report a change. The red is kept for each soldier apart, because it depends on the coat (ADR-101).
 - Before it looks for the way to a hex next to an enemy, it looks whether he would be caught on that hex whichever way he comes.
 - The heights of the level are put together once a frame, however many roofs change.
-- The letters are drawn when the game is built. The first tap waited for them.
+- The letters are drawn when the game is built. The first tap waited for them. All of them don't fit on one page of 512 by 512, and a text that takes letters from two pages costs more draw calls. So those that are most on the screen come first in the `.import` files, and signs that the game never writes are left out.
 - The sheet of the areas is hidden while it is empty.
 - No threads.
 
