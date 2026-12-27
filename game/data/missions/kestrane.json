@@ -21,6 +21,7 @@
     {
       "stray": [{"name": "Edda", "type": "engineer", "hex": [7, 15], "facing": 3}],
       "guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [12, 15], "facing": 2, "looks": [2, 2, 3]},
+      "old_hand": "Truck",
       "enemies": [
         {"name": "Platform", "type": "enemy_gunner", "hex": [20, 11], "facing": 2, "looks": [2, 2, 1]},
         {"name": "Truck", "type": "enemy_rifleman", "hex": [22, 20], "facing": 1, "looks": [1, 2, 4, 2]},
@@ -36,6 +37,7 @@
     {
       "stray": [{"name": "Edda", "type": "engineer", "hex": [24, 16], "facing": 1}],
       "guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [12, 16], "facing": 3, "looks": [3, 3, 2]},
+      "old_hand": "West",
       "enemies": [
         {"name": "Platform", "type": "enemy_rifleman", "hex": [25, 11], "facing": 2, "stays": true, "looks": [2, 2, 1, 2]},
         {"name": "Truck", "type": "enemy_gunner", "hex": [21, 20], "facing": 3, "looks": [3, 2, 3, 5]},

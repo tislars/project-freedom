@@ -20,8 +20,9 @@ var _seen_from: Dictionary = {}
 var heard: int = 0  ## The turn of the last call.
 var due: int = 0  ## The turn in which the reinforcements come, 0 when nobody has called them.
 var wave_in: int = 0  ## How many turns after the call that is.
-var early: int = 0  ## How many turns sooner they come than usual.
+var early: int = 0  ## How many turns sooner they come than usual, below 0 later.
 var wave: Array = []  ## Who they are, until they are here: {"type", "name", "group", "hex", "facing", "goal", "look"}.
+var waits: bool = false  ## It started suspicious, and the reserve has not gone looking since.
 var line_missed: bool = false  ## They found out that the telephone is cut.
 var reports_known: bool = false  ## You have seen a report, or observed someone.
 
@@ -30,14 +31,21 @@ var reports_known: bool = false  ## You have seen a report, or observed someone.
 static func from_data(data: Dictionary, level: Level) -> Alarm:
 	var it := Alarm.new()
 	it.wave_in = int(data.get("wave_in", numbers.wave))
-	it.signs = int(data.get("signs", 0))
-	it.early = int(data.get("early", 0))
+	var from := start_of(data)
+	it.signs = from.signs
+	it.early = from.early
 	if it.signs > 0:  # The reserve waits: nobody knows yet where to look.
 		it.state = SUSPICIOUS
+		it.waits = true
 	for d: Dictionary in data.get("wave", []):
 		it.wave.append({"type": d.type, "name": d.get("name", ""), "group": d.get("group", ""), "role": d.get("role", "wave"), "hex": level.at(int(d.hex[0]), int(d.hex[1])), "facing": int(d.facing),
 				"goal": level.at(int(d.goal[0]), int(d.goal[1])), "look": int(d.goal[2]) if d.goal.size() > 2 else int(d.facing)})
 	return it
+
+
+## What it starts with: "signs", never so many that it starts in the alarm, and "early", never so early that the reinforcements are there at once. Below 0 they come later.
+static func start_of(data: Dictionary) -> Dictionary:
+	return {"signs": mini(int(data.get("signs", 0)), int(numbers.signs) - 1), "early": mini(int(data.get("early", 0)), int(data.get("wave_in", numbers.wave)) - int(numbers.wave_least))}
 
 
 func is_on() -> bool:
@@ -167,6 +175,7 @@ func _set_state(m: Mission, to: String) -> void:
 
 ## The reserve goes to look, not all on one spot.
 func _search(m: Mission, place: int) -> void:
+	waits = false
 	Sweep.plan(m, -1)  # This comes first.
 	var goals := PackedInt32Array()
 	for s in m._enemies():
@@ -191,6 +200,7 @@ func _search(m: Mission, place: int) -> void:
 func _raise(m: Mission) -> void:
 	if is_on():
 		return
+	waits = false
 	_set_state(m, ALARM)
 	if due == 0 and not wave.is_empty() and not m.level.is_cut_off:
 		due = m.turn + wave_in - early
@@ -240,7 +250,7 @@ func _arrive(m: Mission) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"state": state, "signs": signs, "flag": flag, "sought": sought, "unsearched": Array(unsearched), "is_searching": is_searching, "heard": heard, "due": due, "wave_in": wave_in, "early": early, "wave": wave.duplicate(true), "reports_known": reports_known, "line_missed": line_missed}
+	return {"state": state, "signs": signs, "flag": flag, "sought": sought, "unsearched": Array(unsearched), "is_searching": is_searching, "heard": heard, "due": due, "wave_in": wave_in, "early": early, "wave": wave.duplicate(true), "reports_known": reports_known, "line_missed": line_missed, "waits": waits}
 
 
 ## With whole numbers, see Mission.whole().
