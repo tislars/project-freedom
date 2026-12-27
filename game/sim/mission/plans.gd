@@ -138,10 +138,23 @@ static func _would_hide(m: Mission, s: Squad, hex: int, known_only: bool, bare: 
 	var way := m.reach(s.id)
 	if not way.has(hex):
 		return false
-	var eyes := _eyes(m, s, _path(m, s, way, hex), way.pace(hex))
+	var pace := way.pace(hex)
+	var low := pace == "sneak" and not s.attacked
+	if _is_caught_there(m, s, hex, pace, low, bare):
+		return false
+	var eyes := _eyes(m, s, _path(m, s, way, hex), pace)
 	if eyes.any(func(eye: Dictionary) -> bool: return eye.sees == 1):
 		return false
-	return Senses.is_hidden(m, s, hex, false, way.pace(hex) == "sneak" and not s.attacked, known_only, _turned(m, s, hex, way.pace(hex), eyes), bare)
+	return Senses.is_hidden(m, s, hex, false, low, known_only, _turned(m, s, hex, pace, eyes), bare)
+
+
+## Whether he isn't hidden there whichever way he comes: someone sees him on that hex, or hears or smells him there and then notices him. Much quicker than to find his way first.
+static func _is_caught_there(m: Mission, s: Squad, hex: int, pace: String, low: bool, bare: bool) -> bool:
+	var there: Array[Dictionary] = _eyes(m, s, PackedInt32Array([s.hex, hex]), pace)
+	if there.any(func(eye: Dictionary) -> bool: return eye.sees == 1):
+		return true
+	var turned := _turned(m, s, hex, pace, [])
+	return m.foes(s).any(func(other: Squad) -> bool: return turned.has(other.id) and Senses.perceives(m, other, hex, false, low, turned[other.id], -1, s.coat and not bare) != Senses.NOTHING)
 
 
 ## What a preview can't promise, see Mission.risks.

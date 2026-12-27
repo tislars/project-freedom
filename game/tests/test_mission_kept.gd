@@ -168,3 +168,50 @@ func test_sight_after_a_blast() -> void:
 				opened += int(want and not whole.clear(a, b))
 		same(wrong, 0, "level %d" % levels.find(level))
 	yes(opened > 10, "the blasts opened something: %d" % opened)
+
+
+## The same for the mission itself, by name: a new field must be saved, or be named here because it follows from the rest.
+func test_the_mission_is_in_the_save() -> void:
+	var m := Mission.start("corvane", 1)
+	var saved := m.to_dict()
+	var other := {"level_id": "level", "is_open": "open", "seed_number": "seed"}
+	var missing := PackedStringArray()
+	for field: Dictionary in m.get_property_list():
+		if field.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not field.name.begins_with("_") and field.name not in ["level", "tanks", "round_key", "round_way"] and not saved.has(other.get(field.name, field.name)):
+			missing.append(field.name)
+	same(missing, PackedStringArray(), "every field")
+
+
+## A quick look at the hex itself comes before the way there. It may only say no where the whole way would too. Also with a coat, and what the enemy really sees.
+func test_caught_whichever_way() -> void:
+	for file: String in ["brannock_quiet", "corvane_coat", "halden_b_ambush"]:
+		var text := FileAccess.get_file_as_string("res://tests/routes/%s.txt" % file)
+		var it := Route.new()
+		it.m = Route.begin(text)
+		it._note([])
+		var wrong := 0
+		var caught := 0
+		var number := 0
+		for line in text.split("\n"):
+			number += 1
+			it._read((" " + line.strip_edges()).get_slice(" # ", 0).strip_edges())
+			if it.m.over != "" or number % 4 > 0:
+				continue
+			for s in it.m.soldiers:
+				if s.side != Squad.OURS or s.is_out():
+					continue
+				var way := it.m.reach(s.id)
+				for i in range(number % 7, way.hexes.size(), 7):
+					var hex := way.hexes[i]
+					var pace := way.pace(hex)
+					var low := pace == "sneak" and not s.attacked
+					for bare: bool in [false, true]:
+						if hex == s.hex or not Plans._is_caught_there(it.m, s, hex, pace, low, bare):
+							continue
+						caught += 1
+						var eyes := Plans._eyes(it.m, s, Plans._path(it.m, s, way, hex), pace)
+						var seen := eyes.any(func(eye: Dictionary) -> bool: return eye.sees == 1)
+						for known: bool in [true, false]:
+							wrong += int(not seen and Senses.is_hidden(it.m, s, hex, false, low, known, Plans._turned(it.m, s, hex, pace, eyes), bare))
+		same(wrong, 0, file)
+		yes(caught > 50, "%s: %d times caught" % [file, caught])

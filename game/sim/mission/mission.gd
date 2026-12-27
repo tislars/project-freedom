@@ -487,7 +487,7 @@ func within_reach(soldier: int, action: String) -> Dictionary:
 		return found
 	var way := reach(soldier)
 	for other in foes(s):
-		var beside: Array = range(6).map(func(d: int) -> int: return way.hexes.find(level._neighbour(other.hex, d))).filter(func(i: int) -> bool: return i >= 0)
+		var beside: Array = range(6).map(func(d: int) -> int: return way.hexes.find(level._neighbour(other.hex, d))).filter(func(i: int) -> bool: return i >= 0 and (Skills.can_pull(self, way.hexes[i], other.hex) if action == "pull" else level.is_next(way.hexes[i], other.hex)))
 		beside.sort()  # The nearest first, so whatever he can sneak to comes before a walk.
 		for i: int in beside:
 			if Plans.of(self, s, action, other.id, way.hexes[i]).problem == "":
