@@ -64,7 +64,9 @@ func _mission(map: String, way: String, number: int) -> Dictionary:
 		var s: Squad = fit.pop_at(Odds.draw(number, 6000 + i) % fit.size())
 		@warning_ignore("integer_division")
 		s.strength = (s.type.strength + 1) / 2
-	return Tally.of(m, text, false, way if way in ["camp", "lie"] else "").result().merged({"habit": Habits.of(m)})
+	var line := Tally.of(m, text, false, way if way in ["camp", "lie"] else "").result()
+	line.habit = Habits.of(m)
+	return line
 
 
 func _number(key: String) -> int:
