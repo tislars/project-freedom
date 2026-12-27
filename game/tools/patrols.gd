@@ -10,6 +10,7 @@ var id: String
 var data: Dictionary
 var level: Level
 var number: int
+var thrown: int = 0
 var _drawn: int = 0
 var _job: PackedInt32Array
 var _starts: PackedInt32Array
@@ -31,8 +32,17 @@ static func of(mission: String, with_number: int) -> Patrols:
 	return it
 
 
-## A new set: the same as one of the data, but for "enemies".
+## A new set that keeps to the rules for a map. `thrown` is how many it threw away before that, and it gives up after 200.
 func propose() -> Dictionary:
+	var one := _draw_one()
+	while not problems(one).is_empty() and thrown < 200:
+		thrown += 1
+		one = _draw_one()
+	return one
+
+
+## The same as one of the data, but for "enemies".
+func _draw_one() -> Dictionary:
 	var from: Dictionary = data.sets[number % data.sets.size()].duplicate(true)
 	var enemies: Array = []
 	for d: Dictionary in from.enemies:
@@ -71,10 +81,11 @@ func _walk(it: Dictionary, others: Array) -> void:
 		stops.append_array(there.slice(1))
 		if stops.size() > 4:
 			continue
+		var by := -1
 		if _draw(3) == 0:  # Another way back.
-			var by := _spot(_ways, func(hex: int) -> bool: return level.distance(to, hex) in range(5, speed + 1) and level.distance(from, hex) in range(5, speed + 1), [], 0)
-			if by >= 0 and _steps(to, by) <= speed and _steps(by, from) <= speed:
-				stops.append(by)
+			by = _spot(_ways, func(hex: int) -> bool: return level.distance(to, hex) in range(5, speed + 1) and level.distance(from, hex) in range(5, speed + 1), [], 0)
+		if by >= 0 and _steps(there[-1], by) <= speed and _steps(by, from) <= speed:
+			stops.append(by)
 		else:
 			stops.append_array(_reversed(there.slice(1, -1)))
 		var route: Array = stops.map(func(hex: int) -> Array: return [level.column(hex), level.row(hex)])

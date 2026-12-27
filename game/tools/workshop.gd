@@ -22,7 +22,10 @@ func _init() -> void:
 	else:
 		for i in args[2].to_int():
 			var number := args[1].to_int() + i
-			_judge(str(number), Patrols.of(_id, number).propose(), -1, "stories" in args)
+			var patrols := Patrols.of(_id, number)
+			var one := patrols.propose()
+			print("THROWN ", number, " ", patrols.thrown)
+			_judge(str(number), one, -1, "stories" in args)
 	quit()
 
 

@@ -29,10 +29,11 @@ var _stood: Array = []
 var _stuck: int = 0
 
 
-## Tries a mission again and again, from each start in turn. `data_of` gives the filled mission for a start. Returns the first try that is quiet, or the last one.
+## Tries a mission again and again, from each start in turn. `data_of` gives the filled mission for a start. Returns the best try that was quiet, or the last one.
 static func find(data_of: Callable, starts: Array, number: int, tries: int, told: Array = [], stories: bool = false) -> Sneaker:
 	var memory := {}
 	var last: Sneaker = null
+	var best: Sneaker = null
 	for i in tries:
 		for start: String in starts:
 			var it := Sneaker.new()
@@ -48,9 +49,16 @@ static func find(data_of: Callable, starts: Array, number: int, tries: int, told
 			if stories:
 				told.append("\n".join(it.lines) + "\n" + "\n".join(it.story))
 			last = it
-			if it.is_quiet():
-				return it
-	return last
+			if it.is_quiet() and (best == null or it.price() < best.price()):
+				best = it
+		if best != null and (best.price() < 10 or i >= tries / 2):
+			break
+	return best if best != null else last
+
+
+## What a quiet way is worth, less is better: its turns, and much for turns in a row without anything to do.
+func price() -> int:
+	return m.turn + (10 if longest_idle() > 1 or (1 in idle and 2 in idle) else 0)
 
 
 func is_quiet() -> bool:
@@ -126,8 +134,9 @@ func _go_for_it() -> void:
 		gone = {plan.id: plan.turn}
 		var before := hunter.hex
 		if _step(hunter, plan.path) and plan.turn == 0:
-			_strike(hunter, m.soldiers[plan.id])
 			gone = {}
+			if _strike(hunter, m.soldiers[plan.id]):
+				continue  # Maybe somebody else can take another.
 		if hunter.moved or hunter.hex == before:
 			break
 	var eyes := _mine().filter(func(s: Squad) -> bool: return s.can("observe") and s != worker)
@@ -191,7 +200,7 @@ func _best_strike(worker: Squad, goals: PackedByteArray) -> Dictionary:
 	var tried := {}
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.cost < b.cost)
 	for one in all:
-		if tried.get(one.id, 0) >= 2 or one.cost >= least:
+		if tried.get(one.id, 0) >= 4 or one.cost >= least:
 			continue
 		tried[one.id] = tried.get(one.id, 0) + 1
 		var worth: float = _worth(_plan(worker, goals, {one.id: one.turn}), one) + one.cost
@@ -268,7 +277,7 @@ func _follow(s: Squad, worker: Squad, goals: PackedByteArray, gone: Dictionary) 
 		if m.level.can_stand(hex) and far <= (3 if s.can("observe") else 6) and (far > 1 or s.can("observe")) and goals[hex] == 0 and m.level.has_cover(hex):
 			near[hex] = 1
 	if near[s.hex] == 0:
-		var way := _plan(s, near, gone, 4)
+		var way := _plan(s, near, gone)
 		if way.found:
 			_step(s, way.path)
 
@@ -723,7 +732,7 @@ func _is_heard(hex: int, k: int, gone: Dictionary) -> bool:
 	return false
 
 
-## Whom he can take, and when: {"by", "id", "turn", "path", "at"}, at most two moments for each.
+## Whom he can take, and when: {"by", "id", "turn", "path", "at"}, at most four moments for each.
 func _strikes_of(s: Squad) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	var count := {}
@@ -734,7 +743,7 @@ func _strikes_of(s: Squad) -> Array[Dictionary]:
 		var danger := _dangers(k, {})
 		var from := _spread(s, now, k, danger[0], s.type.sneak())
 		for id: int in _poses:
-			if count.get(id, 0) >= 2 or m.soldiers[id].type.is_tank or m.soldiers[id].group.mark == "!":
+			if count.get(id, 0) >= 4 or m.soldiers[id].type.is_tank or m.soldiers[id].group.mark == "!":
 				continue
 			var at: int = _poses[id][k][0].x
 			for hex in m.level.next.slice(at * 6, at * 6 + 6):
@@ -745,7 +754,7 @@ func _strikes_of(s: Squad) -> Array[Dictionary]:
 				count[id] = count.get(id, 0) + 1
 				var path := _trace(backs, k - 1, from[hex]) if k > 0 else PackedInt32Array()
 				path.append(hex)
-				list.append({"by": s.id, "id": id, "turn": k, "path": path, "at": at, "cost": 2.0 + 0.3 * k + (0.0 if s.can("takedown") else 1.0)})
+				list.append({"by": s.id, "id": id, "turn": k, "path": path, "at": at, "cost": 2.0 - 0.1 * k + (0.0 if s.can("takedown") else 1.0)})
 				break
 		var back := _turn_of(s, now, k, {}, _nobody())
 		backs.append(back)
