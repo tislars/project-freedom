@@ -1986,3 +1986,49 @@ On the new seeds open missions were won 97.5% without and 96.5% with smoke, figh
 **Drop it if** Lars waits for it to pass and nothing else, or is caught without knowing why.
 
 **Consequences:** a mission saves `trails`, a soldier `lured`. Older saves go on without. Two more signs on the page of symbols, which is now full in larger text.
+
+## ADR-101: The borrowed coat
+
+**Status:** Accepted. Lars decided on 27 December 2026 that disguises come back, only in this form
+
+**Context:** the design said that disguises don't come back without a new decision. The idea was last on the list, because it could make sneaking pointless and blurs the clearest rule on the screen. A prototype at Corvane was made to decide with, and Lars wants it in.
+
+**Decision:**
+- The scout can take one coat, at Corvane and Kestrane only. The data of a mission says so, and names the type, so it is also for Tove. The rules are in the design, section 7.
+- It buys distance and nothing else. It works on what they *see*. They still hear him, and he can't sneak in it, so the last 4 hexes to a guard are harder in the coat than without.
+- It is gone for good at the first attack, when they know of him, or in the alarm. *Coat off* was needed: without it he could get in, but do nothing there unheard.
+- He stays blue. Red for one of yours would break the one rule that nobody has to learn. So the enemy is mistaken and you never are: a mark above his head, and the red around the enemy shrinks to what counts for him.
+- You can only take it from who fell in your view. Else the button would tell where a body lies.
+- No new pictures: a mark was enough.
+- **With the rest of the rules:** an officer knows his men, as an old hand does. A dog smells him in any coat. Smoke and fog work on him as on anyone, so in the fog it only helps at 5 and 6 hexes. In the rain nobody hears him walk, but his track in the crops stays. Lamps, stones and the bell don't end it. *Together* ends it before the two blows, and then both are shown at once.
+- Once someone sees through it halfway a move, the others see him for who he is. The preview says who.
+- Neither mission has an officer, a dog or fog today. Those rules are only tested on small fields, and are there for when a mission has both.
+
+**Is it always the best way in? No, in neither.** `tools/coat.gd` looks for the first turn in which the scout alone can be near, and at the job, with nobody noticing him. It tries every way to go, and each man he could take first. In the coat he may take it off again where he likes:
+
+| By night | Touching nobody: near, at the job | With the coat, at best |
+| --- | --- | --- |
+| Corvane, first set, south | turn 2, 3 | turn 4, 6 |
+| Corvane, first set, north | turn 4, 6 | turn 6, 8 |
+| Corvane, second set, south | turn 4, 5 | turn 7, 9 |
+| Corvane, second set, north | turn 4, 5 | turn 6, 7 |
+| Kestrane, first set, west | turn 2, 4 | turn 5, 6 |
+| Kestrane, first set, north | turn 3, 4 | turn 4, 5 |
+| Kestrane, second set, west | turn 2, 2 | turn 5, 5 |
+| Kestrane, second set, north | turn 2, 2 | turn 4, 4 |
+
+- *Near* is inside the wire at Corvane, and within 4 hexes of the ammunition at Kestrane.
+- The coat costs a man first, his turn to put it on, and a man who is missed at the next report.
+- Against going on in his own clothes after taking the same man: at Corvane he is sooner at the shells after 5 of 21 men, later after 3, and just as soon after 13. At Kestrane sooner after 3 of 18, and never later.
+- **What it does do** is the gate itself. From the road, over 8 turns, he can walk in unnoticed on 8 in the coat, and on 4 without. With the old hand there it is 5 and 5: no help at all.
+- **Rain at Corvane** makes it better, as nobody hears him walk: sooner after 7 of 21, never later. Still never sooner than who touches nobody.
+- **By day it is much too strong.** The gate of Corvane by day: 8 of 8 turns in the coat, none without. And after taking the man in the west he is inside on turn 7, against turn 10. So no mission by day gets one. A test guards that.
+- Whole ways with it, 40 of 40 won and nobody lost: `corvane_coat` in 15 turns, where the quiet way takes 8, and `kestrane_b_coat` in 9, as many as the quiet way there.
+
+**Correction:** the first numbers of this ADR kept him in the coat to the end, and so made it look worse than it is.
+
+**What it costs:** at Corvane it is a detour, so it is fun or it is nothing. It needs many rules for one button.
+
+**Not tested:** the simple commander doesn't use the coat, so the numbers of the other ways say nothing about it. The search is for one man alone, without help, stones or cut wire. Not played on a tablet.
+
+**Consequences:** a soldier saves `coat` and a mission too. Older saves can still be read, so `Mission.VERSION` stays, but a mission that was under way gets no coat.

@@ -194,6 +194,74 @@ func play_tank() -> void:
 	_limits()
 
 
+## The borrowed coat at the gate of Corvane (ADR-101), by its written way: he takes it, walks in past the machine gun, and takes it off again.
+func play_coat() -> void:
+	var file := "corvane_coat"
+	trial("corvane", 1, {"start": "south", "set": 0})
+	await f.wait(0.4)
+	await f.press(s._sheet.buttons["Start"])
+	await follow(file, 6)
+	var corin := s.mission.soldiers[0]
+	await choose(0)
+	check(s.bar.actions.has("coat") and not s.bar.actions["coat"].pale, "beside the man he took, the coat is in the bar")
+	await picture("coat-1-offer")
+	await f.press(s.bar.actions["coat"])
+	await f.wait(0.4)
+	check(s.big.visible and s.bar.line == MissionWords.COAT_ON, "the first tap says what it costs: " + s.bar.line)
+	await picture("coat-2-first-tap")
+	check(apart() and not corin.coat, "nothing is covered, and nothing has happened")
+	await confirm()
+	check(corin.coat and s.shown[0].coat and s.views[0].side == "ours", "he wears it, and is still drawn as yours")
+	await picture("coat-3-worn")
+	await end_turn()
+	await choose(0)
+	check(s.mission.reach(0).hexes.size() > 0 and "their coat" in s.bar.line and Paper.wide(s.bar.line, 20, Paper.plain) < s.bar.size.x - 40, "the line says what it does: " + s.bar.line)
+	await picture("coat-4-walks")
+	await follow(file, 11, 7)
+	await f.show(spot(30, 14))
+	await choose(0)
+	var his := s.mission.red(f.called("Gate"), -1, 0)
+	check(his.dark.is_empty() and s.mission.red(f.called("Gate")).light.size() > 0, "for him the machine gun has no dark red")
+	await f.show(spot(29, 13))
+	await picture("coat-5-gate")
+	await f.tap(await clear_of(spot(25, 9)))
+	await f.wait(0.4)
+	check(s.ghost == spot(25, 9) and s.plan.hidden == 1 and s.plan.eyes.is_empty(), "past the lamp and the gun, and nobody looks up: " + s.bar.line)
+	await picture("coat-6-past-the-gun")
+	s._forget()
+	s._refresh()
+	await go(0, 25, 9)
+	check(corin.coat and corin.hex == spot(25, 9) and s.mission.soldiers[f.called("Gate")].group.mark == "", "he is in, and the gunner knows of nothing")
+	await choose(0)
+	await picture("coat-7-inside")
+	await aim(0, "coat_off", corin.hex)
+	await picture("coat-8-take-it-off")
+	await confirm()
+	check(not corin.coat and not s.shown[0].coat and s.mission.is_hidden(0), "and he is himself again")
+	await picture("coat-9-himself")
+	await follow(file, 0, 12)
+	await f.wait(0.5)
+	check(s.mission.over == "won", "and so it is won: %s, turn %d" % [s.mission.over, s.mission.turn])
+	await _coat_by_the_rails()
+	_limits()
+
+
+## The same at Kestrane, straight to the ammunition.
+func _coat_by_the_rails() -> void:
+	var file := "kestrane_b_coat"
+	trial("kestrane", 1, {"start": "west", "set": 1})
+	await f.wait(0.4)
+	await f.press(s._sheet.buttons["Start"])
+	await follow(file, 7)
+	check(s.mission.soldiers[0].coat, "he wears one here too")
+	await choose(0)
+	await f.show(spot(23, 20))
+	await f.tap(await clear_of(spot(25, 18)))
+	await f.wait(0.4)
+	check(s.ghost == spot(25, 18) and s.plan.hidden == 1 and s.plan.eyes.is_empty(), "past the machine gun to the ammunition: " + s.bar.line)
+	await picture("coat-10-rails")
+
+
 ## The dog of Keldrow: its reach on the ground, what a place inside it says, and round it unseen. Then what happens to who comes too near, and to who walked by.
 func play_dog() -> void:
 	var file := "keldrow_quiet"

@@ -175,7 +175,7 @@ func _guess(step: Array) -> float:
 			return 1.0
 		"work", "lamp", "lit", "charge", "trap", "fuse", "open", "observe", "knife", "job", "wave", "alarm", "blast":
 			return 0.7
-		"sign", "ready", "opened", "freed", "took", "learned", "slipped", "call", "report", "home", "too_near", "track", "go", "climb", "cut_down", "trap_fires", "smoke_lifts":
+		"sign", "ready", "opened", "freed", "took", "learned", "slipped", "call", "report", "home", "too_near", "track", "go", "climb", "cut_down", "trap_fires", "smoke_lifts", "coat":
 			return 0.45
 		"hurt", "out", "end", "down", "dragged":
 			return 0.45
@@ -588,6 +588,17 @@ func _one(e: Dictionary, theirs: bool) -> void:
 		"exposed", "hidden":
 			screen.shown[e.id].hidden = e.kind == "hidden"
 			changed.emit()
+		"coat":
+			await _go_to([_at(e.at)])
+			screen.shown[e.id].coat = e.on == 1
+			said.emit("%s %s" % [screen.called(e.id, true), "puts on his coat" if e.on == 1 else "is himself again: the coat is gone"])
+			if e.on == 1:
+				screen.signs.pop(e.id)
+			else:
+				effects.add("word", who.position - Vector2(0, 110), {"text": "Coat gone", "size": 32, "colour": "ours"})
+			sound.make("paper")
+			changed.emit()
+			await pause(0.45)
 		"noise":
 			var far := float(e.reach) * Level.WIDE
 			ink.spread(_at(e.at), minf(far, 5200.0), (0.7 if e.level < 3 else 1.0) / rate())

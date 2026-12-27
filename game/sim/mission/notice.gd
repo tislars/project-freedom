@@ -188,6 +188,7 @@ static func expose(m: Mission, s: Squad) -> void:
 		s.exposed = true
 		if not m.is_open:
 			m._say({"kind": "exposed", "id": s.id})
+		Coat.drop(m, s)
 
 
 ## With `lures`, for a stone or the bell, also who has a ! turns to it, unless he has one of yours in view.

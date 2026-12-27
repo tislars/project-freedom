@@ -275,6 +275,20 @@ Noise counts from the hex where the unit stands after its action, or where the s
 - A group reacts when your action is over, not halfway a move. A **?** walks there at full speed, looks all round, and goes back the turn after, unless he saw something. A guard goes no further than 15 hexes from its post.
 - Who hears an attack and has the attacker in view knows who it was. The others only know where it was. A group forgets you when you are hidden again.
 
+### The borrowed coat
+
+Only at Corvane and Kestrane, both by night, once in the mission, and only for the scout, whoever of them goes along (ADR-101).
+
+- **Take his coat:** next to a fallen enemy that you saw fall, or on his hex. It costs his action and makes no noise. Not from who is out cold, and not in the alarm.
+- **From 5 hexes and more he is one of them.** Within 4, where they would see him, they only look twice: a **?**. The second time is a **!**, as always. The red shows it: while he is chosen it is his red, so smaller, and never dark.
+- **An old hand always knows, and so does an officer:** they know their men. So does who has a **!** already. When one of them sees through it on his way, everyone who looks sees him for who he is from there on.
+- **A dog smells him** in any coat, and follows where he walked.
+- **In the coat he walks and never sneaks**, so within 4 hexes of where he ends his move they hear him. Not in the rain, but there his track in the crops tells of him as of anyone.
+- **It is over for good** when he attacks or takes someone, when they know of him, in the alarm, or when he takes it off, which costs his action. Taking it off is how he sneaks again.
+- What makes no attack doesn't end it: a stone, a lamp, the bell, work on the big charge.
+- His first shot from it isn't certain: they are looking at him.
+- He stays blue, with a coat above his head. Red is still theirs, and blue is still yours.
+
 ### Missing men
 
 This is what stops you from waiting in a wood and taking them one by one.
@@ -531,6 +545,6 @@ All of this left with the old game in v0.9.0.
 
 **Rules:** secret plans, six beats, signals, the stopwatch, the forecast, command points, planes, codewords, the satchel, telegrams, enemy characters and the file on you, suppression points, broken, cut off, surrender, prisoners, empty guns, riding on tanks, specialists, digging in, fixed damage, automatic targets.
 
-**Not coming back without a new decision:** building bases, production, research, card decks, online play, faked reports, disguises, rewards for playing unseen.
+**Not coming back without a new decision:** building bases, production, research, card decks, online play, faked reports, rewards for playing unseen, and any disguise but the one coat of section 7 (Lars decided that on 27 December 2026, ADR-101).
 
 Night is back, and rain and fog are proposed, with their own rules (section 7).

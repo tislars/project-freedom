@@ -1,0 +1,36 @@
+# The borrowed coat (ADR-101), second set. Corin alone: he takes the man at the west end from behind, puts on his coat, and walks round by the south, straight to the ammunition past the machine gun. Nobody looks up.
+mission kestrane
+seed 1
+set 1
+start west
+turn 1
+  Corin move 14,14
+turn 2
+  Corin creep 14,17
+turn 3
+  Corin creep 13,18
+  Corin takedown West
+turn 4
+  Corin coat 12,19
+turn 5
+  Corin move 14,26
+turn 6
+  Corin move 16,25
+turn 7
+  Corin move 25,18
+  expect Corin hidden
+  expect Truck unaware
+  Corin work
+turn 8
+  Corin work
+turn 9
+  Corin towards 27,26
+  Harker creep 0,11
+  Vale creep 0,12
+  Marek creep 0,13
+  Harker set_off
+  Vale leave
+  Marek leave
+turn 10
+expect won
+expect losses 0
