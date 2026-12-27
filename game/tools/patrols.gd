@@ -4,6 +4,7 @@ extends RefCounted
 ## Their places are drawn near the ways that lead from where you start to the job, so that most of them matter. Then it checks the rules for a mission map (design, section 8).
 
 const NEAR := 10  ## At most 3 groups stand this near to the job.
+const GUARD := 6  ## Somebody stands this near to where the job is done, and sees it, in at least half of the turns.
 const QUIET := 9  ## Nobody of them is this near to where you start, as it begins.
 
 var id: String
@@ -14,6 +15,7 @@ var thrown: int = 0
 var _drawn: int = 0
 var _job: PackedInt32Array
 var _starts: PackedInt32Array
+var _place: int = -1  ## Where the job is done: the first hex beside it, or on it, that you come to.
 var _ways: PackedInt32Array = []  ## The hexes around the ways to the job.
 
 
@@ -53,7 +55,7 @@ func _draw_one() -> Dictionary:
 		if d.get("role", "") == "reserve":
 			_put(it, _spot(_all(), func(hex: int) -> bool: return _from_job(hex) in range(9, 20) and level.has_cover(hex), enemies, 5))
 		elif d.has("stays") or not d.has("route") and _from_job(level.at(int(d.hex[0]), int(d.hex[1]))) <= 4:
-			_put(it, _spot(_all(), func(hex: int) -> bool: return _from_job(hex) in range(1, 5), enemies, 3))
+			_put(it, _spot(_all(), func(hex: int) -> bool: return hex != _place and _is_guard(hex), enemies, 3))
 			it.looks = _looks(it.facing)
 		elif _draw(100) < (80 if d.has("route") else 35) and d.type != "enemy_gunner":
 			_walk(it, enemies)
@@ -159,6 +161,7 @@ func _reversed(list: Array) -> Array:
 
 func _find_ways() -> void:
 	var found := {}
+	var least := 999
 	for start in _starts:
 		var reach := _reach(start)
 		for hex in _job:
@@ -166,6 +169,9 @@ func _find_ways() -> void:
 			for next in level.next.slice(hex * 6, hex * 6 + 6):
 				if not level.can_stand(to) and next >= 0:
 					to = next
+			if level.can_stand(to) and reach.steps[to] >= 0 and reach.steps[to] < least:
+				least = reach.steps[to]
+				_place = to
 			for step in reach.path(to) if level.can_stand(to) else PackedInt32Array():
 				found[step] = true
 	for hex in _all():
@@ -202,6 +208,11 @@ func _draw(below: int) -> int:
 	return Odds.draw(7000 + number, _drawn) % below
 
 
+## Whether who stands here can keep an eye on where the job is done.
+func _is_guard(hex: int) -> bool:
+	return hex == _place or level.distance(hex, _place) <= GUARD and level.clear(hex, _place)
+
+
 # The rules.
 
 
@@ -235,6 +246,8 @@ func problems(one: Dictionary) -> PackedStringArray:
 			if a != b and level.distance(a.hex, b.hex) < int(Alarm.numbers.apart):
 				wrong.append("the reserve stands together")
 	wrong.append_array(_at_the_start(it))
+	if not _is_guarded(m):
+		wrong.append("nobody guards the job")
 	if _watched(m) < 0.25:
 		wrong.append("they don't watch each other")
 	return wrong
@@ -263,6 +276,13 @@ func _at_the_start(it: Dictionary) -> PackedStringArray:
 				break
 			m.end_turn()
 	return wrong
+
+
+func _is_guarded(m: Mission) -> bool:
+	var turns := 0
+	for t in 12:
+		turns += 1 if m._enemies().any(func(s: Squad) -> bool: return _is_guard(s.route[t % s.route.size()].x if not s.route.is_empty() else s.hex)) else 0
+	return turns >= 6
 
 
 ## For how many of the stops of all patrols and posts another man has that place in view.
