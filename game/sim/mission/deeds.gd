@@ -7,6 +7,8 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 	s.acted = true
 	if not (action in Plans.FELLS and m.soldiers[target].is_cold()):  # He was taken already.
 		m._did(s, action)
+	if Coat.ends(action):
+		Coat.drop(m, s)
 	match action:
 		"shoot":
 			_shoot(m, s, m.soldiers[target], plan)
@@ -89,6 +91,8 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			m.job.do_work(m, s)
 		"leave":
 			Job.leave(m, s, "edge")
+		"coat":
+			Coat.put_on(m, s, target)
 		"distract":
 			m._aim(s, target)
 			m._say({"kind": "stone", "id": s.id, "from": s.hex, "at": target, "facing": s.facing, "knock": 1 if Plans.is_knock(m, action, target, s.hex) else 0})

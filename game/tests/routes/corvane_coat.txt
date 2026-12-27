@@ -1,0 +1,48 @@
+# The borrowed coat (ADR-101, a proposal). Corin alone: he takes the man in the west right after a report, puts on his coat, walks round and in through the gate, past the lamp and the machine gun. Inside he takes it off again, because in it he can't sneak.
+mission corvane
+seed 1
+set 0
+start south
+turn 1
+  Corin towards 10,20
+turn 2
+  Corin creep 9,18
+turn 5
+  Corin creep 9,16
+  Corin takedown Round
+turn 6
+  Corin coat 8,15
+turn 7
+  Corin towards 13,24
+turn 8
+  Corin towards 24,24
+turn 9
+  Corin move 32,20
+turn 10
+  Corin move 32,17
+turn 11
+  Corin move 25,9
+  expect Gate unaware
+  expect Corin hidden
+  Corin coat_off
+turn 12
+  Corin sneak 23,13
+  Corin work
+turn 13
+  Corin work
+  Harker creep 21,27
+  Vale creep 20,27
+  Brandt creep 22,27
+  Marek creep 23,27
+turn 14
+  Corin towards 32,17
+  Harker set_off
+  Vale leave
+  Brandt leave
+  Marek leave
+turn 15
+  Corin towards 30,27
+  ? Harker leave
+turn 16
+expect won
+expect losses 0

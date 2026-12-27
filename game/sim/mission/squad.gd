@@ -29,6 +29,7 @@ var fate: String = ""  ## "home" when it is out of there, "lost" when it is gone
 var spared: bool = false  ## It was rescued just now: nobody shoots at it until its own side's next turn. Only for yours.
 var exposed: bool = false  ## The enemy knows it is there. Only for yours.
 var gave_away: int = -1  ## The hex from which it attacked last. Until it leaves that, it stays exposed. -1 once it is hidden again. Only for yours.
+var coat: bool = false  ## He wears one of theirs, see Coat. Only for yours.
 var spotted: bool = false  ## You know where it is. Only for theirs, like the next three.
 var last_hex: int = -1  ## Where you saw it last, -1 for never.
 var last_facing: int = 0
@@ -70,9 +71,9 @@ func number(action: String, what: String) -> int:
 	return int(Quirks.of(quirk).get("numbers", {}).get(action, {}).get(what, SquadType.data.actions[action][what]))
 
 
-## How far he can sneak.
+## How far he can sneak. In their coat he doesn't: who creeps is no friend.
 func sneak() -> int:
-	return type.sneak() + int(Quirks.of(quirk).get("sneak", 0))
+	return 0 if coat else type.sneak() + int(Quirks.of(quirk).get("sneak", 0))
 
 
 ## Whether he can suppress right after a sneak.
@@ -152,7 +153,7 @@ func start_turn() -> void:
 func to_dict() -> Dictionary:
 	return {"side": side, "type": type.id, "name": name, "skill": skill, "quirk": quirk, "hex": hex, "facing": facing, "strength": strength,
 			"pinned": pinned, "uses": uses.duplicate(), "lane": Array(lane), "watching": watching, "attacked_by": Array(attacked_by),
-			"spared": spared, "exposed": exposed, "gave_away": gave_away, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn, "told": told,
+			"spared": spared, "exposed": exposed, "gave_away": gave_away, "fallen": fallen, "down_till": down_till, "fate": fate, "coat": coat, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn, "told": told,
 			"group": group.name if group else "", "cold": cold, "post": post, "post_facing": post_facing, "stays": stays, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand, "search": search,
 			"route": route.map(func(stop: Vector2i) -> Array: return [stop.x, stop.y]),
 			"pace": pace, "steps": steps, "again": again, "moved": moved, "acted": acted, "attacked": attacked}
@@ -181,6 +182,7 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.fallen = d.fallen
 	s.down_till = int(d.down_till)
 	s.fate = d.fate
+	s.coat = d.get("coat", false)  # Older saves have none.
 	s.spotted = d.spotted
 	s.last_hex = int(d.last_hex)
 	s.last_facing = int(d.last_facing)

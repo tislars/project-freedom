@@ -1,5 +1,5 @@
 {
-  "name": "The depot", "level": "corvane", "win": {"kind": "blow_up", "place": "shells"},
+  "name": "The depot", "level": "corvane", "win": {"kind": "blow_up", "place": "shells"}, "coat": "scout",
   "briefing": "The shells for their guns lie in a ring of wire at Corvane. Tonight nobody has come to fetch them yet.",
   "goal": "Blow up the shells and get out",
   "won": "It burns until morning. For a week their guns have nothing to say.",

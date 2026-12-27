@@ -10,8 +10,8 @@ static var numbers: Dictionary = SquadType.data.senses
 
 
 ## What an enemy makes of one of yours on a hex. `still` is who hasn't moved or attacked, `low` who sneaks or is still.
-## `facing` is for if it looked another way, `at` for if it stood elsewhere.
-static func perceives(m: Mission, watcher: Squad, hex: int, still: bool, low: bool, facing: int = -1, at: int = -1) -> int:
+## `facing` is for if it looked another way, `at` for if it stood elsewhere, `coat` for who wears one of theirs.
+static func perceives(m: Mission, watcher: Squad, hex: int, still: bool, low: bool, facing: int = -1, at: int = -1, coat: bool = false) -> int:
 	if at < 0:
 		at = watcher.hex
 	var far := m.level.distance(at, hex)
@@ -19,6 +19,8 @@ static func perceives(m: Mission, watcher: Squad, hex: int, still: bool, low: bo
 		return NOTHING
 	if far == 0 or far > sight(m, hex) or not m.level.in_front(at, facing if facing >= 0 else watcher.facing, hex) or not m.sees(at, hex, low, watcher):
 		return NOTHING
+	if coat:
+		return Coat.seems(watcher, far, perceives(m, watcher, hex, still, low, facing, at))
 	var dark := far <= _reach(m, hex, _dark(watcher))
 	if m.level.cover(hex, at).cover == "":
 		return SEEN if dark else NOTICED
@@ -37,11 +39,11 @@ static func would_catch(m: Mission, at: int, facing: int, hex: int, low: bool) -
 
 ## What it makes of one of yours as he is now.
 static func perceives_now(m: Mission, watcher: Squad, s: Squad) -> int:
-	return perceives(m, watcher, s.hex, s.is_still(), s.is_low())
+	return perceives(m, watcher, s.hex, s.is_still(), s.is_low(), -1, -1, s.coat)
 
 
-## The hexes where it sees you in the open (dark) and notices you (light).
-static func red(m: Mission, watcher: Squad) -> Dictionary:
+## The hexes where it sees you in the open (dark) and notices you (light). `coat` is for who wears one of theirs.
+static func red(m: Mission, watcher: Squad, coat: bool = false) -> Dictionary:
 	var dark := PackedInt32Array()
 	var light := PackedInt32Array()
 	var far := int(numbers.light)
@@ -55,9 +57,12 @@ static func red(m: Mission, watcher: Squad) -> Dictionary:
 				continue
 			var away := level.distance(watcher.hex, hex)
 			if away <= sight(m, hex) and level.in_front(watcher.hex, watcher.facing, hex) and m.sees(watcher.hex, hex, false) and Tank.at(m, hex) == null:
-				if away <= _reach(m, hex, _dark(watcher)):
+				var what := SEEN if away <= _reach(m, hex, _dark(watcher)) else NOTICED
+				if coat:
+					what = Coat.seems(watcher, away, what)
+				if what == SEEN:
 					dark.append(hex)
-				else:
+				elif what == NOTICED:
 					light.append(hex)
 	return {"dark": dark, "light": light}
 
@@ -101,11 +106,11 @@ static func is_busy(m: Mission, listener: Squad, known_only: bool = false, mover
 
 
 ## Whether one of yours, on a hex, isn't exposed and in nobody's red. With `known_only` as far as your side can know.
-## `turned` has the direction of who would look another way: id -> facing.
-static func is_hidden(m: Mission, s: Squad, hex: int, still: bool, low: bool, known_only: bool, turned: Dictionary = {}) -> bool:
+## `turned` has the direction of who would look another way: id -> facing. `bare` is without the coat he wears.
+static func is_hidden(m: Mission, s: Squad, hex: int, still: bool, low: bool, known_only: bool, turned: Dictionary = {}, bare: bool = false) -> bool:
 	if m.is_open or s.exposed or s.side != Squad.OURS:
 		return false
 	for other in m.known(Squad.OURS) if known_only else m.soldiers:
-		if other.side != s.side and not other.is_out() and perceives(m, other, hex, still, low, turned.get(other.id, -1)) != NOTHING:
+		if other.side != s.side and not other.is_out() and perceives(m, other, hex, still, low, turned.get(other.id, -1), -1, s.coat and not bare) != NOTHING:
 			return false
 	return true

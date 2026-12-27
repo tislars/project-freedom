@@ -19,6 +19,7 @@ var groups: Dictionary = {}  ## Of the enemy: name -> Group
 var win: Dictionary = {}  ## What has to be done, from its data, see Job. Empty: nothing, and it never ends.
 var job := Job.new()  ## How far that is.
 var stray: Array = []  ## Who can join you on the way, from its data: {"name", "type", "hex", "facing"}. See Job. With "held" the enemy has him, see Setup.hold().
+var coat: String = ""  ## The type of yours that can take the coat of a fallen enemy, once, from its data. "" when there is none, or it was taken. See Coat.
 var left: PackedInt32Array = []  ## Yours who were down but alive when the others got away, who went down last first.
 var exits: PackedStringArray = []  ## The edges where yours can leave. Empty: all of the level.
 var is_open: bool = false  ## Everyone knows everyone from the start: "open" in its data. Nobody can hide.
@@ -65,6 +66,7 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 	m.setup = whole(data.get("setup", {}))
 	m.win = whole(data.get("win", {}))
 	m.stray = whole(data.get("stray", []))
+	m.coat = data.get("coat", "")
 	m.is_open = data.get("open", false)
 	m.exits = PackedStringArray(data.get("exits", []))
 	for d: Dictionary in data.soldiers:
@@ -218,12 +220,12 @@ func too_near() -> PackedInt32Array:
 	return Job.near_known(self) if job.state == "done" and Job.gets_out(self) and over == "" else PackedInt32Array()
 
 
-## The red of an enemy you know: {"dark", "light"}, lists of hexes. Empty for one you don't know.
-func red(soldier: int) -> Dictionary:
+## The red of an enemy you know: {"dark", "light"}, lists of hexes. Empty for one you don't know. With `mine` as it is for that one of yours: in their coat he is safe from afar.
+func red(soldier: int, mine: int = -1) -> Dictionary:
 	var s := soldiers[soldier]
 	if s.side != Squad.THEIRS or s not in known(Squad.OURS):
 		return {"dark": PackedInt32Array(), "light": PackedInt32Array()}
-	return Senses.red(self, s)
+	return Senses.red(self, s, mine >= 0 and soldiers[mine].coat)
 
 
 ## The houses your side looks into, and the hexes in them that nobody sees: {"house", "unseen"}. With a soldier and a hex as if he stood there.
@@ -527,7 +529,7 @@ func give_up() -> Array[Dictionary]:
 
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
-	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(),
+	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "coat": coat, "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(),
 			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
@@ -542,6 +544,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.level_id = d.level
 	m.win = whole(d.win)
 	m.stray = whole(d.get("stray", []))
+	m.coat = d.get("coat", "")
 	m.left = PackedInt32Array(d.get("left", []))  # Older saves have none.
 	m.job = Job.from_dict(d.job)
 	m.exits = PackedStringArray(d.exits)
@@ -748,6 +751,7 @@ func _fall(s: Squad) -> void:
 	elif s.fallen:
 		_lose(s)
 	else:
+		Coat.drop(self, s)
 		s.fallen = true
 		s.down_till = turn + SquadType.number("rescue", "turns")
 		_say({"kind": "down", "id": s.id, "at": s.hex, "turns": SquadType.number("rescue", "turns")})
