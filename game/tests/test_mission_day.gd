@@ -361,3 +361,50 @@ func test_halfway_a_rainy_mission_goes_on_the_same() -> void:
 	m.end_turn()
 	back.end_turn()
 	same(back.to_dict(), m.to_dict(), "with the track in it")
+
+
+# Beside the dog, smoke and lamps.
+
+
+func test_a_dog_and_a_track_are_one_thing_to_look_at() -> void:
+	var m := fresh("rain", {"ground": [CROPS]})
+	var s := ours(m, "rifleman", 2, 5)
+	var him := m.add(Squad.THEIRS, "enemy_handler", m.level.at(10, 5), 3)
+	him.route = [Vector2i(m.level.at(10, 5), 3), Vector2i(m.level.at(7, 5), 3)] as Array[Vector2i]
+	m.look_round()
+	m.move(s.id, m.level.at(6, 9))
+	yes(not m.trails.is_empty() and not m.tracks.is_empty(), "he walked, so there are both")
+	var events := m.end_turn()
+	yes("track" in kinds(events) or "trail" in kinds(events), "found: %s" % [kinds(events)])
+	same(him.group.mark, "?", "and the two together don't make him know")
+
+
+func test_a_track_behind_smoke_is_not_seen() -> void:
+	var m := watched("rain")
+	Smoke.put(m, m.level.at(9, 5))
+	same(Array(m.risks(0).tracked), [], "you aren't warned")
+	m.end_turn()
+	same(m.soldiers[1].group.mark, "", "and he doesn't come")
+
+
+func test_smoke_hides_in_the_fog_too() -> void:
+	var m := fresh("fog")
+	ours(m, "rifleman", 6, 5)
+	guard(m, 11, 5)
+	var a := m.level.at(6, 5)
+	var b := m.level.at(11, 5)
+	yes(m.sees(b, a, false), "5 hexes is near enough")
+	Smoke.put(m, m.level.at(8, 5))
+	yes(not m.sees(b, a, false), "but not through smoke")
+
+
+func test_a_dark_lamp_is_missed_as_far_as_the_fog_allows() -> void:
+	for day: String in ["", "rain", "fog"]:
+		var m := fresh(day, {"time": "night", "things": [{"kind": "lamp", "x": 1120, "y": 775}]})
+		ours(m, "rifleman", 5, 5)
+		var near := guard(m, 12, 5)
+		var far := guard(m, 13, 5)
+		var lamp := m.level.at(6, 5)
+		same([m.level.distance(near.hex, lamp), m.level.distance(far.hex, lamp)], [6, 7], "where they stand")
+		m.act(0, "use", lamp)
+		same([near.group.mark, far.group.mark], ["?", "" if day == "fog" else "?"], "who misses it, day '%s'" % day)
