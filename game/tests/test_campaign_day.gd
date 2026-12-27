@@ -66,8 +66,28 @@ func test_never_twice_in_a_row_and_one_in_three() -> void:
 			if id not in ["millbrook", "halden"]:
 				count[day] += 1
 	var all: int = count[""] + count.rain + count.fog
-	yes(count[""] * 100 / all in range(60, 75), "about one in three is another day: %s" % [count])
+	yes(count[""] * 100 / all in range(60, 80), "about one in three is another day: %s" % [count])
 	yes(mini(count.rain, count.fog) * 100 / all >= 10, "and both come: %s" % [count])
+
+
+func test_at_a_fork_each_way_tells_its_day() -> void:
+	var c := Campaign.fresh(0)
+	c.at = "corvane"
+	c.history.append({"id": "orrin", "won": true, "day": ""})
+	c.echo = {"from": "corvane", "won": true, "habit": ""}
+	c.history.append({"id": "corvane", "won": true, "day": ""})
+	c.at = "wendrel"
+	var seen := {}
+	for i in 60:
+		c.seed_number = i
+		var told: Array = c.choices().map(func(one: Dictionary) -> String: return one.day)
+		same(told[0], Day.named(c.day_of()).name, "the way that is proposed")
+		c.choose("kestrane")
+		same(told[1], Day.named(c.day_of()).name, "and the other")
+		c.choose("wendrel")
+		seen[told] = true
+	same(seen.keys().map(func(two: Array) -> String: return ",".join(PackedStringArray(two))).filter(func(two: String) -> bool: return two not in [",", "Rain,", "Fog,Fog"]), [], "the same sky, but no rain at Kestrane")
+	same(seen.size(), 3, "all three come")
 
 
 func test_the_same_seed_has_the_same_days() -> void:

@@ -163,7 +163,7 @@ For the screen it also has `briefing` (the job in one sentence), `goal` (the sam
 - `"old_hand": "West"` in a set names a rifleman who becomes an old hand when an echo says so. Without that it changes nothing. He stands alone, without `route`, `role`, `tells` or `slips`, and with him there are at most two in the set, not counting the `guard`.
 - An enemy with `"role": "reserve"` searches and attacks. A patrol with `"alarm_post": [column, row, facing]` goes there in the alarm, without one it stays where it is.
 - `"open": true`: everyone knows everyone from the start, and nobody can hide.
-- Words for the screen, the rules skip them: `"briefing"` (one sentence before it begins), `"goal"` (a few words, under the lamp), `"won"` and `"lost"` (one sentence when it is over). Every mission of the campaign has them.
+- Words for the screen, the rules skip them: `"briefing"` (one sentence before it begins), `"goal"` (a few words, under the lamp), `"won"` and `"lost"` (one sentence when it is over). Every mission of the campaign has them. `"after_win"` has those that differ when the campaign came here after a victory, and `"names"`: who is freed is then called otherwise. `Setup.words(m)` gives the right ones. `m.setup.after_win` says which it was.
 
 **Where yours start, and which routes the enemy walks.** Both are left out when there is nothing to choose.
 

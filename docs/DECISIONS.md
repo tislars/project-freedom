@@ -1649,6 +1649,34 @@ What the written ways and that commander leave behind as a habit, 8 sets: quiet 
 
 **Consequences:** in the open each of yours must stand behind his man and out of sight of the other, so the two guards are about 8 hexes apart, or something is in between. Closer pairs in the open stay a puzzle. If it makes the quiet way easier without making it more interesting, limit it to once per mission. Nothing new is saved.
 
+## ADR-091: Choose your road
+
+**Status:** Proposed
+
+**Context:** three missions, and the soldiers who hide there, were only for who failed. A good player never saw them.
+
+**Decision:**
+- After a victory you choose between the two ways that were there already. After a failure you still take the harder one. No new missions, and every road stays seven missions long.
+- The road of before is proposed, so who only taps on plays the campaign as it was.
+- Nothing new is saved. The choice is `at`, and `history` says whether there is one. So an older save goes on, and who had just won may choose too.
+- A mission has a second set of words for who comes there after a victory, not a second version. At Keldrow the prisoners also have other names.
+- The line under each way says who hides there, because that is what you choose for. It never says where he is.
+- An echo belongs to the way it leads to. Where the old sentence fits both ways, both have it.
+
+**Measured,** 20 whole campaigns each with the same seeds, by the simple commander, always the first way or always the second:
+
+| | Won, first | Won, second | Men lost, first | Men lost, second |
+| --- | --- | --- | --- | --- |
+| Quiet | 85% | 80% | 5.8 | 4.7 |
+| Mixed | 70% | 65% | 7.2 | 7.2 |
+| Open | 50% | 30% | 8.9 | 9.4 |
+
+Chance alone makes about 10 points, so only for the open way the second road looks harder: Kestrane is won 53% of the times there. That is the price it should have.
+
+**Not tested:** whether anyone takes the harder way. The simple commander doesn't look for who hides there, so these numbers show the price of it and not the gain. **Drop it if** one road is chosen nearly every time.
+
+**Consequences:** *They learn* has nothing prepared at Sorrel, Keldrow and Kestrane, because you only came there after a failure. So who takes those ways after a victory meets no habit there. That makes them a little easier than they could be.
+
 ## ADR-092: The campaign writes itself down
 
 **Status:** Proposed
