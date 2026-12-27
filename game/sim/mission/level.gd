@@ -53,6 +53,8 @@ var _dark: PackedByteArray = []  ## For each hex: 1 at night, out of the light.
 var _stand: PackedByteArray = []
 var _near: Array[PackedInt32Array] = []  ## For each hex the barriers around it.
 var _solid: Array[Barrier] = []  ## The lines that stop sight.
+var _boxes: PackedInt32Array = []  ## Round each of those the least and most x, and the least and most y. To pass over most of them quickly.
+var _broken: Array[Barrier] = []  ## Those of the level it was changed from that aren't here any more, or not whole.
 var _seen: PackedByteArray = []  ## For each pair of hexes: 0 not worked out yet, 1 clear, 2 blocked.
 var _openings: Array[Barrier] = []  ## Doors and gaps, for problems().
 var _has_door: PackedByteArray = []  ## For each house.
@@ -156,6 +158,7 @@ func changed(change: Dictionary) -> Level:
 					it._near[hex] = it._near[hex] + more
 					hexes[hex] = true
 	it._solid = it.barriers.filter(func(b: Barrier) -> bool: return not b.sight)
+	it._broken = _broken if it._from == _from else _solid.filter(func(b: Barrier) -> bool: return b not in it._solid)
 	for hex: int in hexes:
 		for d in 6:
 			var to := _neighbour(hex, d)
@@ -296,11 +299,25 @@ func clear(a: int, b: int) -> bool:
 		_seen[pair] = 1
 		if _from and _from.clear(a, b):
 			return true  # Nothing is ever built.
-		for wall in _solid:
-			if Geometry.crosses(centres[a], centres[b], wall.a, wall.b):
-				_seen[pair] = 2
-				break
+		if _from and not _broken.any(func(wall: Barrier) -> bool: return Geometry.crosses(centres[a], centres[b], wall.a, wall.b)):
+			_seen[pair] = 2  # What stopped it is still whole.
+		elif _is_stopped(centres[a], centres[b]):
+			_seen[pair] = 2
 	return _seen[pair] == 1
+
+
+func _is_stopped(from: Vector2i, to: Vector2i) -> bool:
+	if _boxes.is_empty():
+		for wall in _solid:
+			_boxes.append_array([mini(wall.a.x, wall.b.x), maxi(wall.a.x, wall.b.x), mini(wall.a.y, wall.b.y), maxi(wall.a.y, wall.b.y)])
+	var left := mini(from.x, to.x)
+	var right := maxi(from.x, to.x)
+	var top := mini(from.y, to.y)
+	var bottom := maxi(from.y, to.y)
+	for i in _solid.size():
+		if _boxes[i * 4] <= right and _boxes[i * 4 + 1] >= left and _boxes[i * 4 + 2] <= bottom and _boxes[i * 4 + 3] >= top and Geometry.crosses(from, to, _solid[i].a, _solid[i].b):
+			return true
+	return false
 
 
 ## Whether a blast on one hex reaches another: walls next to it break, others stop it.

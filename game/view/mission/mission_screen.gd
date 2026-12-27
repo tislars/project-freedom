@@ -638,8 +638,12 @@ func _show_rooms() -> void:
 	open_roofs()
 
 
-## Asks the rules again and draws the answer. After every tap, and when the playback is over.
+## Asks the rules again and draws the answer. After every tap, and when the playback is over. What was asked before and can't have changed is kept.
 func _refresh() -> void:
+	mission.kept(_show_all)
+
+
+func _show_all() -> void:
 	plan = {}
 	_places = PackedInt32Array()
 	signs.tags = []
@@ -1239,7 +1243,8 @@ func _on_action(which: String) -> void:
 	if selected == NONE:
 		return
 	var from := ghost if ghost != NONE else -1
-	for one in mission.actions(selected, from):
+	var offers: Array[Dictionary] = mission.kept(mission.actions.bind(selected, from))
+	for one in offers:
 		if one.action == which and one.problem != "" and _close.get(which, {}).is_empty():
 			target = NONE
 			_refresh()
@@ -1251,7 +1256,7 @@ func _on_action(which: String) -> void:
 	target = NONE
 	action = "shoot" if which == action and which != "shoot" else which
 	if action not in GROUND:
-		var able := mission.targets(selected, from, action).filter(func(tag: Dictionary) -> bool: return tag.problem == "")
+		var able: Array = mission.kept(mission.targets.bind(selected, from, action)).filter(func(tag: Dictionary) -> bool: return tag.problem == "")
 		var near: Dictionary = _close.get(action, {})
 		if able.is_empty() and near.size() == 1:
 			able = [{"id": near.keys()[0]}]
@@ -1261,7 +1266,7 @@ func _on_action(which: String) -> void:
 			target = able[0].id
 			_show_both(Vector2(mission.level.centre(from if from >= 0 else mission.soldiers[selected].hex)), (views[target] as SoldierView).ground)
 	elif action != "lane":
-		var where := mission.places(selected, action, from)
+		var where: PackedInt32Array = mission.kept(mission.places.bind(selected, action, from))
 		if where.size() == 1:
 			target = where[0]
 			_show_both(Vector2(mission.level.centre(from if from >= 0 else mission.soldiers[selected].hex)), Vector2(mission.level.centre(target)))

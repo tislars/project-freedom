@@ -66,6 +66,10 @@ static func _path(m: Mission, s: Squad, way: Reach, hex: int) -> PackedInt32Arra
 
 ## Where he can go without a step in the red of an enemy you know. Kept until something changes, because every hex of a preview asks for it.
 static func _round(m: Mission, s: Squad, way: Reach, pace: String) -> Reach:
+	return m.recall(["round", s.id, pace], _find_round.bind(m, s, way, pace))
+
+
+static func _find_round(m: Mission, s: Squad, way: Reach, pace: String) -> Reach:
 	var key: Array = [s.id, pace, s.steps, s.again, s.moved, s.acted, s.attacked, m.changes.size(), m.smokes.hash(), m.is_open]
 	for other in m.soldiers:
 		key.append_array([other.hex, other.facing, other.pinned, other.is_out(), other.is_down(), other.spotted, other.is_cold(), other.group.mark if other.group else ""])
@@ -123,6 +127,10 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 
 ## Whether he would be hidden on a hex. With `known_only` as far as his side can know, and `bare` without the coat he wears.
 static func _hides(m: Mission, s: Squad, hex: int, known_only: bool, bare: bool = false) -> bool:
+	return m.recall(["hides", s.id, hex, known_only, bare], _would_hide.bind(m, s, hex, known_only, bare))
+
+
+static func _would_hide(m: Mission, s: Squad, hex: int, known_only: bool, bare: bool) -> bool:
 	if s.side != Squad.OURS:
 		return false
 	if hex == s.hex:
@@ -130,10 +138,23 @@ static func _hides(m: Mission, s: Squad, hex: int, known_only: bool, bare: bool 
 	var way := m.reach(s.id)
 	if not way.has(hex):
 		return false
-	var eyes := _eyes(m, s, _path(m, s, way, hex), way.pace(hex))
+	var pace := way.pace(hex)
+	var low := pace == "sneak" and not s.attacked
+	if _is_caught_there(m, s, hex, pace, low, bare):
+		return false
+	var eyes := _eyes(m, s, _path(m, s, way, hex), pace)
 	if eyes.any(func(eye: Dictionary) -> bool: return eye.sees == 1):
 		return false
-	return Senses.is_hidden(m, s, hex, false, way.pace(hex) == "sneak" and not s.attacked, known_only, _turned(m, s, hex, way.pace(hex), eyes), bare)
+	return Senses.is_hidden(m, s, hex, false, low, known_only, _turned(m, s, hex, pace, eyes), bare)
+
+
+## Whether he isn't hidden there whichever way he comes: someone sees him on that hex, or hears or smells him there and then notices him. Much quicker than to find his way first.
+static func _is_caught_there(m: Mission, s: Squad, hex: int, pace: String, low: bool, bare: bool) -> bool:
+	var there: Array[Dictionary] = _eyes(m, s, PackedInt32Array([s.hex, hex]), pace)
+	if there.any(func(eye: Dictionary) -> bool: return eye.sees == 1):
+		return true
+	var turned := _turned(m, s, hex, pace, [])
+	return m.foes(s).any(func(other: Squad) -> bool: return turned.has(other.id) and Senses.perceives(m, other, hex, false, low, turned[other.id], -1, s.coat and not bare) != Senses.NOTHING)
 
 
 ## What a preview can't promise, see Mission.risks.
@@ -522,6 +543,10 @@ static func _lane(m: Mission, s: Squad, plan: Dictionary, target: int, from: int
 ## Where an action aimed at the ground can go: for a stone, a grenade or a lane everywhere it can come, so that it never tells whether someone is there.
 ## With `one` it stops at the first.
 static func places(m: Mission, s: Squad, action: String, from: int, one: bool = false) -> PackedInt32Array:
+	return m.recall(["places", s.id, action, from, one], _find_places.bind(m, s, action, from, one))
+
+
+static func _find_places(m: Mission, s: Squad, action: String, from: int, one: bool) -> PackedInt32Array:
 	var list := PackedInt32Array()
 	if action in ["grenades", "distract"]:
 		for hex in m.level.count:
@@ -531,14 +556,19 @@ static func places(m: Mission, s: Squad, action: String, from: int, one: bool = 
 					return list
 	elif action == "lane" and why_no_action(m, s) == "" and s.can(action):
 		var good := PackedByteArray()
+		var length := SquadType.number("lane", "length")
 		for hex in m.level.count:
 			good.append(1 if hex != from and m.level.distance(from, hex) <= s.type.reach and m.sees(from, hex, false) else 0)
 		for hex in m.level.count:
 			if good[hex] == 0:
 				continue
 			for d in 6:
-				var hexes := lane_hexes(m, m.lane_target(hex, d))
-				if not hexes.is_empty() and Array(hexes).all(func(h: int) -> bool: return good[h] == 1):
+				var at := hex
+				var long := 0  # As lane_hexes(), but it stops where it can't go on.
+				while long < length and at >= 0 and good[at] == 1:
+					at = m.level._neighbour(at, d)
+					long += 1
+				if long == length:
 					list.append(m.lane_target(hex, d))
 					if one:
 						return list

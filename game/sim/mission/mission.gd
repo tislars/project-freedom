@@ -43,6 +43,9 @@ var diary := Diary.new()  ## What the campaign writes down of it. No rule reads 
 
 var round_key: Array = []  ## See Plans._round(), which keeps its last answer here. Not saved.
 var round_way: Reach = null
+var _kept: Dictionary = {}  ## Answers, see kept(). Not saved.
+var _kept_when: Array = []  ## The mission as it was when they were given.
+var _keeps: int = 0  ## Above 0 while kept() asks.
 var _noticed: Dictionary = {}  ## Groups that noticed something in this action, and where. They react when it is over.
 var _saw: Dictionary = {}  ## Those of them that saw it.
 var _scents: Dictionary = {}  ## Those of them whose dog smelled it, and the event that tells of it.
@@ -150,6 +153,38 @@ func look_round() -> void:
 # What you can ask. Nothing here changes the state or draws a number.
 
 
+## Asks something that changes nothing, such as all a screen wants to know after a tap. Meanwhile an answer is worked out once, and it is kept for the next time as long as the whole mission is the same. That is looked at each time, so nothing has to tell that it changed.
+func kept(ask: Callable) -> Variant:
+	if _keeps == 0:
+		var now := [hash(to_dict()), level]
+		if now != _kept_when:
+			_kept_when = now
+			_kept.clear()
+	_keeps += 1
+	var answer: Variant = ask.call()
+	_keeps -= 1
+	return answer
+
+
+## The answer that was kept for this question, or a new one. Outside kept() always a new one. Each gets a copy, unless it is something that nobody changes.
+func recall(question: Array, ask: Callable) -> Variant:
+	if _keeps == 0:
+		return ask.call()
+	if not _kept.has(question):
+		_kept[question] = ask.call()
+	var answer: Variant = _kept[question]
+	return answer.duplicate(true) if answer is Dictionary or answer is Array else answer.duplicate() if answer is PackedInt32Array else answer
+
+
+## The same as if nothing had been kept, for a question about a mission that is a little different.
+func afresh(ask: Callable) -> Variant:
+	var before := _keeps
+	_keeps = 0
+	var answer: Variant = ask.call()
+	_keeps = before
+	return answer
+
+
 ## Everyone still in the fight that a side knows of. Reach, previews, targets and the enemy see nobody else, so what a side may know is decided here and nowhere else.
 ## You know who is in view, and during your turn also who was. The enemy knows who of yours is exposed.
 func known(to_side: int) -> Array[Squad]:
@@ -233,7 +268,7 @@ func way_home(soldier: int, plan: Dictionary = {}) -> String:
 
 ## The hexes too near an enemy you know, where he will be after his turn, to slip away from. Empty when nobody can be, or before the job is done.
 func too_near() -> PackedInt32Array:
-	return Job.near_known(self) if job.state == "done" and Job.gets_out(self) and over == "" else PackedInt32Array()
+	return recall(["too near"], Job.near_known.bind(self)) if job.state == "done" and Job.gets_out(self) and over == "" else PackedInt32Array()
 
 
 ## The red of an enemy you know: {"dark", "light"}, lists of hexes. Empty for one you don't know. With `smoke` as it would be with a cloud on that hex, with `mine` as it is for that one of yours: in their coat he is safe from afar.
@@ -244,7 +279,7 @@ func red(soldier: int, smoke: int = -1, mine: int = -1) -> Dictionary:
 	var coat := mine >= 0 and soldiers[mine].coat
 	if smoke >= 0:
 		return Smoke.with_one(self, smoke, Senses.red.bind(self, s, coat))
-	return Senses.red(self, s, coat)
+	return recall(["red", soldier, coat], Senses.red.bind(self, s, coat))
 
 
 ## The hexes where the dog of an enemy you know smells you. Empty for one without a dog, and while a stone holds its attention.
@@ -290,6 +325,10 @@ func _group_sees(g: Group, s: Squad) -> bool:
 
 ## Where each enemy you know will be after its next turn, if nothing disturbs it: {"id", "path", "hex", "facing", "about"}, 1 when it searches there and looks all round.
 func ghosts() -> Array[Dictionary]:
+	return recall(["ghosts"], _ghosts_now)
+
+
+func _ghosts_now() -> Array[Dictionary]:
 	var now := hash(to_dict())
 	if _ghosts_when != now:
 		_ghosts_when = now
@@ -379,6 +418,10 @@ func sees(a: int, b: int, b_is_low: bool, but: Squad = null) -> bool:
 ## Where a soldier can move to. Nobody can pass a hex where someone stands.
 ## With `shuns` he goes round those hexes too.
 func reach(soldier: int, shuns: PackedInt32Array = []) -> Reach:
+	return recall(["reach", soldier, shuns], _find_reach.bind(soldier, shuns))
+
+
+func _find_reach(soldier: int, shuns: PackedInt32Array) -> Reach:
 	var s := soldiers[soldier]
 	var taken := PackedByteArray()
 	taken.resize(level.count)
@@ -404,7 +447,7 @@ func reach(soldier: int, shuns: PackedInt32Array = []) -> Reach:
 ## What an action would do, worked out by the same functions as the action itself. `action` is "move", with a hex as target, or one from the soldier's type.
 ## With `from` it first moves there. See docs/MISSION-API.md for what comes back.
 func preview(soldier: int, action: String, target: int, from: int = -1) -> Dictionary:
-	return Plans.preview(self, soldiers[soldier], action, target, from)
+	return recall(["preview", soldier, action, target, from], Plans.preview.bind(self, soldiers[soldier], action, target, from))
 
 
 ## Who of yours could strike another enemy in the same moment as he does this: {"id", "action", "target"} for each way. See Together.
@@ -444,10 +487,12 @@ func within_reach(soldier: int, action: String) -> Dictionary:
 		return found
 	var way := reach(soldier)
 	for other in foes(s):
-		for pace: String in ["sneak", "walk"]:
-			for hex in way.hexes:
-				if not found.has(other.id) and way.pace(hex) == pace and level.distance(hex, other.hex) == 1 and Plans.of(self, s, action, other.id, hex).problem == "":
-					found[other.id] = hex
+		var beside: Array = range(6).map(func(d: int) -> int: return way.hexes.find(level._neighbour(other.hex, d))).filter(func(i: int) -> bool: return i >= 0 and (Skills.can_pull(self, way.hexes[i], other.hex) if action == "pull" else level.is_next(way.hexes[i], other.hex)))
+		beside.sort()  # The nearest first, so whatever he can sneak to comes before a walk.
+		for i: int in beside:
+			if Plans.of(self, s, action, other.id, way.hexes[i]).problem == "":
+				found[other.id] = way.hexes[i]
+				break
 	return found
 
 

@@ -29,6 +29,9 @@ var _size: Vector2  ## Of the level, in centimetres.
 var _roofs: Dictionary = {}  ## House id to {sprite, height, open, pale}
 var _heights: Image
 var _heights_texture: ImageTexture
+var lifts: int = 0  ## How often the heights were put together, and how long that took last, in ms.
+var lifted_in: float = 0.0
+var _is_old: bool = false  ## A roof changed since.
 var _fingers: Dictionary = {}
 var _start: Vector2
 var _pressed_at: int = 0
@@ -164,11 +167,15 @@ func _fade(house: String) -> void:
 	(roof.tween as Tween).tween_property(sprite, "modulate:a", to, FADE_TIME)
 	if to == 0.0:
 		(roof.tween as Tween).tween_callback(sprite.hide)
-	_lift()
+	if not _is_old:
+		_is_old = true
+		_lift.call_deferred()
 
 
-## Puts the heights together again: an open or pale house no longer hides who is in it.
+## Puts the heights together again: an open or pale house no longer hides who is in it. Once for all the roofs that change in one frame, because the whole picture goes to the graphics chip.
 func _lift() -> void:
+	_is_old = false
+	var began := Time.get_ticks_usec()
 	var now := _heights.duplicate() as Image
 	for roof: Dictionary in _roofs.values():
 		if roof.open or roof.pale:
@@ -177,6 +184,8 @@ func _lift() -> void:
 			part.convert(Image.FORMAT_L8)
 			now.blit_rect_mask(part, mask, Rect2i(Vector2i.ZERO, mask.get_size()), roof.at)
 	_heights_texture.update(now)
+	lifts += 1
+	lifted_in = (Time.get_ticks_usec() - began) / 1000.0
 
 
 ## Brings a place on the ground, in centimetres, to the middle of the screen.

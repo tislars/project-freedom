@@ -46,11 +46,15 @@ func _still_in_a_mission() -> void:
 	await _still("a mission that waits")
 	await hand.choose(f.called("Harker"))
 	await _still("a chosen soldier")
+	check(hand.s.map.visible, "the areas are drawn while there are some")
+	await _roofs()
 	check(hand.s._steady.slowest_tap > 0.0, "a tap is measured: %s" % hand.s._steady.words())
 	await f.press(hand.s.bar.end)
 	await f.wait(0.35)
 	await f.press(hand.s.bar.end)
 	check(hand.s.busy and DisplayServer.screen_is_kept_on(), "the screen stays on while the enemy has his turn")
+	check(not hand.s.map.visible and range(4).all(func(i: int) -> bool: return hand.s.map.shown(i).values().all(func(hexes: PackedInt32Array) -> bool: return hexes.is_empty())), "and the sheet of the areas isn't drawn: by day it is empty then")
+	await hand.picture("their-turn")
 	await f.ready()
 	check(not DisplayServer.screen_is_kept_on(), "and may go off after it")
 	check(hand.s._steady.frames > 10 and hand.s._steady.slowest >= hand.s._steady.thinking, "that turn is measured, with the thinking: %s" % hand.s._steady.words())
@@ -59,6 +63,23 @@ func _still_in_a_mission() -> void:
 	await f.wait(0.1)
 	await hand.picture("menu")
 	hand.s._close_sheet()
+
+
+## All the roofs change in one frame, and the heights go to the graphics chip once.
+func _roofs() -> void:
+	var view := hand.s.view
+	await tour.process_frame
+	var before := view.lifts
+	for open: bool in [true, false, true]:
+		for house in hand.s.mission.level.houses:
+			view.open_roof(house, open)
+	await tour.process_frame
+	check(view.lifts == before + 1 and hand.s.mission.level.houses.size() > 1, "%d roofs that open, close and open in one frame are one update" % hand.s.mission.level.houses.size())
+	for house in hand.s.mission.level.houses:
+		view.open_roof(house, false)
+	hand.s.open_roofs()
+	await tour.process_frame
+	check(view.lifts == before + 2, "and one more when they close")
 
 
 ## Two shots with a seed for a miss first and then a hit.

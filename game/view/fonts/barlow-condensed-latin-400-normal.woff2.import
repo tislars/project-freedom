@@ -30,7 +30,12 @@ Fallbacks=null
 fallbacks=[]
 Compress=null
 compress=true
-preload=[]
+preload=[{
+"chars": [32, 101, 97, 110, 111, 116, 114, 115, 105, 104, 100, 108, 46, 103, 117, 107, 99, 84, 112, 121, 109, 119, 102, 44, 98, 72, 67, 118, 66, 77, 33, 63, 86, 78, 58, 69, 53, 71, 83, 68, 50, 82, 120, 52, 70, 54, 55, 89, 49, 73, 39, 79, 113, 37, 65, 51, 76, 48, 80, 87, 106, 56, 40, 41, 43, 45, 47, 57, 74, 75, 81, 85, 88, 90, 122],
+"glyphs": [],
+"name": "New Configuration",
+"size": Vector2i(16, 0)
+}]
 language_support={}
 script_support={}
 opentype_features={}

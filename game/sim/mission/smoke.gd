@@ -62,7 +62,7 @@ static func lift(m: Mission) -> void:
 static func _as_if(m: Mission, smokes: Array[Dictionary], ask: Callable) -> Variant:
 	var before := m.smokes
 	m.smokes = smokes
-	var answer: Variant = ask.call()
+	var answer: Variant = m.afresh(ask)
 	m.smokes = before
 	return answer
 
