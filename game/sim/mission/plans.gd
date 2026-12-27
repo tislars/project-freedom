@@ -543,14 +543,19 @@ static func _find_places(m: Mission, s: Squad, action: String, from: int, one: b
 					return list
 	elif action == "lane" and why_no_action(m, s) == "" and s.can(action):
 		var good := PackedByteArray()
+		var length := SquadType.number("lane", "length")
 		for hex in m.level.count:
 			good.append(1 if hex != from and m.level.distance(from, hex) <= s.type.reach and m.sees(from, hex, false) else 0)
 		for hex in m.level.count:
 			if good[hex] == 0:
 				continue
 			for d in 6:
-				var hexes := lane_hexes(m, m.lane_target(hex, d))
-				if not hexes.is_empty() and Array(hexes).all(func(h: int) -> bool: return good[h] == 1):
+				var at := hex
+				var long := 0  # As lane_hexes(), but it stops where it can't go on.
+				while long < length and at >= 0 and good[at] == 1:
+					at = m.level._neighbour(at, d)
+					long += 1
+				if long == length:
 					list.append(m.lane_target(hex, d))
 					if one:
 						return list

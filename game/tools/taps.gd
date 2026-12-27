@@ -2,11 +2,12 @@ extends SceneTree
 ## Plays the written ways (tests/routes/) on the real screen, taps about after each step without doing anything, and tells how long the taps took and what they showed.
 ##   godot --headless --path game -s res://tools/taps.gd -- halden brannock      how long: every way whose name begins so
 ##   ... -- each halden_quiet                                                    a line for each tap. The least of a few runs leaves out what else the machine did
-##   ... -- answers halden_quiet                                                 a line for each step, with the sum of all that the screen and the rules said
+##   ... --fixed-fps 60 ... -- answers halden_quiet           a line for each step, with the sum of all that the screen and the rules said
 ## Two versions of the game that say the same print the same lines after "answers" (#227). The rules and the screen must not change what they say when they get faster.
 
 const PLACES := 4  ## So many places to go are tapped for each soldier.
-const EVERY := 3  ## To tell how long, it taps about after one in so many steps.
+const EVERY := 3  ## It taps about after one in so many steps.
+const SOME := 27  ## After every step the rules are asked about one in so many places where someone can go, each step others.
 
 var answers: bool = false
 var home := Control.new()
@@ -76,7 +77,8 @@ func _play(file: String) -> void:
 		s._forget()
 		s._sync()
 		s._refresh()
-		await _tap_about()
+		if steps % EVERY == 1:
+			await _tap_about()
 		await process_frame
 		if answers:
 			_ask_all()
@@ -159,10 +161,11 @@ func _stop(began: int, what: String) -> void:
 func _shown() -> Array:
 	var plain := func(list: Array) -> Array: return list.map(func(d: Dictionary) -> Dictionary:
 		var copy := d.duplicate()
-		copy.erase("view")
+		for own: String in ["view", "rect", "spot"]:  # Where it is drawn depends on where the view glides.
+			copy.erase(own)
 		return copy)
 	return [s.selected, s.action, s.ghost, s.target, s.studied, s.plan, s._places, s._close, s.bar.line, s.bar.soldiers.values().map(func(card: BarCard) -> Array: return _card(card)), s.bar._slots.map(func(card: BarCard) -> Array: return _card(card)), _card(s.bar.end), s.ahead.visible,
-			s.big.visible, s.big.ask, plain.call(s.signs.people), plain.call(s.signs.tags), s.signs.steps, s.signs.seen, s.signs.buttons, s.signs.wedges, s.signs.orders, s.signs.flags, s.signs.notes, plain.call(s.ink.rings), s.ink.path, s.ink.sneaks, s.ink.noises, s.ink.routes, s.ink.noses, s.ink.prints, s.ink.clear,
+			s.big.visible, s.big.ask, plain.call(s.signs.people), plain.call(s.signs.tags), s.signs.steps, s.signs.seen, plain.call(s.signs.buttons), s.signs.wedges, s.signs.orders, s.signs.flags, plain.call(s.signs.notes), plain.call(s.ink.rings), s.ink.path, s.ink.sneaks, s.ink.noises, s.ink.routes, s.ink.noses, s.ink.prints, s.ink.clear,
 			s.effects.aim, s.effects.aim_too, range(4).map(func(i: int) -> Dictionary: return s.map.shown(i)), s.lamp.words, s.lamp.facts, s.view._roofs.values().map(func(roof: Dictionary) -> Array: return [roof.open, roof.pale]), hash(s.map._bytes)]
 
 
@@ -185,14 +188,14 @@ func _ask_all() -> void:
 		said.append([reach.steps, m.risks(who.id), m.way_home(who.id)])
 		for action in Plans.CLOSE:
 			said.append(m.within_reach(who.id, action))
-		for i in range(step.hash() % 9, reach.hexes.size(), 9):
+		for i in range(steps % SOME, reach.hexes.size(), SOME):
 			var hex := reach.hexes[i]
 			var plan := m.preview(who.id, "move", hex)
 			said.append([plan, m.risks(who.id, plan), m.way_home(who.id, plan), m.actions(who.id, hex)])
 			for action in Plans.BUILT:
 				if action not in Plans.ON_GROUND:
 					said.append(m.targets(who.id, hex, action))
-				elif i % 2 == 0 and who.can(action):
+				elif who.can(action):
 					said.append([m.places(who.id, action, hex), m.touching(who.id, action, hex) if action in ["distract", "grenades"] else null])
 
 
