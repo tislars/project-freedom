@@ -24,6 +24,11 @@ var _where: Dictionary = {}  ## Where they were, for the same.
 var _line: int = 0
 
 
+## The file of a way against one of the sets of a mission: the first has no letter, then "_b", "_c" and so on.
+static func file_of(mission: String, set_number: int, way: String) -> String:
+	return "res://tests/routes/%s%s_%s.txt" % [mission, "" if set_number == 0 else "_" + String.chr(97 + set_number), way]
+
+
 ## Plays a file. With a seed of -1 the one in the file counts.
 static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_player: bool = false) -> Route:
 	var text := FileAccess.get_file_as_string(file)
@@ -167,7 +172,7 @@ func _do(s: Squad, words: PackedStringArray) -> String:
 	var verb := words[0]
 	if s.is_out():
 		return "is out"
-	if verb in ["move", "sneak", "towards", "creep"]:
+	if verb in ["move", "sneak", "towards", "creep", "careful"]:
 		return _move(s, verb, _hex(words[1]))
 	var target := s.hex
 	if verb in Plans.BUILT and verb not in Plans.ON_GROUND:
@@ -233,6 +238,8 @@ func _move(s: Squad, verb: String, to: int) -> String:
 		_note(events)
 		if s.is_out():
 			return "he fell on the way"
+		if verb == "careful":  # Someone new makes him stop and think again. He may still move.
+			return ""
 	return "" if s.hex == to else "stopped at " + _at(s.hex)
 
 
