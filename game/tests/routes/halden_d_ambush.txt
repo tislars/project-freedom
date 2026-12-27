@@ -1,31 +1,34 @@
-# The first four turns of the quiet way, and then a fight. Found by the patrol workshop, number 107.
+# The first four turns of the quiet way, and then a fight. Found by the patrol workshop, number 130.
 mission halden
 seed 1
 set 3
 start south
 turn 1
-  Marek move 19,27
+  Marek move 19,25
+  Corin move 22,25
+  Harker move 15,28
   Vale move 14,27
   Brandt move 15,26
-  Corin observe #12
+  Corin observe Orchard
 turn 2
-  Marek move 23,29
-  Corin move 22,29
-  Harker move 18,28
-  Vale move 18,27
-  Brandt move 19,26
+  Marek move 26,19
+  Corin move 26,20
+  Harker move 24,27
+  Vale move 22,23
+  Brandt move 20,28
+  Corin observe #12
 turn 3
-  Marek move 31,24
-  Corin observe Street
-  Harker move 26,27
-  Vale move 26,28
-  Brandt move 24,29
-turn 4
-  Marek move 35,16
-  Corin move 32,24
-  Harker move 34,23
-  Vale move 33,23
-  Brandt move 30,24
+  Marek move 32,15
+  Corin move 33,14
   Corin observe Bridge
+  Harker move 23,27
+  Vale move 24,28
+turn 4
+  Marek move 34,15
+  Marek work
+  Corin move 33,13
+  Harker move 26,25
+  Vale move 27,24
+  Corin observe Bank
 fight 16
 expect won

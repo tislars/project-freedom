@@ -51,6 +51,8 @@ func _tour(part: String) -> void:
 			await MissionTour.new(self, start).play_dog()
 		"village":
 			await MissionTour.new(self, start).play_village()
+		"patrols":
+			await MissionTour.new(self, start).play_patrols()
 		"skills":
 			await MissionTour.new(self, start).play_skills()
 		_:

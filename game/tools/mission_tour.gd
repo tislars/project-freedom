@@ -138,6 +138,15 @@ func play_village() -> void:
 	_limits()
 
 
+## The third and fourth set of Halden, which the workshop found, each by its quiet way.
+func play_patrols() -> void:
+	await _by_file("halden_c_quiet")
+	check(s.mission.setup.set == 2, "that was the third set")
+	await _by_file("halden_d_quiet")
+	check(s.mission.setup.set == 3, "that was the fourth set")
+	_limits()
+
+
 ## Engineer's work and the eight skills.
 func play_skills() -> void:
 	await _open_and_blow()

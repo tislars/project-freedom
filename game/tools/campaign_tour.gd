@@ -707,11 +707,13 @@ func _skill_and_call() -> void:
 func _another_way() -> void:
 	var it: CampaignScreen = start._screen
 	var before := it.campaign.road()
+	var was := int(it.campaign.history.filter(func(one: Dictionary) -> bool: return one.id == "halden")[0].setup.set)
 	await f.press(it.map.pin("halden"))
 	await press("Play another way")
 	check(it.cards.has("Vale") and not it.cards.has("Tully"), "with who you had then")
 	await press("Start")
 	await in_mission()
+	check(hand.s.mission.setup.set == (was + 1) % Setup.sets("halden"), "against the next of %d sets" % Setup.sets("halden"))
 	await f.press(hand.s.menu)
 	await press("Break off")
 	await hand.picture("break-off")

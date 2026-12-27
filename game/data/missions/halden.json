@@ -42,16 +42,16 @@
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [19, 19], "facing": 1, "group": "reserve", "role": "reserve"},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [12, 12], "facing": 1, "group": "reserve", "role": "reserve"}
     ]},
-    {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [4, 11], "facing": 5, "looks": [5, 2, 2]},
+    {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [4, 12], "facing": 2, "looks": [2, 2, 5]},
       "enemies": [
-      {"name": "Bridge", "type": "enemy_rifleman", "hex": [26, 10], "facing": 0, "looks": [0, 0, 0, 4]},
-      {"name": "Bank", "type": "enemy_rifleman", "hex": [27, 14], "facing": 1, "route": [[27, 14], [27, 21], [27, 14], [27, 6]], "alarm_post": [22, 22, 3]},
-      {"name": "Orchard", "slips": "Gun", "type": "enemy_rifleman", "hex": [20, 9], "facing": 2, "looks": [2, 2, 2, 5]},
-      {"name": "Alley", "type": "enemy_rifleman", "hex": [35, 12], "facing": 0, "route": [[35, 12], [28, 13], [26, 7], [22, 1, 4], [22, 1, 1], [26, 7], [28, 13]], "alarm_post": [35, 14, 1]},
-      {"name": "Street", "type": "enemy_rifleman", "hex": [20, 16], "facing": 1, "route": [[20, 16], [16, 17], [20, 16], [19, 9], [22, 4], [19, 9]], "alarm_post": [19, 19, 5]},
-      {"name": "Gun", "type": "enemy_gunner", "hex": [9, 12], "facing": 2},
-      {"name": "Reserve", "type": "enemy_rifleman", "hex": [26, 2], "facing": 2, "group": "reserve", "role": "reserve"},
-      {"name": "Reserve", "type": "enemy_rifleman", "hex": [23, 24], "facing": 4, "group": "reserve", "role": "reserve"}
+      {"name": "Bridge", "type": "enemy_rifleman", "hex": [27, 13], "facing": 2, "looks": [2, 2, 5, 2]},
+      {"name": "Bank", "type": "enemy_rifleman", "hex": [27, 19], "facing": 5, "route": [[27, 19, 5], [23, 14], [19, 9], [24, 13], [27, 19, 1]], "alarm_post": [24, 26, 4]},
+      {"name": "Orchard", "slips": "Gun", "type": "enemy_rifleman", "hex": [21, 20], "facing": 3, "route": [[21, 20], [15, 17], [21, 20], [24, 19]], "alarm_post": [21, 17, 5]},
+      {"name": "Street", "type": "enemy_rifleman", "hex": [23, 15], "facing": 1, "route": [[23, 15], [26, 7], [23, 11], [19, 11]], "alarm_post": [36, 26, 5]},
+      {"name": "West", "type": "enemy_rifleman", "hex": [11, 18], "facing": 4, "looks": [4, 4, 4, 2]},
+      {"name": "Gun", "type": "enemy_gunner", "hex": [25, 0], "facing": 2},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [38, 27], "facing": 3, "group": "reserve", "role": "reserve"},
+      {"name": "Reserve", "type": "enemy_rifleman", "hex": [19, 13], "facing": 4, "group": "reserve", "role": "reserve"}
     ]}
   ],
   "alarm": {"wave_in": 6, "wave": [

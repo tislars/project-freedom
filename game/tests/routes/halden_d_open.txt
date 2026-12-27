@@ -1,4 +1,4 @@
-# Only fighting. Found by the patrol workshop, number 107.
+# Only fighting. Found by the patrol workshop, number 130.
 mission halden
 seed 1
 set 3

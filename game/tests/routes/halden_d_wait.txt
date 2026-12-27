@@ -1,6 +1,6 @@
-# Nine turns of waiting, and then in. Found by the patrol workshop, number 107.
+# Nine turns of waiting, and then in. Found by the patrol workshop, number 130.
 mission halden
-seed 7
+seed 9
 set 3
 start south
 wait 9
