@@ -20,7 +20,7 @@ const MEANS: Array[Array] = [
 	["leave", "Done, hidden: can slip away", "ours"], ["line", "Inside it: too near to slip away", "theirs"],
 	["observe", "A scout can observe an enemy", "ink"], ["talk", "Observe him near by: he talks", "theirs"],
 	["prints", "He walked here: a dog follows it", "ours"], ["paw", "Inside its line a dog smells you", "theirs"]]
-const TRACK := ["track", "Your track: who sees it comes to look", "ours"]  ## In the rain, in the place of the trail that only a dog follows.
+const TRACK := ["track", "He went here: they may find it", "ours"]  ## In the rain, for this and for the trail that a dog follows.
 
 var _means: Array = MEANS
 
