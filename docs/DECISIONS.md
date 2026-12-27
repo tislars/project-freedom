@@ -1786,7 +1786,7 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 | --- | --- |
 | The written quiet way, in the rain | Still won without loss on 11 of the 16 sets. On Ostrel, Sorrel and the first set of Keldrow it is lost, because it goes through crops: a patrol sees the track |
 | The same, in the fog | Still won without loss on all |
-| Another quiet way, for those five in the rain | RAINWAYS |
+| Another quiet way, for those five in the rain | Won on all five, without a loss or a **!**, in 7 or 8 turns (`*_rain.txt`). He walks round the crops, or stays so deep in them that nobody sees the track. A script searched for most of them |
 | Loud ways, rain | As on an ordinary day |
 | Loud ways, fog by day | A little up or down on each set, no pattern |
 
