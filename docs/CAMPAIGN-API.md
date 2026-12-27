@@ -22,9 +22,10 @@ if c.mission.over != "": var page := c.close()   # then write again
 | Call | Gives |
 | --- | --- |
 | `road()` | The route map: `id, name, place, at` (percent of the map), `won` (a list, more than one where the road forks) and `failed` (the ids those roads lead to, "" is home), `state`: "now", "choice" (you can go there instead), "won", "failed", "ahead" or "passed" (no road leads there any more) |
-| `briefing(which = -1)` | `id, name, place, job, text, least, most, fixed` (true: no choice), `team` (as `roster`), `proposed` (names), `starts` (`id, name, text, hexes`; empty: nothing to choose), `rest`, `held` (as `held_there`), `echo` (what the last mission changes here: 0 to 2 sentences to show as they are, and one for what you found that counts by itself), `find` (a sentence: what lies off your way there, or ""), `problem` ("" when it can be played) |
+| `briefing(which = -1)` | `id, name, place, job, text, least, most, fixed` (true: no choice), `team` (as `roster`), `proposed` (names), `starts` (`id, name, text, hexes`; empty: nothing to choose), `rest`, `held` (as `held_there`), `echo` (what the last mission changes here: 0 to 2 sentences to show as they are, and one for what you found that counts by itself), `find` (a sentence: what lies off your way there, or ""), `day` (`id, name, words`; empty on an ordinary day), `problem` ("" when it can be played) |
+| `day_of(which = -1)` | The kind of day of the mission that comes next, or of one in `history`: an id of `Day`, "" for an ordinary one. Show `briefing().day` |
 | `rest_choice()` | Also `briefing().rest`. Rest or march: `who` is wounded (`name, strength, full`), `rests` (chosen now), `signs` they start with after a rest and `now` without one, of `signs_most`, and `early`: how many turns sooner their reinforcements come than without a rest. Empty: nothing to choose |
-| `choices()` | Where the road forks after a victory, until the mission begins: for each way `id, name, place, job, offer` (one line), `held` (as `held_there`) and `chosen`. The first is proposed. Empty: nothing to choose |
+| `choices()` | Where the road forks after a victory, until the mission begins: for each way `id, name, place, job, offer` (one line), `held` (as `held_there`), `day` (its name, "" for an ordinary one) and `chosen`. The first is proposed. Empty: nothing to choose |
 | `told(id)` | A mission as in `campaign.json`, with the words that fit how you came to it |
 | `held_there(which = -1)` | Who of yours is held in that mission: `name, type, where` ("in the stable"). Empty when nobody is |
 | `Campaign.candidates()` | The twelve: `name, type, quirk, text` (the gift and the price, "" for the usual six), `usual` |
@@ -37,7 +38,7 @@ if c.mission.over != "": var page := c.close()   # then write again
 | `finds` | What was brought home and not used yet: "chest", "grenades" |
 | `can_call()` | The types command can send now, empty when none. `replacements` is how many are left |
 | `lost` | Who is gone: `name, type, mission` |
-| `history` | What was played: `id, won, soldiers` (`name, fate`), `joined`, `held` (who was missing before it) and `found` (as in `close()`). `echo` is the one it was played under, and `diary` is for `diary()`. Older saves lack the last four. Don't show `setup.set`: that would tell which routes the enemy walks |
+| `history` | What was played: `id, won, soldiers` (`name, fate`), `joined`, `held` (who was missing before it) and `found` (as in `close()`). `echo` is the one it was played under, `diary` is for `diary()`, and `day` is the kind of day. Older saves lack the last five. Don't show `setup.set`: that would tell which routes the enemy walks |
 | `diary()` | A page for each of `history`: `id, name, place, won, level` ("" when it isn't made) and `cols` of it, `text` (2 to 4 sentences to show as they are), `ways` (`name, hexes`: where he began and stood after each turn) and `marks` (`name, hex, what`: "down", "missing" or "lost"). The last two are empty for an older save, or when the level has another size now |
 | `scars(name)` | The ids of the missions this soldier was down in and lived |
 
@@ -60,6 +61,8 @@ if c.mission.over != "": var page := c.close()   # then write again
 A wounded soldier can be chosen: show "4 of 8". Staying behind for one mission makes him well, and so does `rest(true)`. What resting costs is `rest` in `campaign.json`: it is added to the `alarm` of the mission.
 
 **A fork** is a list in `won` of `campaign.json`. Each way needs an `offer`. `after_win` of a mission has the words that differ when you come there after a victory: here `job` and `text`, in the mission file `briefing`, `goal`, `won`, `lost`, and `names` for who you free. Nothing is saved for it: `history` says whether the last one was won.
+
+**Days** are in `campaign.json`: `"days": ["rain", "fog"]` of a mission are those it can have, and `other_days` is the chance in percent. Which one follows from the seed and how many missions were played, so nothing is saved for it but what it was.
 
 **What you find** is `finds` in `units.json`: `name`, the sentences `there` (with `{where}`) and `home` (with `{who}`), and what it does. `keeps`: it waits until it is used, as the chest. Otherwise it goes through `Setup.change()` for one mission, as an echo does, with its `text`. The history remembers it in `finds`.
 

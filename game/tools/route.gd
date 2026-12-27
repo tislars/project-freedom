@@ -29,8 +29,8 @@ static func file_of(mission: String, set_number: int, way: String) -> String:
 	return "res://tests/routes/%s%s_%s.txt" % [mission, "" if set_number == 0 else "_" + String.chr(97 + set_number), way]
 
 
-## Plays a file. With a seed of -1 the one in the file counts.
-static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_player: bool = false) -> Route:
+## Plays a file. With a seed of -1 the one in the file counts, and without `on_day` the day in the file.
+static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_player: bool = false, on_day: String = "") -> Route:
 	var text := FileAccess.get_file_as_string(file)
 	var mission := ""
 	var number := with_seed
@@ -38,6 +38,7 @@ static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_
 	var held := {}
 	var learnt := {}
 	var habit := ""
+	var day := ""
 	for line in text.split("\n"):
 		var words := line.get_slice("#", 0).split(" ", false)
 		if words.size() == 2 and words[0] == "mission":
@@ -48,6 +49,8 @@ static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_
 			choice[words[0]] = words[1] if words[0] == "start" else words[1].to_int()
 		elif words.size() == 2 and words[0] == "habit":
 			habit = words[1]
+		elif words.size() == 2 and words[0] == "day":
+			day = words[1]
 		elif words.size() == 3 and words[0] == "held":
 			held = {"name": words[1], "type": words[2], "strength": Soldier.hurt(words[2])}
 		elif words.size() == 3 and words[0] == "skill":
@@ -56,6 +59,9 @@ static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_
 	if not held.is_empty():
 		Setup.hold(data, held)
 	Habits.adapt(data, habit)
+	if on_day != "":
+		day = on_day
+	data.day = day
 	var m_ := Mission.from_data(data, maxi(number, 0))
 	m_.id = mission
 	for s in m_.soldiers:
@@ -126,7 +132,7 @@ func _wrong(what: String) -> void:
 
 func _read(line: String) -> void:
 	var words := line.split(" ", false)
-	if words.is_empty() or words[0] in ["mission", "seed", "start", "set", "skill", "held", "habit"]:
+	if words.is_empty() or words[0] in ["mission", "seed", "start", "set", "skill", "held", "habit", "day"]:
 		return
 	match words[0]:
 		"turn":
@@ -372,6 +378,8 @@ func _risks(s: Squad, plan: Dictionary = {}) -> PackedStringArray:
 		lines.append("    %s comes to smell him in its turn" % _who(id))
 	for id: int in risks.trail:
 		lines.append("    %s comes to find his trail in its turn" % _who(id))
+	for id: int in risks.tracked:
+		lines.append("    %s will see his track" % _who(id))
 	for id: int in risks.near:
 		lines.append("    %s was close by there, and is out of view now" % _who(id))
 	for id: int in risks.lost:
@@ -395,6 +403,8 @@ func _note(events: Array[Dictionary]) -> void:
 			"suppress", "storm", "takedown", "pull", "dragged", "knock_out", "cold", "woke", "grenade", "smoke", "stone", "lane_fires", "blast", "work", "lane", "bell":
 				if e.get("id", -1) < 0 or m.soldiers[e.id].side == Squad.THEIRS or story.is_empty() or not story[-1].begins_with("  " + m.soldiers[e.id].name):
 					story.append("     %s: %s %s" % [_who(e.id), e.kind, _at(e.get("at", -1))])
+			"track":
+				story.append("     %s sees a track at %s" % [_who(e.id), _at(e.at)])
 			"slipped":
 				story.append("     %s lets slip where %s" % [_who(e.id), ", ".join(Array(e.about).map(func(id: int) -> String: return "%s is, at %s" % [_who(id), _at(m.soldiers[id].hex)])) if not e.about.is_empty() else "nobody is"])
 			"smelled", "trail":

@@ -106,6 +106,8 @@ static func _climb(m: Mission, s: Squad, it: Dictionary, target: int, from: int)
 static func _cut_down(m: Mission, s: Squad, it: Dictionary, target: int, from: int) -> Dictionary:
 	if target < 0 or target >= m.level.count or m.level.distance(from, target) > s.type.reach:
 		return Plans._no(it, 2, "Too far", "Range %d." % s.type.reach)
+	if m.level.distance(from, target) > m.day.sight:
+		return Plans._no(it, 2, "Too far", Plans.too_foggy(m))
 	if line_before(m, target, from) == null:
 		return Plans._no(it, 1, "Nothing there", tip(s, "cut_down"))
 	return Works._sure(it) if m.sees(from, target, false) else Plans._no(it, 3, "No view", "%s must see it." % s.name)

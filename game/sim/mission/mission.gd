@@ -23,6 +23,8 @@ var find: Dictionary = {}  ## What lies off your way, from its data: {"kind", "h
 var left: PackedInt32Array = []  ## Yours who were down but alive when the others got away, who went down last first.
 var exits: PackedStringArray = []  ## The edges where yours can leave. Empty: all of the level.
 var is_open: bool = false  ## Everyone knows everyone from the start: "open" in its data. Nobody can hide.
+var day: Day = Day.named("")  ## What kind of day it is: what it changes is asked here, see Day.
+var tracks: Array[Dictionary] = []  ## In the crops, until the turn of the enemy is over, see Tracks.
 var alarm: Alarm = null  ## What the enemy does together. Without it each group is on its own.
 var charges: Array[Dictionary] = []  ## That lie somewhere, see Works.
 var traps: Array[Dictionary] = []  ## Tripwires, see Skills: {"hex", "id"}, who laid it.
@@ -71,6 +73,7 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 	m.stray = whole(data.get("stray", []))
 	m.find = whole(data.get("find", {}))
 	m.is_open = data.get("open", false)
+	m.day = Day.named(data.get("day", ""))
 	m.exits = PackedStringArray(data.get("exits", []))
 	for d: Dictionary in data.soldiers:
 		var s := m.add(Squad.OURS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.name)
@@ -350,6 +353,8 @@ func ahead(events: Array[Dictionary] = []) -> String:
 	for s: Squad in mine:
 		if s.is_down() or s.pinned or not is_hidden(s.id):
 			return "%s needs you" % s.name
+	if mine.any(func(s: Squad) -> bool: return not Tracks.seen_by(self, s).is_empty()):
+		return "They see a track"
 	for ghost in ghosts():
 		if soldiers[ghost.id].group.mark != "":
 			return "They are looking"
@@ -363,9 +368,9 @@ func ahead(events: Array[Dictionary] = []) -> String:
 	return ""
 
 
-## Whether one soldier has another in view, from where they would stand. `but` is a tank that looks from where it doesn't stand yet.
+## Whether one soldier has another in view, from where they would stand, as far as one can see on this day. `but` is a tank that looks from where it doesn't stand yet.
 func sees(a: int, b: int, b_is_low: bool, but: Squad = null) -> bool:
-	return level.clear(a, b) and not Tank.blocks(self, a, b, but) and not Smoke.blocks(self, a, b) and not (b_is_low and level.hides(b) and level.distance(a, b) > 1)
+	return (day.sight == Day.FAR or level.distance(a, b) <= day.sight) and level.clear(a, b) and not Tank.blocks(self, a, b, but) and not Smoke.blocks(self, a, b) and not (b_is_low and level.hides(b) and level.distance(a, b) > 1)
 
 
 ## Where a soldier can move to. Nobody can pass a hex where someone stands.
@@ -409,8 +414,8 @@ func preview_together(soldier: int, action: String, target: int, with: Dictionar
 	return Together.preview(self, soldiers[soldier], action, target, with)
 
 
-## What may go wrong in the enemy's turn although a preview calls him hidden, as far as you can know: {"lost", "later"}, lists of enemy ids.
-## `lost` are those you lost sight of, who looked at his way when you saw them last. `later` are those whose ghost comes to see or notice him.
+## What may go wrong in the enemy's turn although a preview calls him hidden, as far as you can know: {"lost", "near", "later", "tracked"}, lists of enemy ids.
+## `lost` are those you lost sight of, who looked at his way when you saw them last. `later` are those whose ghost comes to see or notice him, `tracked` those who will see his track in the crops.
 ## With a preview he does that first, without it is about where he stands now.
 func risks(soldier: int, plan: Dictionary = {}) -> Dictionary:
 	return Plans.risks(self, soldiers[soldier], plan)
@@ -539,6 +544,7 @@ func end_turn() -> Array[Dictionary]:
 				for g: Group in groups.values():
 					g.knows.erase(s.id)
 				_say({"kind": "hidden", "id": s.id})
+		tracks.clear()
 		_end_side()
 		job.after_enemy(self, stood)
 		_check_end()
@@ -571,7 +577,7 @@ func give_up() -> Array[Dictionary]:
 
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
-	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "find": find.duplicate(true), "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(),
+	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "find": find.duplicate(true), "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "day": day.id, "tracks": tracks.duplicate(true), "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(),
 			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "trails": trails.duplicate(true), "smokes": smokes.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
@@ -592,6 +598,8 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.exits = PackedStringArray(d.exits)
 	m.alarm = null if d.alarm.is_empty() else Alarm.from_dict(whole(d.alarm))
 	m.is_open = d.open
+	m.day = Day.named(d.get("day", ""))  # Older saves have none.
+	m.tracks.assign(whole(d.get("tracks", [])))
 	m.over = d.over
 	m.turn = int(d.turn)
 	m.side = int(d.side)
@@ -641,7 +649,7 @@ func move_now(s: Squad, hex: int) -> void:
 	Nose.arrive(self, s)
 	Notice.settle(self)
 	if s.side == Squad.OURS and not s.is_out():
-		Notice.noise(self, int(SquadType.data.moving[s.pace].noise), s.hex, s)
+		Notice.noise(self, day.noise_of(s.pace), s.hex, s)
 	Notice.settle(self)
 
 

@@ -62,6 +62,10 @@
     {"id": "sooner", "least": 5, "deeds": ["shoot", "storm", "grenades", "suppress", "lane_fires", "trap_fires", "blast"], "early": 1, "words": "Their reinforcements stand ready: a turn sooner."},
     {"id": "looks", "words": "They look over their shoulder now."}
   ],
+  "days": [
+    {"id": "rain", "name": "Rain", "tracks": true, "hushes": true, "words": "It rains. Nobody hears us walk, but crops keep our tracks.", "help": "Rain. Nobody hears who walks. Who goes through crops leaves a track until their turn is over, and who sees it comes to look."},
+    {"id": "fog", "name": "Fog", "sight": 6, "words": "Fog. They see no further than 6 hexes, and neither do we.", "help": "Fog. Nobody sees further than 6 hexes, yours nor theirs. Noise goes as far as ever."}
+  ],
   "finds": {
     "chest": {"name": "Medical chest", "there": "A medical chest stands {where}: it makes one wounded soldier well.", "home": "{who} brought the medical chest.", "keeps": true},
     "grenades": {"name": "Grenades", "there": "A crate of grenades stands {where}: one more for each rifleman in the next mission.", "home": "{who} brought the grenades.", "more": {"grenades": 1}, "text": "Each rifleman has one grenade more, from the crate."}

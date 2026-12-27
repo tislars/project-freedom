@@ -233,6 +233,12 @@ A group looks to its front: 60° to either side. Walls of houses block the view,
 - What counts is where *you* stand, not the guard. The light changes nothing for a shot, for what they hear, or for what you see.
 - **A lamp can be put out** by whoever stands next to it, see *Use* in section 6. A window can't. Who saw it burn sees that it doesn't, also later when he turns that way. Nobody is alarmed by it, but he will look around where it stood.
 
+**Another kind of day.** A proposal, for **Lars** to judge. Some missions have rain or fog (section 9). It holds for the whole mission, and the lamp shows it.
+
+- **Rain.** Nobody hears who walks. All other noise is as ever. But who goes through crops leaves a **track** there until the enemy's next turn is over. An enemy who sees any of it, with the same eyes and as far as he would see a man in the open, gets a **?** and comes to look at its last hex. He finds it once, and it tells him neither who made it nor where he is now. Only yours leave them, and only in crops. A dog still follows who walks, also in the rain.
+- **Fog.** Nobody sees further than **6 hexes**, theirs and yours, and so nobody shoots further. Noise goes as far as ever.
+- A preview warns when somebody you know will see the track, and so does *End turn*. Not when it is somebody you don't know.
+
 ### What they hear
 
 | Noise | Reach | For example |
@@ -438,6 +444,9 @@ Won: you choose between the two ways. Failed: you take the lower one. Ten missio
   - *You know where the reserve waits:* as if somebody had let it slip (section 7), until it goes looking. Who could only have told that has nothing left to say.
   - It all adds up, but no mission starts in the alarm, and reinforcements never come sooner than 2 turns after the call.
   - *Play another way* has the echo of then.
+- **Another kind of day.** After an ordinary day the next mission has one chance in two of rain or fog, never after another such day, so about three in ten. The page before it says so before you choose who goes, and where the road forks each way says it. It is known from the start of the campaign, so nothing you do changes it.
+  - Rain only where crops grow. Fog only by day: at night it would only take away what *you* see. Neither at the mill, at Halden and at Kestrane.
+  - *Play another way* has the day it had. Missions played on their own are always on an ordinary day.
 - **What you found.** What a soldier brought home (section 8) counts for the next mission, whichever way you go. *Grenades* go to each rifleman by themselves. *The medical chest* you give to one wounded soldier, and until the mission begins you can change your mind. Then he is well for good. It is only used when he goes along, and otherwise stays. When everyone rests, nobody needs it. It adds up with an echo, a habit and a rest. *Play another way* has nothing to find, and gives what you had then.
 - **They learn.** After a mission you won, the enemy prepares for what you did most in it. It is one change, for the next mission only, and the briefing says it in one sentence. After a failure they change nothing.
 
@@ -524,4 +533,4 @@ All of this left with the old game in v0.9.0.
 
 **Not coming back without a new decision:** building bases, production, research, card decks, online play, faked reports, disguises, rewards for playing unseen.
 
-*Weather* returns when missions need it. Night is back, with its own rules (section 7).
+Night is back, and rain and fog are proposed, with their own rules (section 7).

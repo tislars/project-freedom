@@ -159,6 +159,7 @@ static func walk(m: Mission, s: Squad, path: PackedInt32Array, pace: String) -> 
 		s.hex = path[i]
 		s.steps += 1
 		Nose.leave(m, s)
+		Tracks.leave(m, s, path[i - 1])
 		if not s.pinned:
 			s.facing = m.level.direction(path[i - 1], path[i])
 		if s.side == Squad.THEIRS and not m.is_open:
