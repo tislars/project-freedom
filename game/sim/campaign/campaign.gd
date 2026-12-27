@@ -164,18 +164,19 @@ func problem(names: Array, which: int = -1) -> String:
 	return ""
 
 
-## The diary: a page for each mission of the history, the oldest first: {"id", "name", "place", "won", "level", "text": two to four sentences, "ways": [{"name", "hexes"}], one hex for each turn in which he went on, "marks": [{"name", "hex", "what"}], "down", "missing" or "lost"}.
+## The diary: a page for each mission of the history, the oldest first: {"id", "name", "place", "won", "level", "cols" of it, "text": two to four sentences, "ways": [{"name", "hexes"}], one hex for each turn in which he went on, "marks": [{"name", "hex", "what"}], "down", "missing" or "lost"}.
 ## `ways` and `marks` are empty when the level has another size now, or in an older save.
 func diary() -> Array[Dictionary]:
 	var pages: Array[Dictionary] = []
 	for i in history.size():
 		var it := node(history[i].id)
-		var page := {"id": it.id, "name": it.name, "place": it.place, "won": history[i].won, "level": "", "text": DiaryWords.of(history[i], seed_number, i), "ways": [], "marks": []}
+		var page := {"id": it.id, "name": it.name, "place": it.place, "won": history[i].won, "level": "", "cols": 0, "text": DiaryWords.of(history[i], seed_number, i), "ways": [], "marks": []}
 		if is_made(it.id):
 			page.level = Setup.read(_file(it)).level
-			var level := Level.named(page.level)
+			var size := Level.size_of(page.level)
+			page.cols = size[0]
 			var kept: Dictionary = history[i].get("diary", {})
-			if kept.get("size", []) == [level.cols, level.rows]:
+			if kept.get("size", []) == size:
 				page.ways = kept.ways.map(func(way: Dictionary) -> Dictionary: return {"name": way.name, "hexes": way.hexes})
 				page.marks = DiaryWords.marks(history[i])
 		pages.append(page)

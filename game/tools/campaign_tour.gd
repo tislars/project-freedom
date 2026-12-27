@@ -204,10 +204,47 @@ func _home_again() -> void:
 	await hand.picture("last-won")
 	await press("Go on")
 	await hand.picture("over-won")
-	check(start._campaign.over == "won" and start._screen.buttons.keys() == ["Home"], "and they are home")
+	check(start._campaign.over == "won" and start._screen.buttons.keys() == ["Diary", "Home"], "and they are home")
+	await _read_it_all()
 	await press("Home")
 	await hand.picture("home-over")
 	check(start._screen is Home and start._screen.buttons.has("The road you took") and not start._screen.buttons.has("Continue"), "the home page says so")
+
+
+## The diary of a whole campaign, from the first page on: each written way is played by the rules, so it has something of everything. Then in larger text.
+func _read_it_all() -> void:
+	var it: CampaignScreen = start._screen
+	var c := it.campaign
+	it.campaign = Campaign.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
+	it.campaign.history.clear()
+	for file: String in ["millbrook_quiet", "halden_phone", "ostrel_quiet", "orrin_open", "corvane_b_open", "kestrane_b_open", "brannock_quiet"]:
+		var m := Route.play("res://tests/routes/%s.txt" % file).m
+		var fates := m.fates().map(func(one: Dictionary) -> Dictionary: return {"name": m.soldiers[one.id].name, "fate": one.fate})
+		it.campaign.history.append({"id": m.id, "won": m.over == "won", "setup": {}, "team": [], "came": [], "soldiers": fates, "joined": "", "diary": m.diary.to_dict()})
+	for large: bool in [false, true]:
+		Comfort.turn("larger_text", large)
+		await press("Diary")
+		var page: DiaryPage = it._sheet
+		check(page.at == 0 and page.buttons["Earlier"].disabled, "at the end the diary begins at the first page")
+		for i in it.campaign.history.size():
+			while not page.map.is_ready():
+				await tour.process_frame
+			await hand.picture("diary%s-%d" % ["-large" if large else "", i + 1])
+			var words := page._words.get_combined_minimum_size()
+			check(words.y <= page._words.size.y + 1 and Rect2(Vector2.ZERO, it.size).encloses((page.get_child(0).get_child(0) as Control).get_global_rect()), "page %d fits: %s in %s" % [i + 1, words, page._words.size])
+			check(not page.map._ways.is_empty() and page.map._ways.all(func(way: Dictionary) -> bool: return way.hexes.all(func(hex: int) -> bool: return Rect2(Vector2.ZERO, page.map.size).has_point(page.map.spot(hex)))), "and every way is on the drawing")
+			if i % 2 == 0 and not page.buttons["Later"].disabled:
+				await press("Later")
+			elif not page.buttons["Later"].disabled:  # Or a tap on the drawing.
+				await f.tap(page.map.global_position + page.map.size * Vector2(0.8, 0.5))
+				await f.wait(0.2)
+			check(page.at == mini(i + 1, it.campaign.history.size() - 1), "the next page")
+		var map: WeakRef = weakref(page.map)
+		await press("Close")
+		check(it._sheet == null and map.get_ref() == null, "and it is closed, with its picture")
+	Comfort.turn("larger_text", false)
+	it.campaign = c
+	it.refresh()
 
 
 ## Three are left and nobody can be sent: one more lost, and it ends.
@@ -288,6 +325,14 @@ func _the_road() -> void:
 	check(it.buttons.has("Play another way"), "a tap on the mill tells how it went")
 	await hand.picture("road-mill")
 	await press("Back")
+	await press("Diary")
+	check(it._sheet is DiaryPage and it._sheet._pages.size() == 1 and it._sheet._pages[0].ways.size() == 3, "the diary has a page of the mill, with three ways")
+	while not it._sheet.map.is_ready():
+		await tour.process_frame
+	await hand.picture("diary-road")
+	start.back()
+	await f.wait(0.2)
+	check(it._sheet == null and start._screen == it, "back closes it")
 	await f.press(it.cards["Marek"])
 	check(it._about == "Marek", "a tap on a soldier tells about him")
 	await press("Back")

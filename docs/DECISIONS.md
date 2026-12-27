@@ -1579,3 +1579,21 @@ A test plays every written quiet way under each echo that can come before it: al
 **Not tested:** whether anyone plays differently because of it. The simple commander doesn't use what you know of the reserve, and few of his missions fail, so these numbers only say that nothing broke. 15 campaigns are too few to see a small change. Not yet played on a tablet.
 
 **Consequences:** the campaign saves one thing more, `echo`, and an older save goes on without it. If a soldier of yours is held at Kestrane after a failure, there are three old hands in the second set: the two of the set and his guard.
+
+## ADR-092: The campaign writes itself down
+
+**Status:** Proposed
+
+**Context:** after a mission only a roll of names was left. Idea 11: a page for each mission, because people talk about stories, not statistics.
+
+**Decision:**
+- `Diary` notes a few chosen moments from the events in `Mission._say()`, where everything about an enemy you don't know is already left out. So it can't tell more than you saw. No rule reads it.
+- It keeps what happened, not the sentences. `DiaryWords` makes those when you open the page, from `data/diary.json`. So better words also reach old pages. Which variant it is follows from the seed and the page.
+- What brought the alarm is a guess from what you saw: a sign, or else the first time in this turn or the one before that they saw someone, someone attacked or something blew up. Without any of these it says that nobody knows.
+- The ways are one hex for each turn, so a line can cross a wall that he walked round. All steps would be more true, but five times as much to save and a tangle to look at.
+- The drawing is made of the level's own pictures, an eighth of their size, while the page is open already: at most two parts are read at a time, and what stays is one picture of about 3 MB. It goes with the page. Extra small pictures in the game were the other way, but they have to be drawn again with every level.
+- The houses have their names in the same file, and what you did in each mission too. A test says so when one is missing.
+
+**Not tested:** how long the drawing takes on the tablet, and whether anyone reads it after the second mission. If not, drop it, as the idea says.
+
+**Consequences:** a saved mission has one field more, `diary`, and an entry of the history too. Older saves can still be read, so `Mission.VERSION` stays. Such a mission is written down from where it goes on, and never claims that nobody saw you.

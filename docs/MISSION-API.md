@@ -121,7 +121,7 @@ New rules add new kinds, so skip a kind you don't know.
 
 ## Save
 
-`to_dict()` is fit for JSON, `Mission.from_dict(JSON.parse_string(text))` goes on exactly the same. The seed is text in it, because JSON has no large whole numbers.
+`to_dict()` is fit for JSON, `Mission.from_dict(JSON.parse_string(text))` goes on exactly the same. The seed is text in it, because JSON has no large whole numbers. `diary` is what the campaign keeps of it (`Diary`, in `game/sim/campaign/`): it reads the same events as the screen, and no rule reads it.
 
 ## A mission file
 
