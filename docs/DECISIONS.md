@@ -1779,7 +1779,7 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 - By day only, one sheet (0.5 MB). The bark is made up by `sounds.py`.
 
 **Measured:**
-- Is it foreseeable? 400 aimless games of up to 20 turns, in which three soldiers go to places near the dog. It smelled somebody 40 times and found a trail once. Of these 41 the screen had said 40 before. The other time the handler was alarmed already, and ran.
+- Is it foreseeable? 400 aimless games of up to 20 turns, in which three soldiers go to places near the dog. It smelled somebody 40 times and found a trail once. Of these 41 the screen had said 40 before. The other time the handler was alarmed already. In 168 more turns the screen warned of it and its handler noticed somebody in another way first, by eye or by a call. A warning for nothing never happened.
 - The quiet way from the west wins 40 of 40, in 7 turns, as it did without a dog. The one from the clay pit takes 13. In neither does the dog notice anything before the job is done.
 - 40 games each for the other ways, with and without its nose: ambush 36 and 35, open 37 and 33, only fighting 36 and 36, lying in wait 10 and 10. All within luck. Lying in wait won 21 with the patrol that walked there before, so the new round costs that, not the nose.
 - The tour: 83 draw calls, 136 MB of pictures.

@@ -532,7 +532,7 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			await _go_to([_at(e.at)] + ([who.ground] if who else []))
 			said.emit(("The dog smells %s" if e.kind == "smelled" else "The dog finds where %s walked") % screen.called(e.of))
 			if who:
-				effects.add("word", who.position - Vector2(0, 110), {"text": "Smells you" if e.kind == "smelled" else "A trail", "colour": "theirs", "size": 34})
+				effects.add("word", who.position - Vector2(0, 165), {"text": "Smells you" if e.kind == "smelled" else "A trail", "colour": "theirs", "size": 34})
 			sound.make("bark")
 			await pause(0.8)
 		"flag":
