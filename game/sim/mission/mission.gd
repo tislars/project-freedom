@@ -4,7 +4,7 @@ extends RefCounted
 ## Each action returns what happened, as events that a screen plays one after another (docs/MISSION-API.md). An action that isn't allowed returns none and changes nothing.
 ## What an action would do is worked out in Plans, and what the enemy does in Guards.
 
-const VERSION := 6  ## One more when a saved mission can no longer be read as it is.
+const VERSION := 7  ## One more when a saved mission can no longer be read as it is.
 
 var id: String  ## Its file in data/missions/.
 var name: String
