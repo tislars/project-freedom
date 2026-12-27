@@ -236,6 +236,7 @@ func _raise(m: Mission) -> void:
 		return
 	waits = false
 	_set_state(m, ALARM)
+	Coat.drop_all(m)
 	if due == 0 and not wave.is_empty() and not m.level.is_cut_off:
 		due = m.turn + wave_in - early
 	for g: Group in m.groups.values():

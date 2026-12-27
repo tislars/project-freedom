@@ -179,6 +179,8 @@ func _ask_all() -> void:
 	for who in m.soldiers:
 		if who.side != Squad.OURS or who.is_out() or who.acted and who.moved:
 			continue
+		for foe in m.soldiers:
+			said.append(m.red(foe.id, -1, who.id))  # In their coat it is another red.
 		var reach := m.reach(who.id)
 		said.append([reach.steps, m.risks(who.id), m.way_home(who.id)])
 		for action in Plans.CLOSE:

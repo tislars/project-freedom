@@ -48,7 +48,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `is_hidden(id)` | Whether one of yours is hidden, as far as you can know |
 | `way_home(id, plan)` | Whether he slips away after the enemy's next turn, as far as you can know, from where he stands or with the preview of a move: "slip", "near" (a known enemy will be too near), "again" (someone was too near him on this hex a turn ago), "seen", "friend" (one is down), or "" when nobody can now. An enemy you don't know can still keep him there |
 | `too_near()` | The hexes too near a known enemy to slip away from, for the red line. Empty when that doesn't matter |
-| `red(id, smoke = -1)` | The red of an enemy you know: `dark` (sees you in the open) and `light` (notices you), lists of hexes. Changes when it turns, moves or gets a **!** |
+| `red(id, smoke = -1, mine = -1)` | The red of an enemy you know: `dark` (sees you in the open) and `light` (notices you), lists of hexes. Changes when it turns, moves or gets a **!**. With `mine` it is the red for that one of yours: smaller when he wears the coat |
 | `nose(id)` | The hexes where the dog of an enemy you know smells you (ADR-100). Empty without a dog, and while a stone holds its attention |
 | `nose_next(id)` | The same for its way in the enemy's next turn, as its ghost shows it |
 | `trail_marks()` | Where yours walked and a dog can still follow: `id, hexes`. Empty while you know of no dog |
@@ -75,6 +75,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 **Days:** `m.day` is a `Day` (`days` in `units.json`): `id, name, words` (one sentence), `help` (all of it), `sight` (how far anyone sees at most), `keeps_tracks` and `hushes` (nobody hears who walks). `m.tracks` are those in the crops: `id` of who made it, `hexes` in the order he went, `found`. They are only yours, so you may show them all. A mission file or the result of `Setup.fill` has it as `"day": "rain"`.
 
 **Quirks:** some of yours have a `quirk` (`Quirks`, and `quirks` in `units.json`): `without` some actions of their type, other `numbers` for an action, and `hears`, `sneak` or `guns_on`. So ask `s.can(action)`, `s.actions()`, `s.sneak()` and `s.number(action, what)`, not his type. In a mission file it is `"quirk"` of a soldier. The plan of `"open"` has `turns`: 0 when it is open at once, and its event then has `now` 1.
+
+**The coat** (ADR-101): `"coat": "scout"` in a mission file says which type can take one, once. `m.coat` is "" when there is none or it was taken. The target of `coat` is the hex of a fallen enemy (`places`), of `coat_off` anything. `s.coat` says that he wears it, and then every plan, `red(id, -1, mine)` and `s.sneak()` count with it.
 
 ## Do: returns a list of events
 
@@ -112,6 +114,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `knife`, `pull`, `go`, `patch` | `id`, `target`, `from`, `at`, `facing`, `left`. `patch` also has the `strength` he has now |
 | `dragged` | `id`, `from`, `at`. An enemy who was pulled in lies there now |
 | `climb`, `trap`, `cut_down`, `fuse` | `id`, `from`, `at` (hex), `facing`, `left`. After `climb` comes a `move`, after `cut_down` an `opened`, and a fuse ends in a `blast` |
+| `coat` | `id`, `at`, `on`: 1 when he puts on the coat of who lies at `at`, 0 when it is gone, for whatever reason |
 | `trap_fires` | `at`. A tripwire goes off. Those that lie there are in `m.traps` (`hex`) |
 | `lane` | `id`, `hexes`, `facing`. It lies there until your next turn, or until he is pinned |
 | `lane_fires` | `id`, `target`, `from`, `at`. Then `pinned` |

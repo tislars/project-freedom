@@ -19,6 +19,7 @@ var groups: Dictionary = {}  ## Of the enemy: name -> Group
 var win: Dictionary = {}  ## What has to be done, from its data, see Job. Empty: nothing, and it never ends.
 var job := Job.new()  ## How far that is.
 var stray: Array = []  ## Who can join you on the way, from its data: {"name", "type", "hex", "facing"}. See Job. With "held" the enemy has him, see Setup.hold().
+var coat: String = ""  ## The type of yours that can take the coat of a fallen enemy, once, from its data. "" when there is none, or it was taken. See Coat.
 var find: Dictionary = {}  ## What lies off your way, from its data: {"kind", "hex", "where"}, and "by", who took it. See Finds.
 var left: PackedInt32Array = []  ## Yours who were down but alive when the others got away, who went down last first.
 var exits: PackedStringArray = []  ## The edges where yours can leave. Empty: all of the level.
@@ -74,6 +75,7 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 	m.setup = whole(data.get("setup", {}))
 	m.win = whole(data.get("win", {}))
 	m.stray = whole(data.get("stray", []))
+	m.coat = data.get("coat", "")
 	m.find = whole(data.get("find", {}))
 	m.is_open = data.get("open", false)
 	m.day = Day.named(data.get("day", ""))
@@ -269,14 +271,15 @@ func too_near() -> PackedInt32Array:
 	return recall(["too near"], Job.near_known.bind(self)) if job.state == "done" and Job.gets_out(self) and over == "" else PackedInt32Array()
 
 
-## The red of an enemy you know: {"dark", "light"}, lists of hexes. Empty for one you don't know. With `smoke` as it would be with a cloud on that hex.
-func red(soldier: int, smoke: int = -1) -> Dictionary:
+## The red of an enemy you know: {"dark", "light"}, lists of hexes. Empty for one you don't know. With `smoke` as it would be with a cloud on that hex, with `mine` as it is for that one of yours: in their coat he is safe from afar.
+func red(soldier: int, smoke: int = -1, mine: int = -1) -> Dictionary:
 	var s := soldiers[soldier]
 	if s.side != Squad.THEIRS or s not in known(Squad.OURS):
 		return {"dark": PackedInt32Array(), "light": PackedInt32Array()}
+	var coat := mine >= 0 and soldiers[mine].coat
 	if smoke >= 0:
-		return Smoke.with_one(self, smoke, Senses.red.bind(self, s))
-	return recall(["red", soldier], Senses.red.bind(self, s))
+		return Smoke.with_one(self, smoke, Senses.red.bind(self, s, coat))
+	return recall(["red", soldier, coat], Senses.red.bind(self, s, coat))
 
 
 ## The hexes where the dog of an enemy you know smells you. Empty for one without a dog, and while a stone holds its attention.
@@ -622,7 +625,7 @@ func give_up() -> Array[Dictionary]:
 
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
-	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "find": find.duplicate(true), "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "day": day.id, "tracks": tracks.duplicate(true), "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(),
+	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "find": find.duplicate(true), "coat": coat, "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "day": day.id, "tracks": tracks.duplicate(true), "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(),
 			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "trails": trails.duplicate(true), "smokes": smokes.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
@@ -637,6 +640,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.level_id = d.level
 	m.win = whole(d.win)
 	m.stray = whole(d.get("stray", []))
+	m.coat = d.get("coat", "")
 	m.find = whole(d.get("find", {}))  # Older saves have none, and get none halfway.
 	m.left = PackedInt32Array(d.get("left", []))  # Older saves have none.
 	m.job = Job.from_dict(d.job)
@@ -850,6 +854,7 @@ func _fall(s: Squad) -> void:
 	elif s.fallen:
 		_lose(s)
 	else:
+		Coat.drop(self, s)
 		s.fallen = true
 		s.down_till = turn + SquadType.number("rescue", "turns")
 		_say({"kind": "down", "id": s.id, "at": s.hex, "turns": SquadType.number("rescue", "turns")})

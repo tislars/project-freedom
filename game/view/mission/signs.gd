@@ -10,7 +10,7 @@ const FAR := 0.62  ## The zoom at which everything has its normal size.
 var view: LevelView
 var free := Rect2()  ## The part of the screen that no panel covers.
 var panels: Array[Rect2] = []
-var people: Array[Dictionary] = []  ## {"id", "view", "ours", "strength", "full", "sure", "may", "hidden", "mark", "hears", "pinned", "cold", "talks", "name", "way_home"}
+var people: Array[Dictionary] = []  ## {"id", "view", "ours", "strength", "full", "sure", "may", "hidden", "mark", "hears", "pinned", "cold", "talks", "name", "way_home", "coat"}
 var tags: Array[Dictionary] = []  ## {"id", "view", "text", "more", "sure", "back"}. `text` is his chance, `back` that of the enemy.
 var steps: Array[Dictionary] = []  ## Eyes on a path: {"at": place in the picture, "sees"}, or with "paw" a dog that smells him there: 1, or that will in its turn: 0
 var ghost: SoldierView
@@ -32,7 +32,7 @@ var wedges: Dictionary = {}  ## The ways to turn a lane: {"at": centimetres, "wa
 var _places: Dictionary = {}  ## id -> the place its tag had, so that it doesn't jump about.
 var _rects: Dictionary = {}  ## id -> Rect2 of its tag
 var _hint_place: int = -1
-var _marks: Dictionary = {}  ## id -> Rect2 of its ? or !
+var _marks: Dictionary = {}  ## id -> Rect2 of its ? or !, or of the coat that one of yours wears
 
 
 var pen: Ink  ## Only while drawing.
@@ -375,10 +375,13 @@ func _draw_wedge(d: int) -> void:
 
 
 func _find_mark(one: Dictionary, s: float) -> void:
-	if one.mark == "":
+	var wears: bool = one.get("coat", false)
+	if one.mark == "" and not wears:
 		return
 	var rect := body(one.view)
-	var size_ := Vector2(38, 48) * s
+	var size_ := Vector2(44, 44) * s if wears else Vector2(38, 48) * s
+	if wears and one.name != "":
+		rect.position.y -= 26 * s  # Above his name.
 	_marks[one.id] = Rect2(Vector2(rect.get_center().x - size_.x / 2, rect.position.y - 18 * s - size_.y), size_)
 
 
@@ -435,7 +438,18 @@ func _draw_signs(one: Dictionary, s: float) -> void:
 		for new in news:
 			if new.id == one.id:
 				grow = 1.0 + 1.1 * (1.0 - new.age / 0.4)
-		_draw_mark(_marks[one.id], one.mark, grow)
+		if one.get("coat", false):
+			_draw_coat(_marks[one.id], grow)
+		else:
+			_draw_mark(_marks[one.id], one.mark, grow)
+
+
+## He is still yours: their coat, in your blue.
+func _draw_coat(rect: Rect2, grow: float) -> void:
+	var r := rect.size.x / 2 * grow
+	pen.draw_circle(rect.get_center(), r, Paper.of("sheet"))
+	pen.draw_circle(rect.get_center(), r, Paper.of("ours"), false, 3.0)
+	Symbols.draw(pen, "coat", rect.get_center(), r * 1.35, Paper.of("ours"))
 
 
 func _ear(one: Dictionary, s: float) -> Vector2:

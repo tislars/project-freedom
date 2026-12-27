@@ -311,6 +311,7 @@ Scores run from 1 to 5. For effort and risk, high is bad. They are estimates. **
 - **Why it is last:** disguises are on the list of things that need a new decision. It could make sneaking pointless, and it blurs the clearest rule on the screen: red is theirs, blue is yours. Each type that can wear one needs new pictures.
 - **Fun 5 · Replay 5 · Fit 2 · Effort 5 · Risk 4**
 - **Prototype:** one soldier at Corvane's gate, with a mark above his head. **Drop it if** the coat is always the best way in.
+- **Built** at Corvane and Kestrane (ADR-101), after Lars decided that disguises may come back in this one form. It isn't the best way in at either.
 
 ### 15. He keeps looking
 
@@ -385,4 +386,4 @@ Anything that changes what is saved raises `Mission.VERSION` or `CampaignSave.VE
 1. When a guard searches for you, should he be alone, or fetch a friend?
 2. Should a second campaign start with other people, or do you want the same six back?
 3. May a victory let you choose the road, although failure was meant to be the only fork?
-4. Is the coat worth reopening the decision on disguises, or does it stay closed?
+4. Is the coat worth reopening the decision on disguises, or does it stay closed? *Answered: it goes in (ADR-101).*

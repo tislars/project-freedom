@@ -1,6 +1,6 @@
 {
   "name": "The halt", "level": "kestrane",
-  "win": {"kind": "blow_up", "place": "truck"},
+  "win": {"kind": "blow_up", "place": "truck"}, "coat": "scout",
   "briefing": "A train full of shells stands on a siding at Kestrane, high in the hills. The engine that takes it to the front comes at first light.",
   "goal": "Blow up the ammunition and get out",
   "won": "The hills throw the bang back for a minute. No train goes over Kestrane this spring.",

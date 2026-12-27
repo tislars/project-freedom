@@ -33,7 +33,7 @@ var sound := MissionSound.new()
 var playback := Playback.new()
 
 var views: Dictionary = {}  ## Soldier id -> SoldierView, of yours and every enemy you ever saw.
-var shown: Dictionary = {}  ## Soldier id -> what the screen shows of him: {"strength", "pinned", "hidden", "mark", "known"}. During playback the mission is already ahead.
+var shown: Dictionary = {}  ## Soldier id -> what the screen shows of him: {"strength", "pinned", "hidden", "coat", "mark", "known"}. During playback the mission is already ahead.
 
 var selected: int = NONE
 var action: String = "shoot"
@@ -315,7 +315,7 @@ func rest_pose(id: int) -> String:
 
 func _remember(s: Squad) -> void:
 	shown[s.id] = {"home": s.fate == "home", "down": _turns_down(s.id), "strength": s.strength, "pinned": s.pinned != Squad.FREE, "cold": s.is_cold(), "hidden": s.side == Squad.OURS and not s.is_out() and mission.is_hidden(s.id),
-			"mark": s.group.mark if s.group else "", "known": s.side == Squad.OURS or s in mission.known(Squad.OURS)}
+			"coat": s.coat, "mark": s.group.mark if s.group else "", "known": s.side == Squad.OURS or s in mission.known(Squad.OURS)}
 
 
 ## How many turns there are left to rescue him, with this one. 0 when he isn't down.
@@ -491,7 +491,7 @@ func _show_people() -> void:
 		if (now.strength > 0 or now.down > 0) and now.known and not now.home:
 			var hurt: Array = harm.get(s.id, [0, 0])
 			people.append({"id": s.id, "view": views[s.id], "ours": s.side == Squad.OURS, "strength": now.strength, "full": 0 if s.type.is_tank else s.type.strength, "sure": hurt[0], "may": hurt[1],
-					"hidden": now.hidden, "mark": now.mark, "talks": mission.knows_something(s.id), "pinned": now.pinned and not now.cold, "cold": now.cold, "hears": s.id in plan.get("hears", []), "name": s.name if s.id == selected or now.down > 0 else find.name if find.get("by", -1) == s.id else "Runner" if s.group and s.group.tells and not now.cold else "Dog" if s.type.nose > 0 and not now.cold else "", "down": now.down,
+					"hidden": now.hidden, "coat": now.coat, "mark": now.mark, "talks": mission.knows_something(s.id), "pinned": now.pinned and not now.cold, "cold": now.cold, "hears": s.id in plan.get("hears", []), "name": s.name if s.id == selected or now.down > 0 else find.name if find.get("by", -1) == s.id else "Runner" if s.group and s.group.tells and not now.cold else "Dog" if s.type.nose > 0 and not now.cold else "", "down": now.down,
 					"way_home": mission.way_home(s.id) if s.side == Squad.OURS and not busy else ""})
 		if s.side == Squad.OURS and bar.soldiers.has(s.id):
 			_show_card(s, now)
@@ -782,7 +782,7 @@ func _way_of(id: int, stops: Array) -> PackedVector2Array:
 
 
 func _add_red(id: int, dark: Dictionary, light: Dictionary, near: Dictionary = {}, smoke: int = -1) -> void:
-	var red := mission.red(id, smoke)
+	var red := mission.red(id, smoke, selected)
 	for part: Array in [[red.dark, dark], [red.light, light]]:
 		for hex: int in part[0]:
 			if near.is_empty() or near.has(hex):
@@ -1083,6 +1083,8 @@ func _show_target(s: Squad) -> void:
 	var left_behind: Array = mission.down().map(func(one_: Dictionary) -> String: return mission.soldiers[one_.id].name) if action == "leave" else []
 	var knocks := Plans.is_knock(mission, action, target, plan.from)
 	var name_: String = "Knock" if knocks else used[0] if action == "use" else "Cut" if action == "open" and plan.has("telephone") else Plans.NAMES[action]
+	if action == "coat_off":
+		name_ = "Take it off"
 	var plain: bool = plan.max == 0 and action not in ["suppress", "knock_out"]  # Nobody would ask how sure it is.
 	big.open({"chance": name_ if plain else "%d%%" % plan.chance, "damage": MissionWords.damage(plan, _puts_out(plan)) if action not in ["lane", "knock_out"] or plan.max > 0 and action != "lane" else "", "action": "FINISH HIM" if action == "knock_out" and plan.max > 0 else "" if plain else name_.to_upper(),
 			"why": brings, "noise": noise + (", if nobody sees him" if action == "knock_out" and plan.if_unseen == 1 else ""), "sure": plan.chance == 100 and not plain, "friends": friends if left_behind.is_empty() else left_behind, "hold": "%s stays behind: press and hold" % MissionWords.list(left_behind) if not left_behind.is_empty() else "Hits %s too: press and hold" % MissionWords.list(friends),
@@ -1104,6 +1106,8 @@ func _show_target(s: Squad) -> void:
 		bar.line = "He is near enough to hear what the man knows. Tap again to observe him." if plan.hears_it == 1 else "Tap again to learn his orders. Within %d hexes he also hears what the man knows." % SquadType.number("observe", "near")
 	elif action == "pull":
 		bar.line = "His body will lie where %s is. Tap again to pull him in." % s.name
+	if action == "coat":
+		bar.line = MissionWords.COAT_ON
 	if action == "rescue":
 		bar.line = "Nobody shoots at %s until your next turn, but a second time down he is lost. Tap again to rescue him." % mission.soldiers[target].name
 	_show_pair(s)
