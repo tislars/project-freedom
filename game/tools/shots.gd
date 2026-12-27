@@ -40,6 +40,9 @@ func _stop() -> void:
 	for soldier: SoldierView in _view.people.get_children():
 		_view.people.remove_child(soldier)
 		soldier.queue_free()
+	_test._soldiers.clear()
+	_test.show_people()
+	_test.map.hide()
 
 
 func _put(side: String, kind: String, x: int, y: int, facing: int, pose: String) -> void:
@@ -64,7 +67,7 @@ func _behind() -> void:
 	_put("enemy", "rifleman", 4160, 2860, 0, "fallen")
 	_put("ours", "rifleman", 3920, 2026, 3, "pinned")
 	_test._soldiers.assign(_view.people.get_children())
-	_view.on_ground.queue_redraw()
+	_test.show_people()
 	_view.open_roof("inn", true)
 	_view.zoom_to(1.0)
 	for at: Array in [["farm", 3100, 1500], ["inn", 4700, 1450], ["field", 1600, 3000]]:

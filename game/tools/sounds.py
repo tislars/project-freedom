@@ -68,7 +68,7 @@ def loop(x, seconds, cross=2.0):
 
 
 def engine(rng, seconds=1.9):
-    """A diesel that knocks and tracks that squeak, made up here: the only sound without a recording."""
+    """A diesel that knocks and tracks that squeak, made up here."""
     x = np.zeros(int((seconds + 0.3) * SR))
     knock = band(rng.normal(size=SR // 8), 70, 900) * np.exp(-np.arange(SR // 8) / SR * 38)
     clank = band(rng.normal(size=SR // 14), 1400, 4200) * np.exp(-np.arange(SR // 14) / SR * 70)
@@ -77,6 +77,36 @@ def engine(rng, seconds=1.9):
             i = int((t + rng.uniform(0, every / 7)) * SR)
             x[i:i + len(part)] += part / np.abs(part).max() * loud * rng.uniform(0.7, 1)
     return fade(x + band(rng.normal(size=len(x)), 90, 500) * 0.5, 0.25, 0.7)
+
+
+def knock(rng, low, high, fall, seconds=0.12):
+    """A short crack in this band."""
+    n = int(seconds * SR)
+    return band(rng.normal(size=n), low, high) * np.exp(-np.arange(n) / SR * fall)
+
+
+def ricochet(rng):
+    """A crack on stone, and a whine that falls away."""
+    seconds = rng.uniform(0.42, 0.55)
+    t = np.arange(int(seconds * SR)) / SR
+    high, low = rng.uniform(2700, 3300), rng.uniform(1100, 1500)
+    tone = low + (high - low) * np.exp(-t * 4.5) + 45 * np.sin(2 * np.pi * 31 * t)
+    whine = np.sin(2 * np.pi * np.cumsum(tone) / SR) * np.exp(-t * 6) * (1 + 0.4 * np.sin(2 * np.pi * 47 * t))
+    air = band(rng.normal(size=len(t)), 2000, 5000) * np.exp(-t * 9)
+    return fade(mix((0, knock(rng, 700, 7000, 80), 1), (0.012, whine, 0.42), (0.012, air, 0.12)), 0.001, 0.12)
+
+
+def fight():
+    """What you hear of a shot besides the gun, and of a walk."""
+    click = [fade(load(f, *cut), 0.001, 0.03) for f, *cut in [("clipload1.wav", 0.05), ("singlebullet1.wav", 0.12), ("clipload2.wav", 0.02), ("gun_reload_lock_or_click_sound.mp3", 0, 0.16)]]
+    for i, (a, b, c) in enumerate([(3, 1, 2), (3, 0, 2)]):  # Open, back, and shut.
+        save(f"bolt_{i + 1}", mix((0, click[a], 0.5), (0.13, click[b], 0.7), (0.27 + 0.02 * i, click[c], 1)), -17)
+    for i, (f, a) in enumerate([("hit02.mp3.flac", 0.145), ("hit26.mp3.flac", 0.15)]):
+        save(f"thud_{i + 1}", fade(band(load(f, a, a + 0.42, 0.85), 80, 2400), 0.004, 0.2))
+    for i, f in enumerate(["Fantozzi-SandL1.flac", "Fantozzi-SandR3.flac", "Fantozzi-SandL2.flac"]):
+        save(f"step_{i + 1}", fade(band(load(f), 100, 4000), 0.003, 0.08), -18)
+    for i in range(3):  # Nobody gives this one away for free, so it is made up as well.
+        save(f"ricochet_{i + 1}", ricochet(np.random.default_rng(10 + i)), -17)
 
 
 def main():
@@ -104,6 +134,7 @@ def main():
     for i, a in enumerate([0.05, 0.45, 0.85]):
         save(f"pencil_{i + 1}", fade(load("pencil_write.flac", a, a + 0.42), 0.03, 0.15))
     save("engine_1", engine(np.random.default_rng(5)), -17)
+    fight()
     save("wind_1", loop(load("wind1.wav", 3, 25), 18), -20)
 
 

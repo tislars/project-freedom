@@ -28,9 +28,21 @@ func unfolded(main: Control) -> void:
 
 func picture(name: String) -> void:
 	RenderingServer.render_loop_enabled = true
+	OS.low_processor_usage_mode = false  # Otherwise a still screen isn't drawn, and this waits for ever.
 	for i in 3:
 		await RenderingServer.frame_post_draw
+	OS.low_processor_usage_mode = true
 	tree.root.get_texture().get_image().save_png(ProjectSettings.globalize_path(out + name + ".png"))
+
+
+## How many times the screen is drawn in this time, when nobody touches it.
+func drawn_in(seconds: float) -> int:
+	RenderingServer.render_loop_enabled = true
+	await tree.create_timer(0.5).timeout  # What was still waiting to be drawn.
+	var before := Engine.get_frames_drawn()
+	await tree.create_timer(seconds).timeout
+	RenderingServer.render_loop_enabled = false
+	return Engine.get_frames_drawn() - before
 
 
 func touch(finger: int, at: Vector2, down: bool) -> void:
