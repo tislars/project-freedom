@@ -139,7 +139,7 @@ func test_after_a_victory_the_words_fit() -> void:
 			same(Setup.words(Mission.from_dict(JSON.parse_string(JSON.stringify(c.mission.to_dict())))), words, "also after loading")
 	var c := real("halden")
 	c.choose("sorrel")
-	yes("bridge is gone" in c.briefing().text and "bridge is gone" not in c.node("sorrel").text, "the ring has a reason")
+	yes("blew up the bridge" in c.briefing().text and "blew up the bridge" not in c.node("sorrel").text, "the ring has a reason")
 	yes("tank crew" in c.told("keldrow").job, "of what is further on nobody knows yet how you will come there")
 
 

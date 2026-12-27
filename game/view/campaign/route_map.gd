@@ -179,7 +179,7 @@ func _draw_signs() -> void:
 				Paper.write_on_map(pen, to + Vector2(46, -22), "Our lines", Comfort.letters(26), Paper.of("ours"))
 				pen.draw_colored_polygon(PackedVector2Array([to + Vector2(-16, 0), to + Vector2(8, -13), to + Vector2(8, 13)]), Paper.of("ours"))
 			elif ways.size() > 1 and one.state == "now":  # Only where you stand now, or the words cover each other.
-				words["if it fails" if not by_win else "either way" if next == one.failed else "if it works"] = from.lerp(to, 0.62) + (to - from).orthogonal() * 0.09 + Vector2(0, 34 if to.y > from.y else 8)
+				words["if it fails" if not by_win else "either way" if next == one.failed else "if it works"] = from.lerp(to, 0.62) + (to - from).orthogonal() * 0.09 + Vector2(0, -24 if absf(to.y - from.y) < 40 else 34 if to.y > from.y else 8)
 	for text: String in words:
 		var wide := Paper.wide(text, Comfort.letters(23))
 		pen.draw_rect(Rect2(words[text] - Vector2(wide / 2 + 3, 21 * Comfort.size()), Vector2(wide + 6, 27 * Comfort.size())), Paper.of("sheet"))

@@ -378,9 +378,29 @@ func _fork_fits(name_: String) -> void:
 			it.refresh()
 			await f.wait(0.2)
 			await hand.picture("%s-%s-%s" % [name_, from, way])
-			check(_says(it.campaign.briefing().echo[0]) and it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y and it._panel.get_global_rect().end.x <= it.size.x, "%s to %s, all of it fits: %s above %s" % [from, way, it._panel.get_global_rect(), it._bottom.get_global_rect()])
+			_fork_is_whole("%s to %s, all of it fits" % [from, way])
+			var team := it.campaign.team
+			it.campaign.team = [] as Array[Soldier]
+			for one in team:
+				it.campaign.team.append(Soldier.make(one.name, one.type))
+			it.refresh()
+			await f.wait(0.2)
+			_fork_is_whole("and when nobody is wounded")
+			var him := it.campaign.missing
+			it.campaign.missing = {}
+			it.refresh()
+			await f.wait(0.2)
+			_fork_is_whole("nor missing")
+			check(_says(it.campaign.briefing().text), "then the story is there too")
+			it.campaign.missing = him
+			it.campaign.team = team
 	it.campaign = c
 	it.refresh()
+
+
+func _fork_is_whole(what: String) -> void:
+	var it: CampaignScreen = start._screen
+	check(_says(it.campaign.briefing().echo[0]) and it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y and it._panel.get_global_rect().end.x <= it.size.x, "%s: %s above %s" % [what, it._panel.get_global_rect(), it._bottom.get_global_rect()])
 
 
 ## The fullest page there can be: two sentences of what the last mission changes, somebody held there, and three who are wounded.

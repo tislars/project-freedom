@@ -71,7 +71,7 @@ func _next_pictures() -> Array[String]:
 		for type: String in SquadType.all:
 			files.append(SoldierView.sheet("enemy" if type.begins_with("enemy_") else "ours", type.trim_prefix("enemy_"), time))
 		files.append(SoldierView.sheet("enemy", "old_hand", time))
-	return files
+	return files.filter(func(path: String) -> bool: return FileAccess.file_exists(path))  # There is no tank by night.
 
 
 func _process(_delta: float) -> void:
@@ -214,19 +214,20 @@ func _add(text: String, does: Callable, main_one: bool = false, high: float = 76
 func _show_next() -> void:
 	var page := campaign.briefing()
 	var fork := campaign.choices()
-	var extra := [page.echo, page.held, page.rest].filter(func(what: Variant) -> bool: return not what.is_empty()).size()
+	var extra := [page.echo, page.held, page.rest, fork].filter(func(what: Variant) -> bool: return not what.is_empty()).size()
 	var is_large := Comfort.is_on("larger_text")
-	var is_full := is_large and extra == 3
-	if is_full:  # Every line counts. The job is on the page to choose too.
+	var is_full := is_large and extra >= 3
+	var is_fullest := is_full and not fork.is_empty()
+	if is_full or (is_large and not fork.is_empty()):  # Every line counts. The job is on the page to choose too.
 		_box.add_theme_constant_override("separation", 8)
 	if not fork.is_empty():
-		_show_fork(fork)
-		extra += 1
+		_show_fork(fork, 21 if is_full else 23)
 	else:
 		_title(page.name, "Next, at %s" % page.place)
 		if not is_full:
 			_text(page.job, 30, Paper.bold)
-	if extra < (2 if is_large else 3):  # Not all of it fits then, and the mission tells it again.
+	var has_room: bool = extra < (2 if is_large else 3) if fork.is_empty() else extra < 3 if is_large else page.rest.is_empty()
+	if has_room:  # Not all of it fits then, and the mission tells it again.
 		_text(page.text)
 	_text_echo(page.echo, 24 if is_full else 27)
 	if fork.is_empty() or extra < 4:  # The fork says it too.
@@ -237,13 +238,13 @@ func _show_next() -> void:
 		_text("%s go." % MissionWords.list(page.proposed))
 	_push_down()
 	if not page.rest.is_empty():
-		_show_rest(page.rest)
+		_show_rest(page.rest, is_fullest)
 	if page.problem == "":
-		_add("Start" if page.fixed else "Choose who goes", _choose.bind(-1), true)
+		_add("Start" if page.fixed else "Choose who goes", _choose.bind(-1), true, Paper.TOUCH if is_fullest else 76.0)
 
 
 ## Two ways on, side by side: the job, and what it offers. The dark one is chosen, and the rest of the page is about that one.
-func _show_fork(fork: Array[Dictionary]) -> void:
+func _show_fork(fork: Array[Dictionary], high: int) -> void:
 	_text("The road forks. Which way?", 30, Paper.bold)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -259,7 +260,7 @@ func _show_fork(fork: Array[Dictionary]) -> void:
 		side.add_child(b)
 		buttons[one.name] = b
 		for line: Array in [[one.job, Paper.bold], [one.offer, Paper.plain]] + ([] if one.held.is_empty() else [["They hold %s there." % one.held.name, Paper.bold]]):
-			var words := Paper.label(line[0], 23, line[1])
+			var words := Paper.label(line[0], high, line[1])
 			words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			side.add_child(words)
 
@@ -277,8 +278,9 @@ func _text_held(held: Dictionary) -> void:
 
 
 ## Rest or march, side by side with what each costs.
-func _show_rest(rest: Dictionary) -> void:
-	_text("%s wounded. March, or rest first?" % ("One is" if rest.who.size() == 1 else "%d are" % rest.who.size()), 27, Paper.bold)
+func _show_rest(rest: Dictionary, is_full: bool = false) -> void:
+	if not is_full:
+		_text("%s wounded. March, or rest first?" % ("One is" if rest.who.size() == 1 else "%d are" % rest.who.size()), 27, Paper.bold)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	_box.add_child(row)
@@ -295,7 +297,7 @@ func _show_rest(rest: Dictionary) -> void:
 		b.pressed.connect(_rest.bind(one[2]))
 		side.add_child(b)
 		buttons[one[0]] = b
-		var words := Paper.label(one[1], 23)
+		var words := Paper.label(one[1], 21 if is_full else 23)
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		side.add_child(words)
 
