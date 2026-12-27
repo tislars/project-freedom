@@ -2052,12 +2052,12 @@ On the new seeds open missions were won 97.5% without and 96.5% with smoke, figh
 
 | Way | Middle, before and after | Slowest, before and after | Over 33 ms, before and after |
 | --- | --- | --- | --- |
-| Halden, quiet | 22.7, 10.7 | 82.9, 31.1 | 281, 0 of 1,575 |
-| Halden, ambush | 22.6, 10.7 | 60.2, 22.4 | 140, 0 of 1,104 |
-| Brannock, quiet | 32.7, 12.1 | 100.1, 26.9 | 1,249, 0 of 2,549 |
-| Brannock, ambush | 25.2, 11.3 | 122.8, 30.5 | 686, 0 of 2,465 |
+| Halden, quiet | 22.7, 11.6 | 82.9, 33.4 | 281, 1 of 1,575 |
+| Halden, ambush | 22.6, 11.5 | 60.2, 22.0 | 140, 0 of 1,104 |
+| Brannock, quiet | 32.7, 13.0 | 100.1, 31.0 | 1,249, 0 of 2,549 |
+| Brannock, ambush | 25.2, 11.7 | 122.8, 34.3 | 686, 1 of 2,465 |
 
-- **The margin is small.** A tablet that is slower than this computer can still take more than 33 ms for the slowest taps. What is left is mostly drawing the bar and the marks, not the rules.
+- **There is no margin.** Two taps are still just over 33 ms. In single runs it is mostly none to four, once ten, with a slowest of 78 ms: those are other taps each time, so mostly what else the computer did. A tablet that is slower than this computer can still take more than 33 ms for the slowest taps. What is left is mostly drawing the bar and the marks, not the rules.
 - **The same answers:** on all 119 ways in `tests/routes/`, before and after, every reach, red, preview, reason, target and chance that was asked after each step was the same, and what the screen showed too. Together 972,516 answers. Not every hex was asked after every step, but one in 27, each time others.
 - **The sheet:** drawn by a processor instead of a graphics chip, a picture took 74 to 86 ms with the sheet and 35 to 37 without. A graphics chip divides its time differently, so this only shows that it isn't free.
 
