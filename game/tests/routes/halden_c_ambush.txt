@@ -1,0 +1,33 @@
+# The first four turns of the quiet way, and then a fight. Found by the patrol workshop, number 149.
+mission halden
+seed 1
+set 2
+start north
+turn 1
+  Marek move 4,10
+  Corin move 3,9
+  Harker move 7,5
+  Vale move 8,7
+  Brandt move 6,4
+turn 2
+  Corin move 1,5
+  Corin observe Gun
+  Harker move 3,11
+  Vale move 3,10
+  Brandt move 2,10
+turn 3
+  Marek move 8,20
+  Corin move 6,17
+  Harker move 5,17
+  Vale move 4,17
+  Brandt move 3,17
+  Corin observe Street
+turn 4
+  Marek move 14,28
+  Corin move 13,28
+  Harker move 11,25
+  Vale move 9,23
+  Brandt move 9,22
+  Corin observe #12
+fight 16
+expect won

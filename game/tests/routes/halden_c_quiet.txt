@@ -1,0 +1,71 @@
+# Round the west of the village and along the south wood to the bank, while the patrols are north. Then over the bridge behind the guard's back. Nobody is touched. Found by the patrol workshop, number 149.
+mission halden
+seed 1
+set 2
+start north
+turn 1
+  Marek move 4,10
+  Corin move 3,9
+  Harker move 7,5
+  Vale move 8,7
+  Brandt move 6,4
+turn 2
+  Corin move 1,5
+  Corin observe Gun
+  Harker move 3,11
+  Vale move 3,10
+  Brandt move 2,10
+turn 3
+  Marek move 8,20
+  Corin move 6,17
+  Harker move 5,17
+  Vale move 4,17
+  Brandt move 3,17
+  Corin observe Street
+turn 4
+  Marek move 14,28
+  Corin move 13,28
+  Harker move 11,25
+  Vale move 9,23
+  Brandt move 9,22
+  Corin observe #12
+turn 5
+  Marek move 23,27
+  Corin move 25,28
+  Harker move 18,25
+  Vale move 19,24
+  Brandt move 16,23
+turn 6
+  Marek move 27,19
+  Corin move 24,27
+  Corin observe East
+  Harker move 18,28
+  Vale move 17,28
+  Brandt move 16,28
+turn 7
+  Marek move 27,17
+  Corin move 27,18
+  Harker move 26,25
+  Vale move 26,26
+  Brandt move 23,27
+  Corin observe Bridge
+turn 8
+  Marek move 34,12
+  Marek work
+  Corin move 35,14
+  Harker move 27,18
+  Vale move 27,19
+  Corin observe Bank
+turn 9
+  Corin move 37,9
+  Vale move 30,24
+  Brandt move 16,29
+  Marek move 37,8
+turn 10
+  Harker move 29,24
+  Brandt move 18,29
+  expect marks 0
+  Corin set_off
+turn 11
+expect won
+expect losses 0

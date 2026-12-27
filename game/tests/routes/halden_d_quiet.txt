@@ -1,0 +1,51 @@
+# Along the south edge to the river, over it, and to the bridge from behind, between two patrols who cross it. Nobody is touched. Found by the patrol workshop, number 107.
+mission halden
+seed 1
+set 3
+start south
+turn 1
+  Marek move 19,27
+  Vale move 14,27
+  Brandt move 15,26
+  Corin observe #12
+turn 2
+  Marek move 23,29
+  Corin move 22,29
+  Harker move 18,28
+  Vale move 18,27
+  Brandt move 19,26
+turn 3
+  Marek move 31,24
+  Corin observe Street
+  Harker move 26,27
+  Vale move 26,28
+  Brandt move 24,29
+turn 4
+  Marek move 35,16
+  Corin move 32,24
+  Harker move 34,23
+  Vale move 33,23
+  Brandt move 30,24
+  Corin observe Bridge
+turn 5
+  Marek move 34,14
+  Marek work
+  Corin move 34,17
+  Harker move 36,20
+  Vale move 34,19
+  Brandt move 35,19
+  Corin observe Bank
+turn 6
+  Corin move 35,17
+  Vale move 36,18
+  Marek move 37,14
+  expect marks 0
+  Corin set_off
+turn 7
+  Corin move 35,19
+  Corin observe Alley
+turn 8
+  Corin move 39,29
+turn 9
+expect won
+expect losses 0

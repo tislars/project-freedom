@@ -18,7 +18,7 @@ if [ "$1" = sum ]; then
 	exit
 fi
 export GAMES="${GAMES:-20}" FROM="${FROM:-1}" OUT="${OUT:-$PWD/../out/balance}"
-MAPS=${MAPS:-millbrook millbrook_b halden halden_b ostrel ostrel_b sorrel sorrel_b orrin orrin_b corvane corvane_b keldrow keldrow_b wendrel wendrel_b kestrane kestrane_b brannock brannock_b}
+MAPS=${MAPS:-millbrook millbrook_b halden halden_b halden_c halden_d ostrel ostrel_b sorrel sorrel_b orrin orrin_b corvane corvane_b keldrow keldrow_b wendrel wendrel_b kestrane kestrane_b brannock brannock_b}
 WAYS=${WAYS:-quiet ambush open wait fight}
 mkdir -p "$OUT"
 for map in $MAPS; do for way in $WAYS; do echo "$map $way"; done; done |

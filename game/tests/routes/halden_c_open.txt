@@ -1,0 +1,7 @@
+# Only fighting. Found by the patrol workshop, number 149.
+mission halden
+seed 1
+set 2
+start south
+fight 16
+expect won
