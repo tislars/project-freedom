@@ -221,7 +221,7 @@ expect losses 0
 - `held Ansel engineer` puts a missing soldier in it, with half his strength.
 - `habit pairs` has the enemy prepared for a habit: `pairs`, `old_hand`, `sooner` or `looks`. `HABIT=pairs` does the same for `balance.sh`.
 - `turn 3` ends turns until it is turn 3. After `#` and a space comes a remark.
-- **Going:** `move 9,8` goes there, `sneak 9,8` too but it is wrong if that is a walk, `towards 9,8` and `creep 9,8` go as far as they can this turn.
+- **Going:** `move 9,8` goes there, `sneak 9,8` too but it is wrong if that is a walk, `towards 9,8` and `creep 9,8` go as far as they can this turn. `careful 9,8` stops when someone new comes into view, and that isn't wrong: he may still go on with another order.
 - **Doing:** any action by the name it has in the rules: `shoot`, `suppress`, `storm`, `takedown`, `observe`, `rescue` with a soldier, `grenades`, `distract`, `charge`, `open`, `use` with a hex, `lane 9,8 0` with a direction, `work`, `leave`, and `set_off` with or without a hex.
 - **A soldier** is a name, a number as `#5`, or the hex where he is. `best` is the best chance there is. So give enemies a `name` in the mission file.
 - **`?`** in front: it is fine if this can't be done, or if the mission is over by then.

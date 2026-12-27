@@ -136,7 +136,7 @@ func _at(id: String, names: Array, replacements: int = 6, before: String = "", f
 			if fates.get(one.name) == "lost":
 				c.lost.append({"name": one.name, "type": one.type, "mission": before})
 	c.team = c.team.filter(func(one: Soldier) -> bool: return one.name in names)
-	while posmod(Odds.draw(c.seed_number, c.history.size() + 1), 2) != 0:
+	while posmod(Odds.draw(c.seed_number, c.history.size() + 1), Setup.sets(c.at)) != 0:
 		c.seed_number += 1
 	CampaignSave.erase()
 	CampaignSave.write(c)
@@ -191,7 +191,7 @@ func _left_ansel() -> Campaign:
 	c.missing = him.to_dict().merged({"mission": "millbrook", "wounded": true}, true)
 	c.taken = 1
 	c.team.erase(him)
-	while posmod(Odds.draw(c.seed_number, 2), 2) != 0:
+	while posmod(Odds.draw(c.seed_number, 2), Setup.sets(c.at)) != 0:
 		c.seed_number += 1
 	return c
 
@@ -298,7 +298,7 @@ func _begin() -> void:
 	for n in 1000:  # Chance decides which routes they walk. The written ways are for the first set of both missions.
 		seed(n)
 		var number := randi()
-		if posmod(Odds.draw(number, 1), 2) == 0 and posmod(Odds.draw(number, 2), 2) == 0:
+		if posmod(Odds.draw(number, 1), Setup.sets("millbrook")) == 0 and posmod(Odds.draw(number, 2), Setup.sets("halden")) == 0:
 			seed(n)
 			break
 	await press("Begin")
