@@ -6,7 +6,7 @@ extends Route
 ## It plans for one after the other, throws no stones and opens no wire. So where it finds nothing, there can still be a way.
 
 const AHEAD := 11  ## How many turns it looks ahead.
-const TURNS := 16  ## A quiet way that takes longer is none.
+const TURNS := 18  ## A quiet way that takes longer is none.
 const STAYS := 2  ## The third of the lists of red(), after sneaking and walking.
 const FAR := 9  ## Out of there, once they know.
 
@@ -18,6 +18,7 @@ var seen: Dictionary = {}  ## What your side saw, also in the tries before: id -
 var follows: bool = true  ## Whether the others come along, or wait where they start.
 var walks: bool = true  ## Whether they walk where nobody hears it, or only sneak.
 var scouts: bool = false  ## Whether who does the job stays behind the scout, to find out who is there.
+var is_bold: bool = false  ## Whether it takes a man sooner than it goes round him.
 var why: String = ""  ## Why it gave up.
 var strikes: int = 0  ## How many it took.
 var _bodies: Dictionary = {}  ## Whom it took: id -> the turn in which that comes out.
@@ -42,6 +43,7 @@ static func find(data_of: Callable, starts: Array, number: int, tries: int, told
 			it.follows = i % 2 == 0
 			it.walks = i % 4 < 2
 			it.scouts = i < 2
+			it.is_bold = i % 3 == 2
 			it.lines.append("start " + start)
 			var began := Time.get_ticks_msec()
 			it.play_on()
@@ -200,10 +202,10 @@ func _best_strike(worker: Squad, goals: PackedByteArray) -> Dictionary:
 	var tried := {}
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.cost < b.cost)
 	for one in all:
-		if tried.get(one.id, 0) >= 4 or one.cost >= least:
+		if tried.get(one.id, 0) >= 4 or one.cost - 4.0 >= least:
 			continue
 		tried[one.id] = tried.get(one.id, 0) + 1
-		var worth: float = _worth(_plan(worker, goals, {one.id: one.turn}), one) + one.cost
+		var worth: float = _worth(_plan(worker, goals, {one.id: one.turn}), one) + one.cost - (4.0 if is_bold else 0.0)
 		if worth < least:
 			least = worth
 			best = one
@@ -213,11 +215,11 @@ func _best_strike(worker: Squad, goals: PackedByteArray) -> Dictionary:
 ## When someone is in the way whom others would see fall: one of those others first.
 func _clear_the_view(worker: Squad, goals: PackedByteArray, all: Array[Dictionary]) -> Dictionary:
 	for id: int in _poses:
-		if all.any(func(one: Dictionary) -> bool: return one.id == id) or not _plan(worker, goals, {id: 0}).found:
+		if not _plan(worker, goals, {id: 0}).found:
 			continue
 		for one in all:
 			for k in range(one.turn, AHEAD):
-				if _sees(_poses[one.id][k][0], _poses[id][k][0].x):
+				if one.id != id and _sees(_poses[one.id][k][0], _poses[id][k][0].x):
 					return one
 	return {}
 
@@ -338,7 +340,7 @@ func _get_away() -> void:
 			if s.moved or goals[s.hex] == 1 and _is_calm(s) or not _step(s, plan.path):
 				break
 		all = all and goals[s.hex] == 1 and m.is_hidden(s.id)
-	if not is_done and (all or m.turn - _ready_turn >= 5):
+	if not is_done and (all or m.turn - _ready_turn >= 3):
 		for s in _mine():
 			for charge in m.charges:
 				var shown := m.preview(s.id, "set_off", charge.hex)

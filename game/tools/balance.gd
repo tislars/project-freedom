@@ -1,13 +1,12 @@
 extends SceneTree
 ## Plays missions or whole campaigns many times with the real rules, and prints a line of JSON for each. With "sum" and files of such lines it prints the tables. Run it with balance.sh.
-## Arguments: map, way, how many, first seed. A map is a mission, with "_b" for the second set of routes, or "campaign".
+## Arguments: map, way, how many, first seed. A map is a mission, with "_b" for the second set of routes, "_c" for the third and so on, or "campaign".
 ## Ways: "quiet", "ambush", "open" and "wait" play tests/routes/<map>_<way>.txt and let the commander finish it, "fight" is the commander alone, "camp" lets him lie in wait until he is found and then fight, "lie" lets him shoot from where he lies for the first turns. "mixed", only for a campaign, draws one of the first three for each mission.
 ## RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded, and ROAD=second takes the second way wherever the road forks after a victory.
 ## TEAM="Tove Joss Ilse Rusk Petra Quill" begins a campaign with those six, and TEAM=new with the six that aren't the usual ones.
 ## HABIT=pairs starts every mission as after that habit (Habits), and says so when it has nothing prepared for it.
 ## TUNE changes numbers of data/units.json for this run only, as in TUNE="senses.noise.2=6 types.enemy_rifleman.damage.1=4".
 
-const FOLDER := "res://tests/routes/"
 const MISSIONS := 14  ## A campaign that takes longer counts as not finished.
 
 
@@ -46,8 +45,8 @@ func _tune(change: String) -> void:
 
 
 func _mission(map: String, way: String, number: int) -> Dictionary:
-	var mission := map.trim_suffix("_b")
-	var set_number := 1 if map.ends_with("_b") else 0
+	var set_number := 0 if map[-2] != "_" else map.unicode_at(map.length() - 1) - 97
+	var mission := map if set_number == 0 else map.left(-2)
 	var text := _route(mission, set_number, way)
 	var choice := {"set": set_number}
 	if _head(text, "start") != "":
@@ -147,7 +146,7 @@ func _with_names(text: String, c: Campaign) -> String:
 
 
 func _route(mission: String, set_number: int, way: String) -> String:
-	return "" if way in ["fight", "camp", "lie"] else FileAccess.get_file_as_string(FOLDER + "%s%s_%s.txt" % [mission, "_b" if set_number == 1 else "", way])
+	return "" if way in ["fight", "camp", "lie"] else FileAccess.get_file_as_string(Route.file_of(mission, set_number, way))
 
 
 ## A word at the top of a route, "" when it isn't there.

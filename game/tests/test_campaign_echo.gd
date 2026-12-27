@@ -275,7 +275,7 @@ func test_the_quiet_ways_still_work() -> void:
 	for one: Array in all():
 		var id: String = one[3]
 		for i in Setup.sets(id):
-			var text := FileAccess.get_file_as_string("res://tests/routes/%s%s_quiet.txt" % [id, "_b" if i == 1 else ""])
+			var text := FileAccess.get_file_as_string(Route.file_of(id, i, "quiet"))
 			var head := {"seed": "1", "start": ""}
 			for line in text.split("\n"):
 				if line.get_slice(" ", 0) in head:

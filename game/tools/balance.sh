@@ -1,7 +1,7 @@
 #!/bin/sh
 # Plays every mission many times with the real rules and prints how it went, one process for each mission and way.
 # GAMES=40 is the number of games each, 20 if not given. FROM=1 is the first seed, JOBS=3 how many at once.
-# MAPS="halden halden_b" are the missions, "_b" with the second set of routes. MAPS=campaign plays whole campaigns.
+# MAPS="halden halden_b" are the missions, "_b" with the second set of routes, "_c" with the third and so on. MAPS=campaign plays whole campaigns.
 # WAYS="quiet fight": quiet, ambush, open, wait, fight for the commander alone, camp to lie in wait until found, or lie to go on lying there. For a campaign also mixed.
 # RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded, and ROAD=second takes the second way wherever the road forks after a victory.
 # TEAM="Tove Joss Ilse Rusk Petra Quill" begins a campaign with those six, TEAM=new with the six that aren't the usual ones.

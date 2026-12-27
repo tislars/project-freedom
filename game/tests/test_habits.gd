@@ -316,7 +316,7 @@ func test_the_quiet_ways_still_work() -> void:
 			for habit: String in [Habits.OLD_HAND, Habits.SOONER, Habits.LOOKS]:
 				if UNSEEN.keys().any(func(key: String) -> bool: return key.begins_with("%s %d %s" % [id, i, habit])):
 					continue
-				var text := FileAccess.get_file_as_string("res://tests/routes/%s%s_quiet.txt" % [id, "_b" if i == 1 else ""])
+				var text := FileAccess.get_file_as_string(Route.file_of(id, i, "quiet"))
 				var start := "" if "\nstart " not in text else text.get_slice("\nstart ", 1).get_slice("\n", 0)
 				var route := Route.on(Mission.from_data(filled(id, i, habit, start), 1), text)
 				same([route.problems.size(), route.won(), route.losses()], [0, true, 0], "%s %d %s: %s" % [id, i, habit, route.summary()])

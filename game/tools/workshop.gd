@@ -4,7 +4,7 @@ extends SceneTree
 ## For each it prints a line of JSON, and for a good one also the set and its ways, ready for data/missions/ and tests/routes/.
 
 const GAMES := 10
-const TRIES := 8  ## From each start, for the quiet way.
+const TRIES := 12  ## From each start, for the quiet way.
 const TURNS := 25
 
 var _id: String
