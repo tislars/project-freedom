@@ -3,7 +3,7 @@
 # GAMES=40 is the number of games each, 20 if not given. FROM=1 is the first seed, JOBS=3 how many at once.
 # MAPS="halden halden_b" are the missions, "_b" with the second set of routes. MAPS=campaign plays whole campaigns.
 # WAYS="quiet fight": quiet, ambush, open, wait, fight for the commander alone, camp to lie in wait until found, or lie to go on lying there. For a campaign also mixed.
-# RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded.
+# RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded, and ROAD=second takes the second way wherever the road forks after a victory.
 # HABIT=pairs starts every mission as after that habit: pairs, old_hand, sooner or looks.
 # TUNE="senses.noise.2=6" tries other numbers of units.json, only for this run.
 # The games are kept in out/balance/, or in OUT. "balance.sh sum FILE..." adds up files, also of several shards.

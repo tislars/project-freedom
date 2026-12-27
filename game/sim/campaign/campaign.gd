@@ -46,15 +46,39 @@ func node(id: String) -> Dictionary:
 	return {}
 
 
-## The road for the route map: {"id", "name", "place", "at" in percent, "won", "failed", "state"}. `state` is "now", "won", "failed", "ahead", or "passed" when no road leads there any more.
+## The same, with the words that fit how you came to it, or would come to it now: after a victory some missions tell another story.
+func told(id: String) -> Dictionary:
+	var which := history.rfind_custom(func(one: Dictionary) -> bool: return one.id == id)
+	return _told(id, which) if which >= 0 or id == at or choices().any(func(one: Dictionary) -> bool: return one.id == id) else node(id)
+
+
+## Where a victory leads: one mission, or more to choose from. The first is proposed. [""] is home.
+func ways(id: String) -> Array:
+	var won: Variant = node(id).won
+	return won if won is Array else [won]
+
+
+## Where the road forks after a victory, until the mission begins: {"id", "name", "place", "job", "offer", "held" (see held_there), "chosen"} for each way. Empty when there is nothing to choose.
+func choices() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	if mission or over != "" or not _after_win(-1) or ways(history[-1].id).size() < 2 or at not in ways(history[-1].id):
+		return list
+	for id: String in ways(history[-1].id):
+		var it := _told(id, -1)
+		list.append({"id": id, "name": it.name, "place": it.place, "job": it.job, "offer": it.get("offer", ""), "held": _held(id, missing), "chosen": id == at})
+	return list
+
+
+## The road for the route map: {"id", "name", "place", "at" in percent, "won" (a list, see ways), "failed", "state"}. `state` is "now", "choice" when you can go there instead, "won", "failed", "ahead", or "passed" when no road leads there any more.
 func road() -> Array[Dictionary]:
 	var ahead := {}
-	var next := [at]
+	var open := choices().map(func(one: Dictionary) -> String: return one.id)
+	var next := [at] + open
 	while not next.is_empty():
 		var id: String = next.pop_back()
 		if id != "" and not ahead.has(id) and over == "":
 			ahead[id] = true
-			next.append_array([node(id).won, node(id).failed])
+			next.append_array(ways(id) + [node(id).failed])
 	var list: Array[Dictionary] = []
 	for d: Dictionary in data.missions:
 		var state := "ahead" if ahead.has(d.id) else "passed"
@@ -63,14 +87,16 @@ func road() -> Array[Dictionary]:
 				state = "won" if one.won else "failed"
 		if d.id == at and over == "":
 			state = "now"
-		list.append({"id": d.id, "name": d.name, "place": d.place, "at": Vector2i(int(d.at[0]), int(d.at[1])), "won": d.won, "failed": d.failed, "state": state})
+		elif d.id in open:
+			state = "choice"
+		list.append({"id": d.id, "name": d.name, "place": d.place, "at": Vector2i(int(d.at[0]), int(d.at[1])), "won": ways(d.id), "failed": d.failed, "state": state})
 	return list
 
 
 ## Everything for the page before a mission: {"id", "name", "place", "job", "text", "least", "most", "fixed", "team" you can choose from (see roster), "proposed" names, "starts" to choose from (see Setup), "rest" (see rest_choice), "held" (see held_there), "echo" (sentences: what the last mission changes here, at most two), "problem" when it can't be played}.
 ## With `which` it is about one of the history, to play it another way with the soldiers you had then.
 func briefing(which: int = -1) -> Dictionary:
-	var it := node(history[which].id if which >= 0 else at)
+	var it := _told(history[which].id if which >= 0 else at, which)
 	if it.is_empty():
 		return {"problem": "The road ends here"}
 	var file := _file(it)
@@ -103,7 +129,10 @@ func rest_choice() -> Dictionary:
 ## Who of yours is held in the mission that comes next, or was in one of the history: {"name", "type", "where"}. Empty when nobody is.
 func held_there(which: int = -1) -> Dictionary:
 	var who: Dictionary = history[which].get("held", {}) if which >= 0 else missing
-	var id: String = history[which].id if which >= 0 else at
+	return _held(history[which].id if which >= 0 else at, who)
+
+
+func _held(id: String, who: Dictionary) -> Dictionary:
 	var place: Dictionary = Setup.read(_file(node(id))).get("held", {}) if not who.is_empty() and is_made(id) else {}
 	return {"name": who.name, "type": who.type, "where": place.where} if not place.is_empty() else {}
 
@@ -186,6 +215,15 @@ func diary() -> Array[Dictionary]:
 # What you can do. While a mission is going on, only the mission itself, and close() once it is over.
 
 
+## Which way you go where the road forks. You can change your mind until the mission begins. Returns whether you can go there.
+func choose(id: String) -> bool:
+	if not choices().any(func(one: Dictionary) -> bool: return one.id == id):
+		return false
+	at = id
+	rests = rests and not rest_choice().is_empty()
+	return true
+
+
 ## Rest or march. You can change your mind until the mission begins. Returns whether there was a choice.
 func rest(yes: bool) -> bool:
 	if rest_choice().is_empty():
@@ -213,7 +251,7 @@ func begin(names: Array, start: String = "", which: int = -1) -> String:
 			with.soldiers.append(d)
 			came.append(s.name)
 	var number := Odds.draw(seed_number, history.size() + 1 if which < 0 else 1000 + replays)
-	var choice := {"start": start}
+	var choice := {"start": start, "after_win": _after_win(which)}
 	for i in history.size():  # The second time they walk other routes.
 		if (i == which or (which < 0 and history[i].id == at)) and history[i].setup.has("set"):
 			choice.set = int(history[i].setup.set) + 1
@@ -302,7 +340,7 @@ func _go_on(it: Dictionary, page: Dictionary) -> void:
 				s.is_wounded = one.fate == "wounded"
 				team.append(s)
 				page.joined = s.name
-	at = it.won if page.won else it.failed
+	at = ways(it.id)[0] if page.won else it.failed
 	if at == "":
 		over = "won" if page.won else "lost"
 	elif team.size() + replacements < int(data.least):
@@ -415,14 +453,28 @@ func _prepare(filled: Dictionary, which: int, rested: bool) -> void:
 		Setup.change(filled, data.rest)
 
 
+## Whether you came to it after a victory.
+func _after_win(which: int) -> bool:
+	var before := (which if which >= 0 else history.size()) - 1
+	return before >= 0 and history[before].won
+
+
+func _told(id: String, which: int) -> Dictionary:
+	var it := node(id)
+	return it.merged(it.get("after_win", {}), true) if _after_win(which) else it
+
+
 func _echo(which: int) -> Dictionary:
 	return history[which].get("echo", {}) if which >= 0 else echo
 
 
-## What campaign.json says that the last mission does to this one. Empty when it does nothing.
+## What campaign.json says that the last mission does to this one. Empty when it does nothing. After a victory a way can have its own, under the id of where it leads.
 func _effect(which: int) -> Dictionary:
 	var it := _echo(which)
-	return node(it.from).get("echo", {}).get("won" if it.won else "failed", {}) if not it.is_empty() else {}
+	if it.is_empty():
+		return {}
+	var all: Dictionary = node(it.from).get("echo", {})
+	return all.get(history[which].id if which >= 0 else at, all.get("won", {})) if it.won else all.get("failed", {})
 
 
 ## What they learnt from the last mission, "" when this one has nothing prepared for it. Only when every set of routes has: the briefing says it, and may not tell which set it is.
