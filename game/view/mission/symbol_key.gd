@@ -2,7 +2,7 @@ class_name SymbolKey
 extends Control
 ## The page in the menu with every sign that comes without a word beside it, and what it means.
 
-const HIGH := 41.0
+const HIGH := 39.0
 const MEANS: Array[Array] = [
 	["near", "Dark blue: he sneaks there", "ours"], ["hatched", "Red lines: they see you here", "theirs"],
 	["far", "Light blue: he walks there", "ours"], ["dotted", "Red dots: they notice you here", "theirs"],
