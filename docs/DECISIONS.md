@@ -1695,3 +1695,41 @@ Chance alone makes about 10 points, so only for the open way the second road loo
 **Not tested:** how long the drawing takes on the tablet, and whether anyone reads it after the second mission. If not, drop it, as the idea says.
 
 **Consequences:** a saved mission has one field more, `diary`, and an entry of the history too. Older saves can still be read, so `Mission.VERSION` stays. Such a mission is written down from where it goes on, and never claims that nobody saw you.
+
+## ADR-093: The officer sends the reserve
+
+**Status:** Proposed
+
+**Context:** idea 7. A loud player has the alarm and the reserve to deal with, and only an engineer has an answer to it, the telephone. A target you choose yourself is another.
+
+**Decision:**
+- While an officer stands, all is as always. Without one, nobody sends the reserve: not to a sign, not to where you are in the alarm, and not through the houses. Who was on his way goes back. A mission that never had one is as before, so the other missions didn't change.
+- **The alarm still sounds and the reinforcements still come.** The pair that would look for you only goes to its place.
+- What one of the reserve notices himself he still looks at, and he shoots at who he sees. A group remembers whether it was sent.
+- Out cold counts, for as long as it lasts. So *Knock out* buys two turns.
+- The lamp and the line only say it when your side saw it. When he falls where nobody looks, the ghosts of the reserve can still betray it, as every ghost shows what a man really does next.
+- He is a type in `units.json`: as strong as a rifleman, with a pistol for 6 hexes. A cap and a short coat give him an outline of his own. Eight poses and only by day, 360 KB in the app.
+- **He takes the place of a man who was there**, in the first set of three missions: on the road at Orrin, in the gate at Wendrel, on the hill at Brannock. The second sets have none, so he isn't always there.
+- He is seldom alone: a friend sees him in 21 of 24 turns at Orrin, 18 at Wendrel and 17 at Brannock. For that his rounds at Orrin and Wendrel changed, and the guard on the road at Wendrel looks round a turn sooner.
+
+**Measured,** 40 games each on the first sets, men lost:
+
+| | Quiet | Ambush | Open | Only fighting | Lying in wait |
+| --- | --- | --- | --- | --- | --- |
+| Orrin, before | 0 | 0.7 | 1.3 | 1.1 | 2.2 |
+| Orrin, now | 0 | 0.5 | 1.2 | 1.1 | 2.2 |
+| Wendrel, before | 0 | 0.1 | 0.4 | 1.6 | 1.2 |
+| Wendrel, now | 0 | 0.1 | 0.3 | 1.7 | 1.0 |
+| Brannock, before | 0 | 1.2 | 0.7 | 1.5 | 1.8 |
+| Brannock, now | 0 | 0.8 | 0.7 | 1.0 | 1.7 |
+
+None of these goes after him on purpose. With the same man but the reserve always coming, the numbers at Orrin and Brannock are nearly the same, so what became easier there comes from his pistol and his round, not from the rule.
+
+**One way goes for him,** at Wendrel (`wendrel_officer.txt`): Corin takes him on turn 6, then the others go in loud. It loses 0.05 men in 11.1 turns. When the reserve comes anyway, the same way loses 0.7. The open way without him loses 0.3 in 7.5 turns. So he is worth it for who wants everyone home, not for who wants to be quick, and a quiet player can leave him alone. That is neither always nor never, on this one map.
+
+**Not tested:**
+- Whether taking him pays at Orrin and Brannock. No way was written for it.
+- With a habit, an echo or a rest on top. The tests on those pass, but nobody goes for him in them.
+- Whether anyone notices him, and goes for him. **Drop it if** Lars always takes him, or never.
+
+**Consequences:** Brannock's first set became half a man easier for who only fights, and it is the last mission. If that is too easy, give him a rifle's range or one man more. An officer by night needs a second sheet. Saves can still be read: a group has one field more, `sent`. But a mission that was going on keeps the men it began with.
