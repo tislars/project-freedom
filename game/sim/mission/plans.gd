@@ -80,7 +80,7 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 	elif from < 0:
 		from = s.hex
 	var result := {"problem": "", "tip": "", "from": from, "pace": s.pace, "path": PackedInt32Array([s.hex]),
-			"hidden": 0, "if_unseen": 0, "noise": [], "hears": [], "seen_by": [], "eyes": [], "watchers": [], "threats": []}
+			"hidden": 0, "if_unseen": 0, "noise": [], "hears": [], "seen_by": [], "smelled_by": PackedInt32Array(), "eyes": [], "watchers": [], "threats": []}
 	if action == "move" or from != s.hex:
 		result.merge(move(m, s, from), true)
 		if result.problem != "":
@@ -89,6 +89,8 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 		result.watchers = _watchers(m, s, result.path, result.pace)
 	var hides := _hides(m, s, from, true)
 	result.hidden = 1 if hides else 0
+	if result.path.size() > 1:
+		result.smelled_by = Nose.at(m, s, from)
 	if action != "move":
 		result.merge(of(m, s, action, target, from), true)
 		result.erase("stage")
@@ -99,6 +101,7 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 		result.watchers = result.watchers + _watchers(m, s, step, pace)
 		result.hidden = 1 if hides and result.eyes.is_empty() else 0
 		from = target
+		result.smelled_by = Nose.at(m, s, from)
 	if result.problem == "" and (Works.breaks_telephone(m, target) if action in ["grenades", "charge", "trap", "fuse"] else Works.set_off_breaks(m, s, target) if action == "set_off" else action == "open" and Works.is_telephone(m, from, target)):
 		result.telephone = 1
 	var attacks := action in ATTACKS
@@ -128,7 +131,7 @@ static func _hides(m: Mission, s: Squad, hex: int, known_only: bool) -> bool:
 
 ## What a preview can't promise, see Mission.risks.
 static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
-	var found := {"lost": PackedInt32Array(), "near": PackedInt32Array(), "later": PackedInt32Array()}
+	var found := {"lost": PackedInt32Array(), "near": PackedInt32Array(), "later": PackedInt32Array(), "smells": PackedInt32Array(), "trail": PackedInt32Array()}
 	if m.is_open or s.side != Squad.OURS or s.is_out() or (s.exposed and plan.is_empty()):
 		return found
 	var path: PackedInt32Array = plan.get("path", PackedInt32Array([s.hex]))
@@ -142,7 +145,10 @@ static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
 				found.near.append(last.id)  # He may have turned since.
 	if plan.get("hidden", 1 if m.is_hidden(s.id) else 0) == 0:
 		return found  # Then that is what you are told.
-	var warned: Array = plan.get("hears", []) + plan.get("eyes", []).map(func(eye: Dictionary) -> int: return eye.id)
+	var warned: Array = Array(plan.get("smelled_by", PackedInt32Array())) + plan.get("hears", []) + plan.get("eyes", []).map(func(eye: Dictionary) -> int: return eye.id)
+	var dogs := Nose.coming(m, s, path, path.size() > 1 and plan.get("pace", "") == "walk", warned)
+	found.smells = dogs.him
+	found.trail = dogs.trail
 	for next in m.ghosts():
 		if next.id in warned:
 			continue  # It won't do what its ghost shows.
@@ -162,6 +168,8 @@ static func _turned(m: Mission, s: Squad, hex: int, pace: String, eyes: Array[Di
 	var places := {}
 	for eye in eyes:
 		places[m.soldiers[eye.id].group] = eye.at
+	for id in Nose.at(m, s, hex):
+		places[m.soldiers[id].group] = hex
 	for other in m.foes(s):
 		if Senses.hears(m, other, int(SquadType.data.moving[pace].noise), hex):
 			places[other.group] = hex

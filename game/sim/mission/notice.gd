@@ -4,9 +4,9 @@ extends RefCounted
 ## What a sense makes of someone is in Senses. A group reacts when an action is over, see settle().
 
 
-## Whether an enemy is in view of any of yours. A tank is heard from everywhere.
+## Whether an enemy is in view of any of yours. A tank and a dog are heard from everywhere.
 static func _is_in_view(m: Mission, s: Squad) -> bool:
-	return m.is_open or s.type.is_tank or m.soldiers.any(func(o: Squad) -> bool: return o.side == Squad.OURS and not o.is_out() and m.sees(o.hex, s.hex, s.is_low()))
+	return m.is_open or s.type.is_tank or s.type.nose > 0 or m.soldiers.any(func(o: Squad) -> bool: return o.side == Squad.OURS and not o.is_out() and m.sees(o.hex, s.hex, s.is_low()))
 
 
 ## Takes in an enemy that is in view. True when you never saw it before.
@@ -41,6 +41,7 @@ static func sense(m: Mission, watcher: Squad, react: bool = true) -> void:
 	for s in m.soldiers:
 		if s.side == Squad.OURS and not s.is_out():
 			perceive(m, watcher, s)
+	Nose.sniff(m, watcher)
 	_find_cold(m, watcher)
 	if m.alarm:
 		_find_bodies(m, watcher)
@@ -141,9 +142,12 @@ static func say_mark(m: Mission, g: Group) -> void:
 ## After an action: who noticed something reacts, and turns to it. A tank turns in its own turn.
 static func settle(m: Mission) -> void:
 	for g: Group in m._noticed:
+		if m._scents.has(g):
+			m._say(m._scents[g])
 		suspect(m, g, m._noticed[g], m._saw.has(g))
 	m._noticed = {}
 	m._saw = {}
+	m._scents = {}
 	for g: Group in m._turning:
 		for s in m.soldiers:
 			if s.group == g and not s.is_out() and not s.type.is_tank:
@@ -200,4 +204,5 @@ static func noise(m: Mission, noise: int, at: int, by: Squad, lures: bool = fals
 		else:
 			suspect(m, other.group, at, false, lures)
 			if lures:
+				other.lured = m.turn
 				m._turning[other.group] = true
