@@ -139,7 +139,9 @@ func _read(line: String) -> void:
 			_expect(words.slice(1))
 		"ask":
 			_ask(words)
-		"wait", "fight":  # The commander takes over for some turns.
+		"wait", "fight", "fetch":  # The commander takes over for some turns. With "fetch" he goes for what lies off his way first.
+			var fetched := Commander.fetches
+			Commander.fetches = fetched or words[0] == "fetch"
 			for i in words[1].to_int():
 				for s in Commander.order(m):
 					if m.over == "" and not s.is_out():
@@ -150,6 +152,7 @@ func _read(line: String) -> void:
 						_note(events)
 				if m.over == "":
 					_end_turn()
+			Commander.fetches = fetched
 		_:
 			var may_fail := words[0] == "?"
 			if m.over != "":
@@ -256,6 +259,8 @@ func _expect(words: PackedStringArray) -> void:
 			got = str(losses())
 		"turns":  # At most.
 			got = words[1] if m.turn <= words[1].to_int() else str(m.turn)
+		"find":
+			got = Finds.state(m)
 		"job":
 			got = m.job.state if m.job.state != "" else "open"
 		_:
@@ -288,6 +293,9 @@ func _head() -> void:
 	story.append("== Turn %d%s" % [m.turn, "" if m.alarm == null else ", %s, signs %d%s" % [m.alarm.state, m.alarm.signs, ", reinforcements on turn %d" % m.alarm.due if m.alarm.due >= m.turn else ""]])
 	for d: Dictionary in m.objective().get("stray", []):
 		story.append("  %s %s at %s" % [d.name, "is held" if d.has("held") else "waits", _at(d.hex)])
+	if not m.find.is_empty():
+		var it := m.loose_end()
+		story.append("  %s at %s: %s" % [it.name, _at(it.hex), it.state])
 	for s in m.soldiers:
 		if s.is_there() and s.side == Squad.OURS:
 			story.append("  %-8s %-8s %2d %s" % [s.name, _at(s.hex), s.strength, "down" if s.is_down() else ("hidden" if Senses.is_hidden(m, s, s.hex, true, true, false) else ("exposed" if s.exposed else "in their red"))])
@@ -383,7 +391,7 @@ func _note(events: Array[Dictionary]) -> void:
 			"down":
 				downs += 1
 				story.append("     %s is down" % _who(e.id))
-			"pinned", "out", "exposed", "hidden", "home", "freed", "ready", "call", "rescued", "too_near":
+			"pinned", "out", "exposed", "hidden", "home", "freed", "ready", "call", "rescued", "too_near", "took":
 				story.append("     %s: %s" % [_who(e.get("target", e.id)), e.kind])
 			"suppress", "storm", "takedown", "pull", "dragged", "knock_out", "cold", "woke", "grenade", "smoke", "stone", "lane_fires", "blast", "work", "lane", "bell":
 				if e.get("id", -1) < 0 or m.soldiers[e.id].side == Squad.THEIRS or story.is_empty() or not story[-1].begins_with("  " + m.soldiers[e.id].name):

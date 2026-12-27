@@ -351,6 +351,13 @@ In this order: is the alarm still on · calls · reports · reinforcements arriv
 - Leaving is an action, on a hex of the edge.
 - **Leaving is always possible** over a marked edge, for the rest of the mission. If everyone leaves and the job isn't done, the mission has failed. So it has when nobody comes home, or when so many are lost that the job is no longer possible. The others can then still walk off.
 - **Someone may wait on the way.** A lost soldier joins as soon as one of yours stands next to him, and can move and act at once. Bring him home and he stays with your task force.
+- **Something may lie off your way** (loose ends). At most one thing in a mission, always near an enemy, and never needed for the job. The briefing and the map say where it lies. Whoever stands on it takes it along, without an action. It is only yours when he gets home, also from a mission that failed. If he is lost, so is what he carried. Who is hidden slips away once the job is done, so go for it before that.
+
+| Where | What | Good for |
+| --- | --- | --- |
+| Orrin, in the ferry house beside the reserve | A crate of grenades | Each rifleman has one more in the next mission |
+| Wendrel, at the far end of the barn where the reserve waits | A medical chest | Makes one wounded soldier well, see section 9 |
+
 - **You may not know where.** If the job can be in more than one place, you learn which by observing the enemy who knows, or by going there.
 - **Who stays behind is lost.** So the last question is often: go back for Corin, or not?
 
@@ -440,6 +447,7 @@ Won: you choose between the two ways. Failed: you take the lower one. Ten missio
 - **Another kind of day.** After an ordinary day the next mission has one chance in two of rain or fog, never after another such day, so about three in ten. The page before it says so before you choose who goes, and where the road forks each way says it. It is known from the start of the campaign, so nothing you do changes it.
   - Rain only where crops grow. Fog only by day: at night it would only take away what *you* see. Neither at the mill, at Halden and at Kestrane.
   - *Play another way* has the day it had. Missions played on their own are always on an ordinary day.
+- **What you found.** What a soldier brought home (section 8) counts for the next mission, whichever way you go. *Grenades* go to each rifleman by themselves. *The medical chest* you give to one wounded soldier, and until the mission begins you can change your mind. Then he is well for good. It is only used when he goes along, and otherwise stays. When everyone rests, nobody needs it. It adds up with an echo, a habit and a rest. *Play another way* has nothing to find, and gives what you had then.
 - **They learn.** After a mission you won, the enemy prepares for what you did most in it. It is one change, for the next mission only, and the briefing says it in one sentence. After a failure they change nothing.
 
   | What you did most | Counts from | What they do in the next mission |

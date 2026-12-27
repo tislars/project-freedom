@@ -117,25 +117,46 @@ func _on_the_road() -> void:
 		await f.wait(0.3)
 
 
-## The fullest page there can be, with the day on it, also in large letters.
+## Every page there can be with the day on it, up to the fullest: a find or the chest, an echo with a habit, someone missing and three wounded. Also in large letters.
 func _fits() -> void:
 	for large: bool in [false, true]:
 		Comfort.turn("larger_text", large)
-		await _at("wendrel", "fog", "keldrow")
-		var it: CampaignScreen = start._screen
-		it.campaign.echo = {"from": "keldrow", "won": true, "habit": Habits.OLD_HAND}
 		var name_ := "full-large" if large else "full"
-		for hurt: bool in [false, true]:
-			if hurt:
-				it.campaign.missing = Soldier.make("Tully", "rifleman").to_dict().merged({"mission": "keldrow"})
-				for i in 3:
+		for one: Array in [["orrin", "rain", "sorrel"], ["orrin", "fog", "sorrel"], ["wendrel", "rain", "keldrow"], ["wendrel", "fog", "keldrow"], ["brannock", "rain", "wendrel"], ["brannock", "fog", "wendrel"]]:
+			await _at(one[0], one[1], one[2])
+			var it: CampaignScreen = start._screen
+			var c := it.campaign.to_dict()
+			var story := Campaign.story.duplicate(true)
+			for echo: Dictionary in Campaign.from_dict(c, story).node(one[2]).echo.values():
+				echo.text += "\n" + Habits.words(Habits.OLD_HAND)  # The longest habit.
+			for full in 16 if one[0] == "brannock" else 8:  # The chest comes from Wendrel, so there it is.
+				it.campaign = Campaign.from_dict(c, story)
+				if full & 1:
+					it.campaign.echo = {"from": one[2], "won": full & 2 == 0, "habit": ""}
+				if full & 2:
+					it.campaign.missing = Soldier.make("Tully", "rifleman").to_dict().merged({"mission": one[2]})
+				for i in 3 if full & 4 else 0:
 					it.campaign.team[i].is_wounded = true
-			it.refresh()
-			await f.wait(0.2)
-			await hand.picture(name_ + ("-hurt" if hurt else ""))
-			check(it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y and it.find_children("*", "Label", true, false).any(func(one: Label) -> bool: return "Fog" in one.text), "it fits and says fog: %s above %s" % [it._panel.get_global_rect(), it._bottom.get_global_rect()])
+				it.campaign.finds.assign(["chest"] if full & 8 else [])
+				it.refresh()
+				await f.wait(0.1)
+				var what := "%s in the %s, %s%s%s%s%s" % [one[0], one[1], name_, ", echo" if full & 1 else "", ", missing" if full & 2 else "", ", wounded" if full & 4 else "", ", chest" if full & 8 else ""]
+				_is_whole(what, one[1])
+				if full in [7, 15] and one[1] == "rain":
+					await hand.picture("%s-%s-%s-%d" % [name_, one[0], one[1], full])
+				await way.press("Choose who goes")
+				_is_whole(what + ", who goes", one[1])
+				if full == 15 and one[1] == "rain":
+					await hand.picture("%s-%s-%s-choose" % [name_, one[0], one[1]])
+				await way.press("Back")
 		await _at_the_fork(name_)
 	Comfort.turn("larger_text", false)
+
+
+func _is_whole(what: String, day: String) -> void:
+	var it: CampaignScreen = start._screen
+	var said := it.find_children("*", "Label", true, false).any(func(one: Label) -> bool: return Day.named(day).name in one.text)
+	check(said and it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y and it._panel.get_global_rect().end.x <= it.size.x, "%s: %s%s above %s" % [what, "" if said else "NO DAY ", it._panel.get_global_rect(), it._bottom.get_global_rect()])
 
 
 ## Where the road forks each way says what day it is there.

@@ -37,6 +37,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `told()` | Enemies you only heard of: `id, hex, inside` (the house, or -1). They are in `remembered()` and have `orders()` too. Not any more once you see them, nor the reserve once it goes looking. In a mission that starts suspicious it still waits |
 | `risks(id, plan = {})` | What may go wrong that a preview doesn't promise: `lost`, ids of enemies you lost sight of who were looking at his way, `near`, ids of those who looked elsewhere but were last seen within 4 hexes of where he ends, and `later`, ids of those whose ghost comes to see him, `smells`, ids of those whose dog comes to smell him, `trail`, of those whose dog only comes to find his trail, and `tracked`, ids of those who will see his track in the crops. Without a plan it is about where he stands |
 | `remembered()` | Enemies you saw before and don't see now: `id, hex, facing, turn` of the last time |
+| `loose_end()` | What lies off your way: `kind, name, hex, state` ("there", "carried", "home", "lost") and `by`: the id of who has it, or -1. Empty when the mission has nothing |
 | `objective()` | What has to be done: `kind`, `state` ("", "done", "failed"), `hexes` it is about, `get_out` 1 if everyone has to leave after it, `exits` (hexes where they can). And `count, over` (break_out), `ready` 1 when the big charge lies there (blow_up), `held`, who can be freed: `name, type, hex, facing` (free). With `unsure` 1 you don't know yet at which place it is, and `hexes` has them all, and `held` is empty. `stray`, only while there is someone: who can join you on the way, the same as `held`, and with `held` 1 when the enemy has him |
 | `lamp()` | The lamp, empty in a mission without alarm. `state` "quiet", "suspicious" or "alarm", `signs` of `signs_most`, `report`: your turns until they all report, 0 at the end of this one, -1 when you don't know. In the alarm `unseen` of `unseen_most` turns. `wave`: your turns until the reinforcements come, -1 when none do. `from`: the sides of the map they come from, of "north", "east", "south" and "west", empty until they are called. `cut` 1 when their telephone is dead and nobody called them before. `flag`: the hex where they think you are, or -1. `searches` 1 while they still search houses after the alarm. `stands` 1 when your side knows that no officer sends the reserve any more |
 | `is_searched(hex)` | Whether he would be in a house that they search, near the flag or where that was. Not whether they have been there |
@@ -103,6 +104,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `ready` | `id`, `at`. The big charge lies there, anyone can set it off |
 | `job` | `state` "done" or "failed", when there is still a way out to go. Otherwise `end` follows at once |
 | `freed` | `id` of a new soldier of yours, `at`, `name`. Who was held, or was lost and joins you |
+| `took` | `id` of who takes along what lies `at` that hex, and `find`: its kind |
 | `slipped` | `id` of who talks, `about`: ids of whom he told of, `hexes`: where they are now. Empty if none of them still stands |
 | `learned` | `place`, `hexes`: now you know where the job is |
 | `home` | `id`, `at`, `how`: "edge", he walked off, "slip", he slipped away, or "carried": he was down, the job is done and no enemy is left. Nobody slips away while a friend can still be rescued. He is `is_out()` now |
@@ -161,6 +163,7 @@ For the screen it also has `briefing` (the job in one sentence), `goal` (the sam
 
 - `"among": ["upper", "lower"]` in `win`: `place` is one of these, and the player doesn't know which. He learns it when one of his observes an enemy with `"tells": true`, or stands on one of the places. A set of routes can have its own `win`, so each set has it somewhere else.
 - `"stray": [{"name", "type", "hex", "facing"}]`: soldiers on the way who join as soon as one of yours stands next to them, and can move and act at once. They count for `break_out`. `"strength"` if that isn't full.
+- `"find": {"kind", "hex", "where"}`: something to take along, the same in every set of routes, because the briefing tells it. `kind` is one of `finds` in `units.json`. Put it near an enemy, and not on the way to the job. `"more": {"grenades": 1}` of a soldier gives him more of what he has already. The campaign adds that.
 - `"held": {"hex", "facing", "where"}`, and in each set of routes a `"guard"`, an enemy: the place for a soldier who is missing (design, section 9). `Mission.start(id, seed, choice, held)` puts him there with that guard, as a `stray`. Without somebody missing it changes nothing. The place is the same in every set, because the briefing tells it. A mission without it is skipped. The guard may not see the place all the time, or nobody can get there.
 - `"get_out": true`: after the job everyone still has to get out, by an edge or by slipping away. That is so for the last three unless it says `false`, and not for the first two unless it says `true`.
 - `"exits": ["west"]`: the edges of the level where they can leave. Without it: all of them.
@@ -229,7 +232,8 @@ expect losses 0
 - **Doing:** any action by the name it has in the rules: `shoot`, `suppress`, `storm`, `takedown`, `observe`, `rescue` with a soldier, `grenades`, `distract`, `charge`, `open`, `use` with a hex, `lane 9,8 0` with a direction, `work`, `leave`, and `set_off` with or without a hex.
 - **A soldier** is a name, a number as `#5`, or the hex where he is. `best` is the best chance there is. So give enemies a `name` in the mission file.
 - **`?`** in front: it is fine if this can't be done, or if the mission is over by then.
-- **`expect`**: `won`, `lost`, `going`, `alarm quiet`, `marks 0`, `losses 0`, `turns 8` (at most), `job done`, or of a soldier `hidden`, `exposed`, `standing`, `out`, `down`, `home`, `unaware`, `?`, `!` or his hex.
+- `fetch 14` is as `fight 14`, but who is nearest goes for what lies there first. `FIND=1` does the same for `balance.sh`.
+- **`expect`**: `find there` (or `carried`, `home`, `lost`), `won`, `lost`, `going`, `alarm quiet`, `marks 0`, `losses 0`, `turns 8` (at most), `job done`, or of a soldier `hidden`, `exposed`, `standing`, `out`, `down`, `home`, `unaware`, `?`, `!` or his hex.
 - `fight 5`: for at most 5 turns a simple commander plays, who knows only what your side knows and does the job if he can. `wait 5`: he only waits, and takes loners in silence.
 
 `game/tools/route.sh halden_quiet maps` tells the whole story, with a map in letters for each turn. Also what your side doesn't know, because it is for making missions. `seed=8` tries another seed, `seeds=20` gives one line for each of 20.

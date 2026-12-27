@@ -175,7 +175,7 @@ func _guess(step: Array) -> float:
 			return 1.0
 		"work", "lamp", "lit", "charge", "trap", "fuse", "open", "observe", "knife", "job", "wave", "alarm", "blast":
 			return 0.7
-		"sign", "ready", "opened", "freed", "learned", "slipped", "call", "report", "home", "too_near", "track", "go", "climb", "cut_down", "trap_fires", "smoke_lifts":
+		"sign", "ready", "opened", "freed", "took", "learned", "slipped", "call", "report", "home", "too_near", "track", "go", "climb", "cut_down", "trap_fires", "smoke_lifts":
 			return 0.45
 		"hurt", "out", "end", "down", "dragged":
 			return 0.45
@@ -520,6 +520,15 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			sound.make("paper")
 			changed.emit()
 			await pause(0.5)
+		"took":
+			await _go_to([_at(e.at)])
+			var find: String = Finds.all[e.find].name
+			said.emit("%s takes the %s along. It is ours when he gets home" % [screen.called(e.id, true), find.to_lower()])
+			effects.add("word", _breast(e.at, 170.0), {"text": find, "colour": "ours"})
+			sound.make("paper")
+			screen.show_things()
+			changed.emit()
+			await pause(0.6)
 		"home":
 			await _home_(e, who)
 		"too_near":
