@@ -14,12 +14,12 @@ static func smells(m: Mission, s: Squad, hex: int, at: int = -1) -> bool:
 	return m.level.distance(at, hex) <= s.type.nose and m.level.clear(at, hex)
 
 
-## Every hex that it smells now.
+## Every hex that it smells now, also where nobody can stand, so its line on the ground has no holes.
 static func hexes(m: Mission, s: Squad) -> PackedInt32Array:
 	var list := PackedInt32Array()
 	if s.type.nose > 0:
 		for hex in m.level.count:
-			if hex != s.hex and m.level.can_stand(hex) and smells(m, s, hex):
+			if smells(m, s, hex):
 				list.append(hex)
 	return list
 
@@ -32,7 +32,7 @@ static func next(m: Mission, s: Squad) -> PackedInt32Array:
 	for one in m.ghosts():
 		if one.id == s.id:
 			for hex in m.level.count:
-				if m.level.can_stand(hex) and Array(one.path).any(func(from: int) -> bool: return m.level.distance(from, hex) <= s.type.nose and m.level.clear(from, hex)):
+				if Array(one.path).any(func(from: int) -> bool: return m.level.distance(from, hex) <= s.type.nose and m.level.clear(from, hex)):
 					list.append(hex)
 	return list
 

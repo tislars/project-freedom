@@ -26,11 +26,10 @@ turn 10
 turn 11
   Corin sneak 15,20 ; takedown Door
 turn 12
-  Corin sneak 14,19
+  Corin sneak 13,19
 turn 13
-  Corin sneak 15,20
-  Merrick sneak 14,20
-  Tess sneak 13,20
 turn 14
+  Tess sneak 13,20
+turn 15
 expect won
 expect losses 0

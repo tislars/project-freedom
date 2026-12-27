@@ -141,9 +141,9 @@ func _nose(line: PackedVector2Array, later: bool) -> void:
 	pen.draw_multiline(points, Paper.of("sheet", 0.8), 9.0 if later else 12.0)
 	pen.draw_multiline(points, Paper.of("theirs", 0.8 if later else 1.0), 4.0 if later else 6.0)
 	if not later:
-		pen.draw_circle(low, 21.0, Paper.of("sheet"))
-		pen.draw_circle(low, 21.0, Paper.of("theirs"), false, 3.0)
-		Symbols.draw(pen, "paw", low, 28.0, Paper.of("theirs"))
+		pen.draw_circle(low, 27.0, Paper.of("sheet"))
+		pen.draw_circle(low, 27.0, Paper.of("theirs"), false, 3.0)
+		Symbols.draw(pen, "paw", low, 36.0, Paper.of("theirs"))
 
 
 ## Footprints, left and right in turn.

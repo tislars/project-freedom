@@ -190,7 +190,7 @@ func play_dog() -> void:
 	check(s.studied == dog.id and s.bar.line == MissionWords.DOG.format({"far": 3}), "a tap on it says what it does: " + s.bar.line)
 	await picture("dog-2-tapped")
 	s._forget()
-	await follow(file, 3)
+	await follow(file, 2)
 	var corin := f.called("Corin")
 	await choose(corin)
 	await f.show(dog.hex)
