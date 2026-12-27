@@ -378,6 +378,20 @@ func test_it_ends_badly_with_fewer_than_three() -> void:
 	same(c.can_call().size(), 0, "it is over")
 
 
+## A campaign of before Halden had more than two sets goes on, and what is new comes in its turn.
+func test_another_way_after_an_older_save() -> void:
+	var c := fresh()
+	play(c, true)
+	play(c, true)
+	for was: int in Setup.sets("halden"):
+		var data: Dictionary = JSON.parse_string(JSON.stringify(c.to_dict()))
+		data.history[1].setup.set = was
+		var older := Campaign.from_dict(data)
+		older.begin(["Corin", "Vale", "Marek"], "road", 1)
+		same(older.mission.setup.set, (was + 1) % Setup.sets("halden"), "after set %d" % was)
+		same(Mission.from_dict(JSON.parse_string(JSON.stringify(older.mission.to_dict()))).setup, older.mission.setup, "and it is saved")
+
+
 func test_play_another_way_changes_nothing() -> void:
 	var c := fresh()
 	play(c, true)
@@ -388,7 +402,7 @@ func test_play_another_way_changes_nothing() -> void:
 	var page := c.briefing(1)
 	same([page.id, page.team.size(), page.team[0].name], ["halden", 6, "Corin"], "with the soldiers of then")
 	same(c.begin(["Corin", "Harker", "Ansel"], "field", 1), "", "others may go this time")
-	same([c.mission.setup, c.again], [{"start": "field", "set": 1 - routes}, 1], "against the other routes")
+	same([c.mission.setup, c.again], [{"start": "field", "set": (routes + 1) % Setup.sets("halden")}, 1], "against the other routes")
 	var first := c.mission.seed_number
 	var result := end(c, false, {"Harker": "lost"})
 	same([result.again, result.soldiers[1].fate, result.next], [true, "lost", "ostrel"], "what came of it")

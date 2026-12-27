@@ -222,13 +222,13 @@ expect won
 expect losses 0
 ```
 
-- `start north` and `set 1` under `mission` choose how it begins. The routes against the second set of Halden are called `halden_b_quiet` and so on.
+- `start north` and `set 1` under `mission` choose how it begins. The routes against the second set of Halden are called `halden_b_quiet` and so on, against the third `halden_c_quiet`.
 - `skill Corin pull` under `mission` gives a soldier a skill, as a veteran in the campaign has.
 - `held Ansel engineer` puts a missing soldier in it, with half his strength.
 - `habit pairs` has the enemy prepared for a habit: `pairs`, `old_hand`, `sooner` or `looks`. `HABIT=pairs` does the same for `balance.sh`.
 - `day rain` or `day fog` under `mission` is the kind of day. `route.sh` also takes `day=fog`, and `DAY=fog` does it for `balance.sh`.
 - `turn 3` ends turns until it is turn 3. After `#` and a space comes a remark.
-- **Going:** `move 9,8` goes there, `sneak 9,8` too but it is wrong if that is a walk, `towards 9,8` and `creep 9,8` go as far as they can this turn.
+- **Going:** `move 9,8` goes there, `sneak 9,8` too but it is wrong if that is a walk, `towards 9,8` and `creep 9,8` go as far as they can this turn. `careful 9,8` stops when someone new comes into view, and that isn't wrong: he may still go on with another order.
 - **Doing:** any action by the name it has in the rules: `shoot`, `suppress`, `storm`, `takedown`, `observe`, `rescue` with a soldier, `grenades`, `distract`, `charge`, `open`, `use` with a hex, `lane 9,8 0` with a direction, `work`, `leave`, and `set_off` with or without a hex.
 - **A soldier** is a name, a number as `#5`, or the hex where he is. `best` is the best chance there is. So give enemies a `name` in the mission file.
 - **`?`** in front: it is fine if this can't be done, or if the mission is over by then.
@@ -237,5 +237,7 @@ expect losses 0
 - `fight 5`: for at most 5 turns a simple commander plays, who knows only what your side knows and does the job if he can. `wait 5`: he only waits, and takes loners in silence.
 
 `game/tools/route.sh halden_quiet maps` tells the whole story, with a map in letters for each turn. Also what your side doesn't know, because it is for making missions. `seed=8` tries another seed, `seeds=20` gives one line for each of 20.
+
+**The patrol workshop.** `game/tools/workshop.sh halden 1 10` proposes ten other sets for Halden, plays them, and prints a line for each with what is wrong. For a good one it also prints the set, for `data/missions/`, and its ways, for `tests/routes/`. The same number always gives the same set. `workshop.sh halden sets` judges the sets that are there, and `stories` at the end tells every try. It takes about a minute for each, so spread it on GitHub. It was made on Halden. On most other missions its rules reject their own sets, so there it needs work first (ADR-097). Read what it finds before you use it.
 
 **Playing by text, as a player sees it.** `game/tools/route.sh /path/to/my.txt maps known` plays a file from anywhere, and tells and draws only what your side knows. `ask Corin` lists his reach, actions and targets. `ask Corin move 9,8`, `ask Corin shoot #5` and `ask Corin takedown #5 9,8` (from there) tell what the first tap would show, and change nothing. A `T` is a tank. It also warns, as the screen does, of who comes by in the enemy's turn. Add a turn, play again, and read on: with the same seed the start stays the same.

@@ -1,0 +1,43 @@
+# Fast along the south edge and past the boathouse, over the river before the patrol on the bank comes back. Nobody is touched. Found by the patrol workshop, number 130.
+mission halden
+seed 1
+set 3
+start south
+turn 1
+  Marek move 19,25
+  Corin move 22,25
+  Harker move 15,28
+  Vale move 14,27
+  Brandt move 15,26
+  Corin observe Orchard
+turn 2
+  Marek move 26,19
+  Corin move 26,20
+  Harker move 24,27
+  Vale move 22,23
+  Brandt move 20,28
+  Corin observe #12
+turn 3
+  Marek move 32,15
+  Corin move 33,14
+  Corin observe Bridge
+  Harker move 23,27
+  Vale move 24,28
+turn 4
+  Marek move 34,15
+  Marek work
+  Corin move 33,13
+  Harker move 26,25
+  Vale move 27,24
+  Corin observe Bank
+turn 5
+  Corin move 35,8
+  Harker move 21,29
+  Vale move 20,29
+  Brandt move 19,29
+  Marek move 36,8
+  expect marks 0
+  Corin set_off
+turn 6
+expect won
+expect losses 0

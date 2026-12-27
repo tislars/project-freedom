@@ -1848,6 +1848,46 @@ So **rain gives another plan where crops lie on your way, and hardly anything el
 
 **Consequences:** a mission saves `day` and `tracks`, and an entry of the history `day`. Older saves go on, on ordinary days. Who has good ears (ADR-094) hears nobody in the rain. The mission itself knows nothing of crops as cover that is worse in the rain, so *red* doesn't show it: only the preview and *End turn* do.
 
+## ADR-097: The patrol workshop
+
+**Status:** Proposed
+
+**Context:** idea 5. Two sets of routes for each mission is thin for a second campaign, and making one by hand is slow. The idea said to drop it if fewer than 1 in 25 is worth playing.
+
+**Decision:**
+- `workshop.sh` proposes sets by number, the same men at other posts and on other rounds. It throws away what breaks the rules for a map, and plays the rest.
+- A set passes when the quiet ways of the other sets don't work in it, who only fights wins 9 of 10 from one start for 2 to 20 men in 10 games, there is a quiet way with something to do in every other turn, its first four turns and then a fight win 9 of 10, and only waiting costs more than fighting.
+- `Sneaker` looks for the quiet way, in 12 tries from each start. It decides with what your side sees, the ghosts, the orders of who was observed, and what it saw in its earlier tries, like someone who plays the mission again.
+- **Where it knows a little more than you:** whether someone out of view was disturbed, whether someone in view left his round, and where a man it took last reported. It is a tool. Nothing of it is in the game.
+- It throws no stones, opens nothing and storms nobody. So a set that it rejects can still be good.
+- Halden got two of them, so it has four. *Play another way* goes through them in turn. The tests, `balance.sh` and the tour take any number.
+
+**Measured** on Halden, three batches of about 50:
+
+| Batch | Passed | Drafts thrown away before that |
+| --- | --- | --- |
+| 1 to 50, while the tool was still being tuned | 4 of 50 | 134 |
+| 51 to 100, nothing changed | 3 of 50 | |
+| 101 to 150, with one rule more | **5 of 50** | 117 |
+
+- **So 1 in 10 of what it plays, but 1 in 33 of all drafts.** The idea didn't say which it meant. By the first it holds, by the second it doesn't.
+- The rule that came in between: somebody has to guard the job. Two of the first four passed with nobody at the bridge. The checks can't see everything, so somebody has to read what comes out.
+- Of the last 50, 13 had no quiet way that it found, 10 were too hard or too easy to fight, 10 had nothing to do for turns on end, 7 had a bad ambush, and in 5 waiting paid.
+- **It rejects both sets that were made by hand.** In the first its quiet way has idle turns, in the second it finds none. Good sets are lost that way.
+- I chose two of the five by reading them. A third, 107, was in first and came out again: who only fights lost 2.6 men in 40 games, against 0.7 and 1.0 in the two that stayed.
+
+The two sets, 40 games each, are in [the mission](missions/halden.md). They are about as hard as those made by hand.
+
+**What is weak:**
+- **All five quiet ways touch nobody.** They go round everyone. The two by hand need two or three takedowns at the right moment. A set by hand still tells more of a story.
+- The fourth is over in 5 turns when you know the way, and only waiting nearly always wins it, for 1.2 men.
+- In the third, lying in wait costs no more than the ambush (0.8 and 0.9 men).
+
+**Not tested:** any other mission, or another kind of day. Halden always has an ordinary one (ADR-096). Tried once: in rain and in fog the two quiet ways by hand still win without a loss, and the two new ones both fail. So Halden can only get such a day after a new search, and the test of the days would say so. The rules of the tool reject the sets of most of them, and those you reach after a victory also need places for what the enemy learns (ADR-089). Not played by a person, nor on a tablet.
+
+**Drop it if** Lars doesn't notice the difference, or finds the new sets emptier than the old.
+
+**Consequences:** the same seed can give another set at Halden than before. A mission that was going on keeps its men, and an older campaign goes on with the next set.
 ## ADR-098: Loose ends
 
 **Status:** Proposed

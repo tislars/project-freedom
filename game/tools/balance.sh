@@ -1,7 +1,7 @@
 #!/bin/sh
 # Plays every mission many times with the real rules and prints how it went, one process for each mission and way.
 # GAMES=40 is the number of games each, 20 if not given. FROM=1 is the first seed, JOBS=3 how many at once.
-# MAPS="halden halden_b" are the missions, "_b" with the second set of routes. MAPS=campaign plays whole campaigns.
+# MAPS="halden halden_b" are the missions, "_b" with the second set of routes, "_c" with the third and so on. MAPS=campaign plays whole campaigns.
 # WAYS="quiet fight": quiet, ambush, open, wait, fight for the commander alone, camp to lie in wait until found, or lie to go on lying there. For a campaign also mixed.
 # RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded, and ROAD=second takes the second way wherever the road forks after a victory.
 # TEAM="Tove Joss Ilse Rusk Petra Quill" begins a campaign with those six, TEAM=new with the six that aren't the usual ones.
@@ -19,7 +19,7 @@ if [ "$1" = sum ]; then
 	exit
 fi
 export GAMES="${GAMES:-20}" FROM="${FROM:-1}" OUT="${OUT:-$PWD/../out/balance}"
-MAPS=${MAPS:-millbrook millbrook_b halden halden_b ostrel ostrel_b sorrel sorrel_b orrin orrin_b corvane corvane_b keldrow keldrow_b wendrel wendrel_b kestrane kestrane_b brannock brannock_b}
+MAPS=${MAPS:-millbrook millbrook_b halden halden_b halden_c halden_d ostrel ostrel_b sorrel sorrel_b orrin orrin_b corvane corvane_b keldrow keldrow_b wendrel wendrel_b kestrane kestrane_b brannock brannock_b}
 WAYS=${WAYS:-quiet ambush open wait fight}
 mkdir -p "$OUT"
 for map in $MAPS; do for way in $WAYS; do echo "$map $way"; done; done |

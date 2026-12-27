@@ -195,6 +195,7 @@ Scores run from 1 to 5. For effort and risk, high is bad. They are estimates. **
 - **Weak spot:** the simple commander can't sneak, so a written quiet way is needed for each set, or a commander that can find one. The second is the larger job, and the more valuable one.
 - **Fun 3 · Replay 5 · Fit 5 · Effort 3 · Risk 2**
 - **Prototype:** 50 candidates for Halden, and keep the best two. **Drop it if** fewer than 1 in 25 is worth playing.
+- **Built** for Halden, two sets more (ADR-097): 5 of 50 passed, or 1 in 33 of all drafts.
 
 ### 6. Choose your road (quick win)
 
