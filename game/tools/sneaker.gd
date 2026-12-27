@@ -154,6 +154,10 @@ func _go_for_it() -> void:
 			break
 	if goals[worker.hex] == 1:
 		_work(worker)
+	if m.turn - 1 in idle and _acts == 0 and m.over == "":
+		for s in _mine():
+			if s != worker and s != hunter:
+				_go_and_look(s)
 	for s in _mine():
 		if m.over == "" and s != worker and s != hunter and not s.moved and (follows or s.can("observe")):
 			_follow(s, worker, goals, gone)
@@ -282,6 +286,23 @@ func _follow(s: Squad, worker: Squad, goals: PackedByteArray, gone: Dictionary) 
 		var way := _plan(s, near, gone)
 		if way.found:
 			_step(s, way.path)
+
+
+## After a turn without anything to do: to the nearest hex from which he can observe someone whose orders you don't know yet.
+func _go_and_look(s: Squad) -> void:
+	if s.moved or s.acted or not s.can("observe") or s.is_out():
+		return
+	for again in 3:
+		var from := _turn_of(s, PackedInt32Array([s.hex]), 0, {}, _nobody()).keys()
+		from.sort_custom(func(a: int, b: int) -> bool: return m.level.distance(a, s.hex) < m.level.distance(b, s.hex) or (m.level.distance(a, s.hex) == m.level.distance(b, s.hex) and a < b))
+		var to := -1
+		for hex: int in from:
+			if m.targets(s.id, hex, "observe").any(func(t: Dictionary) -> bool: return t.problem == ""):
+				to = hex
+				break
+		if to < 0 or to == s.hex or _step(s, PackedInt32Array([to])) or s.moved:
+			break
+	_watch_someone(s)
 
 
 ## Who has nothing to do goes where nobody will look in the next turns, if that isn't here.

@@ -80,9 +80,11 @@ func _is_a_fight(one: Dictionary, said: Dictionary, ways: Dictionary) -> void:
 	for start: String in _starts:
 		var won := 0
 		var lost := 0
+		var cost := 0
 		var good := -1
 		for number in range(1, GAMES + 1):
 			var route := _play(one, start, number, "")
+			cost += route.cost()
 			won += 1 if route.won() else 0
 			lost += route.losses()
 			if good < 0 and route.won() and route.losses() <= 1 and route.m.turn <= 12:
@@ -90,6 +92,7 @@ func _is_a_fight(one: Dictionary, said: Dictionary, ways: Dictionary) -> void:
 		said.fight[start] = [won, lost]
 		if won >= GAMES * 9 / 10 and lost >= GAMES / 5 and lost <= GAMES * 2 and good > 0 and lost < best:
 			best = lost
+			said.open_cost = cost / GAMES
 			ways.open = "mission %s\nseed %d\nset SET\nstart %s\nfight 16\nexpect won" % [_id, good, start]
 	if not ways.has("open"):
 		said.why += "only fighting: %s. " % said.fight
@@ -128,26 +131,35 @@ func _has_an_ambush(one: Dictionary, said: Dictionary, ways: Dictionary) -> void
 		struck = struck or " takedown " in line or " knock_out " in line or line == "turn 4"
 	var won := 0
 	var lost := 0
+	var cost := 0
 	var good := -1
 	for number in range(1, GAMES + 1):
 		var route := _play(one, start, number, text)
+		cost += route.cost()
 		won += 1 if route.won() else 0
 		lost += route.losses()
 		if good < 0 and route.won() and route.losses() <= 1 and route.problems.is_empty():
 			good = number
 	said.ambush = [won, lost]
+	said.ambush_cost = cost / GAMES
 	if won < GAMES * 9 / 10 or good < 0:
 		said.why += "the ambush: %s. " % [said.ambush]
 		return
 	ways.ambush = "mission %s\nseed %d\nset SET\nstart %s\n%sfight 16\nexpect won" % [_id, good, start, text]
 
 
+## Who only waits does worse than who fights or lies in ambush, on average.
 func _is_worse_to_wait(one: Dictionary, said: Dictionary, ways: Dictionary) -> void:
-	var costs := []
-	for number in range(1, 5):
-		costs.append(_play(one, _starts[0], number, "wait 9").cost())
-	said.wait = costs
-	costs.sort()
-	if costs[1] < 1000:
-		said.why += "waiting is too good: %s. " % [costs]
-	ways.wait = "mission %s\nseed 1\nset SET\nstart %s\nwait 9\nfight 14" % [_id, _starts[0]]
+	var cost := 0
+	var worst := -1
+	var number_of_worst := 1
+	for number in range(1, GAMES + 1):
+		var this := _play(one, _starts[0], number, "wait 9").cost()
+		cost += this
+		if this > worst:
+			worst = this
+			number_of_worst = number
+	said.wait_cost = cost / GAMES
+	if said.wait_cost <= maxi(said.get("open_cost", 0), said.get("ambush_cost", 0)):
+		said.why += "waiting pays more. "
+	ways.wait = "mission %s\nseed %d\nset SET\nstart %s\nwait 9\nfight 14" % [_id, number_of_worst, _starts[0]]
