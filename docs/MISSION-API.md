@@ -28,6 +28,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `touching(id, action, from = -1)` | For `"grenades"` and `"distract"`: the `places()` where an enemy you know is hit or hears it |
 | `lane_target(hex, direction)` | The target of a lane that starts on a hex. `Plans.lane_hexes(m, target)` gives its 6 hexes |
 | `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats, hidden, noise, hears, seen_by, eyes`. For `"move"` the target is the hex |
+| `pairs(id, action, target)` | Who of yours could strike another enemy in the same moment as he does this: a list of `id, action, target`. Only for `takedown`, `knock_out`, `pull` and `knife`, and only from where both stand. Someone who can do it in two ways is in it twice |
+| `preview_together(id, action, target, with)` | `with` is one of `pairs()`. `first` and `second`, a preview of each, and `seen_by`: who sees either of them fall, without the two themselves. `problem` when it can't be done |
 | `known(side)` | Who that side knows of and is still in the fight. **Draw only these enemies** |
 | `rooms(id = -1, hex = -1)` | The houses your side looks into, as if he stood on `hex` when you give one: `house`, and `unseen`, its hexes that nobody sees |
 | `within_reach(id, action)` | For `storm`, `takedown`, `knock_out` and `pull`: whom he can do it to if he moves first, and from where, enemy id -> hex |
@@ -66,7 +68,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 
 ## Do: returns a list of events
 
-`move(id, hex)`, `act(id, action, target)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm`, `takedown`, `knock_out`, `rescue` and `observe` is a soldier, of `grenades`, `distract`, `charge` and `set_off` a hex, of `open` the hex behind what is closed, of `work` and `leave` anything, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
+`move(id, hex)`, `act(id, action, target)`, `act_together(id, action, target, with)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm`, `takedown`, `knock_out`, `rescue` and `observe` is a soldier, of `grenades`, `distract`, `charge` and `set_off` a hex, of `open` the hex behind what is closed, of `work` and `leave` anything, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
 
 | `kind` | Fields |
 | --- | --- |
@@ -75,6 +77,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `shot` | `id`, `target`, `from`, `at`, `facing` of the shooter, `chance`, `why`, `hit` 0 or 1, `damage`, `strength` that is left, `watch` 1 if he was waiting for it |
 | `suppress`, `storm`, `takedown` | `id`, `target`, `from`, `at`, `facing`. What it does follows as `pinned` or `hurt` |
 | `knock_out` | The same, and `ends` 1 when it finishes who was out cold already |
+| `together` | `ids`, `targets`, two of each. Two blows follow, one after the other, each with what comes of it: show them at the same time. Who saw it gets his `mark` after both |
 | `cold`, `woke` | `id`, `at`. He is out cold, and awake again |
 | `grenade` | `id`, `from`, `at` (hex), `facing`, `left` |
 | `stone` | `id`, `from`, `at`, `facing`, `knock` (1: on a hex next to him, and nothing flies) |
@@ -151,7 +154,7 @@ For the screen it also has `briefing` (the job in one sentence), `goal` (the sam
 - `"stays": true` makes a rifleman an old hand, who never leaves his post (ADR-070). He can have `looks`, but no `route` and no `role`. At most two in a set.
 - `"learned": {"pairs": [...], "old_hand": [...], "looks": [...]}` in a set: what the enemy changes there because of how you won the mission before (design, section 9). Each is a list of changes to its `enemies`: `name` says who, and must be the only one with that name. What else is in it takes the place of what he had, and `null` takes it away.
   - `pairs`: a guard without a `route` gets the same `group` as a lone patrol, and a `route` beside it with as many stops. Who comes first in `enemies` walks first, so in a narrow lane he must not have to pass the other. `old_hand`: a rifleman gets `stays`. `looks`: a guard gets `looks`, and the first is where he looked before.
-  - The reinforcements of `sooner` need nothing here, only an `alarm` with a `wave`.
+  - The reinforcements of `sooner` need nothing here, only that the set has a `learned`, and an `alarm` with a `wave`.
   - `Habits.adapt(filled, habit)` puts it in the result of `Setup.fill`, after a rest. It says `false` when nothing is prepared. What counts as a habit, from how many, and the words for the briefing are `habits` in `units.json`. `test_habits.gd` checks every set that you reach by winning.
 - `"type": "enemy_tank"` takes up its hex and the six around it (ADR-085). Its stops and `alarm_post` need room on all sides, `test_mission_tank.gd` checks it. You always know where it is. `m.tanks` has them all, also as a wreck. A knife, a shot or a lane on it has the problem "Armoured", and so has a grenade from the wrong place. A stop with a facing is where it stands: turning takes a turn.
 - Enemies with the same `group` share what they notice. When one of them falls, the others only know it if one of them sees it.

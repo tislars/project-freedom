@@ -33,6 +33,7 @@ The level is larger than the screen.
 
 - **Counting:** move 3 taps, shoot 3, move and shoot 5, special action 3 or 4.
 - **Close combat goes there by itself.** *Storm*, *Takedown*, *Knock out* and *Pull in* also have a tag on an enemy he can reach first. The bar then says "go there". One tap shows the place and the blow.
+- **Together.** While a silent blow is shown, an enemy that a friend could strike in the same moment has a tag *Together*, with the name of that friend. A tap on it shows both, and a second tap on either of them, or on the large tag, does both. His portrait, or a tap elsewhere, takes it back. If he sees his friend fall, the line says: *"The rifleman sees him fall, and will know. Tap him too: Harker strikes at the same moment."* Not while he still has to go there first.
 - ***Pull in*** shows the body, pale, on the hex where it will lie, and the line of text says so.
 - **A stone or a grenade goes to any hex in range** that he can throw to. Hexes are darker where a *known* enemy hears it or is hit. Elsewhere the bar says *"Nobody you know hears it"*. So the marks never give away an enemy you don't know. A stone on a hex next to him is a *Knock*.
 - **The old hand** has a long coat and a wide hat. A tap says *"The old hand won't leave his post, whatever he hears."*
@@ -125,6 +126,7 @@ The result is already known and saved. The picture tells it: **aim, shot, hit, m
 
 - **A sure shot has no breath.** It goes at once, and feels like mastery.
 - **A silent takedown is the opposite:** close, one thud, and only wind. No ring. The silence is the reward.
+- **Two together** are one beat: both blows at the same time, and then the silence.
 - **A miss is honest.** The tag comes back for a second with the chance it had.
 - **A grenade leaves soot** on the ground, a small star in pen, until you close the mission. A charge leaves a crater, larger and darker, and that one is saved.
 - **The drum is for bad news:** a call, the alarm, someone out. A hit is a thud.

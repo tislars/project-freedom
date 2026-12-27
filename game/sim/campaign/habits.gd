@@ -37,7 +37,7 @@ static func _has_attacked(m: Mission) -> bool:
 
 
 ## Changes a filled mission (Setup.fill) for a habit. False when it has nothing prepared for it, and then it changes nothing.
-## After a rest it comes on top: so first the rest, then this.
+## An echo and a rest add up with it, see Setup.change().
 static func adapt(filled: Dictionary, habit: String) -> bool:
 	if habit == SOONER:
 		if not filled.has("learned") or filled.get("alarm", {}).get("wave", []).is_empty():  # Halden comes too early to be learnt against.
