@@ -37,7 +37,7 @@ func test_it_smells_three_hexes_all_round() -> void:
 	var him := dog(m, 15, 8)
 	for hex in m.level.count:
 		var near := m.level.distance(hex, him.hex)
-		same(hex in m.nose(him.id), near in [1, 2, 3], "%d hexes away" % near)
+		same(hex in m.nose(him.id), near <= 3, "%d hexes away" % near)
 
 
 func test_only_walls_stop_it() -> void:

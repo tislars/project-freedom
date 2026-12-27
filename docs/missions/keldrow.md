@@ -26,8 +26,8 @@ Mission 5B: the road when the ferry failed, or when you choose it after winning 
 | North shed | A covered way from the west to the track. One of the reserve may be in it |
 | South door of the kiln, (18,5) | Straight into the room of the crew |
 | Rows of bricks, columns 23 to 33 | You can't see or shoot past them. Every gap is an ambush, for both sides |
-| Crops in the south-west | A slow, hidden way round to the south shed |
-| Edge of the clay pit | The way from the south-east. A patrol walks it. In the first set he looks along the south bank, but turns his back on it twice in his round |
+| Crops in the south-west | A slow, hidden way round to the south shed. In the first set the dog comes into them, and you have to let it pass |
+| Edge of the clay pit | The way from the south-east. A patrol walks it. In the first set it is the dog: three turns out of six it is on the track north of the water |
 
 ## The enemy: 9 groups, two sets
 
@@ -38,13 +38,17 @@ Mission 5B: the road when the ferry failed, or when you choose it after winning 
 | Jailers | Two in the west room, one with a machine gun | A machine gun in the east room |
 | Yard | Machine gun, between the sheds and the kiln | Machine gun, looks into the rows |
 | Rows and track | Patrol through the rows | Two men, one with a machine gun, along the track |
-| Pit | Patrol, west of the water. Two turns out of six he looks away from the south bank | Patrol, north of the water |
+| Pit | **The dog and its handler,** a round of six turns: into the crops, back to the water, three turns on the track | Patrol, north of the water |
 | West | Patrol, from the track to the wood | The same, another round |
 | Reserve | One at the office, one in the north shed | Two in the south shed |
 
 Five turns after an alarm, two men come by lorry from the east and go to the crew. Two more come up the track from the south, and look for you.
 
+**The dog** (ADR-100) smells everyone within 3 hexes. Its line comes to the west wood nowhere, so you have time to look at it. It is in step with the man with the bread: while both are away, the old hand at the south door is alone. Ivo hides beside the track, so go to him while the dog is in the crops, or throw a stone.
+
 ## The ways that are tested
+
+@@NUM@@
 
 `game/tests/routes/keldrow_*.txt` for the first set, `keldrow_b_*.txt` for the second. A test plays each of them with one seed. The numbers are averages over 40 seeds, where a simple commander plays on when the written way ends. An agent played it by hand from the clay pit: won quietly in 14 turns, nobody lost.
 

@@ -197,11 +197,11 @@ func play_dog() -> void:
 	await picture("dog-3-beside")
 	var inside := _place_for(corin, func(plan: Dictionary) -> bool: return not plan.smelled_by.is_empty() and plan.hidden == 1)
 	await aim_here(inside)
-	check("the dog smells him there" in s.bar.line and s.signs.steps.any(func(step: Dictionary) -> bool: return step.get("paw", 0) == 1), "a place inside it says so: " + s.bar.line)
+	check("the dog smells him" in s.bar.line and s.signs.steps.any(func(step: Dictionary) -> bool: return step.get("paw", 0) == 1), "a place inside it says so: " + s.bar.line)
 	await picture("dog-4-inside")
-	await f.wait(0.4)
-	await aim_here(inside)
-	await done()
+	for again in 3:  # He can meet somebody on the way.
+		if s.mission.soldiers[corin].hex != inside:
+			await go(corin, s.mission.level.column(inside), s.mission.level.row(inside))
 	check("smelled" in s.playback.kinds and dog.group.mark == "?" and s.mission.is_hidden(corin), "and there it smells him, though nobody sees him")
 	await picture("dog-5-smelled")
 	await end_turn()

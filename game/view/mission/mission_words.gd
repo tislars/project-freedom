@@ -159,7 +159,7 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 	if plan.hears.size() > 0:
 		parts.append("%s him" % ("one hears" if plan.hears.size() == 1 else "%d hear" % plan.hears.size()))
 	if not plan.get("smelled_by", PackedInt32Array()).is_empty():
-		parts.append("the dog smells him there")
+		parts.append("the dog smells him")
 	var text := ", ".join(parts)
 	var risks := m.risks(s.id, plan)
 	var aware: Array = plan.threats.filter(func(one: Dictionary) -> bool: return one.knows == 1)

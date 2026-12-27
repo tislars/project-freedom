@@ -286,6 +286,7 @@ Scores run from 1 to 5. For effort and risk, high is bad. They are estimates. **
 - **Touches:** a new sense in `senses.gd`, a trail in `mission.gd`, and a full new sheet of pictures.
 - **Fun 4 · Replay 3 · Fit 4 · Effort 4 · Risk 3**
 - **Prototype:** a rifleman with that sense, without a dog. **Drop it if** it only feels like bad luck.
+- **Built** on the first set of Keldrow, for Lars to judge (ADR-100).
 
 ### 13. Smoke
 

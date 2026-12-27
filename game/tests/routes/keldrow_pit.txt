@@ -1,4 +1,4 @@
-# From the clay pit along the south bank while the dog is on the road north of it. Then through the crops ahead of it, and back on its heels.
+# From the clay pit along the south bank while the dog is on the track to the north. Then through the crops ahead of it, and back on its heels.
 mission keldrow
 seed 21
 set 0
@@ -27,9 +27,10 @@ turn 11
   Corin sneak 15,20 ; takedown Door
 turn 12
   Corin sneak 13,19
+# The reserve comes to look for the old hand, so they wait in the corner of the room.
 turn 13
+  Merrick sneak 12,17
+  Tess move 12,18
 turn 14
-  Tess sneak 13,20
-turn 15
 expect won
 expect losses 0
