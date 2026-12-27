@@ -11,7 +11,7 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 | **E First campaign** | Do you care who comes home? | Six missions, wounds, veterans, replacements |
 | **F The rest** | Does it last? | Four more missions, smoke, weather, polish |
 
-**Where we are (26 December 2026).** Phases A to E are built, and part of F. Lars asked for the whole revamp without waiting at each gate. **No gate from A to F is closed yet:** they are his, and wait until he has played. What he finds goes first.
+**Where we are (27 December 2026).** Phases A to E are built, and part of F. Lars asked for the whole revamp without waiting at each gate. **No gate from A to F is closed yet:** they are his, and wait until he has played. What he finds goes first.
 
 | Phase | Built | Still open |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ The revamp after v0.8 ([design](GAME-DESIGN.md), ADR-058 to ADR-064). The old ga
 | C | Halden, with two starts and two sets of routes. *Ahead*, and the slowest frame in the menu | Gate C ([#152](https://github.com/tislars/project-freedom/issues/152)), 30 frames per second ([#52](https://github.com/tislars/project-freedom/issues/52)) |
 | D | The new home page, and the old game is gone | Gate D ([#153](https://github.com/tislars/project-freedom/issues/153)) |
 | E | Six missions, the road, wounds, resting, skills, replacements, saving, names for the two countries | Gate E, and whether the tank at Orrin should do anything ([#154](https://github.com/tislars/project-freedom/issues/154)) |
-| F | All ten missions of the road, seven played in one campaign. Night, larger text, a calm picture, left-handed, scars and the roll of the lost. New: the depot ([Corvane](missions/corvane.md)), the brickworks ([Keldrow](missions/keldrow.md)), the farm ([Wendrel](missions/wendrel.md)) and the halt ([Kestrane](missions/kestrane.md)) | Gate F. New in v0.12: the reserve searches houses, a missing soldier can be freed, *Pull in*, what an enemy lets slip, and one tank (ADR-081 to ADR-085). New in v0.13: a still screen is not drawn (ADR-086), and a bolt, a thud, a ricochet and footsteps. Proposed after that: a dog at Keldrow (ADR-100), and rain and fog (ADR-096), before the gates asked for weather ([#155](https://github.com/tislars/project-freedom/issues/155)). Smoke is built, but saves nobody by the numbers (ADR-099): keep or drop it? |
+| F | All ten missions of the road, seven played in one campaign. Night, larger text, a calm picture, left-handed, scars and the roll of the lost. New: the depot ([Corvane](missions/corvane.md)), the brickworks ([Keldrow](missions/keldrow.md)), the farm ([Wendrel](missions/wendrel.md)) and the halt ([Kestrane](missions/kestrane.md)) | Gate F. New in v0.12: the reserve searches houses, a missing soldier can be freed, *Pull in*, what an enemy lets slip, and one tank (ADR-081 to ADR-085). New in v0.13: a still screen is not drawn (ADR-086), and a bolt, a thud, a ricochet and footsteps. New in v0.14: a guard keeps looking, every result echoes, they learn, *Together*, choose your road, the diary, an officer, another six, the bell and the lamps, and a dog (ADR-087 to ADR-095 and ADR-100). Smoke is built too, but saves nobody by the numbers (ADR-099): keep or drop it? Proposed now: rain and fog (ADR-096), before the gates asked for weather ([#155](https://github.com/tislars/project-freedom/issues/155)) |
 
 **What Lars found in v0.9, and what came of it.** Thirteen games by hand and 2,400 by script went with it.
 
