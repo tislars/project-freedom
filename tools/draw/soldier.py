@@ -4,6 +4,7 @@ import math
 import bpy  # brings mathutils along
 from mathutils import Vector as V, Matrix
 from shapes import Mesh
+from dog import dog, lead
 
 X, Y, Z = V((1, 0, 0)), V((0, 1, 0)), V((0, 0, 1))
 TYPES = {
@@ -13,6 +14,7 @@ TYPES = {
     'engineer': dict(gun='smg', pack='tools', hat='brim'),
     'old_hand': dict(gun='rifle', pack='none', hat='wide', long=True, poses=['stand', 'aim', 'shoot', 'hit', 'pinned', 'down', 'fallen']),      # he never leaves his post, so he needs no other poses
     'officer': dict(gun='pistol', pack='none', hat='peak', short=True, poses=['stand', 'walk', 'aim', 'shoot', 'hit', 'pinned', 'down', 'fallen']),      # theirs never sneak, crouch or throw
+    'handler': dict(gun='rifle', pack='none', hat='own', dog=True, poses=['stand', 'walk', 'aim', 'shoot', 'hit', 'pinned', 'down', 'fallen']),      # he never throws or crouches, and walks when others would sneak
 }
 TALL, WIDE, HEAD = 1.35, 1.35, 1.25      # people are drawn larger than life, and their heads larger still
 
@@ -154,6 +156,15 @@ def soldier(side, kind, pose):
         m.add([t - right * .05, t + right * .05, t + d * .46, t + Z * .07, t - Z * .05], [(0, 1, 2), (0, 2, 3), (1, 3, 2), (0, 2, 4), (1, 4, 2)], 'flash', .5)
     if p.get('roll'):
         r = Matrix.Rotation(-math.pi / 2 * p['roll'], 4, 'X'); m.v = [r @ V(q) for q in m.v]; low = sorted(q[2] for q in m.v)[len(m.v) // 50]; m.v = [(q[0], q[1] - .85 * p['roll'], max(.01, q[2] - low)) for q in m.v]
+    return m
+
+
+def leads(side, name, k, pose):
+    """A handler with his dog, as large as he is drawn. When he has his hands free his rifle hangs on his back, and he holds the lead."""
+    free = name in ('stand', 'walk'); swing = .10 * math.sin(2 * math.pi * k / 8) if name == 'walk' else 0
+    if free: pose = dict(pose, gun='back', rh=(.33, .06 - swing, pose['ph'] - .10), lh=(-.36, .20, pose['ph'] + .06))
+    m = coloured(side, soldier(side, 'handler', pose)); hand = V((-.36 * WIDE * TALL, .22 * 1.3 * TALL, (pose['ph'] + .05) * TALL)) if free else V((-.16 * WIDE * TALL, .10, .92 * TALL)) if not pose.get('roll') else V((-.62, -.15, .06))
+    it, collar = dog(dict(t=k / 8), name); lead(it, hand, collar); o = len(m.v); m.v += [tuple(q) for q in it.v]; m.f += [[i + o for i in f] for f in it.f]; m.m += it.m; m.r += it.r
     return m
 
 

@@ -35,7 +35,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `within_reach(id, action)` | For `storm`, `takedown`, `knock_out` and `pull`: whom he can do it to if he moves first, and from where, enemy id -> hex |
 | `knows_something(id)` | Whether you see that this enemy can let something slip that you haven't heard yet |
 | `told()` | Enemies you only heard of: `id, hex, inside` (the house, or -1). They are in `remembered()` and have `orders()` too. Not any more once you see them, nor the reserve once it goes looking. In a mission that starts suspicious it still waits |
-| `risks(id, plan = {})` | What may go wrong that a preview doesn't promise: `lost`, ids of enemies you lost sight of who were looking at his way, `near`, ids of those who looked elsewhere but were last seen within 4 hexes of where he ends, and `later`, ids of those whose ghost comes to see him. Without a plan it is about where he stands |
+| `risks(id, plan = {})` | What may go wrong that a preview doesn't promise: `lost`, ids of enemies you lost sight of who were looking at his way, `near`, ids of those who looked elsewhere but were last seen within 4 hexes of where he ends, and `later`, ids of those whose ghost comes to see him, `smells`, ids of those whose dog comes to smell him, and `trail`, of those whose dog only comes to find his trail. Without a plan it is about where he stands |
 | `remembered()` | Enemies you saw before and don't see now: `id, hex, facing, turn` of the last time |
 | `loose_end()` | What lies off your way: `kind, name, hex, state` ("there", "carried", "home", "lost") and `by`: the id of who has it, or -1. Empty when the mission has nothing |
 | `objective()` | What has to be done: `kind`, `state` ("", "done", "failed"), `hexes` it is about, `get_out` 1 if everyone has to leave after it, `exits` (hexes where they can). And `count, over` (break_out), `ready` 1 when the big charge lies there (blow_up), `held`, who can be freed: `name, type, hex, facing` (free). With `unsure` 1 you don't know yet at which place it is, and `hexes` has them all, and `held` is empty. `stray`, only while there is someone: who can join you on the way, the same as `held`, and with `held` 1 when the enemy has him |
@@ -49,6 +49,9 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `way_home(id, plan)` | Whether he slips away after the enemy's next turn, as far as you can know, from where he stands or with the preview of a move: "slip", "near" (a known enemy will be too near), "again" (someone was too near him on this hex a turn ago), "seen", "friend" (one is down), or "" when nobody can now. An enemy you don't know can still keep him there |
 | `too_near()` | The hexes too near a known enemy to slip away from, for the red line. Empty when that doesn't matter |
 | `red(id)` | The red of an enemy you know: `dark` (sees you in the open) and `light` (notices you), lists of hexes. Changes when it turns, moves or gets a **!** |
+| `nose(id)` | The hexes where the dog of an enemy you know smells you (ADR-100). Empty without a dog, and while a stone holds its attention |
+| `nose_next(id)` | The same for its way in the enemy's next turn, as its ghost shows it |
+| `trail_marks()` | Where yours walked and a dog can still follow: `id, hexes`. Empty while you know of no dog |
 | `ghosts()` | Where each enemy you know will be after its next turn if nothing disturbs it: `id, path, hex, facing, about`. `about` is 1 when he searches there after seeing something: he looks all round, and finds who is right next to him |
 
 **A plan:** (the one of `"work"` also has `turns`, how many he still has to work, before holding there for one turn of the enemy)
@@ -66,6 +69,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 - `hidden`: 1 when he is hidden on that hex, before he acts. `eyes`: each step in red, `at, id, sees` (1 sees him, 0 notices something).
 - `hears_it`, for `observe`: 1 when he is near enough to hear what the man knows, else 0.
 - `noise`: up to two of `level, at, reach`, one for the move and one for the action. `hears`: the known enemies that hear it.
+- `smelled_by`: the known enemies whose dog smells him where he ends his move.
 - `seen_by`: the known enemies who will see their friend fall, for `takedown`, `knock_out`, `storm`, `knife` and `pull`. They get a **!**. Not those who have one.
 
 **Quirks:** some of yours have a `quirk` (`Quirks`, and `quirks` in `units.json`): `without` some actions of their type, other `numbers` for an action, and `hears`, `sneak` or `guns_on`. So ask `s.can(action)`, `s.actions()`, `s.sneak()` and `s.number(action, what)`, not his type. In a mission file it is `"quirk"` of a soldier. The plan of `"open"` has `turns`: 0 when it is open at once, and its event then has `now` 1.
@@ -122,6 +126,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `call`, `report` | `id`, `at`. One you see calls the others, or reports |
 | `flag` | `at`. In the alarm they think you are somewhere else now |
 | `wave` | The reinforcements are there. Those in view follow as `spotted` |
+| `smelled` | `id` of the handler, `of`: who of yours, `at` where. His `mark` follows |
+| `trail` | `id` of the handler, `of`: who walked, `at` where that ended. His `mark` follows |
 | `mark` | `id`, `mark`, `at`. One for each soldier of the group. "" when it gives up looking |
 | `side` | `side`, `turn`. That side's turn begins |
 | `end` | `won` 1 or 0, `soldiers`: what became of each of yours, `id, fate` "home", "wounded" (home, but was down once) or "lost". After this nothing can be done |
@@ -167,6 +173,7 @@ For the screen it also has `briefing` (the job in one sentence), `goal` (the sam
   - `Habits.adapt(filled, habit)` puts it in the result of `Setup.fill`, after a rest. It says `false` when nothing is prepared. What counts as a habit, from how many, and the words for the briefing are `habits` in `units.json`. `test_habits.gd` checks every set that you reach by winning.
 - `"type": "enemy_tank"` takes up its hex and the six around it (ADR-085). Its stops and `alarm_post` need room on all sides, `test_mission_tank.gd` checks it. You always know where it is. `m.tanks` has them all, also as a wreck. A knife, a shot or a lane on it has the problem "Armoured", and so has a grenade from the wrong place. A stop with a facing is where it stands: turning takes a turn.
 - `"type": "enemy_officer"` sends the reserve (ADR-093, `Alarm.is_led()`). With more than one, the last counts. Without any, the reserve goes as always. By day only, because he has no pictures by night, and never with `role` or `stays`. A friend sees him for at least two thirds of his round, `test_mission_officer.gd` checks it.
+- `"type": "enemy_handler"` is a rifleman with a dog (ADR-100): his type has a `nose`, in hexes. By day only, because he has no pictures for the night. You always know where he is. Give him a `route` that leaves every way open for a few turns, and check with a written way that it can be won unseen.
 - Enemies with the same `group` share what they notice. When one of them falls, the others only know it if one of them sees it.
 - `"alarm": {}`: the enemy calls, reports, misses who is gone and has an alarm. Without it each group is on its own. `"alarm": {"wave": [{"type", "hex", "facing", "goal": [column, row, facing], "group"}]}` are the reinforcements: they appear on `hex` and go to `goal`. On a level with a `telephone` only while it works. With `"role": "reserve"` one comes looking for you instead. `"wave_in"`: how many turns after the call, `alarm.wave` of units.json if not given. `"signs": 1` starts suspicious, `"early": 1` brings the reinforcements a turn sooner. A number below 0 brings them later. Never more signs than one below the alarm, and never sooner than `alarm.wave_least` turns after the call. The campaign adds to these two after a rest or for an echo.
 - `"told": "reserve"`: your side knows of everyone with that role from the start, as if somebody had let it slip. They are in `told()` and have `orders()`. Who could only have told of them has no `slips` any more. The campaign adds it for an echo.

@@ -184,6 +184,82 @@ func play_tank() -> void:
 	_limits()
 
 
+## The dog of Keldrow: its reach on the ground, what a place inside it says, and round it unseen. Then what happens to who comes too near, and to who walked by.
+func play_dog() -> void:
+	var file := "keldrow_quiet"
+	trial("keldrow", 1, {"set": 0})
+	await f.wait(0.4)
+	await f.press(s._sheet.buttons["Start"])
+	var dog := _dog()
+	check(s.views.has(dog.id) and s.views[dog.id].visible and s.ink.noses.any(func(one: Dictionary) -> bool: return not one.later and not one.line.is_empty()), "you know where it is from the start, and how far it smells")
+	await f.show(dog.hex)
+	await picture("dog-1-reach")
+	await f.tap(f.body(dog.id))
+	check(s.studied == dog.id and s.bar.line == MissionWords.DOG.format({"far": 3}), "a tap on it says what it does: " + s.bar.line)
+	await picture("dog-2-tapped")
+	s._forget()
+	await follow(file, 2)
+	var corin := f.called("Corin")
+	await choose(corin)
+	await f.show(dog.hex)
+	await picture("dog-3-beside")
+	var inside := _place_for(corin, func(plan: Dictionary) -> bool: return not plan.smelled_by.is_empty() and plan.hidden == 1)
+	await aim_here(inside)
+	check("the dog smells him" in s.bar.line and s.signs.steps.any(func(step: Dictionary) -> bool: return step.get("paw", 0) == 1), "a place inside it says so: " + s.bar.line)
+	await picture("dog-4-inside")
+	for again in 3:  # He can meet somebody on the way.
+		if s.mission.soldiers[corin].hex != inside:
+			await go(corin, s.mission.level.column(inside), s.mission.level.row(inside))
+	check("smelled" in s.playback.kinds and dog.group.mark == "?" and s.mission.is_hidden(corin), "and there it smells him, though nobody sees him")
+	await picture("dog-5-smelled")
+	await end_turn()
+	await picture("dog-6-looks")
+	await _by_file(file)
+	await _trail()
+	_limits()
+
+
+func _dog() -> Squad:
+	return s.mission.soldiers.filter(func(one: Squad) -> bool: return one.type.nose > 0)[0]
+
+
+## The first place that he can go to of which this is true.
+func _place_for(id: int, fits: Callable) -> int:
+	for hex in s.mission.reach(id).hexes:
+		if fits.call(s.mission.preview(id, "move", hex)):
+			return hex
+	check(false, "there is such a place")
+	return s.mission.soldiers[id].hex
+
+
+## Who walks past it leaves a trail, and it goes after him.
+func _trail() -> void:
+	var from := Level.named(LEVEL)
+	for hex in from.count:  # Somewhere in the open, with the dog looking the other way.
+		var column := from.column(hex)
+		var row := from.row(hex)
+		if column < 8 or column > from.cols - 12 or row < 6 or row > from.rows - 8 or [Vector2i(0, 0), Vector2i(-4, 3), Vector2i(4, 3), Vector2i(0, 3)].any(func(by: Vector2i) -> bool: return not from.can_stand(from.at(column + by.x, row + by.y)) or from.house[from.at(column + by.x, row + by.y)] >= 0):
+			continue
+		await scene([["enemy_handler", column, row, 4], ["rifleman", column - 4, row + 3, 0, "Harker"]])
+		break
+	var dog := _dog()
+	var harker := f.called("Harker")
+	await choose(harker)
+	var past := _place_for(harker, func(plan: Dictionary) -> bool: return plan.pace == "walk" and plan.smelled_by.is_empty() and plan.watchers.is_empty() and plan.hears.is_empty() and not s.mission.risks(harker, plan).trail.is_empty())
+	await aim_here(past)
+	check("follow his trail" in s.bar.line, "walking past it says so: " + s.bar.line)
+	await picture("dog-7-past")
+	await f.wait(0.4)
+	await aim_here(past)
+	await done()
+	check(not s.ink.prints.is_empty(), "his steps stay on the ground")
+	await picture("dog-8-prints")
+	var before := dog.hex
+	await end_turn()
+	check("trail" in s.playback.kinds and dog.hex != before, "and it goes after him")
+	await picture("dog-9-follows")
+
+
 ## Their officer: what a tap on him says, also with all there is to say, and what the lamp says once he is gone.
 func _officer() -> void:
 	Comfort.turn("larger_text", true)

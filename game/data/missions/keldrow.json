@@ -33,7 +33,7 @@
         {"name": "West", "type": "enemy_rifleman", "hex": [6, 9], "facing": 4, "route": [[6, 9, 4], [6, 9, 4], [5, 16, 2], [5, 16, 3]]},
         {"name": "Yard", "type": "enemy_gunner", "hex": [22, 11], "facing": 2, "looks": [2, 2, 1, 3]},
         {"name": "Stacks", "type": "enemy_rifleman", "hex": [27, 15], "facing": 1, "route": [[27, 15, 1], [27, 15, 1], [31, 17, 0], [31, 17, 1], [27, 17, 3]]},
-        {"name": "Pit", "type": "enemy_rifleman", "hex": [19, 25], "facing": 0, "route": [[19, 25, 0], [19, 20, 1], [19, 20, 1], [19, 25, 0], [19, 25, 2], [19, 25, 2]]},
+        {"name": "Pit", "type": "enemy_handler", "hex": [19, 25], "facing": 0, "route": [[19, 25, 0], [12, 24, 1], [19, 25, 0], [19, 20, 0], [19, 20, 0], [19, 20, 0]]},
         {"name": "Reserve", "type": "enemy_rifleman", "hex": [29, 5], "facing": 2, "role": "reserve"},
         {"name": "Reserve", "type": "enemy_rifleman", "hex": [14, 12], "facing": 0, "role": "reserve"}
       ],

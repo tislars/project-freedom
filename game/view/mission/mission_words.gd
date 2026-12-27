@@ -19,6 +19,8 @@ const WAY_HOME := {"slip": ", and can slip away", "near": ", but too near them t
 const OFFICER := "%s. Without him the reserve stays where it is."
 
 ## Their tank, when it is tapped. What harms it, the rules say when you aim at it.
+## {far} is how many hexes.
+const DOG := "The dog smells you within {far} hexes, hidden or not, and follows where you walked. A stone distracts it for a turn."
 const TANK := "A tank. You hear it everywhere, and near it nobody hears a small noise. It shoots only to its front, up to 12 hexes."
 
 ## What to know when something happens for the first time, the most urgent first. At most 10 words.
@@ -183,6 +185,8 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		parts.append("%s something" % ("one notices" if notice == 1 else "%d notice" % notice))
 	if plan.hears.size() > 0:
 		parts.append("%s him" % ("one hears" if plan.hears.size() == 1 else "%d hear" % plan.hears.size()))
+	if not plan.get("smelled_by", PackedInt32Array()).is_empty():
+		parts.append("the dog smells him")
 	var text := ", ".join(parts)
 	var risks := m.risks(s.id, plan)
 	var aware: Array = plan.threats.filter(func(one: Dictionary) -> bool: return one.knows == 1)
@@ -194,6 +198,10 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		text += ". One you lost sight of was looking there"
 	elif not risks.later.is_empty():
 		text += ". Hidden for now, but one is coming by"
+	elif not risks.smells.is_empty():
+		text += ". The dog comes by, and will smell him"
+	elif not risks.trail.is_empty():
+		text += ". The dog comes by, and will follow his trail"
 	elif plan.hidden == 1 and not risks.near.is_empty():
 		text += ". One you lost sight of was close by"
 	elif plan.hidden == 1 and not _is_blind(m, s, plan.path[-1]):
@@ -276,11 +284,13 @@ static func cut_line(m: Mission, action: String) -> String:
 
 
 ## Who can still do something, for End turn.
-static func end(able: Array, dying: Array = [], risky: Array = []) -> String:
+static func end(able: Array, dying: Array = [], risky: Array = [], smelled: Array = []) -> String:
 	if not dying.is_empty():
 		return "%s will be lost if you end the turn now. Tap again to do it." % list(dying)
 	if not risky.is_empty():
 		return "One is coming by where %s hide%s. Tap again to end the turn." % [list(risky), "s" if risky.size() == 1 else ""]
+	if not smelled.is_empty():
+		return "The dog will smell %s or where he walked. Tap again to end the turn." % list(smelled)
 	if able.is_empty():
 		return "Everyone is done. Tap again to end the turn."
 	return "%s can still act. Tap again to end the turn." % list(able)
