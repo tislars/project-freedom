@@ -1,0 +1,41 @@
+{
+  "did": {
+    "millbrook": "took the mill", "halden": "blew up the bridge", "ostrel": "took the orders", "sorrel": "got through the gap", "orrin": "freed the tank crew", "corvane": "blew up the shells",
+    "keldrow": "freed the tank crew", "wendrel": "took the maps", "kestrane": "blew up the ammunition", "brannock": "blew up the guns", "": "did what we came for"
+  },
+  "houses": {
+    "barn": "the barn", "boathouse": "the boathouse", "boats": "the boathouse", "box": "the signal box", "bunkhouse": "the bunkhouse", "chapel": "the chapel", "church": "the church", "corner": "the corner house", "cottage": "the cottage",
+    "farm": "the farm", "farmhouse": "the farmhouse", "ferryhouse": "the ferry house", "first": "the wagons", "second": "the wagons", "third": "the wagons", "fourth": "the wagons", "guardhouse": "the guardhouse", "hut": "the hut", "inn": "the inn",
+    "kiln": "the kiln", "mill": "the mill", "netshed": "the net shed", "northshed": "the north shed", "office": "the office", "school": "the school", "shed": "the shed", "smithy": "the smithy", "smokehouse": "the smokehouse",
+    "southshed": "the south shed", "stable": "the stable", "station": "the station", "store": "the store", "toll": "the toll house", "winehouse": "the wine house"
+  },
+  "ground": {"bridge": "on the bridge", "ford": "in the ford", "water": "in the water", "crops": "in the crops", "bushes": "in the bushes"},
+  "say": {
+    "lost": {"one": ["{who} was lost{where}.", "{who} fell{where}, and stayed there."], "many": ["{who} were lost.", "{who} fell, and stayed there."]},
+    "missing": {"one": ["{who} was left behind{where}, still alive.", "They have {who} now, alive."]},
+    "held": {"one": ["Nobody got to {who} in time.", "They held {who} there, and we came too late."]},
+    "rescued": {"one": ["{who} went down{where}, and {by} went back.", "{by} went back for {who}, who was down{where}."]},
+    "carried": {"one": ["{who} went down{where}, and was carried home."]},
+    "down": {"many": ["{who} went down, but not for good.", "{who} went down, and still came home."]},
+    "vain": {"none": ["We {did}, but it was for nothing."]},
+    "nobody": {"none": ["Nobody came back.", "There was nobody left to tell it."]},
+    "broke_off": {"none": ["We broke it off.", "It could not be done, so we left."]},
+    "failed": {"none": ["We did not do what we came for.", "It came to nothing."]},
+    "found": {"one": ["We found {who}, alive.", "{who} was still alive, and is with us again."]},
+    "joined": {"one": ["{who} came along from here.", "We met {who}, who came along."], "many": ["{who} came along from here.", "We met {who}, who came along."]},
+    "alarm_seen": {"one": ["They saw {who}, and the alarm went.", "{who} was seen, and then came the alarm."]},
+    "alarm_attack": {"one": ["{who} attacked, and then everyone knew.", "After {who} attacked, the alarm went.", "{who} attacked, and that was the end of the quiet."]},
+    "alarm_blast": {"none": ["The blast woke everyone.", "After the blast came the alarm."]},
+    "alarm_missed": {"none": ["They missed one of their own, and the alarm went.", "They were a man short, and sounded the alarm."]},
+    "alarm_phone": {"none": ["They found their telephone dead, and the alarm went.", "Their telephone was silent, and that told them enough."]},
+    "alarm": {"none": ["Something gave us away, and we never learnt what.", "The alarm went, and none of us knew why."]},
+    "job": {"none": ["We {did}."], "one": ["{who} {did}.", "It was {who} who {did}.", "In the end {who} {did}."], "many": ["{who} {did}.", "It was {who} who {did}."]},
+    "unseen": {"none": ["As far as we know, nobody saw us.", "If anyone saw us, they kept it to themselves."]},
+    "hurt": {"one": ["{who} came home wounded."], "many": ["{who} came home wounded."]},
+    "last_slip": {"one": ["{who} was the last to slip away.", "{who} slipped away last."]},
+    "last_edge": {"one": ["{who} was the last one out.", "{who} left last."]},
+    "all_home": {"none": ["Everyone came home.", "Nobody was missing at the end.", "We all came home."]},
+    "went_on": {"none": ["The road went on.", "We went on."]},
+    "nothing_more": {"none": ["There was nothing more to do there."]}
+  }
+}
