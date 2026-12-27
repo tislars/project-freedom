@@ -19,11 +19,10 @@ turn 7
 turn 8
   Corin sneak 14,19
 turn 9
-turn 10
   Corin sneak 15,20
   Merrick sneak 14,20
   Tess sneak 13,20
-turn 11
+turn 10
 expect won
 expect losses 0
 expect Pit unaware
