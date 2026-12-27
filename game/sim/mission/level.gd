@@ -67,6 +67,17 @@ static func named(id: String) -> Level:
 	return _loaded[id]
 
 
+## Columns and rows of a level, without working out the rest of it.
+static func size_of(id: String) -> Array:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/levels/%s.json" % id))
+	return [int(data.cols), int(data.rows)]
+
+
+## The middle of a hex on any level, in centimetres.
+static func centre_of(column_: int, row_: int) -> Vector2i:
+	return Vector2i(EDGE + WIDE * column_ + (EDGE if row_ & 1 else 0), EDGE + DOWN * row_)
+
+
 static func from_data(data: Dictionary) -> Level:
 	var level := Level.new()
 	level.name = data.get("name", "")
@@ -480,7 +491,7 @@ func _read_hexes(data: Dictionary) -> void:
 			_wrong.append("unknown ground " + d.kind)
 	for r in rows:
 		for c in cols:
-			centres.append(Vector2i(EDGE + WIDE * c + (EDGE if r & 1 else 0), EDGE + DOWN * r))
+			centres.append(centre_of(c, r))
 	_near.resize(count)
 	for i in barriers.size():
 		var it := barriers[i]

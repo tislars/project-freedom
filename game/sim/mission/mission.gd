@@ -33,6 +33,7 @@ var turn: int = 1
 var side: int = Squad.OURS  ## Whose turn it is.
 var seed_number: int
 var drawn: int = 0  ## How many numbers of the seed are used.
+var diary := Diary.new()  ## What the campaign writes down of it. No rule reads it.
 
 var round_key: Array = []  ## See Plans._round(), which keeps its last answer here. Not saved.
 var round_way: Reach = null
@@ -69,6 +70,7 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 	for d: Dictionary in data.soldiers:
 		var s := m.add(Squad.OURS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.name)
 		s.strength = int(d.get("strength", s.type.strength))
+		s.take(d.get("quirk", ""))
 		s.learn(d.get("skill", ""))
 	for d: Dictionary in data.enemies:
 		var s := m.add(Squad.THEIRS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.get("name", ""), d.get("group", ""))
@@ -86,6 +88,7 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 	m.look_round()
 	if data.has("told"):
 		Talk.know(m, data.told)
+	m.diary.begin(m)
 	return m
 
 
@@ -342,7 +345,7 @@ func reach(soldier: int, shuns: PackedInt32Array = []) -> Reach:
 		taken[hex] = 1
 	var far := 0
 	var gone := s.steps - s.again
-	var quiet := s.type.sneak() - gone
+	var quiet := s.sneak() - gone
 	if Plans.why_no_move(self, s) == "":
 		far = (SquadType.crawl() if s.pinned else s.type.speed) - gone
 	return Reach.find(level, s.hex, far, 0 if s.pace == "walk" else quiet, taken)
@@ -509,6 +512,7 @@ func give_up() -> Array[Dictionary]:
 	if over != "":
 		return []
 	_events = []
+	diary.break_off()
 	for s in soldiers:
 		if s.side == Squad.OURS and not s.is_out():
 			s.fallen = s.fallen or s.exposed
@@ -523,7 +527,7 @@ func give_up() -> Array[Dictionary]:
 
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
-	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
+	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(),
 			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
@@ -547,6 +551,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.turn = int(d.turn)
 	m.side = int(d.side)
 	m.drawn = int(d.drawn)
+	m.diary = Diary.from_dict(whole(d.get("diary", {})))
 	m.charges.assign(whole(d.charges))
 	m.traps.assign(whole(d.traps))
 	m.opening.assign(whole(d.opening))
@@ -670,6 +675,7 @@ func _say(event: Dictionary) -> void:
 			event.merge({"id": -1, "from": -1}, true)  # A bullet from nowhere.
 			break
 	_events.append(event)
+	diary.note(self, event)
 
 
 ## Counts what one of yours does, for how the enemy prepares for it in the next mission.

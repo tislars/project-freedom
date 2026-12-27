@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Closes the mission that is over, saves that, and only then makes the page. `go_on` is what its button does.
 static func close(c: Campaign, go_on: Callable) -> MissionPage:
-	var words := Setup.read(c.mission.id)
+	var words := Setup.words(c.mission)
 	var types := {}
 	for s in c.mission.soldiers:
 		types[s.name] = s.type.id
@@ -34,8 +34,11 @@ static func close(c: Campaign, go_on: Callable) -> MissionPage:
 	if page.again:
 		lines.append("You played it another way, so nothing changes on the road.")
 	elif page.over == "":
-		var next := c.node(page.next)
-		lines.append("Next: %s. %s." % [next.name, next.job] if page.next != page.id else "You have to try again: there is no other road.")
+		var next := c.told(page.next)
+		if not c.choices().is_empty():
+			lines.append("The road forks, and you choose: %s." % " or ".join(PackedStringArray(c.choices().map(func(d: Dictionary) -> String: return d.name))))
+		else:
+			lines.append("Next: %s. %s." % [next.name, next.job] if page.next != page.id else "You have to try again: there is no other road.")
 		var can := c.roster().filter(func(s: Dictionary) -> bool: return not s.learns.is_empty()).map(func(s: Dictionary) -> String: return s.name)
 		if not can.is_empty():
 			lines.append("%s can choose a skill." % MissionWords.list(can))

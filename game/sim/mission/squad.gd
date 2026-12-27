@@ -17,6 +17,8 @@ var facing: int  ## 0 to 5, see Level.DIRECTIONS.
 var strength: int
 var pinned: int = FREE
 var skill: String = ""  ## What he learnt as a veteran, see Skills. Only for yours.
+var quirk: String = ""  ## What sets him apart from others of his type, see Quirks. Only for yours.
+var ears: int = 0  ## So far he hears enemies, also through walls.
 var uses: Dictionary = {}  ## Action -> how often it can still do it, for actions that run out.
 var lane: PackedInt32Array = []  ## The hexes of its fire lane.
 var watching: bool = false  ## It shoots at the first enemy that moves in its front.
@@ -55,12 +57,44 @@ var rang: bool = false  ## His action was the church bell. After that he may sti
 
 ## Whether this is one of the actions he has: of his type, or what he learnt.
 func can(action: String) -> bool:
-	return action in type.actions or (action == skill and skill != "")
+	return action in actions() or (action == skill and skill != "")
+
+
+## Those of his type that he can do.
+func actions() -> Array:
+	var without: Array = Quirks.of(quirk).get("without", [])
+	return Array(type.actions).filter(func(action: String) -> bool: return action not in without)
+
+
+## A number of an action, as it is for him.
+func number(action: String, what: String) -> int:
+	return int(Quirks.of(quirk).get("numbers", {}).get(action, {}).get(what, SquadType.data.actions[action][what]))
+
+
+## How far he can sneak.
+func sneak() -> int:
+	return type.sneak() + int(Quirks.of(quirk).get("sneak", 0))
+
+
+## Whether he can suppress right after a sneak.
+func guns_on() -> bool:
+	return Quirks.of(quirk).get("guns_on", false)
 
 
 ## How often he can still do it, -1 for no limit.
 func left(action: String) -> int:
 	return uses.get(SquadType.data.actions[action].get("takes", action), -1)
+
+
+## For the start of a mission.
+func take(what: String) -> void:
+	quirk = what
+	ears = int(Quirks.of(quirk).get("hears", 0))
+	for action: String in uses.keys():
+		if can(action):
+			uses[action] = number(action, "uses")
+		else:
+			uses.erase(action)
 
 
 func learn(what: String) -> void:
@@ -118,7 +152,7 @@ func start_turn() -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"side": side, "type": type.id, "name": name, "skill": skill, "hex": hex, "facing": facing, "strength": strength,
+	return {"side": side, "type": type.id, "name": name, "skill": skill, "quirk": quirk, "hex": hex, "facing": facing, "strength": strength,
 			"pinned": pinned, "uses": uses.duplicate(), "lane": Array(lane), "watching": watching, "attacked_by": Array(attacked_by),
 			"spared": spared, "exposed": exposed, "gave_away": gave_away, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn, "told": told,
 			"group": group.name if group else "", "cold": cold, "post": post, "post_facing": post_facing, "stays": stays, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand, "search": search,
@@ -132,6 +166,8 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.type = SquadType.all[d.type]
 	s.name = d.name
 	s.skill = d.skill
+	s.quirk = d.get("quirk", "")  # Older saves have none.
+	s.ears = int(Quirks.of(s.quirk).get("hears", 0))
 	s.hex = int(d.hex)
 	s.facing = int(d.facing)
 	s.strength = int(d.strength)
