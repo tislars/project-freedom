@@ -6,6 +6,7 @@
 # RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded, and ROAD=second takes the second way wherever the road forks after a victory.
 # TEAM="Tove Joss Ilse Rusk Petra Quill" begins a campaign with those six, TEAM=new with the six that aren't the usual ones.
 # HABIT=pairs starts every mission as after that habit: pairs, old_hand, sooner or looks.
+# FIND=1 has the commander fetch what lies off his way first, on the maps that have something: orrin and wendrel.
 # SKILL=smoke gives that skill to each of yours who can learn it. The commander only knows how to use smoke.
 # TUNE="senses.noise.2=6" tries other numbers of units.json, only for this run.
 # The games are kept in out/balance/, or in OUT. "balance.sh sum FILE..." adds up files, also of several shards.

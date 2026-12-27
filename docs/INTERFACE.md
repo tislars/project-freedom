@@ -108,6 +108,7 @@ The level is larger than the screen.
 | Something he can use | Its symbol in a small round above it: a bell, or a lamp with rays. A bell that has rung has none, a lamp that is out has one with a stroke through it. A tap says what it does, also from afar |
 | Where they think you are | One pale flag |
 | Too near them to slip away | Inside one red line, only when the job is done and it is an alarm |
+| Something to take along | A drawing of it on the ground, and its name on a board. The line of the preview says that he takes it. After that its name is above who carries it, or his own name while he is chosen |
 | Who slips away, and who doesn't | The sign of *Leave* beside his strength, struck through when someone is too near |
 
 The red lies on the ground, under everything that stands on it. Colour never stands alone.
@@ -177,6 +178,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - **Home:** *Continue*, *New campaign*, *Settings*. On the first start only *Begin*, straight into the first mission, with its job on one page and one button. Small, below that, *Trials*: two missions on their own that aren't saved, and the speed test.
 - **Another six:** once a campaign has ended, *New campaign* first asks who goes. Twelve cards: the six you know, already chosen, and below them six others, each with a gift and a price. *Start* has the reason beside it when these can't go: "At least one scout". Until *Start* the old campaign stays. The gift and the price are also on the page of a soldier between missions.
 - **Briefing:** one page. The map, the job in one sentence, where to start, your units, *Start*.
+- **Something to find:** one sentence says what lies there and what it is good for, or on a fork the line of that way. The result says who brought it. *We have a medical chest*: tap a wounded soldier, and *Use the chest*. *Keep the chest* undoes it.
 - **The road forks:** both places are marked on the map, the chosen one filled. The page has a button for each, side by side, and under each its job and what it offers. A tap on a button or on the place chooses. The rest of the page is about the chosen one. When a page is full, the story goes first.
 - **Rest or march:** on the page before the briefing, only when someone is wounded. Two buttons side by side, and under each what it costs. The soldiers below show at once how strong they would be.
 - **Missing:** a pale card beside the soldiers, *missing*. A tap tells where he was left and where they hold him. The page before the mission and the one to choose say it in bold, and in the mission a note stands there: *Ansel, held here*. With larger text and somebody wounded, that page leaves out the story of the mission, which the mission itself tells again.
