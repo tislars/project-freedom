@@ -95,6 +95,7 @@ func _refresh() -> void:
 		cards[name_].fill({"chosen": goes, "pale": not goes, "more": "goes" if goes else "stays"})
 	var why := Campaign.problem_of_six(names)
 	_why.text = why + "." if why != "" else "These six go."
+	PaperBox.paint(buttons["Start"], 34, why == "")
 	buttons["Start"].disabled = why != ""
 	buttons["Start"].modulate.a = 1.0 if why == "" else 0.45
 
