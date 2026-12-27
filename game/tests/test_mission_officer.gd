@@ -232,7 +232,9 @@ func test_where_he_stands() -> void:
 			yes(all.any(func(d: Dictionary) -> bool: return d.get("role", "") == "reserve"), what + ": he has someone to send")
 			var m := Mission.from_data(Setup.fill(data, 1, {"set": i}), 1)
 			var him := m.soldiers.filter(func(s: Squad) -> bool: return s.type.is_officer)[0] as Squad
-			m.soldiers = m.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.THEIRS)  # Nobody disturbs them.
+			for s in m.soldiers:
+				if s.side == Squad.OURS:
+					s.hex = 0  # In a corner, where nobody disturbs them.
 			var seen := 0
 			for t in 24:
 				seen += 1 if m._enemies().any(func(s: Squad) -> bool: return s != him and Notice.sees_fall(m, s, him)) else 0
