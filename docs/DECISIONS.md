@@ -2032,3 +2032,38 @@ On the new seeds open missions were won 97.5% without and 96.5% with smoke, figh
 **Not tested:** the simple commander doesn't use the coat, so the numbers of the other ways say nothing about it. The search is for one man alone, without help, stones or cut wire. Not played on a tablet.
 
 **Consequences:** a soldier saves `coat` and a mission too. Older saves can still be read, so `Mission.VERSION` stays, but a mission that was under way gets no coat.
+
+## ADR-102: What was worked out stays until something changes
+
+**Status:** Proposed. Not measured on the tablet
+
+**Context:** each tap worked out reach, red, tags and all actions anew, and a slow one was a short freeze (#227). The sheet of the ground areas was drawn over the whole level, also when it was empty (#228).
+
+**Decision:**
+- The screen asks everything after a tap inside `Mission.kept()`. There each question is worked out once, and the answer stays for the next tap until the mission changes. No rule and no answer is different.
+- **How it knows that something changed:** it takes a hash of the whole saved mission at each tap, about 0.1 ms at the start of one, and looks whether the level is the same. So nothing has to report a change. The red is kept for each soldier apart, because it depends on the coat (ADR-101).
+- Before it looks for the way to a hex next to an enemy, it looks whether he would be caught on that hex whichever way he comes.
+- The heights of the level are put together once a frame, however many roofs change.
+- The letters are drawn when the game is built. The first tap waited for them.
+- The sheet of the areas is hidden while it is empty.
+- No threads.
+
+**Measured** on a computer without a screen, *not the tablet*. `tools/taps.gd` played four whole missions and tapped 7,693 times. The least of two runs, in ms:
+
+| Way | Middle, before and after | Slowest, before and after | Over 33 ms, before and after |
+| --- | --- | --- | --- |
+| Halden, quiet | 22.7, 10.7 | 82.9, 31.1 | 281, 0 of 1,575 |
+| Halden, ambush | 22.6, 10.7 | 60.2, 22.4 | 140, 0 of 1,104 |
+| Brannock, quiet | 32.7, 12.1 | 100.1, 26.9 | 1,249, 0 of 2,549 |
+| Brannock, ambush | 25.2, 11.3 | 122.8, 30.5 | 686, 0 of 2,465 |
+
+- **The margin is small.** A tablet that is slower than this computer can still take more than 33 ms for the slowest taps. What is left is mostly drawing the bar and the marks, not the rules.
+- **The same answers:** on all 119 ways in `tests/routes/`, before and after, every reach, red, preview, reason, target and chance that was asked after each step was the same, and what the screen showed too. Together 972,516 answers. Not every hex was asked after every step, but one in 27, each time others.
+- **The sheet:** drawn by a processor instead of a graphics chip, a picture took 74 to 86 ms with the sheet and 35 to 37 without. A graphics chip divides its time differently, so this only shows that it isn't free.
+
+**Dropped:** soften the areas once, when they change, and draw them at two or four times the size. It isn't the same picture: the corners of the edge get rounder. At night you can see that, by day hardly. It would bring 29 samples for each pixel to about 5, so it is worth another look if moving the view isn't steady on the tablet.
+
+**Consequences:**
+- Whatever the rules look at must be in `Mission.to_dict()`, or an old answer can stay. Tests check it for every field.
+- At night the light of the lamps is always shown, so there the sheet is always drawn.
+- The two fonts take 1 MB in the game instead of 45 kB, before packing.
