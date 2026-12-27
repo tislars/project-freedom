@@ -26,7 +26,7 @@ static func order(m: Mission) -> Array[Squad]:
 static func wait(m: Mission, s: Squad) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	for action: String in ["takedown", "knock_out", "storm"]:
-		if action not in s.type.actions or s.acted:
+		if not s.can(action) or s.acted:
 			continue
 		for other in m.foes(s):
 			if not is_loner(m, other):
@@ -78,7 +78,7 @@ static func fight(m: Mission, s: Squad, only_shoot: bool, goal: int, events: Arr
 			best = base
 			choice = [hex, "", 0]
 		for other in foes:
-			for action in s.type.actions:
+			for action in s.actions():
 				if action not in ["shoot", "suppress", "storm", "takedown", "grenades"] or (only_shoot and action != "shoot"):
 					continue
 				if action in ["storm", "takedown"] and m.level.distance(hex, other.hex) > 1:

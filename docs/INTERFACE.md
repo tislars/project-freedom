@@ -167,7 +167,9 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 ## 8. Around the mission
 
 - **Home:** *Continue*, *New campaign*, *Settings*. On the first start only *Begin*, straight into the first mission, with its job on one page and one button. Small, below that, *Trials*: two missions on their own that aren't saved, and the speed test.
+- **Another six:** once a campaign has ended, *New campaign* first asks who goes. Twelve cards: the six you know, already chosen, and below them six others, each with a gift and a price. *Start* has the reason beside it when these can't go: "At least one scout". Until *Start* the old campaign stays. The gift and the price are also on the page of a soldier between missions.
 - **Briefing:** one page. The map, the job in one sentence, where to start, your units, *Start*.
+- **The road forks:** both places are marked on the map, the chosen one filled. The page has a button for each, side by side, and under each its job and what it offers. A tap on a button or on the place chooses. The rest of the page is about the chosen one. When a page is full, the story goes first.
 - **Rest or march:** on the page before the briefing, only when someone is wounded. Two buttons side by side, and under each what it costs. The soldiers below show at once how strong they would be.
 - **Missing:** a pale card beside the soldiers, *missing*. A tap tells where he was left and where they hold him. The page before the mission and the one to choose say it in bold, and in the mission a note stands there: *Ansel, held here*. With larger text and somebody wounded, that page leaves out the story of the mission, which the mission itself tells again.
 - **What the last mission changes:** one or two sentences, on the page before the mission and the one to choose. When a page is full, the story goes first. In larger text also the job. *Start* and *Back* then stand side by side.
@@ -176,6 +178,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - **Settings:** how loud, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).
 - **At most 30 frames a second,** and a screen on which nothing moves isn't drawn again (ADR-086). The tablet may turn its screen off, but not during the enemy's turn. *Menu* says in small letters how steady that turn was.
 - **The lost:** a button on the road map once somebody is, with a name, what he was, and where he stayed. Who was down and lived keeps a scar on his card, and his page says from where.
+- **The diary:** a button on the road map beside *The lost*, once something was played, and on the last page of a campaign. It opens at the last mission, at the end at the first. *Earlier* and *Later* turn the page, and so does a tap on the left or right half of the drawing. A ring is where somebody went down, a cross who is lost, a cross in a ring who is missing, each with his name. A dot is where a way began, an arrow where it ended.
 - **Teaching:** at most one hint at a time, at most 10 words, at a place on the map, gone by doing it. No page to read. First how to choose, move and act. Then, in any mission, once ever, what to do about a **?**, a **!**, a report and someone who is down. A tap puts those away after a second. The last one stays until nobody is down. A hint never covers a soldier or a mark: without a place for it, it waits.
 
 ## 9. Tests in the tour

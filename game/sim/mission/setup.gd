@@ -22,7 +22,14 @@ static func read(mission_id: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/%s.json" % mission_id))
 
 
-## Fills in the choice: {"start": an id, "set": a number}. Without a start it is the first one, without a set the seed decides.
+## The words for the screen, as they fit how this mission was reached.
+static func words(m: Mission) -> Dictionary:
+	var data := read(m.id)
+	return data.merged(data.get("after_win", {}), true) if m.setup.get("after_win", false) else data
+
+
+## Fills in the choice: {"start": an id, "set": a number, "after_win": whether you came here after a victory}. Without a start it is the first one, without a set the seed decides.
+## After a victory the mission can have other words, and other names for who you free, in its "after_win". Nothing else differs.
 ## Returns the data of a mission with its "soldiers" and "enemies" in place, and what was chosen in "setup".
 static func fill(data: Dictionary, with_seed: int, choice: Dictionary = {}) -> Dictionary:
 	var it := data.duplicate(true)
@@ -40,6 +47,10 @@ static func fill(data: Dictionary, with_seed: int, choice: Dictionary = {}) -> D
 	if not routes.is_empty():
 		it.setup.set = posmod(int(choice.get("set", with_seed)), routes.size())
 		it.merge(routes[it.setup.set].duplicate(true), true)
+	if choice.get("after_win", false) and data.has("after_win"):
+		it.setup.after_win = true
+		for d: Dictionary in it.win.get("soldiers", []):
+			d.name = data.after_win.get("names", {}).get(d.name, d.name)
 	return it
 
 
@@ -60,7 +71,7 @@ static func change(it: Dictionary, by: Dictionary) -> void:
 				d.stays = true
 
 
-## Puts a soldier who was left behind in a filled mission that has a place for him, with a guard of his own. `who` is {"name", "type", "strength", "skill"}. Without a place it changes nothing.
+## Puts a soldier who was left behind in a filled mission that has a place for him, with a guard of his own. `who` is {"name", "type", "strength", "skill", "quirk"}. Without a place it changes nothing.
 static func hold(it: Dictionary, who: Dictionary) -> void:
 	if not it.has("held"):
 		return

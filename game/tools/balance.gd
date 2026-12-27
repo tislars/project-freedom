@@ -2,7 +2,8 @@ extends SceneTree
 ## Plays missions or whole campaigns many times with the real rules, and prints a line of JSON for each. With "sum" and files of such lines it prints the tables. Run it with balance.sh.
 ## Arguments: map, way, how many, first seed. A map is a mission, with "_b" for the second set of routes, or "campaign".
 ## Ways: "quiet", "ambush", "open" and "wait" play tests/routes/<map>_<way>.txt and let the commander finish it, "fight" is the commander alone, "camp" lets him lie in wait until he is found and then fight, "lie" lets him shoot from where he lies for the first turns. "mixed", only for a campaign, draws one of the first three for each mission.
-## RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded.
+## RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded, and ROAD=second takes the second way wherever the road forks after a victory.
+## TEAM="Tove Joss Ilse Rusk Petra Quill" begins a campaign with those six, and TEAM=new with the six that aren't the usual ones.
 ## HABIT=pairs starts every mission as after that habit (Habits), and says so when it has nothing prepared for it.
 ## SKILL=smoke gives that skill to each of yours who can learn it. The commander uses only smoke, and only throws it to break their view of who they know of.
 ## TUNE changes numbers of data/units.json for this run only, as in TUNE="senses.noise.2=6 types.enemy_rifleman.damage.1=4".
@@ -82,13 +83,26 @@ func _number(key: String) -> int:
 	return OS.get_environment(key).to_int()
 
 
+## Who a campaign begins with: TEAM, or nobody for the usual six.
+func _team() -> Array:
+	var names := Array(OS.get_environment("TEAM").split(" ", false))
+	if names == ["new"]:
+		names = Campaign.candidates().filter(func(d: Dictionary) -> bool: return not d.usual).map(func(d: Dictionary) -> String: return d.name)
+	var why := Campaign.problem_of_six(names) if not names.is_empty() else ""
+	if why != "":
+		push_error("TEAM: " + why)
+		quit(1)
+	return names
+
+
 ## A whole campaign: the soldiers it proposes, a green one for each who is lost, and no skills. A route that doesn't fit who is left goes over to the commander.
 func _campaign(way: String, number: int) -> Dictionary:
-	var c := Campaign.fresh(number)
+	var c := Campaign.fresh(number, Campaign.story, _team())
+	var began := c.team.map(func(s: Soldier) -> String: return s.type)
 	var played := []
 	while c.over == "" and played.size() < MISSIONS:
 		for one: Dictionary in c.lost + ([] if c.missing.is_empty() else [c.missing]):
-			if c.can_call().has(one.type) and c.team.filter(func(s: Soldier) -> bool: return s.type == one.type).size() < c.data.team.filter(func(d: Dictionary) -> bool: return d.type == one.type).size():
+			if c.can_call().has(one.type) and c.team.filter(func(s: Soldier) -> bool: return s.type == one.type).size() < began.count(one.type):
 				c.call_in(one.type)
 		if _number("REST") > 0 and c.rest_choice().get("who", []).size() >= _number("REST"):
 			c.rest(true)
@@ -108,6 +122,8 @@ func _campaign(way: String, number: int) -> Dictionary:
 			c.mission.give_up()
 		var it := {"id": c.at, "way": this, "rested": 1 if c.rests else 0, "men": c.came.size(), "wounded": c.team.filter(func(s: Soldier) -> bool: return s.name in c.came and s.is_wounded).size(), "turns": tally.m.turn}
 		var page := c.close()
+		if OS.get_environment("ROAD") == "second" and not c.choices().is_empty():
+			c.choose(c.choices()[1].id)
 		it.won = 1 if page.won else 0
 		it.lost = page.soldiers.filter(func(s: Dictionary) -> bool: return s.fate == "lost").size()
 		it.missing = page.soldiers.filter(func(s: Dictionary) -> bool: return s.fate == "missing").size()
@@ -129,6 +145,10 @@ func _with_names(text: String, c: Campaign) -> String:
 		if not who.is_empty():
 			swaps.append([d.name, who[0].name])
 			free.erase(who[0])
+	if c.mission.setup.get("after_win", false):  # Others sit there than in the mission file.
+		var names: Dictionary = Setup.read(c.at).after_win.get("names", {})
+		for name: String in names:
+			swaps.append([name, names[name]])
 	for i in swaps.size():
 		text = text.replace(swaps[i][0], "<%d>" % i)
 	for i in swaps.size():

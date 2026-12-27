@@ -30,6 +30,17 @@ func test_it_takes_a_grenade_and_gives_nobody_away() -> void:
 	same([m.preview(0, "smoke", m.level.at(6, 5)).problem, m.preview(0, "grenades", m.level.at(8, 5)).problem], ["None left", "None left"], "both are gone")
 
 
+## Ilse throws 3 hexes further, and has one grenade for either (Quirks).
+func test_who_throws_far_throws_smoke_far() -> void:
+	var m := fresh(false, {}, 0)
+	m.soldiers[0].take("arm")
+	same([m.preview(0, "smoke", m.level.at(14, 5)).problem, m.preview(0, "smoke", m.level.at(15, 5)).problem], ["", "Too far"], "9 hexes")
+	yes(m.level.at(14, 5) in m.places(0, "smoke"), "all of them are offered")
+	m.act(0, "smoke", m.level.at(14, 5))
+	m.soldiers[0].acted = false
+	same(m.preview(0, "grenades", m.level.at(8, 5)).problem, "None left", "it was the only one")
+
+
 func test_nobody_sees_into_out_of_or_through_it() -> void:
 	var m := fresh()
 	var at := func(c: int, r: int = 5) -> int: return m.level.at(c, r)

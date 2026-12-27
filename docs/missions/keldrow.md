@@ -1,6 +1,6 @@
 # Mission: The brickworks
 
-Mission 5B: the road when the ferry failed. Level `game/data/levels/keldrow.json` (40 × 28 hexes), mission `game/data/missions/keldrow.json`. Hexes are (column, row). The rules are in [GAME-DESIGN.md](../GAME-DESIGN.md).
+Mission 5B: the road when the ferry failed, or when you choose it after winning there. Level `game/data/levels/keldrow.json` (40 × 28 hexes), mission `game/data/missions/keldrow.json`. Hexes are (column, row). The rules are in [GAME-DESIGN.md](../GAME-DESIGN.md).
 
 ![The level](keldrow.jpg)
 
@@ -11,6 +11,8 @@ Mission 5B: the road when the ferry failed. Level `game/data/levels/keldrow.json
 **The idea:** sheds and rows of bricks cut the yard into short lines of sight, unlike any other map. You are always close when you are seen, and so are they. The man with the bread knows where the crew is: observe him, or go and look.
 
 **Who can join you:** Ivo, the driver of the tank, who got away. He hides near the clay pit. The crew itself goes home.
+
+**After a won ferry** the tank crew is home already. Then two prisoners from another company, Sabin and Ilse, sit in the same places, and Ivo is a rifleman who got away from there.
 
 **Where you start:** the wood in the west (the default) or the wood by the clay pit.
 

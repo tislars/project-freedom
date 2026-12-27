@@ -66,6 +66,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 - `noise`: up to two of `level, at, reach`, one for the move and one for the action. `hears`: the known enemies that hear it.
 - `seen_by`: the known enemies who will see their friend fall, for `takedown`, `knock_out`, `storm`, `knife` and `pull`. They get a **!**. Not those who have one.
 
+**Quirks:** some of yours have a `quirk` (`Quirks`, and `quirks` in `units.json`): `without` some actions of their type, other `numbers` for an action, and `hears`, `sneak` or `guns_on`. So ask `s.can(action)`, `s.actions()`, `s.sneak()` and `s.number(action, what)`, not his type. In a mission file it is `"quirk"` of a soldier. The plan of `"open"` has `turns`: 0 when it is open at once, and its event then has `now` 1.
+
 ## Do: returns a list of events
 
 `move(id, hex)`, `act(id, action, target)`, `act_together(id, action, target, with)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm`, `takedown`, `knock_out`, `rescue` and `observe` is a soldier, of `grenades`, `distract`, `charge` and `set_off` a hex, of `open` the hex behind what is closed, of `work` and `leave` anything, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
@@ -124,7 +126,7 @@ New rules add new kinds, so skip a kind you don't know.
 
 ## Save
 
-`to_dict()` is fit for JSON, `Mission.from_dict(JSON.parse_string(text))` goes on exactly the same. The seed is text in it, because JSON has no large whole numbers.
+`to_dict()` is fit for JSON, `Mission.from_dict(JSON.parse_string(text))` goes on exactly the same. The seed is text in it, because JSON has no large whole numbers. `diary` is what the campaign keeps of it (`Diary`, in `game/sim/campaign/`): it reads the same events as the screen, and no rule reads it.
 
 `m.did` is how often yours did each action, by its name, and `blast`, `lane_fires` and `trap_fires` for what went off. It is saved too. `Habits.of(m)` makes a habit of it once the mission is over.
 
@@ -163,7 +165,7 @@ For the screen it also has `briefing` (the job in one sentence), `goal` (the sam
 - `"old_hand": "West"` in a set names a rifleman who becomes an old hand when an echo says so. Without that it changes nothing. He stands alone, without `route`, `role`, `tells` or `slips`, and with him there are at most two in the set, not counting the `guard`.
 - An enemy with `"role": "reserve"` searches and attacks. A patrol with `"alarm_post": [column, row, facing]` goes there in the alarm, without one it stays where it is.
 - `"open": true`: everyone knows everyone from the start, and nobody can hide.
-- Words for the screen, the rules skip them: `"briefing"` (one sentence before it begins), `"goal"` (a few words, under the lamp), `"won"` and `"lost"` (one sentence when it is over). Every mission of the campaign has them.
+- Words for the screen, the rules skip them: `"briefing"` (one sentence before it begins), `"goal"` (a few words, under the lamp), `"won"` and `"lost"` (one sentence when it is over). Every mission of the campaign has them. `"after_win"` has those that differ when the campaign came here after a victory, and `"names"`: who is freed is then called otherwise. `Setup.words(m)` gives the right ones. `m.setup.after_win` says which it was.
 
 **Where yours start, and which routes the enemy walks.** Both are left out when there is nothing to choose.
 

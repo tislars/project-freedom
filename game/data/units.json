@@ -19,6 +19,14 @@
     {"id": "fuse", "type": "engineer", "name": "Time fuse", "text": "Lay a charge that goes off by itself. It blows at the end of the enemy's second turn."},
     {"id": "patch", "type": "engineer", "name": "Patch up", "text": "Give a friend next to you 3 strength back, twice per mission."}
   ],
+  "quirks": [
+    {"id": "ears", "type": "scout", "text": "Hears enemies up to 4 hexes away, also through walls. Can't throw stones.", "hears": 4, "without": ["distract"]},
+    {"id": "soft", "type": "rifleman", "text": "Sneaks 2 hexes further. Can't storm.", "sneak": 2, "without": ["storm"]},
+    {"id": "arm", "type": "rifleman", "text": "Throws stones and grenades 3 hexes further. Has only one grenade.", "numbers": {"distract": {"range": 11}, "grenades": {"range": 9, "uses": 1}, "smoke": {"range": 9}}},
+    {"id": "light_gun", "type": "gunner", "text": "Can suppress right after a sneak. Can't lay a fire lane.", "guns_on": true, "without": ["lane"]},
+    {"id": "sapper", "type": "engineer", "text": "Carries three charges. Can't knock anyone out.", "numbers": {"charge": {"uses": 3}}, "without": ["knock_out"]},
+    {"id": "quick", "type": "engineer", "text": "Opens wire, hedges and doors at once. Has only one charge.", "numbers": {"open": {"turns": 0}, "charge": {"uses": 1}}}
+  ],
   "actions": {
     "shoot": {"noise": 3},
     "distract": {"range": 8, "noise": 2, "noise_near": 1},

@@ -53,8 +53,11 @@ func test_the_road_is_whole() -> void:
 	yes(story.green.size() >= int(story.replacements), "a name for each replacement")
 	var all: Array = story.team.map(func(d: Dictionary) -> String: return d.name) + story.green
 	for d: Dictionary in story.missions:
-		yes(d.won in ids + [""] and d.failed in ids, "%s: roads that exist" % d.id)
+		var ways := Campaign.fresh(1).ways(d.id)
+		yes(ways.all(func(id: String) -> bool: return id in ids + [""]) and d.failed in ids, "%s: roads that exist" % d.id)
 		yes(d.name != "" and d.job != "" and d.place != "" and d.text != "" and d.text.length() < 200, "%s: a short briefing" % d.id)
+		var other: Dictionary = d.get("after_win", {})
+		yes(other.get("text", "").length() < 200, "%s: and after a victory" % d.id)
 		yes(int(d.most) >= int(story.least), "%s: enough can come" % d.id)
 		if d.has("joins"):
 			all.append(d.joins.name)
@@ -203,7 +206,7 @@ func test_a_campaign_from_before_the_depot_goes_on() -> void:
 		d.file = MISSION
 	old.missions = old.missions.filter(func(d: Dictionary) -> bool: return d.id != "corvane")
 	for d: Dictionary in old.missions:
-		if d.won == "corvane":
+		if d.id == "orrin":
 			d.won = "wendrel"
 	for count in [3, 4]:
 		var c := Campaign.fresh(7, old)
@@ -286,7 +289,9 @@ func test_the_roads() -> void:
 	play(c, true)
 	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "now", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead"], "both roads are open")
 	same(play(c, true).next, "ostrel", "won")
-	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "won", "now", "passed", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead"], "the other one isn't taken")
+	same(c.road().map(func(d: Dictionary) -> String: return d.state), ["won", "won", "now", "choice", "ahead", "ahead", "ahead", "ahead", "ahead", "ahead"], "you can still go the other way")
+	play(c, true)
+	same(c.road()[3].state, "passed", "until you have gone")
 	for won in 2:
 		c = fresh()
 		play(c, false)

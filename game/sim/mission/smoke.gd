@@ -7,7 +7,7 @@ const NEAR := 80  ## How near to the middle of a hex in smoke a line must pass t
 
 
 static func plan(m: Mission, s: Squad, it: Dictionary, target: int, from: int) -> Dictionary:
-	var far := SquadType.number("smoke", "range")
+	var far := s.number("smoke", "range")
 	if target < 0 or target >= m.level.count or m.level.distance(from, target) > far:
 		return Plans._no(it, 2, "Too far", "%s throws up to %d hexes." % [s.name, far])
 	if not m.level.clear(from, target):
