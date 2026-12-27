@@ -129,6 +129,14 @@ Everyone on foot can:
 | **Rescue** | A friend who is down next to you. Nobody shoots at him until your next turn | 0 |
 | **Knock out**, all but the scout | An enemy next to you, only if you are hidden. He is out cold through the enemy's next turn and your own after it, then he wakes. Do it again to someone who is out cold, and he is finished. Doesn't give you away | 0 |
 
+**Use.** Some things in a village work for whoever stands next to them. The action only shows there, and anyone on foot can do it.
+
+| Thing | What it does | Noise |
+| --- | --- | --- |
+| **Church bell**, at Halden | A stone for half the village, once per mission. Everyone within 15 hexes turns to the church and comes to look, also through walls. An old hand only turns. In the alarm nobody cares, so it can't be used then | 2, but 15 hexes far |
+
+They come to the rope, so **who rang may still move afterwards**, if he hasn't moved yet. It is the only action with a move after it. It doesn't give him away.
+
 And what only they can do:
 
 | Unit | Speed | Range | Action | Rule | Noise |

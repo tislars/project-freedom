@@ -1648,3 +1648,31 @@ What the written ways and that commander leave behind as a habit, 8 sets: quiet 
 **Not measured:** the simple commander and the written ways don't use it, so no numbers say how much easier the quiet way becomes. The tour plays it once in the village. Nobody has played it in a real mission yet.
 
 **Consequences:** in the open each of yours must stand behind his man and out of sight of the other, so the two guards are about 8 hexes apart, or something is in between. Closer pairs in the open stay a puzzle. If it makes the quiet way easier without making it more interesting, limit it to once per mission. Nothing new is saved.
+
+## ADR-095: The village works for you
+
+**Status:** Proposed
+
+**Context:** a map is walls, cover and enemies. Nothing in it works for you, so each village plays by the same few tools. The first of these things is a church bell, because Halden has a church and nothing has to be drawn again but a rope.
+
+**Decision:**
+- One action for everything, *Use*, for anyone on foot who stands next to such a thing. It is only in the bar there. `Use` in `game/sim/` knows what stands where, and `Level` holds what became of it, as with the telephone (ADR-077).
+- **The bell** is a stone for half the village: noise 2, but 15 hexes far. 14 doesn't reach the guard on the bridge. What a stone does it does too: a **?** each, an old hand only turns, and it ends a search. Once per mission, and not once they all fight.
+- **Who rang may still move,** if he hasn't yet. They all come to his hex, so otherwise ringing would be giving him up. It is the only action with a move after it.
+- The preview tells who of those you know hears it, and no more (ADR-006).
+
+**Measured** at Halden, both sets, on turns 4, 6, 7 and 9, with none of yours in the way:
+
+| | The bell | The best stone, 7 hexes |
+| --- | --- | --- |
+| Who comes to look | 6 or 7 men of 8 | 3 or 4, once 6, and it must be thrown among them |
+| Turns, of the next 5, in which someone could stand at the bridge unseen | 1 or 2 in the first set, 3 or 4 in the second | 2 or 3, mostly the last of the five |
+| Without either | 0 | 0 |
+
+- It isn't free. Of 250 places to go after ringing, 2 left him hidden after their turn.
+- One written way, `halden_bell`: won 40 of 40, 1 of those with two men lost, in 12 turns and with the alarm. The quiet way there takes 7 turns and loses nobody. The same way without ringing was not won in any of 5 seeds, and with a stone from the same church in 1 of 5, with two men lost.
+- So it is stronger than a stone, but it makes no way shorter that we know. It didn't simply replace the stone: that one works from 8 hexes away and any time, and brings one or two.
+
+**Not measured:** the simple commander doesn't use it, so nothing says how a campaign changes. Nobody has played it.
+
+**Consequences:** a level with a church can have a `bell`. If ringing turns out to be the answer every time, take the move after it away first.

@@ -131,6 +131,12 @@ func _by_file(file: String) -> void:
 	await picture(file + "-won")
 
 
+## What stands in a village and works for you.
+func play_village() -> void:
+	await _bell()
+	_limits()
+
+
 ## Engineer's work and the eight skills.
 func play_skills() -> void:
 	await _open_and_blow()
@@ -981,6 +987,43 @@ func _telephone() -> void:
 			await end_turn()
 			check("No reinforcements" in s.lamp.facts, "the alarm without lorries: " + s.lamp.facts)
 		await picture("telephone-dead-" + way)
+
+
+# --- What stands in a village ---
+
+
+## The bell of Halden, from the hex behind the door: what it is, what it would do, the ringing, and he still gets out.
+func _bell() -> void:
+	var data := Setup.fill(Setup.read("halden"), 0, {"start": "north", "set": 0})
+	data.soldiers[0].merge({"hex": [24, 11], "facing": 0}, true)
+	data.soldiers[1].merge({"hex": [15, 9], "facing": 1}, true)
+	data.enemies = data.enemies.filter(func(d: Dictionary) -> bool: return d.name in ["Bridge", "Path"])
+	var m := Mission.from_data(data, 5)
+	m.id = "halden"
+	await _open(m)
+	var rope := m.level.bell
+	await f.show(rope)
+	await f.wait(0.4)
+	await f.tap(s.view.to_screen(s.signs.uses[0].at))
+	check("church bell" in s.bar.line and "15 hexes" in s.bar.line, "a tap says what it is: " + s.bar.line)
+	await picture("bell")
+	await choose(0)
+	check(not s.bar.actions.has("use"), "nothing in the bar of who is far away")
+	await choose(1)
+	await f.show(rope)
+	await picture("bell-chosen")
+	await aim(1, "use", rope)
+	check("still go" in s.bar.line, "and it says that he can still go: " + s.bar.line)
+	check(s.mission.preview(1, "use", rope).hears.size() == 1 and "Nobody" not in s.bar.line and apart(), "who hears it is told, and the large tag covers nobody")
+	await picture("bell-tag")
+	await confirm()
+	check(s.sound.made.has("bell") and s.mission.level.is_rung and s.signs.uses.is_empty(), "it rang, and its sign is gone")
+	check(s.selected == 1 and not s.mission.reach(1).hexes.is_empty(), "he stays chosen, with the ground where he can go: " + s.bar.line)
+	await picture("bell-rung")
+	await go(1, 17, 5)
+	check(m.soldiers[1].hex == spot(17, 5) and s.selected != 1, "and he goes, once")
+	await end_turn()
+	await picture("bell-after")
 
 
 # --- Work and skills ---

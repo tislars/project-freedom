@@ -47,6 +47,7 @@ One file per level, `game/data/levels/<name>.json`. **The rules and the drawing 
 | | `tree`, `cart`, `barrel`, `table`, `shells` | light cover, nobody stands on it |
 | | `telephone`, at most one, and outside | light cover, nobody stands on it. While it works the alarm brings reinforcements. Without one on the level it always does |
 | | `lamp` | light at night, 520 far. Otherwise only to look at |
+| | `bell`, at most one: the rope of a church bell, drawn from the floor to the tower | anyone next to it can ring it once |
 | | `sign`, `bench`, `wheel` (of a mill, on its east wall over the water), `ferry` (on the water) | only to look at |
 
 - `at` and an inner door count along the wall from its west or north end, to the middle of the opening. A `gap` counts along the whole line from its first point, to its middle. An opening must fit in its wall.
