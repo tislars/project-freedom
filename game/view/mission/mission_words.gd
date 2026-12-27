@@ -2,11 +2,11 @@ class_name MissionWords
 extends RefCounted
 ## Turns what the rules say into one line of text for the bar.
 
-const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", "takedown": "take him down", "knock_out": "knock him out", "grenades": "throw", "distract": "throw the stone", "lane": "lay the lane", "rescue": "rescue him", "observe": "watch him and learn his orders", "charge": "lay the charge", "open": "open it", "set_off": "set it off", "work": "work on the big charge", "leave": "leave",
+const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", "takedown": "take him down", "knock_out": "knock him out", "grenades": "throw", "distract": "throw the stone", "lane": "lay the lane", "rescue": "rescue him", "observe": "watch him and learn his orders", "charge": "lay the charge", "open": "open it", "set_off": "set it off", "work": "work on the big charge", "leave": "leave", "use": "use it",
 		"knife": "throw the knife", "pull": "pull him in", "climb": "climb over", "trap": "lay the tripwire", "cut_down": "shoot a hole in it", "go": "send him on", "fuse": "lay the charge", "patch": "patch him up"}
-const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look. Right next to him he only knocks.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open or cut.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.",
+const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look. Right next to him he only knocks.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open or cut.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.", "use": "Tap what he has to use.",
 		"climb": "Tap the other side.", "trap": "Tap a marked hex to lay the tripwire there.", "cut_down": "Tap a marked hex: a hole comes in what stands before it.", "fuse": "Tap a marked hex. It goes off by itself, after their second turn."}
-const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "the charge", "work": "lay it here", "leave": "over the edge", "observe": "his orders",
+const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "the charge", "work": "lay it here", "leave": "over the edge", "use": "next to him", "observe": "his orders",
 		"knife": "%d left", "pull": "to his hex", "climb": "over or through", "trap": "%d left", "cut_down": "hedge or wire", "go": "a friend", "rescue": "back with 3", "fuse": "%d left", "patch": "%d left"}
 ## What it brings, when that isn't damage.
 const BRINGS := {"knock_out": "wakes after your next turn", "suppress": "they can't watch, and hardly shoot", "lane": "pins and stops who enters", "observe": "you learn his orders", "charge": "set it off from next turn", "fuse": "goes off in two turns, by itself", "set_off": "goes off now", "leave": "he is home", "open": "open next turn", "trap": "for who steps on it",
@@ -40,6 +40,8 @@ static func chosen(s: Squad, can_move: bool, tags: int, hidden: bool, action: St
 	if s.is_out():
 		return "%s is out of the fight." % s.name
 	var home: String = WAY_HOME.get(way_home, "")
+	if s.acted and can_move:
+		return "%s rang the bell, and can still go. Tap the blue ground." % s.name
 	if s.acted:
 		return "%s is done for this turn%s." % [s.name, home]
 	var state := " is pinned and can only crawl." if s.pinned else " is hidden%s." % home if hidden else " attacked from here, so he stays exposed until he moves." if s.is_marked() else ""
@@ -97,6 +99,16 @@ static func lamp(now: Dictionary) -> Array[String]:
 		if now.cut == 1:
 			facts.append("{phone_cut}")
 	return [head, "   ".join(facts)]
+
+
+## What stands there and can be used, when it is tapped. `what` is as in Use.what().
+static func thing(what: String) -> String:
+	return "The church bell. Someone next to the rope can ring it once, and all within %d hexes come to look." % SquadType.number("use", "reach_bell")
+
+
+## Using it: its name on the large tag, what that brings, and the line below. `goes` is whether he can still leave afterwards.
+static func use(what: String, plan: Dictionary, goes: bool) -> Array[String]:
+	return ["Ring", "who hears it comes here to look", ("Nobody you know hears it. " if plan.hears.is_empty() else "They come here to look. ") + ("He can still go after it. Tap again to ring." if goes else "He has moved, so he can't get away. Tap again to ring.")]
 
 
 ## So many of so many, as filled and open rounds.

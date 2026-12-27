@@ -51,24 +51,24 @@ func test_the_rope_is_only_for_who_stands_next_to_it() -> void:
 func test_the_bell_is_a_stone_with_a_wide_reach() -> void:
 	var m := field()
 	var s := ours(m, "rifleman", 11, 6)
-	var near := theirs(m, 25, 6, 0)
-	var far := theirs(m, 26, 6, 0)
+	var near := theirs(m, 26, 6, 0)
+	var far := theirs(m, 27, 6, 0)
 	var old := theirs(m, 1, 6, 3)
 	old.stays = true
 	var knows := theirs(m, 20, 10, 0)
 	knows.group.mark = "!"
 	m.look_round()
 	var shown := m.preview(s.id, "use", m.level.bell)
-	same([shown.problem, shown.noise[0].reach, shown.noise[0].at], ["", 14, m.level.bell], "the first tap says how far")
+	same([shown.problem, shown.noise[0].reach, shown.noise[0].at], ["", 15, m.level.bell], "the first tap says how far")
 	var events := m.act(s.id, "use", m.level.bell)
 	same(kinds(events).slice(0, 1), ["bell"], str(kinds(events)))
-	same([near.group.mark, near.facing, near.errand], ["?", 3, "go"], "14 hexes away, through the wall: he turns and comes")
-	same([far.group.mark, far.facing], ["", 0], "15 is too far")
+	same([near.group.mark, near.facing, near.errand], ["?", 3, "go"], "15 hexes away, through the wall: he turns and comes")
+	same([far.group.mark, far.facing], ["", 0], "16 is too far")
 	same([old.group.mark, old.facing, old.errand], ["?", 0, ""], "an old hand only turns")
 	same([knows.group.mark, m.level.in_front(knows.hex, knows.facing, m.level.bell)], ["!", true], "who knows turns, and still knows")
 	yes(not s.exposed, "it doesn't give him away")
 	m.end_turn()
-	yes(m.level.distance(near.hex, m.level.bell) < 14 and old.hex == m.level.at(1, 6), "one comes, the other stays")
+	yes(m.level.distance(near.hex, m.level.bell) < 15 and old.hex == m.level.at(1, 6), "one comes, the other stays")
 
 
 func test_the_preview_of_the_bell_only_tells_of_who_you_know() -> void:
