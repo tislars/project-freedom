@@ -29,7 +29,12 @@
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [27, 11], "facing": 1, "role": "reserve"},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [27, 15], "facing": 1, "role": "reserve"},
       {"name": "Road", "slips": "Reserve", "type": "enemy_rifleman", "hex": [28, 20], "facing": 3, "looks": [3, 3, 2, 3]}
-    ]},
+    ], "learned": {
+      "pairs": [{"name": "Garden", "group": "orchard", "hex": [11, 9], "facing": 1, "route": [[11, 9, 1], [11, 9, 4], [11, 14, 1], [11, 14, 1]], "looks": null},
+        {"name": "Orchard", "group": "orchard"}],
+      "old_hand": [{"name": "Garden", "stays": true}],
+      "looks": [{"name": "Stable", "looks": [3, 3, 0]}]
+    }},
     {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [15, 13], "facing": 1, "looks": [1, 1, 2]},
       "enemies": [
       {"name": "Clerk", "type": "enemy_rifleman", "hex": [22, 6], "facing": 0, "stays": true, "looks": [0, 3, 3, 3, 3, 3, 0]},
@@ -40,7 +45,12 @@
       {"name": "Road", "type": "enemy_rifleman", "hex": [30, 18], "facing": 0, "route": [[30, 18, 0], [30, 18, 0], [37, 19, 0], [37, 19, 3]]},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [27, 11], "facing": 1, "role": "reserve"},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [27, 15], "facing": 1, "role": "reserve"}
-    ]}
+    ], "learned": {
+      "pairs": [{"name": "Garden", "group": "orchard", "hex": [14, 9], "facing": 3, "route": [[14, 9, 3], [14, 9, 0], [9, 14, 2], [9, 14, 0], [10, 9, 3], [10, 9, 1]], "looks": null},
+        {"name": "Orchard", "group": "orchard"}],
+      "old_hand": [{"name": "Garden", "stays": true}],
+      "looks": [{"name": "Yard", "looks": [2, 5, 1, 2]}]
+    }}
   ],
   "alarm": {"wave_in": 6, "wave": [
     {"name": "Lorry", "type": "enemy_gunner", "hex": [0, 19], "facing": 0, "goal": [21, 15, 4], "group": "lorry 1"},

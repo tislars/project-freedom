@@ -30,7 +30,12 @@
       {"name": "Hill", "slips": "Reserve", "type": "enemy_rifleman", "hex": [16, 9], "facing": 0, "route": [[16, 9], [22, 9], [28, 9, 5], [28, 9, 5], [28, 9, 5], [22, 9]]},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [3, 10], "facing": 0, "role": "reserve"},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 12], "facing": 0, "role": "reserve"}
-    ]},
+    ], "learned": {
+      "pairs": [{"name": "Track", "group": "wire", "hex": [28, 19], "facing": 0, "route": [[28, 19, 0], [28, 19, 3], [21, 19], [19, 20, 3], [19, 20, 0], [19, 20, 0], [19, 20, 3], [20, 20]], "looks": null},
+        {"name": "Wire", "group": "wire"}],
+      "old_hand": [{"name": "Crew", "stays": true}],
+      "looks": [{"name": "Nest", "looks": [2, 2, 5]}]
+    }},
     {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [3, 4], "facing": 5, "looks": [5, 1, 5]},
       "enemies": [
       {"name": "Loader", "slips": "Corporal", "type": "enemy_rifleman", "hex": [20, 14], "facing": 0, "looks": [3, 3, 3, 0, 0, 0, 0, 3]},
@@ -41,7 +46,12 @@
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [28, 12], "facing": 0, "role": "reserve"},
       {"name": "Corporal", "type": "enemy_rifleman", "hex": [13, 12], "facing": 5, "role": "reserve"},
       {"name": "Tank", "type": "enemy_tank", "hex": [32, 16], "facing": 3, "alarm_post": [22, 15, 3], "route": [[32, 16], [27, 16], [22, 15, 0], [22, 15, 0], [27, 16], [32, 16], [34, 12], [34, 12, 2]]}
-    ]}
+    ], "learned": {
+      "pairs": [{"name": "Post", "group": "terrace", "hex": [13, 21], "facing": 0, "route": [[13, 21, 0], [13, 21, 3], [20, 20, 0], [27, 19, 1], [27, 19, 4], [27, 19, 1], [20, 20, 3]], "looks": null},
+        {"name": "Terrace", "group": "terrace", "route": [[12, 21, 0], [12, 21, 0], [19, 20, 0], [27, 20, 1], [27, 20, 1], [27, 20, 1], [19, 20, 3]]}],
+      "old_hand": [{"name": "Post", "stays": true}],
+      "looks": [{"name": "Crew", "looks": [1, 1, 4, 0]}]
+    }}
   ],
   "alarm": {"wave": [
     {"name": "Lorry", "type": "enemy_gunner", "hex": [35, 26], "facing": 4, "goal": [24, 16, 2], "group": "lorry 1"},

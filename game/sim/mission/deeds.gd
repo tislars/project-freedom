@@ -5,6 +5,8 @@ extends RefCounted
 
 static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictionary) -> void:
 	s.acted = true
+	if not (action in Plans.FELLS and m.soldiers[target].is_cold()):  # He was taken already.
+		m._did(s, action)
 	match action:
 		"shoot":
 			_shoot(m, s, m.soldiers[target], plan)
@@ -119,6 +121,7 @@ static func _shoot(m: Mission, s: Squad, target: Squad, plan: Dictionary) -> voi
 
 static func _fire_lane(m: Mission, gunner: Squad, s: Squad) -> void:
 	_attack(m, gunner)
+	m._did(gunner, "lane_fires")
 	m._say({"kind": "lane_fires", "id": gunner.id, "target": s.id, "from": gunner.hex, "at": s.hex})
 	m._attacked(s, gunner)
 	m._pin(s)

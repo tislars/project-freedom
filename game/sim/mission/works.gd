@@ -166,6 +166,8 @@ static func burn_down(m: Mission) -> void:
 static func blow(m: Mission, s: Squad, it: Dictionary) -> void:
 	var target: int = it.hex
 	m.charges.erase(it)
+	if it.job == 0:
+		m._did(s, "blast")
 	var hexes := hexes_of(m, it)
 	m._say({"kind": "blast", "id": s.id, "at": target, "hexes": hexes, "job": it.job})
 	for hit in _harmed(m, it, s, s.hex):

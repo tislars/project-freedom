@@ -27,7 +27,12 @@
         {"name": "Chapel", "type": "enemy_rifleman", "hex": [21, 8], "facing": 3},
         {"name": "Reserve", "type": "enemy_rifleman", "hex": [24, 2], "facing": 3, "role": "reserve"},
         {"name": "Reserve", "type": "enemy_rifleman", "hex": [28, 3], "facing": 2, "role": "reserve"}
-      ]
+      ], "learned": {
+        "pairs": [{"name": "Clerk", "group": "round", "hex": [31, 18], "facing": 5, "route": [[31, 18, 5], [29, 23], [25, 23], [31, 22]], "alarm_post": [30, 23, 3], "looks": null},
+          {"name": "Garden", "group": "round"}],
+        "old_hand": [{"name": "Clerk", "stays": true}],
+        "looks": [{"name": "Gun", "looks": [3, 3, 0, 3]}]
+      }
     },
     {
       "win": {"kind": "take", "place": "upper", "among": ["upper", "lower"], "get_out": true},
@@ -40,7 +45,12 @@
         {"name": "Barn", "type": "enemy_rifleman", "hex": [15, 22], "facing": 3},
         {"name": "Reserve", "type": "enemy_rifleman", "hex": [36, 26], "facing": 3, "role": "reserve"},
         {"name": "Reserve", "type": "enemy_rifleman", "hex": [37, 25], "facing": 3, "role": "reserve"}
-      ]
+      ], "learned": {
+        "pairs": [{"name": "Clerk", "group": "round", "hex": [31, 8], "facing": 3, "route": [[31, 8, 3], [25, 9], [31, 8], [29, 4, 3], [29, 4, 5]], "alarm_post": [30, 9, 3], "looks": null},
+          {"name": "Garden", "group": "round"}],
+        "old_hand": [{"name": "Clerk", "stays": true}],
+        "looks": [{"name": "Gun", "looks": [3, 3, 0, 3]}]
+      }
     }
   ],
   "alarm": {"wave": [
