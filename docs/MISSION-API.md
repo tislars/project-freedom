@@ -219,7 +219,7 @@ expect won
 expect losses 0
 ```
 
-- `start north` and `set 1` under `mission` choose how it begins. The routes against the second set of Halden are called `halden_b_quiet` and so on.
+- `start north` and `set 1` under `mission` choose how it begins. The routes against the second set of Halden are called `halden_b_quiet` and so on, against the third `halden_c_quiet`.
 - `skill Corin pull` under `mission` gives a soldier a skill, as a veteran in the campaign has.
 - `held Ansel engineer` puts a missing soldier in it, with half his strength.
 - `habit pairs` has the enemy prepared for a habit: `pairs`, `old_hand`, `sooner` or `looks`. `HABIT=pairs` does the same for `balance.sh`.
@@ -233,5 +233,7 @@ expect losses 0
 - `fight 5`: for at most 5 turns a simple commander plays, who knows only what your side knows and does the job if he can. `wait 5`: he only waits, and takes loners in silence.
 
 `game/tools/route.sh halden_quiet maps` tells the whole story, with a map in letters for each turn. Also what your side doesn't know, because it is for making missions. `seed=8` tries another seed, `seeds=20` gives one line for each of 20.
+
+**The patrol workshop.** `game/tools/workshop.sh halden 1 10` proposes ten other sets for Halden, plays them, and prints a line for each with what is wrong. For a good one it also prints the set, for `data/missions/`, and its ways, for `tests/routes/`. The same number always gives the same set. `workshop.sh halden sets` judges the sets that are there, and `stories` at the end tells every try. It takes about a minute for each, so spread it on GitHub. It was made on Halden. On most other missions its rules reject their own sets, so there it needs work first (ADR-097). Read what it finds before you use it.
 
 **Playing by text, as a player sees it.** `game/tools/route.sh /path/to/my.txt maps known` plays a file from anywhere, and tells and draws only what your side knows. `ask Corin` lists his reach, actions and targets. `ask Corin move 9,8`, `ask Corin shoot #5` and `ask Corin takedown #5 9,8` (from there) tell what the first tap would show, and change nothing. A `T` is a tank. It also warns, as the screen does, of who comes by in the enemy's turn. Add a turn, play again, and read on: with the same seed the start stays the same.
