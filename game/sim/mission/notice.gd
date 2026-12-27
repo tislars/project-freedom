@@ -121,6 +121,7 @@ static func suspect(m: Mission, g: Group, place: int, saw: bool = false, lures: 
 		g.news = true
 		return
 	g.saw = saw
+	g.sent = false
 	g.searched.clear()
 	if not is_lured:
 		g.noticed = m.turn
