@@ -1,12 +1,17 @@
 class_name Coat
 extends RefCounted
-## The borrowed coat, a proposal (ADR-101): one of yours puts on the coat of a fallen enemy, and from afar he is one of them. It only buys distance.
+## The borrowed coat, ADR-101: one of yours puts on the coat of a fallen enemy, and from afar he is one of them. It only buys distance.
 ## A mission has one when its data says who can wear it. He is still yours, and blue: the enemy is mistaken, not you.
 
 
-## Whether an enemy takes him for a friend at first sight. Never an old hand, nor who knows that you are there.
+## Who knows his men by face: an old hand, and an officer. You can tell both by their looks.
+static func knows_faces(watcher: Squad) -> bool:
+	return watcher.stays or watcher.type.is_officer
+
+
+## Whether an enemy takes him for a friend at first sight. Never who knows his men, nor who knows that you are there. A dog isn't asked: it smells him in any coat, see Nose.
 static func fools(watcher: Squad) -> bool:
-	return not watcher.stays and not watcher.is_cold() and watcher.group.mark != "!"
+	return not knows_faces(watcher) and not watcher.is_cold() and watcher.group.mark != "!"
 
 
 ## What an enemy makes of him so many hexes away, instead of `what` he would make of him without it: nothing from afar, and near by something isn't right.

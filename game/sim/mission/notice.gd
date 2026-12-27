@@ -4,9 +4,9 @@ extends RefCounted
 ## What a sense makes of someone is in Senses. A group reacts when an action is over, see settle().
 
 
-## Whether an enemy is in view of any of yours. A tank is heard from everywhere, and some of yours have good ears (Quirks).
+## Whether an enemy is in view of any of yours. A tank and a dog are heard from everywhere, and some of yours have good ears (Quirks), but not in the rain.
 static func _is_in_view(m: Mission, s: Squad) -> bool:
-	return m.is_open or s.type.is_tank or m.soldiers.any(func(o: Squad) -> bool: return o.side == Squad.OURS and not o.is_out() and (m.sees(o.hex, s.hex, s.is_low()) or (o.ears > 0 and m.level.distance(o.hex, s.hex) <= o.ears)))
+	return m.is_open or s.type.is_tank or s.type.nose > 0 or m.soldiers.any(func(o: Squad) -> bool: return o.side == Squad.OURS and not o.is_out() and (m.sees(o.hex, s.hex, s.is_low()) or (o.ears > 0 and not m.day.hushes and m.level.distance(o.hex, s.hex) <= o.ears)))
 
 
 ## Takes in an enemy that is in view. True when you never saw it before.
@@ -41,7 +41,10 @@ static func sense(m: Mission, watcher: Squad, react: bool = true) -> void:
 	for s in m.soldiers:
 		if s.side == Squad.OURS and not s.is_out():
 			perceive(m, watcher, s)
+	Nose.sniff(m, watcher)
+	Use.miss(m, watcher)
 	_find_cold(m, watcher)
+	Tracks.look(m, watcher)
 	if m.alarm:
 		_find_bodies(m, watcher)
 	if react:
@@ -120,6 +123,7 @@ static func suspect(m: Mission, g: Group, place: int, saw: bool = false, lures: 
 		g.news = true
 		return
 	g.saw = saw
+	g.sent = false
 	g.searched.clear()
 	if not is_lured:
 		g.noticed = m.turn
@@ -141,9 +145,12 @@ static func say_mark(m: Mission, g: Group) -> void:
 ## After an action: who noticed something reacts, and turns to it. A tank turns in its own turn.
 static func settle(m: Mission) -> void:
 	for g: Group in m._noticed:
+		if m._scents.has(g):
+			m._say(m._scents[g])
 		suspect(m, g, m._noticed[g], m._saw.has(g))
 	m._noticed = {}
 	m._saw = {}
+	m._scents = {}
 	for g: Group in m._turning:
 		for s in m.soldiers:
 			if s.group == g and not s.is_out() and not s.type.is_tank:
@@ -184,13 +191,14 @@ static func expose(m: Mission, s: Squad) -> void:
 		Coat.drop(m, s)
 
 
-## With `lures`, for a stone, also who has a ! turns to it, unless he has one of yours in view.
-static func noise(m: Mission, noise: int, at: int, by: Squad, lures: bool = false) -> void:
+## With `lures`, for a stone or the bell, also who has a ! turns to it, unless he has one of yours in view.
+## `far` as in Senses.hears().
+static func noise(m: Mission, noise: int, at: int, by: Squad, lures: bool = false, far: int = -1) -> void:
 	if noise == 0 or m.is_open or Tank.drowns(m, noise, at):
 		return
-	m._say({"kind": "noise", "level": noise, "at": at, "reach": Senses.carries(noise)})
+	m._say({"kind": "noise", "level": noise, "at": at, "reach": far if far >= 0 else Senses.carries(noise)})
 	for other in m._enemies():
-		if not Senses.hears(m, other, noise, at):
+		if not Senses.hears(m, other, noise, at, far):
 			continue
 		if by.attacked and at == by.hex and m.sees(other.hex, by.hex, false):
 			know(m, other.group, at, by)  # It looks up, and sees who does it.
@@ -201,4 +209,5 @@ static func noise(m: Mission, noise: int, at: int, by: Squad, lures: bool = fals
 		else:
 			suspect(m, other.group, at, false, lures)
 			if lures:
+				other.lured = m.turn
 				m._turning[other.group] = true

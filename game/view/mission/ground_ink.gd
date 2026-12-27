@@ -12,8 +12,12 @@ var spreading: Array[Dictionary] = []  ## Rings that run now: {"at", "far", "age
 var places: Array[Vector2] = []  ## What the mission is about, in centimetres.
 var exits: Array[Dictionary] = []  ## Where yours can leave: {"at", "way"}, the way is off the map.
 var clear: PackedVector2Array = []  ## Round the hexes too near an enemy to slip away from, two points for each side, in centimetres.
-var things: Array[Dictionary] = []  ## What lies there: {"kind": "charge", "big", "trap", "crater" or "gone", "at"}
+var things: Array[Dictionary] = []  ## What lies there: {"kind": "charge", "big", "trap", "crater", "gone", or a find: "chest" or "grenades", "at"}
 var routes: Array[PackedVector2Array] = []  ## Where enemies walk next, in centimetres.
+
+var noses: Array[Dictionary] = []  ## How far a dog smells: {"line", as `clear`, "later": it does on its way in the enemy's next turn}
+var sniffs: Array[Dictionary] = []  ## The same while its handler walks: {"view": SoldierView, "far": centimetres}
+var prints: Array[PackedVector2Array] = []  ## Where yours walked and a dog can follow, in centimetres.
 
 
 var pen: Ink  ## Only while drawing.
@@ -33,7 +37,7 @@ func _process(delta: float) -> void:
 	if not spreading.is_empty():
 		spreading = spreading.filter(func(one: Dictionary) -> bool: return one.age < one.life)
 		queue_redraw()
-	elif rings.any(func(one: Dictionary) -> bool: return is_instance_valid(one.view) and (one.view as SoldierView).walking()):
+	elif rings.any(func(one: Dictionary) -> bool: return is_instance_valid(one.view) and (one.view as SoldierView).walking()) or not sniffs.is_empty():
 		queue_redraw()
 
 
@@ -41,6 +45,14 @@ func _draw() -> void:
 	pen = Ink.on(self)
 	for way in routes:
 		_dots(way, Paper.of("theirs", 0.8), 34.0, 4.0)
+	for one in noses:
+		_nose(one.line, one.later)
+	for one in sniffs:
+		if is_instance_valid(one.view) and (one.view as SoldierView).visible:
+			_ring((one.view as SoldierView).ground, one.far, Paper.of("sheet", 0.7), 9.0, true)
+			_ring((one.view as SoldierView).ground, one.far, Paper.of("theirs", 0.9), 5.0, true)
+	for way in prints:
+		_prints(way)
 	for one in things:
 		_thing(one)
 	if not clear.is_empty():
@@ -111,6 +123,44 @@ func _dots(way: PackedVector2Array, colour: Color, long: float, width: float) ->
 		pen.draw_multiline(points, colour, width)
 
 
+## Where a dog smells you: strokes with a gap at each corner, and its paw at the bottom. Thin dots for where it will on its way.
+func _nose(line: PackedVector2Array, later: bool) -> void:
+	var points := PackedVector2Array()
+	var low := Vector2(0, -INF)
+	for i in range(0, line.size() - 1, 2):
+		var a := LevelProjection.to_picture(line[i])
+		var b := LevelProjection.to_picture(line[i + 1])
+		if later:
+			points.append_array([a.lerp(b, 0.36), a.lerp(b, 0.64)])
+		else:
+			points.append_array([a.lerp(b, 0.14), a.lerp(b, 0.86)])
+		if a.lerp(b, 0.5).y > low.y:
+			low = a.lerp(b, 0.5)
+	if points.is_empty():
+		return
+	pen.draw_multiline(points, Paper.of("sheet", 0.8), 9.0 if later else 12.0)
+	pen.draw_multiline(points, Paper.of("theirs", 0.8 if later else 1.0), 4.0 if later else 6.0)
+	if not later:
+		pen.draw_circle(low, 27.0, Paper.of("sheet"))
+		pen.draw_circle(low, 27.0, Paper.of("theirs"), false, 3.0)
+		Symbols.draw(pen, "paw", low, 36.0, Paper.of("theirs"))
+
+
+## Footprints, left and right in turn.
+func _prints(way: PackedVector2Array) -> void:
+	var points := PackedVector2Array()
+	var left := 1.0
+	for i in way.size() - 1:
+		var on := (way[i + 1] - way[i]).normalized()
+		for t: float in [0.2, 0.53, 0.86]:
+			var at := way[i].lerp(way[i + 1], t) + on.orthogonal() * 13.0 * left
+			points.append_array([LevelProjection.to_picture(at - on * 13.0), LevelProjection.to_picture(at + on * 13.0)])
+			left = -left
+	if points.size() > 1:
+		pen.draw_multiline(points, Paper.of("sheet", 0.75), 12.0)
+		pen.draw_multiline(points, Paper.of("ours", 0.95), 7.0)
+
+
 func _ring(at: Vector2, radius: float, colour: Color, width: float, broken: bool) -> void:
 	var middle := LevelProjection.to_picture(at)
 	var r := radius * LevelProjection.METRE / 100.0
@@ -141,6 +191,21 @@ func _thing(one: Dictionary) -> void:
 				pen.draw_line(box.position + Vector2(0, box.size.y * (i + 0.5) / 3), box.position + Vector2(box.size.x, box.size.y * (i + 0.5) / 3), Paper.of("ink"), 2.0)
 			pen.draw_rect(Rect2(box.get_center().x - 6 * k, box.position.y, 12 * k, box.size.y), Paper.of("ours"))
 			pen.draw_polyline(PackedVector2Array([Vector2(box.end.x, box.position.y + 8), box.end + Vector2(18, -34) * k, box.end + Vector2(26, -14) * k]), Paper.of("ink"), 3.0)
+		"chest", "grenades":  # A box with a lid: a white one with a blue cross, or a crate with three grenades on it.
+			var is_chest: bool = one.kind == "chest"
+			var box := Rect2(at - Vector2(36, 34), Vector2(72, 46))
+			if not is_chest:
+				for i in 3:
+					var top := Vector2(box.position.x + 17 + 19 * i, box.position.y - 4)
+					pen.draw_circle(top, 9, Color("6b7348"))
+					pen.draw_circle(top, 9, Paper.of("ink"), false, 2.5)
+			pen.draw_rect(box, Color("f3ecdc") if is_chest else Color("8f8a55"))
+			pen.draw_frame(box, Paper.of("ink"), 3.5)
+			pen.draw_line(box.position + Vector2(0, 12), box.position + Vector2(box.size.x, 12), Paper.of("ink"), 2.5)
+			if is_chest:
+				var middle := box.get_center() + Vector2(0, 6)
+				pen.draw_rect(Rect2(middle - Vector2(4, 12), Vector2(8, 24)), Color("33567d"))
+				pen.draw_rect(Rect2(middle - Vector2(12, 4), Vector2(24, 8)), Color("33567d"))
 		"trap":
 			pen.draw_line(at + Vector2(-46, 10), at + Vector2(46, -10), Paper.of("sheet"), 6.0)
 			pen.draw_line(at + Vector2(-46, 10), at + Vector2(46, -10), Paper.of("ink"), 3.0)

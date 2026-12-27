@@ -129,6 +129,15 @@ Everyone on foot can:
 | **Rescue** | A friend who is down next to you. Nobody shoots at him until your next turn | 0 |
 | **Knock out**, all but the scout | An enemy next to you, only if you are hidden. He is out cold through the enemy's next turn and your own after it, then he wakes. Do it again to someone who is out cold, and he is finished. Doesn't give you away | 0 |
 
+**Use.** Some things in a village work for whoever stands next to them. The action only shows there, and anyone on foot can do it.
+
+| Thing | What it does | Noise |
+| --- | --- | --- |
+| **Church bell**, at Halden | A stone for half the village, once per mission. Everyone within 15 hexes turns to the church and comes to look, also through walls. An old hand only turns. In the alarm nobody cares, so it can't be used then | 2, but 15 hexes far |
+| **Lamp**, at night | Puts it out: its light is gone, and there is dark. Who looks at it from within 8 hexes gets a **?** and comes to light it again, which takes his turn. An old hand only turns. Someone with a **!** leaves it dark | 0 |
+
+They come to the rope, so **who rang may still move afterwards**, if he hasn't moved yet. It is the only action with a move after it. It doesn't give him away.
+
 And what only they can do:
 
 | Unit | Speed | Range | Action | Rule | Noise |
@@ -144,7 +153,7 @@ And what only they can do:
 
 **Together.** Two of yours can strike in the same moment, each another enemy, with *Takedown*, *Knock out*, *Knife* or *Pull in*. Both must be able to do it right now from where they stand: hidden, and with an action left. It takes the action of both. **Neither of the two sees the other fall,** also when they belong to one group. Anyone else who looks still sees it. Nobody moves first: get into place, then strike.
 
-*Later.* A **mortar** has no place in a level this small, but **smoke** may come as a grenade. Its rules are written when it is built.
+*Later.* A **mortar** has no place in a level this small. **Smoke** is a skill of the rifleman, see section 9.
 
 **Close combat is for everyone.** **Lars** asked for it. A scout is done at once, the others need two actions: two of yours in one turn, or one who stays beside him. Leave him, and he wakes, knows that you are there, and calls a turn later. Out cold he sees and hears nothing and doesn't report, so a missed report counts. A shot wakes him. A friend who sees it happen knows, and the preview says so. One who finds him lying there goes to look, as after a stone.
 
@@ -168,7 +177,18 @@ Your units have no overwatch: waiting for the enemy to walk into a shot is what 
 | --- | --- |
 | **Rifleman** | *When* is he alone and looking away? |
 | **Machine gunner**, can suppress | His front is closed. Go round, or pin it first |
+| **Officer** (at the ferry, the farm and Brannock) | Is he *worth* the detour? Without him nobody sends the reserve |
+| **Dog handler** (one, at Keldrow) | *From which side* can I come by? No bush hides you from the dog |
 | **Tank** (one, at Brannock) | *Where* will it be? Go past behind it, or blow it up |
+
+**The officer.** A peaked cap, a short coat and a pistol, so you know him from afar. He is as strong as a rifleman, shoots up to 6 hexes, and walks a round where a friend sees him most of the time.
+
+- **While he stands, he sends the reserve:** to a sign, to where you are in the alarm, and through the houses.
+- **Without him it stays at its post.** Who was on his way goes back, also in the alarm. The alarm still sounds, and the reinforcements still come. But the pair that would look for you only goes to its place.
+- They still are soldiers. Who of the reserve hears or sees something himself goes to look at that, calls, and shoots at who he sees.
+- **Out cold he sends nobody** either, until he wakes.
+- He is missed like anyone: one sign. So taking him is a trade, never the job. A mission without an officer is as always.
+- The lamp says *No officer, no reserve*, but only when you know it.
 
 **The tank.** You hear it, so you always see where it is and where it drives. Its engine drowns noise 1 and 2 within 5 hexes, for everyone.
 
@@ -176,6 +196,15 @@ Your units have no overwatch: waiting for the enemy to walk into a shot is what 
 - **It sees and shoots only to its front,** as a machine gunner, but only as far as a rifle: 12 hexes. Turning takes its whole turn.
 - **Bullets, knives and lanes do nothing to it** (*Armoured*). A charge up to 2 hexes from its middle destroys it, a tripwire it drives over, or a grenade by someone right beside or behind it. So a team without an engineer has a way too.
 - At **?** it drives on. In the alarm it goes to its post. A tank that is gone is a missed report.
+
+**The handler and his dog.** A rifleman with a dog on a lead. A proposal, not yet judged by **Lars** (ADR-100).
+
+- **It smells everyone within 3 hexes,** all round, also who lies still in cover. Only walls stop it. Smelling isn't seeing: you stay hidden, but the handler gets a **?** and comes to look.
+- **Only where you end your move counts.** So you can get away from it. In its own turn it smells at every step.
+- **It follows who walked.** A walk leaves a trail until the enemy's next turn is over. When the dog comes within 3 hexes of it, he gets a **?** and goes to where the walk ended. A sneak leaves none.
+- **A stone or a knock holds its attention** until your next turn. Then it smells nobody, and you can come up behind him. Without one you can't.
+- **You always hear it,** so you always see where it is, how far it smells, and where it will be next.
+- Together they are one soldier: he falls as a rifleman does, and the dog then does nothing more. It has no turn and no strength of its own.
 
 ## 7. Stealth and alarm
 
@@ -202,7 +231,13 @@ A group looks to its front: 60° to either side. Walls of houses block the view,
 - Lamps shine 5.2 metres far (3 hexes). A house with a lit window is light inside, and light falls about 3 metres out of that window. Light stops at walls.
 - Who stands in the light is seen as by day. **In the dark, dark red and light red reach half as far, rounded up:** 1-2 hexes and 3-4. A body in the dark is found from as near.
 - What counts is where *you* stand, not the guard. The light changes nothing for a shot, for what they hear, or for what you see.
-- Lamps can't be put out.
+- **A lamp can be put out** by whoever stands next to it, see *Use* in section 6. A window can't. Who saw it burn sees that it doesn't, also later when he turns that way. Nobody is alarmed by it, but he will look around where it stood.
+
+**Another kind of day.** A proposal, for **Lars** to judge. Some missions have rain or fog (section 9). It holds for the whole mission, and the lamp shows it.
+
+- **Rain.** Nobody hears who walks. All other noise is as ever. But who goes through crops leaves a **track** there until the enemy's next turn is over. An enemy who sees any of it, with the same eyes and as far as he would see a man in the open, gets a **?** and comes to look at its last hex. He finds it once, and it tells him neither who made it nor where he is now. Only yours leave them, and only in crops. A dog still follows who walks, also in the rain.
+- **Fog.** Nobody sees further than **6 hexes**, theirs and yours, and so nobody shoots further. Noise goes as far as ever.
+- A preview warns when somebody you know will see the track, and so does *End turn*. Not when it is somebody you don't know.
 
 ### What they hear
 
@@ -226,7 +261,7 @@ Noise counts from the hex where the unit stands after its action, or where the s
 
 ### ? and !
 
-- **?** *Something is there.* From light red, from moving in cover in dark red, or from noise 1 or 2. The group turns to it at once, walks there in its own turn, looks around, and goes back. The second time it notices something, in a later round, it becomes a **!**.
+- **?** *Something is there.* From light red, from moving in cover in dark red, from noise 1 or 2, or from a dog. The group turns to it at once, walks there in its own turn, looks around, and goes back. The second time it notices something, in a later round, it becomes a **!**.
 - **He keeps looking when he saw something.** If he finds nobody there, he searches 2 turns longer. In each he goes to the nearest place where someone could hide and that he hasn't looked at yet: crops, bushes or a house, within 6 hexes of where he saw it, and as far as he gets in one turn. There he looks all round, and who is right next to him is found, in cover or not. Then he goes back.
   - He only knows the place, never where you are. When there is nowhere to hide near by, he goes back at once.
   - Not after a noise or a body: then he looks once. Old hands and tanks don't search, and the reserve doesn't when it is sent to look.
@@ -240,15 +275,17 @@ Noise counts from the hex where the unit stands after its action, or where the s
 - A group reacts when your action is over, not halfway a move. A **?** walks there at full speed, looks all round, and goes back the turn after, unless he saw something. A guard goes no further than 15 hexes from its post.
 - Who hears an attack and has the attacker in view knows who it was. The others only know where it was. A group forgets you when you are hidden again.
 
-### The borrowed coat (a proposal, not decided: ADR-101)
+### The borrowed coat
 
-Only at Corvane, once in the mission, and only for the scout.
+Only at Corvane and Kestrane, both by night, once in the mission, and only for the scout, whoever of them goes along (ADR-101).
 
 - **Take his coat:** next to a fallen enemy that you saw fall, or on his hex. It costs his action and makes no noise. Not from who is out cold, and not in the alarm.
 - **From 5 hexes and more he is one of them.** Within 4, where they would see him, they only look twice: a **?**. The second time is a **!**, as always. The red shows it: while he is chosen it is his red, so smaller, and never dark.
-- **An old hand always knows**, and so does who has a **!** already.
-- **In the coat he walks and never sneaks**, so within 4 hexes of where he ends his move they hear him.
+- **An old hand always knows, and so does an officer:** they know their men. So does who has a **!** already. When one of them sees through it on his way, everyone who looks sees him for who he is from there on.
+- **A dog smells him** in any coat, and follows where he walked.
+- **In the coat he walks and never sneaks**, so within 4 hexes of where he ends his move they hear him. Not in the rain, but there his track in the crops tells of him as of anyone.
 - **It is over for good** when he attacks or takes someone, when they know of him, in the alarm, or when he takes it off, which costs his action. Taking it off is how he sneaks again.
+- What makes no attack doesn't end it: a stone, a lamp, the bell, work on the big charge.
 - His first shot from it isn't certain: they are looking at him.
 - He stays blue, with a coat above his head. Red is still theirs, and blue is still yours.
 
@@ -328,6 +365,13 @@ In this order: is the alarm still on · calls · reports · reinforcements arriv
 - Leaving is an action, on a hex of the edge.
 - **Leaving is always possible** over a marked edge, for the rest of the mission. If everyone leaves and the job isn't done, the mission has failed. So it has when nobody comes home, or when so many are lost that the job is no longer possible. The others can then still walk off.
 - **Someone may wait on the way.** A lost soldier joins as soon as one of yours stands next to him, and can move and act at once. Bring him home and he stays with your task force.
+- **Something may lie off your way** (loose ends). At most one thing in a mission, always near an enemy, and never needed for the job. The briefing and the map say where it lies. Whoever stands on it takes it along, without an action. It is only yours when he gets home, also from a mission that failed. If he is lost, so is what he carried. Who is hidden slips away once the job is done, so go for it before that.
+
+| Where | What | Good for |
+| --- | --- | --- |
+| Orrin, in the ferry house beside the reserve | A crate of grenades | Each rifleman has one more in the next mission |
+| Wendrel, at the far end of the barn where the reserve waits | A medical chest | Makes one wounded soldier well, see section 9 |
+
 - **You may not know where.** If the job can be in more than one place, you learn which by observing the enemy who knows, or by going there.
 - **Who stays behind is lost.** So the last question is often: go back for Corin, or not?
 
@@ -367,7 +411,7 @@ Won: you choose between the two ways. Failed: you take the lower one. Ten missio
 | **3B The gap** (Sorrel) | Break out with three units. More patrols, because they are looking for you. Lena, a gunner, hides there |
 | **4 The ferry** (Orrin) | Free a tank crew. They take the hill path home, without the tank |
 | **5A The depot** ([Corvane](missions/corvane.md)) | At night, blow up the shells in a ring of wire, and get out. The engineer's short way is through the wire; without him there are the gate and the store shed |
-| **5B The brickworks** (Keldrow) | Free the crew you left at the ferry, or two other prisoners when you won there, from the kiln or the south shed. Observe the man with the bread to learn which. Ivo, a rifleman, hides there |
+| **5B The brickworks** (Keldrow) | Free the crew you left at the ferry, or two other prisoners when you won there, from the kiln or the south shed. Observe the man with the bread to learn which. Ivo, a rifleman, hides there. On one of the two sets of routes a dog walks by the clay pit |
 | **6A The farm** (Wendrel) | Take the maps from a walled farm. The reserve comes back through one gate |
 | **6B The halt** (Kestrane) | Blow up a train of ammunition. Dark lanes between long rows of wagons, and lit ones beside them. Edda, an engineer, hides in one of them |
 | **7 The road home** ([Brannock](missions/brannock.md)) | Blow up the guns that close the road. On one of the two sets of routes a tank guards them |
@@ -414,6 +458,10 @@ Won: you choose between the two ways. Failed: you take the lower one. Ten missio
   - *You know where the reserve waits:* as if somebody had let it slip (section 7), until it goes looking. Who could only have told that has nothing left to say.
   - It all adds up, but no mission starts in the alarm, and reinforcements never come sooner than 2 turns after the call.
   - *Play another way* has the echo of then.
+- **Another kind of day.** After an ordinary day the next mission has one chance in two of rain or fog, never after another such day, so about three in ten. The page before it says so before you choose who goes, and where the road forks each way says it. It is known from the start of the campaign, so nothing you do changes it.
+  - Rain only where crops grow. Fog only by day: at night it would only take away what *you* see. Neither at the mill, at Halden and at Kestrane.
+  - *Play another way* has the day it had. Missions played on their own are always on an ordinary day.
+- **What you found.** What a soldier brought home (section 8) counts for the next mission, whichever way you go. *Grenades* go to each rifleman by themselves. *The medical chest* you give to one wounded soldier, and until the mission begins you can change your mind. Then he is well for good. It is only used when he goes along, and otherwise stays. When everyone rests, nobody needs it. It adds up with an echo, a habit and a rest. *Play another way* has nothing to find, and gives what you had then.
 - **They learn.** After a mission you won, the enemy prepares for what you did most in it. It is one change, for the next mission only, and the briefing says it in one sentence. After a failure they change nothing.
 
   | What you did most | Counts from | What they do in the next mission |
@@ -424,7 +472,7 @@ Won: you choose between the two ways. Failed: you take the lower one. Ten missio
   | Touched nobody | no attack at all | A guard who always looked away also looks behind him, part of the time |
 
   The habit that reached its number the most times over counts. When two are equal, it is the first in this table. Below all of them, but with an attack, there is no habit. The big charge of the job doesn't count, and who was out cold already is no second man. There are never more men than before, and there is always a quiet way left. Halden comes too early for it. When your result makes the reinforcements come later, they never also come sooner: the opening counts.
-- **Veterans.** After it came home from two missions, won or failed, a unit chooses one of two skills, for good. A skill is something new to do, never a better chance. Kills count for nothing.
+- **Veterans.** After it came home from two missions, won or failed, a unit chooses one skill of its type, for good. The rifleman has three to choose from, the others two. A skill is something new to do, never a better chance. Kills count for nothing.
 
 | Type | Skill | Rule | Noise |
 | --- | --- | --- | --- |
@@ -432,10 +480,17 @@ Won: you choose between the two ways. Failed: you take the lower one. Ten missio
 | | **Pull in** | A takedown that drags him to your hex, also through a window. So the body lies with you, and not where he stood | 0 |
 | **Rifleman** | **Climb** | One hex over a low wall, sandbags, a hedge or a fence, or through a window. Not when pinned | 1 |
 | | **Tripwire** | Lay one of your grenades next to you. It goes off under the first enemy who comes there: 3 to everyone on that hex and next to it, friends too, and he stops | 0, then 3 |
+| | **Smoke** | Throw one of your grenades as smoke, up to 6 hexes. It hurts nobody and doesn't give you away. See below | 2, where it lands |
 | **Machine gunner** | **Cut down** | Shoot a hole in the hedge or wire right in front of a hex in range and in view. Gives you away, as an attack does | 3 |
 | | **Go!** | A friend in view, up to 6 hexes away, who has moved but not acted may move once more, as far and as quiet as the first time | 0 |
 | **Engineer** | **Time fuse** | Lay one of your charges next to you. It goes off by itself at the end of the enemy's next turn but one, and nobody can hurry or stop it | 0, then 3 |
 | | **Patch up**, 2 per mission | A friend next to you who still stands gets 3 strength back, never above full | 0 |
+
+**Smoke** is a wall for sight, for both sides, on a hex and the six around it. It doesn't go through the wall of a house.
+- Nobody sees or shoots into it, out of it or through it, except at who is right next to him. That goes for a watcher, a fire lane and a tank too.
+- Sounds, stones, grenades and blasts go through it. They hear where it lands, so guards come to look.
+- It hangs there for the rest of your turn, the enemy's turn, and both turns after that. Then it lifts, and they look before your turn begins: who still stands there in view is found, but nobody shoots at him before you can act. The preview warns for that in the last turn.
+- The preview says who of yours nobody you know can shoot at any more, and shows the red as it would be.
 
 - **Replacements.** Command can send six green units in the whole campaign. They fight as well as anyone, but have no skill and no history. You choose their type. They only come in the place of someone who is lost, so until there are six again.
 - **It ends badly** only with fewer than three units, also counting the replacements that are left.
@@ -490,6 +545,6 @@ All of this left with the old game in v0.9.0.
 
 **Rules:** secret plans, six beats, signals, the stopwatch, the forecast, command points, planes, codewords, the satchel, telegrams, enemy characters and the file on you, suppression points, broken, cut off, surrender, prisoners, empty guns, riding on tanks, specialists, digging in, fixed damage, automatic targets.
 
-**Not coming back without a new decision:** building bases, production, research, card decks, online play, faked reports, disguises, rewards for playing unseen. (Disguises: ADR-101 proposes to reopen this for one coat. Lars decides.)
+**Not coming back without a new decision:** building bases, production, research, card decks, online play, faked reports, rewards for playing unseen, and any disguise but the one coat of section 7 (Lars decided that on 27 December 2026, ADR-101).
 
-*Weather and smoke* return when missions need them. Night is back, with its own rules (section 7).
+Night is back, and rain and fog are proposed, with their own rules (section 7).

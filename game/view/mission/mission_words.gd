@@ -2,15 +2,15 @@ class_name MissionWords
 extends RefCounted
 ## Turns what the rules say into one line of text for the bar.
 
-const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", "takedown": "take him down", "knock_out": "knock him out", "grenades": "throw", "distract": "throw the stone", "lane": "lay the lane", "rescue": "rescue him", "observe": "watch him and learn his orders", "charge": "lay the charge", "open": "open it", "set_off": "set it off", "work": "work on the big charge", "leave": "leave",
-		"knife": "throw the knife", "pull": "pull him in", "climb": "climb over", "trap": "lay the tripwire", "cut_down": "shoot a hole in it", "go": "send him on", "fuse": "lay the charge", "patch": "patch him up", "coat": "put on his coat", "coat_off": "take it off"}
-const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look. Right next to him he only knocks.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open or cut.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.",
-		"climb": "Tap the other side.", "trap": "Tap a marked hex to lay the tripwire there.", "cut_down": "Tap a marked hex: a hole comes in what stands before it.", "fuse": "Tap a marked hex. It goes off by itself, after their second turn.", "coat": "Tap the man whose coat he takes.", "coat_off": "Tap where he stands to take the coat off."}
-const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "the charge", "work": "lay it here", "leave": "over the edge", "observe": "his orders",
-		"knife": "%d left", "pull": "to his hex", "climb": "over or through", "trap": "%d left", "cut_down": "hedge or wire", "go": "a friend", "rescue": "back with 3", "fuse": "%d left", "patch": "%d left", "coat": "look like them", "coat_off": "to sneak again"}
+const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", "takedown": "take him down", "knock_out": "knock him out", "grenades": "throw", "distract": "throw the stone", "lane": "lay the lane", "rescue": "rescue him", "observe": "watch him and learn his orders", "charge": "lay the charge", "open": "open it", "set_off": "set it off", "work": "work on the big charge", "leave": "leave", "use": "use it",
+		"knife": "throw the knife", "pull": "pull him in", "climb": "climb over", "trap": "lay the tripwire", "smoke": "throw the smoke", "cut_down": "shoot a hole in it", "go": "send him on", "fuse": "lay the charge", "patch": "patch him up", "coat": "put on his coat", "coat_off": "take it off"}
+const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look. Right next to him he only knocks.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open or cut.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.", "use": "Tap what he has to use.",
+		"climb": "Tap the other side.", "trap": "Tap a marked hex to lay the tripwire there.", "smoke": "Tap a marked hex. Nobody sees through the smoke, yours neither.", "cut_down": "Tap a marked hex: a hole comes in what stands before it.", "fuse": "Tap a marked hex. It goes off by itself, after their second turn.", "coat": "Tap the man whose coat he takes.", "coat_off": "Tap where he stands to take the coat off."}
+const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "the charge", "work": "lay it here", "leave": "over the edge", "use": "next to him", "observe": "his orders",
+		"knife": "%d left", "pull": "to his hex", "climb": "over or through", "trap": "%d left", "smoke": "%d left", "cut_down": "hedge or wire", "go": "a friend", "rescue": "back with 3", "fuse": "%d left", "patch": "%d left", "coat": "look like them", "coat_off": "to sneak again"}
 ## What it brings, when that isn't damage.
 const BRINGS := {"knock_out": "wakes after your next turn", "suppress": "they can't watch, and hardly shoot", "lane": "pins and stops who enters", "observe": "you learn his orders", "charge": "set it off from next turn", "fuse": "goes off in two turns, by itself", "set_off": "goes off now", "leave": "he is home", "open": "open next turn", "trap": "for who steps on it",
-		"go": "he may move once more", "patch": "3 strength back", "cut_down": "makes a hole", "coat": "from afar he is one of them", "coat_off": "he can sneak again"}
+		"go": "he may move once more", "patch": "3 strength back", "smoke": "nobody sees through it, for two turns", "cut_down": "makes a hole", "coat": "from afar he is one of them", "coat_off": "he can sneak again"}
 
 ## What to know of who wears one of their coats, see Coat.
 const COAT := "%s wears their coat. From %d hexes he is one of them, nearer they look twice. He walks, never sneaks."
@@ -20,7 +20,12 @@ const COAT_ON := "He can't sneak in it. An attack, an old hand or the alarm ends
 ## Whether he slips away after the enemy's turn, from where he is. Never who is too near.
 const WAY_HOME := {"slip": ", and can slip away", "near": ", but too near them to slip away", "again": ", but someone is too near to slip away"}
 
+## Their officer, when he is tapped.
+const OFFICER := "%s. Without him the reserve stays where it is."
+
 ## Their tank, when it is tapped. What harms it, the rules say when you aim at it.
+## {far} is how many hexes.
+const DOG := "The dog smells you within {far} hexes, hidden or not, and follows where you walked. A stone distracts it for a turn."
 const TANK := "A tank. You hear it everywhere, and near it nobody hears a small noise. It shoots only to its front, up to 12 hexes."
 
 ## What to know when something happens for the first time, the most urgent first. At most 10 words.
@@ -45,6 +50,8 @@ static func chosen(s: Squad, can_move: bool, tags: int, hidden: bool, action: St
 	if s.is_out():
 		return "%s is out of the fight." % s.name
 	var home: String = WAY_HOME.get(way_home, "")
+	if s.acted and can_move:
+		return "%s rang the bell, and can still go. Tap the blue ground." % s.name
 	if s.acted:
 		return "%s is done for this turn%s." % [s.name, home]
 	if s.coat and hidden and way_home == "":
@@ -90,6 +97,8 @@ static func lamp(now: Dictionary) -> Array[String]:
 	var head: String = {"quiet": "Quiet", "suspicious": "Suspicious", "alarm": "Alarm"}[now.state]
 	var facts: PackedStringArray = []
 	if now.state == "alarm":
+		if now.get("stands", 0) == 1:
+			facts.append("No officer, no reserve")
 		facts.append("{hidden} Hidden %s{to}{wonder}" % _steps(now.unseen, now.unseen_most))
 		if now.wave >= 0:
 			facts.append("{men} Reinforcements %s" % ("come now" if now.wave == 0 else "in %d turn%s" % [now.wave, "" if now.wave == 1 else "s"]) + (", " + list(Array(now.from)) if not now.from.is_empty() else ""))
@@ -98,6 +107,8 @@ static func lamp(now: Dictionary) -> Array[String]:
 	else:
 		if now.get("searches", 0) == 1:
 			facts.append("They search houses")
+		if now.get("stands", 0) == 1:
+			facts.append("No officer, no reserve")
 		facts.append("Men missed %s{to}{alert}" % _steps(now.signs, now.signs_most))
 		if now.report >= 0:
 			facts.append("{fuse} Report %s" % ("after this turn" if now.report == 0 else "in %d turn%s" % [now.report, "" if now.report == 1 else "s"]))
@@ -106,20 +117,38 @@ static func lamp(now: Dictionary) -> Array[String]:
 	return [head, "   ".join(facts)]
 
 
+## What stands there and can be used, when it is tapped. `what` is as in Use.what().
+static func thing(what: String) -> String:
+	if what == "lamp":
+		return "A lamp. Someone next to it can put it out. Who looks at it then comes to light it again."
+	if what == "lamp_out":
+		return "This lamp is out. Any of them who looks this way comes to light it again."
+	return "The church bell. Someone next to the rope can ring it once, and all within %d hexes come to look." % SquadType.number("use", "reach_bell")
+
+
+## Using it: its name on the large tag, what that brings, the line below, and for a lamp what takes the place of its noise. `goes` is whether he can still leave afterwards.
+static func use(what: String, plan: Dictionary, goes: bool) -> Array[String]:
+	if what == "lamp":
+		var many: int = plan.notices.size()
+		return ["Put out", "dark here, until someone lights it again", ("Nobody you know looks at it. " if many == 0 else "%s and comes to light it. " % ("One of them misses it" if many == 1 else "%d of them miss it" % many)).replace("them miss it and comes", "them miss it and come") + "Tap again to put it out.",
+				"{silent} Silent, " + ("nobody you know looks" if many == 0 else "but %d will see it" % many)]
+	return ["Ring", "who hears it comes here to look", ("Nobody you know hears it. " if plan.hears.is_empty() else "They come here to look. ") + ("He can still go after it. Tap again to ring." if goes else "He has moved, so he can't get away. Tap again to ring.")]
+
+
 ## So many of so many, as filled and open rounds.
 static func _steps(done: int, most: int) -> String:
 	return "{on}".repeat(mini(done, most)) + "{off}".repeat(maxi(0, most - done))
 
 
-## The orders of an enemy that was observed.
-static func orders(o: Dictionary) -> String:
+## The orders of an enemy that was observed. `stands`: you know that the reserve has no officer any more.
+static func orders(o: Dictionary, stands: bool = false) -> String:
 	var text := "stays there"
 	if o.route.size() > 1:
 		text = "walks round in %d turns, a dot for each" % o.route.size()
 	elif not o.looks.is_empty():
 		text = "stands there and looks round"
 	if o.role == "reserve":
-		text += ". Comes looking when they are called"
+		text += ". Nobody sends him any more" if stands else ". Comes looking when they are called"
 	elif o.alarm_post >= 0:
 		text += ". The flag is his post in the alarm"
 	return text
@@ -163,6 +192,8 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		parts.append("%s something" % ("one notices" if notice == 1 else "%d notice" % notice))
 	if plan.hears.size() > 0:
 		parts.append("%s him" % ("one hears" if plan.hears.size() == 1 else "%d hear" % plan.hears.size()))
+	if not plan.get("smelled_by", PackedInt32Array()).is_empty():
+		parts.append("the dog smells him")
 	var text := ", ".join(parts)
 	var risks := m.risks(s.id, plan)
 	var aware: Array = plan.threats.filter(func(one: Dictionary) -> bool: return one.knows == 1)
@@ -174,6 +205,10 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		text += ". One you lost sight of was looking there"
 	elif not risks.later.is_empty():
 		text += ". Hidden for now, but one is coming by"
+	elif not risks.smells.is_empty():
+		text += ". The dog comes by, and will smell him"
+	elif not risks.trail.is_empty():
+		text += ". The dog comes by, and will follow his trail"
 	elif plan.hidden == 1 and not risks.near.is_empty():
 		text += ". One you lost sight of was close by"
 	elif plan.hidden == 1 and not _is_blind(m, s, plan.path[-1]):
@@ -184,6 +219,10 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		text += ". They will search that house"
 	if m.level.is_night:
 		text += ", in the dark" if m.level.is_dark(plan.path[-1]) else ", in the light"
+	if not risks.tracked.is_empty():
+		text += ". %s will see his track" % ("One" if risks.tracked.size() == 1 else str(risks.tracked.size()))
+	elif not plan.track.is_empty():
+		text += ". He leaves a track"
 	for room: Dictionary in m.rooms(s.id, plan.path[-1]):
 		if room.house == m.level.house[plan.path[-1]]:
 			if _is_blind(m, s, plan.path[-1]):
@@ -191,12 +230,15 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		elif not m.rooms().any(func(now: Dictionary) -> bool: return now.house == room.house and now.unseen.size() <= room.unseen.size()):
 			text += ". From there he looks inside"
 			break
+	var find := m.loose_end()
+	if find.get("state", "") == Finds.THERE and find.hex == plan.path[-1]:
+		text += ". He takes the %s along" % (find.name as String).to_lower()
 	return text + ". Tap again to go."
 
 
 ## Whether he would step into a part of a room that nobody of yours sees now, so someone may be there.
 static func _is_blind(m: Mission, s: Squad, hex: int) -> bool:
-	return m.level.house[hex] >= 0 and not m.is_open and not m.soldiers.any(func(o: Squad) -> bool: return o.side == s.side and not o.is_out() and (o.hex == hex or m.level.clear(o.hex, hex)))
+	return m.level.house[hex] >= 0 and not m.is_open and not m.soldiers.any(func(o: Squad) -> bool: return o.side == s.side and not o.is_out() and (o.hex == hex or m.sees(o.hex, hex, false)))
 
 
 ## How many different enemies are in a list.
@@ -214,6 +256,16 @@ static func noise(plan: Dictionary) -> String:
 	if most == 0:
 		return "{silent} Silent"
 	return "{ear} Heard by %s" % ("everyone" if most == 3 else "nobody you know" if plan.hears.is_empty() else str(plan.hears.size()))
+
+
+## What smoke would bring yours. `names` are those nobody can shoot at any more then.
+static func smoke(names: Array) -> String:
+	return ("Nobody you know can shoot at %s then. " % list(names) if not names.is_empty() else "Nobody sees through it, yours neither. ") + "Tap again to throw the smoke."
+
+
+## How long a cloud still hangs there.
+static func smoke_left(turns: int) -> String:
+	return "{smoke} %d turn%s" % [turns, "" if turns == 1 else "s"]
 
 
 ## What a hit takes, as it rises from him afterwards. `puts_out`: it is the end of him.
@@ -253,11 +305,15 @@ static func cut_line(m: Mission, action: String) -> String:
 
 
 ## Who can still do something, for End turn.
-static func end(able: Array, dying: Array = [], risky: Array = []) -> String:
+static func end(able: Array, dying: Array = [], risky: Array = [], smelled: Array = [], tracked: Array = []) -> String:
 	if not dying.is_empty():
 		return "%s will be lost if you end the turn now. Tap again to do it." % list(dying)
 	if not risky.is_empty():
 		return "One is coming by where %s hide%s. Tap again to end the turn." % [list(risky), "s" if risky.size() == 1 else ""]
+	if not smelled.is_empty():
+		return "The dog will smell %s or where he walked. Tap again to end the turn." % list(smelled)
+	if not tracked.is_empty():
+		return "One will see the track of %s. Tap again to end the turn." % list(tracked)
 	if able.is_empty():
 		return "Everyone is done. Tap again to end the turn."
 	return "%s can still act. Tap again to end the turn." % list(able)

@@ -2,7 +2,8 @@ extends SceneTree
 ## Measures what the borrowed coat brings (ADR-101): how soon Corin alone can stand at the shells of Corvane without anyone noticing or hearing him, when the others keep to their rounds.
 ## For each set of routes, start and man he takes first: in that man's coat, and in his own clothes. Any path counts, so no plan of a person does better without being noticed.
 ## And from the road, through the gate: on how many of the first 8 turns he can set off, and be in the yard two turns later at most.
-## "day" as argument has it all happen by day, when they see twice as far. Not in 14 turns is "-".
+## In the coat he may take it off again on any turn, at the end of his move, and sneaks from the next.
+## Arguments: "kestrane" for that mission, "day" has it all happen by day, when they see twice as far, and "rain" when it rains. Not in 14 turns is "-".
 
 const FAR := 14  ## Turns.
 const NEVER := 99
@@ -10,28 +11,43 @@ const NEVER := 99
 const WIRE: Array[Vector2] = [Vector2(1560, 984), Vector2(4680, 984), Vector2(4680, 2791), Vector2(2360, 2791), Vector2(2360, 2235), Vector2(1560, 2235)]
 
 var goals: PackedInt32Array = []
-var yard: Dictionary = {}  ## The hexes inside the wire, without the houses.
+var yard: Dictionary = {}  ## The hexes inside the wire, or near the job, without the houses.
+var day: String = ""
 
 
 func _init() -> void:
-	var level := Level.named("corvane")
-	if "day" in OS.get_cmdline_user_args():
+	var words := OS.get_cmdline_user_args()
+	var name_ := "kestrane" if "kestrane" in words else "corvane"
+	var level := Level.named(name_)
+	if "day" in words:
 		level.is_night = false
 		level._dark.fill(0)
-	goals = PackedInt32Array(range(21, 25).map(func(c: int) -> int: return level.at(c, 13)))
+	day = "rain" if "rain" in words else ""
+	var first := _begin(name_, "", 0)
 	for hex in level.count:
-		if level.can_stand(hex) and level.house[hex] < 0 and Geometry2D.is_point_in_polygon(Vector2(level.centre(hex)), PackedVector2Array(WIRE)):
+		if level.can_stand(hex) and first.job.plan_work(first, first.soldiers[0], {"problem": "", "tip": "", "stage": 0, "chance": 0, "why": "", "min": 0, "max": 0, "hits": []}, hex).problem == "":
+			goals.append(hex)
+	for hex in level.count:
+		var is_in := Geometry2D.is_point_in_polygon(Vector2(level.centre(hex)), PackedVector2Array(WIRE)) if name_ == "corvane" else Array(goals).any(func(goal: int) -> bool: return level.distance(goal, hex) <= 4)
+		if level.can_stand(hex) and level.house[hex] < 0 and is_in:
 			yard[hex] = true
-	print("the first turn in the yard, and at the shells")
+	print("%s: the first turn %s, and at the job" % [" ".join(words), "inside the wire" if name_ == "corvane" else "within 4 hexes of the job"])
 	for of_set in 2:
-		_gate(_alone(Mission.start("corvane", 1, {"start": "south", "set": of_set})), level.at(34, 14), of_set)
-		for start: String in ["south", "north"]:
-			var m := Mission.start("corvane", 1, {"start": start, "set": of_set})
-			print("set %d, %s: nobody taken %s" % [of_set, start, _say(_run(_alone(m), {m.soldiers[0].hex: true}, false))])
+		if name_ == "corvane":
+			_gate(_alone(_begin(name_, "south", of_set)), level.at(34, 14), of_set)
+		for one_start: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/%s.json" % name_)).starts:
+			var m := _begin(name_, one_start.id, of_set)
+			print("set %d, %s: nobody taken %s" % [of_set, one_start.id, _say(_run(_alone(m), {m.soldiers[0].hex: true}, false))])
 			for one in _kills(_alone(m), m.soldiers[0].hex):
 				var after: Mission = one.after
-				print("  takes %-8s on turn %d: in the coat %s, without %s" % [one.name, one.turn, _say(_run(_copy(after), one.from, true)), _say(_run(_copy(after), one.from, false))])
+				print("  takes %-8s on turn %d: with the coat %s, without %s" % [one.name, one.turn, _say(_run(_copy(after), one.from, true)), _say(_run(_copy(after), one.from, false))])
 	quit()
+
+
+func _begin(name_: String, start: String, of_set: int) -> Mission:
+	var m := Mission.start(name_, 1, {"set": of_set} if start == "" else {"start": start, "set": of_set})
+	m.day = Day.named(day)
+	return m
 
 
 ## From the road, before the gate. Nobody has been taken yet: this is only what the coat does to the gate itself.
@@ -105,7 +121,7 @@ func _safe(m: Mission, coat: bool) -> Dictionary:
 					it[pace if still else pace + "_ends"][hex] = true
 				elif still:
 					it.waits.erase(hex)
-		if theirs.any(func(s: Squad) -> bool: return Senses.hears(m, s, 1, hex)):
+		if theirs.any(func(s: Squad) -> bool: return Senses.hears(m, s, m.day.noise_of("walk"), hex)):
 			it.heard[hex] = true
 	return it
 
@@ -130,13 +146,22 @@ func _go(m: Mission, from: Dictionary, safe: Dictionary, coat: bool, ends: bool 
 
 func _run(m: Mission, from: Dictionary, coat: bool) -> Array:
 	var found := [NEVER, NEVER]
-	while m.turn <= FAR and not from.is_empty() and not (m.alarm and m.alarm.is_on()):
-		from = _go(m, from, _safe(m, coat), coat)
-		if found[0] == NEVER and from.keys().any(func(hex: int) -> bool: return yard.has(hex)):
+	var worn := from if coat else {}  # Where he can be in the coat,
+	var bare := {} if coat else from  # and in his own clothes.
+	while m.turn <= FAR and not (worn.is_empty() and bare.is_empty()) and not (m.alarm and m.alarm.is_on()):
+		var safe := _safe(m, false)
+		bare = _go(m, bare, safe, false)
+		if coat:
+			worn = _go(m, worn, _safe(m, true), true)
+		var all := worn.merged(bare)
+		if found[0] == NEVER and all.keys().any(func(hex: int) -> bool: return yard.has(hex)):
 			found[0] = m.turn
-		if Array(goals).any(func(hex: int) -> bool: return from.has(hex)):
+		if Array(goals).any(func(hex: int) -> bool: return all.has(hex)):
 			found[1] = m.turn
 			break
+		for hex: int in worn:
+			if safe.walk_ends.has(hex):  # He takes it off there.
+				bare[hex] = true
 		m.end_turn()
 	return found
 

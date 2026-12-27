@@ -40,6 +40,8 @@ static func do(m: Mission, s: Squad, action: String, target: int, with: Dictiona
 	var other := m.soldiers[with.id]
 	var first := Plans.of(m, s, action, target, s.hex, false)
 	var second := Plans.of(m, other, with.action, with.target, other.hex, false)
+	for who: Squad in [s, other]:
+		Coat.drop(m, who)  # Before the blows, so that these stay side by side.
 	m._say({"kind": "together", "ids": [s.id, other.id], "targets": [target, with.target]})
 	m._waits = true
 	Deeds.do(m, s, action, target, first)

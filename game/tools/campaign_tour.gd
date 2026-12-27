@@ -43,6 +43,173 @@ func play_ending() -> void:
 	CampaignSave.erase()
 
 
+## The part `finds`: grenades that Corin takes along at Orrin and what they do, and the medical chest of Wendrel, also with larger text.
+func play_finds() -> void:
+	await _in_the_barn()
+	await _grenades()
+	await _chest()
+	for what: String in SettingsPage.CHOICES:
+		Comfort.turn(what, true)
+	await _chest_fits("finds-large")
+	for what: String in SettingsPage.CHOICES:
+		Comfort.turn(what, false)
+	hand._limits()
+	CampaignSave.erase()
+
+
+func _grenades() -> void:
+	var c := Campaign.fresh(1)
+	c.at = "orrin"
+	c.echo = {"from": "sorrel", "won": true, "habit": Habits.OLD_HAND}
+	c.missing = Soldier.make("Tully", "rifleman").to_dict().merged({"mission": "sorrel"})
+	for i in 3:
+		c.team[i].is_wounded = true
+	await _open(c)
+	check(_says(c.briefing().find), "the page before the mission says what lies there")
+	_page_is_whole("the fullest page with something to find")
+	await hand.picture("finds-road")
+	await press("Choose who goes")
+	_page_is_whole("and the one to choose")
+	await hand.picture("finds-choose-full")
+	c = Campaign.fresh(1)
+	c.at = "orrin"
+	c.team = c.team.filter(func(one: Soldier) -> bool: return one.name != "Ansel")
+	c.history.append({"id": "sorrel", "won": true, "setup": {}, "team": [], "came": [], "soldiers": [], "joined": ""})
+	while posmod(Odds.draw(c.seed_number, c.history.size() + 1), Setup.sets(c.at)) != 0:
+		c.seed_number += 1
+	await _open(c)
+	await press("Choose who goes")
+	await press("The bushes in the west")
+	check(_says(c.briefing().find), "the page to choose too")
+	await hand.picture("finds-choose")
+	await press("Start")
+	await in_mission()
+	var it := hand.s
+	check(it.signs.notes.any(func(note: Dictionary) -> bool: return note.text == "Grenades") and it.ink.things.any(func(one: Dictionary) -> bool: return one.kind == "grenades"), "it is on the map")
+	await hand.follow("orrin_find", 4)
+	var at := Finds.hex(it.mission)
+	await f.show(at)
+	await hand.picture("finds-there")
+	await hand.choose(f.called("Corin"))
+	await hand.go(f.called("Corin"), it.mission.level.column(at), it.mission.level.row(at))
+	check(it.mission.loose_end().state == Finds.CARRIED and it.ink.things.is_empty(), "Corin takes them along: %s" % [it.mission.loose_end()])
+	await hand.picture("finds-carried")
+	check(Mission.from_dict(CampaignSave.read().mission.to_dict(), it.mission.level).loose_end() == it.mission.loose_end(), "and that is saved")
+	for s in it.mission.soldiers:  # As if they had got clear, and the job was not done.
+		if s.side == Squad.OURS:
+			s.fate = "home"
+	await f.press(it.menu)
+	await press("Break off")
+	await press("Break off")
+	check(_says("Corin brought the grenades."), "the result says so")
+	await hand.picture("finds-result")
+	await press("Go on")
+	check(_says(Finds.all.grenades.text) and Array(CampaignSave.read().finds) == ["grenades"], "and so does the road, also after a failure")
+	await hand.picture("finds-after")
+	await press("Choose who goes")
+	await press("Start")
+	await in_mission()
+	check(hand.s.mission.soldiers[f.called("Vale")].left("grenades") == 3, "a third grenade for Vale")
+	hand.s.closed.emit()
+	await f.wait(0.3)
+
+
+## The chest itself, with Corin already in the barn and the reserve out of the fight.
+func _in_the_barn() -> void:
+	var m := Mission.start("wendrel", 1, {"set": 1})
+	for s in m.soldiers:
+		if s.group and s.group.role == "reserve":
+			s.strength = 0
+	m.soldiers[0].hex = m.level.at(27, 13)
+	m.look_round()
+	hand._open(m)
+	await f.wait(0.5)
+	await f.show(Finds.hex(m))
+	await hand.choose(0)
+	await f.tap(await hand.clear_of(Finds.hex(m)))
+	check("He takes the medical chest along" in hand.s.bar.line, "the preview says that he takes it: %s" % hand.s.bar.line)
+	await hand.picture("finds-barn")
+
+
+## As if the chest had come home from Wendrel, and two are wounded.
+func _chest() -> void:
+	var c := Campaign.fresh(1)
+	c.at = "brannock"
+	c.finds.assign(["chest"])
+	for i in 2:
+		c.team[i].is_wounded = true
+	await _open(c)
+	var it: CampaignScreen = start._screen
+	check(_says("We have a medical chest. Tap a wounded soldier to use it."), "the page says that there is a chest")
+	await hand.picture("finds-chest")
+	await f.press(it.cards["Corin"])
+	await hand.picture("finds-chest-him")
+	await press("Use the chest")
+	check(CampaignSave.read().treats == "Corin" and it.cards["Corin"].strength == 8, "it is for Corin, his card shows it, and it is saved")
+	await hand.picture("finds-chest-used")
+	await press("Keep the chest")
+	check(CampaignSave.read().treats == "" and it.cards["Corin"].strength == 4, "until it begins that can be undone")
+	await press("Use the chest")
+	await press("Back")
+	check(_says("The medical chest is for Corin.") and it.buttons.has("Rest"), "and the other can still rest")
+	await hand.picture("finds-chest-road")
+	await press("Choose who goes")
+	await press("Start")
+	await in_mission()
+	check(hand.s.mission.soldiers[f.called("Corin")].strength == 8 and CampaignSave.read().finds.is_empty(), "he begins well, and the chest is used")
+	hand.s.closed.emit()
+	await f.wait(0.3)
+	await _chest_fits("finds-full")
+
+
+## The fullest pages: before Brannock with the chest, of a veteran who can choose a skill, and before Orrin with something to find.
+func _chest_fits(name_: String) -> void:
+	for id: String in ["brannock", "orrin"]:
+		var c := Campaign.from_dict(Campaign.fresh(1).to_dict(), Campaign.story.duplicate(true))
+		c.at = id
+		c.finds.assign(["chest"] if id == "brannock" else [])
+		c.echo = {"from": "wendrel" if id == "brannock" else "sorrel", "won": false, "habit": ""}
+		var echo: Dictionary = c.node(c.echo.from).echo.failed
+		echo.text += "\n" + Habits.words(Habits.OLD_HAND)
+		c.missing = Soldier.make("Tully", "rifleman").to_dict().merged({"mission": c.echo.from})
+		for i in 3:
+			c.team[i].is_wounded = true
+			c.team[i].missions = 3
+		await _open(c)
+		(start._screen as CampaignScreen).campaign = c  # With the longer echo.
+		(start._screen as CampaignScreen).refresh()
+		await f.wait(0.2)
+		_page_is_whole("%s: %s, all of it fits" % [name_, id])
+		await hand.picture("%s-%s" % [name_, id])
+		await press("Choose who goes")
+		_page_is_whole("%s: %s, and the page to choose" % [name_, id])
+		await hand.picture("%s-%s-choose" % [name_, id])
+		await press("Back")
+		await f.press((start._screen as CampaignScreen).cards["Corin"])
+		await press("Knife")
+		_page_is_whole("%s: a veteran who is wounded" % name_)
+		await hand.picture("%s-%s-him" % [name_, id])
+		await press("Back")
+		await f.press((start._screen as CampaignScreen).cards["Vale"])
+		_page_is_whole("%s: a rifleman, with three skills to choose from" % name_)
+		await press("Smoke")
+		_page_is_whole("%s: and with one chosen" % name_)
+		await hand.picture("%s-%s-rifleman" % [name_, id])
+
+
+func _open(c: Campaign) -> void:
+	CampaignSave.erase()
+	CampaignSave.write(c)
+	start.home()
+	await f.wait(0.3)
+	await press("Continue")
+
+
+func _page_is_whole(what: String) -> void:
+	var it: CampaignScreen = start._screen
+	check(it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y and it._panel.get_global_rect().end.x <= it.size.x, "%s: %s above %s" % [what, it._panel.get_global_rect(), it._bottom.get_global_rect()])
+
+
 ## The part `comfort`: larger text, a calm picture and the bar for a left hand, all three at once, and somebody lost and somebody scarred.
 func play_comfort() -> void:
 	CampaignSave.write(Campaign.fresh(1))
@@ -136,7 +303,7 @@ func _at(id: String, names: Array, replacements: int = 6, before: String = "", f
 			if fates.get(one.name) == "lost":
 				c.lost.append({"name": one.name, "type": one.type, "mission": before})
 	c.team = c.team.filter(func(one: Soldier) -> bool: return one.name in names)
-	while posmod(Odds.draw(c.seed_number, c.history.size() + 1), 2) != 0:
+	while posmod(Odds.draw(c.seed_number, c.history.size() + 1), Setup.sets(c.at)) != 0 or c.day_of() != "":  # And on an ordinary day.
 		c.seed_number += 1
 	CampaignSave.erase()
 	CampaignSave.write(c)
@@ -191,7 +358,7 @@ func _left_ansel() -> Campaign:
 	c.missing = him.to_dict().merged({"mission": "millbrook", "wounded": true}, true)
 	c.taken = 1
 	c.team.erase(him)
-	while posmod(Odds.draw(c.seed_number, 2), 2) != 0:
+	while posmod(Odds.draw(c.seed_number, 2), Setup.sets(c.at)) != 0:
 		c.seed_number += 1
 	return c
 
@@ -298,7 +465,7 @@ func _begin() -> void:
 	for n in 1000:  # Chance decides which routes they walk. The written ways are for the first set of both missions.
 		seed(n)
 		var number := randi()
-		if posmod(Odds.draw(number, 1), 2) == 0 and posmod(Odds.draw(number, 2), 2) == 0:
+		if posmod(Odds.draw(number, 1), Setup.sets("millbrook")) == 0 and posmod(Odds.draw(number, 2), Setup.sets("halden")) == 0 and Odds.draw(number, 502) % 100 >= int(Campaign.story.other_days):  # And an ordinary day in the third.
 			seed(n)
 			break
 	await press("Begin")
@@ -512,6 +679,17 @@ func _skill_and_call() -> void:
 	await press("Corin learns this")
 	check(CampaignSave.read().roster()[0].skill == "knife", "the second gives it, for good")
 	await press("Back")
+	Comfort.turn("larger_text", true)
+	it.refresh()
+	await f.press(it.cards["Harker"])
+	await hand.picture("skill-three-none")
+	await press("Smoke")
+	var learn: Button = start.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Harker learns this" and b.is_visible_in_tree()).back()
+	check(learn.get_global_rect().end.y + 90 < (it._bottom.get_child(-1) as Control).get_global_rect().position.y, "three skills fit on the page of a rifleman, also with larger text: %s" % learn.get_global_rect())
+	await hand.picture("skill-three")
+	await press("Back")
+	Comfort.turn("larger_text", false)
+	it.refresh()
 	it.campaign.lost.append({"name": "Vale", "type": "rifleman", "mission": "halden"})  # As if he had stayed behind.
 	it.campaign.team = it.campaign.team.filter(func(one: Soldier) -> bool: return one.name != "Vale")
 	it.refresh()
@@ -529,11 +707,13 @@ func _skill_and_call() -> void:
 func _another_way() -> void:
 	var it: CampaignScreen = start._screen
 	var before := it.campaign.road()
+	var was := int(it.campaign.history.filter(func(one: Dictionary) -> bool: return one.id == "halden")[0].setup.set)
 	await f.press(it.map.pin("halden"))
 	await press("Play another way")
 	check(it.cards.has("Vale") and not it.cards.has("Tully"), "with who you had then")
 	await press("Start")
 	await in_mission()
+	check(hand.s.mission.setup.set == (was + 1) % Setup.sets("halden"), "against the next of %d sets" % Setup.sets("halden"))
 	await f.press(hand.s.menu)
 	await press("Break off")
 	await hand.picture("break-off")

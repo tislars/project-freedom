@@ -1,0 +1,44 @@
+# First Corin goes round through the field for the officer, in the west of the road. Then a small charge through the west wall, as in the open way. The alarm sounds, but nobody comes out of the barn.
+mission wendrel
+seed 1
+set 0
+start west
+turn 1
+  Corin sneak 2,11
+turn 2
+  Corin sneak 3,16
+turn 3
+  Corin sneak 4,18
+turn 4
+  Corin sneak 6,22
+turn 5
+  Corin sneak 12,22
+  Marek creep 9,8
+  Harker creep 9,7
+  Vale creep 9,7
+  Brandt creep 9,7
+turn 6
+  Corin sneak 15,20 ; takedown Officer
+  Harker sneak 10,8 ; knock_out Orchard
+  Marek sneak 9,9 ; knock_out Orchard
+  Vale creep 9,7
+  Brandt creep 9,7
+turn 7
+  Corin sneak 12,22
+  Marek towards 15,7 ; charge 16,7
+  Harker creep 13,7
+  Vale creep 13,8
+  Brandt creep 12,8
+turn 8
+  Marek sneak 14,5 ; set_off
+  Harker towards 19,7
+  ? Harker shoot best
+  Vale towards 18,7
+  ? Vale shoot best
+  Brandt towards 16,8
+  ? Brandt suppress Clerk
+turn 9
+fight 12
+expect Officer out
+expect won
+expect losses 0

@@ -13,6 +13,7 @@
     {"name": "Marek", "type": "engineer"}
   ],
   "held": {"hex": [13, 16], "facing": 0, "where": "in the stable, on the west side of the yard"},
+  "find": {"kind": "chest", "hex": [26, 10], "where": "in the barn, at the far end"},
   "starts": [
     {"id": "west", "name": "The wood in the west", "text": "Through the orchard, to the hole in the wall behind the stable. They closed it with wire.", "hexes": [[2, 9, 0], [1, 9, 0], [1, 8, 0], [1, 7, 0], [2, 8, 0]]},
     {"id": "east", "name": "The wood in the north-east", "text": "Along the kitchen garden, to the back door.", "hexes": [[35, 3, 3], [36, 2, 3], [37, 3, 3], [37, 4, 3], [36, 3, 3]]}
@@ -23,12 +24,12 @@
       {"name": "Clerk", "type": "enemy_rifleman", "hex": [21, 6], "facing": 0, "route": [[21, 6, 0], [21, 6, 2], [21, 6, 0], [21, 6, 0], [18, 7, 3], [18, 7, 3], [18, 7, 3]], "alarm_post": [18, 7, 3]},
       {"name": "Stable", "type": "enemy_gunner", "hex": [14, 14], "facing": 3},
       {"name": "Yard", "type": "enemy_rifleman", "hex": [20, 11], "facing": 3, "route": [[20, 11, 3], [20, 11, 3], [22, 16, 1], [22, 16, 2], [22, 16, 1], [22, 16, 2]]},
-      {"name": "Gate", "type": "enemy_rifleman", "hex": [12, 19], "facing": 3, "route": [[12, 19, 3], [12, 19, 3], [21, 19, 1], [21, 19, 1]]},
+      {"name": "Officer", "type": "enemy_officer", "hex": [21, 19], "facing": 1, "route": [[21, 19, 1], [14, 19, 3], [21, 19, 1], [21, 19, 1]]},
       {"name": "Orchard", "type": "enemy_rifleman", "hex": [10, 9], "facing": 1, "route": [[10, 9, 1], [10, 9, 1], [10, 14, 1], [10, 14, 4]]},
       {"name": "Garden", "type": "enemy_rifleman", "hex": [30, 8], "facing": 5, "looks": [5, 5, 0, 5, 5, 0]},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [27, 11], "facing": 1, "role": "reserve"},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [27, 15], "facing": 1, "role": "reserve"},
-      {"name": "Road", "slips": "Reserve", "type": "enemy_rifleman", "hex": [28, 20], "facing": 3, "looks": [3, 3, 2, 3]}
+      {"name": "Road", "slips": "Reserve", "type": "enemy_rifleman", "hex": [28, 20], "facing": 3, "looks": [3, 2, 3, 3]}
     ], "learned": {
       "pairs": [{"name": "Garden", "group": "orchard", "hex": [11, 9], "facing": 1, "route": [[11, 9, 1], [11, 9, 4], [11, 14, 1], [11, 14, 1]], "looks": null},
         {"name": "Orchard", "group": "orchard"}],

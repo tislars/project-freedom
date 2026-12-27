@@ -1,0 +1,24 @@
+# In the rain the crops would keep his track, and it is quiet to walk. So Corin goes round the north, waits behind the school until the patrol has gone by, and is out again before the clerk looks up.
+mission ostrel
+seed 1
+set 1
+day rain
+turn 1
+  Corin move 12,3
+turn 2
+  Corin move 23,2
+turn 3
+  Corin move 33,0
+turn 4
+  Corin move 28,6
+turn 5
+  Corin move 29,3
+turn 6
+  Corin move 24,2
+turn 7
+  Corin move 26,6
+turn 8
+  Corin move 24,7
+turn 9
+expect won
+expect losses 0

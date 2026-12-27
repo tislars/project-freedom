@@ -18,7 +18,7 @@ The last one. Level `game/data/levels/brannock.json` (40 × 28 hexes), mission `
 | Below the guns | Machine gun | Rifleman |
 | Wire | Patrol, and one on the terrace who comes by | One on the terrace, all along the wire |
 | Track | Guard | **The tank** |
-| Hill | Patrol | Patrol, from the north-west |
+| Hill | **The officer,** on patrol. Without him nobody sends the reserve | Patrol, from the north-west |
 | Reserve | One in the hut, one in the bunkhouse | One in the farm, one in the bunkhouse |
 
 They report every 4 turns. Five turns after an alarm two lorries bring four men, from the north and the south.
@@ -32,10 +32,10 @@ They report every 4 turns. Five turns after an alarm two lorries bring four men,
 | Way | Won | Turns | Lost |
 | --- | --- | --- | --- |
 | **Quiet** | 40 of 40 | 9 | 0 |
-| **Ambush** | 38 of 40 | 7.3 | 1.2 |
-| **Open** | 40 of 40 | 8.1 | 0.7 |
-| *Only fighting* | 39 of 40 | 6.8 | 1.5 |
-| *Only waiting* | 37 of 40 | 15.9 | 1.8 |
+| **Ambush** | 40 of 40 | 7.0 | 0.8 |
+| **Open** | 40 of 40 | 8.2 | 0.7 |
+| *Only fighting* | 40 of 40 | 6.7 | 1.0 |
+| *Only waiting* | 36 of 40 | 15.6 | 1.7 |
 | **Quiet,** second set | 40 of 40 | 9 | 0 |
 | **Ambush,** second set | 40 of 40 | 7.2 | 0.3 |
 | **Open,** second set | 40 of 40 | 9.3 | 0.9 |

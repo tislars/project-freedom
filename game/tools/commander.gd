@@ -3,7 +3,10 @@ extends RefCounted
 ## Plays your side by itself, for trials and tests. Simple on purpose: one soldier after the other, looking one action ahead, with only what your side knows.
 ## It doesn't plan for two, so a person may do better.
 
+static var fetches: bool = false  ## Whether he also goes for what lies off his way (Finds). The others go on with the job.
+
 const LIES := 3  ## How far who lies still goes from his place, in hexes.
+const GRENADE := 3.0  ## What smoke must be worth before he spends a grenade on it, about the harm that one does.
 
 
 ## Moves one soldier and has him act: a rescue, the job, or the fight. Returns the events.
@@ -40,7 +43,7 @@ static func wait(m: Mission, s: Squad) -> Array[Dictionary]:
 
 static func is_loner(m: Mission, enemy: Squad) -> bool:
 	return not m.foes(m.soldiers[0]).any(func(o: Squad) -> bool:
-		return o != enemy and m.level.distance(o.hex, enemy.hex) <= int(Senses.numbers.light) and m.level.clear(o.hex, enemy.hex))
+		return o != enemy and m.level.distance(o.hex, enemy.hex) <= int(Senses.numbers.light) and m.sees(o.hex, enemy.hex, false))
 
 
 ## The hexes that a shot, a job or a rescue is worth going to, the best by a sum of what it does and what it risks. `goal` is where he should end up, or -1.
@@ -49,6 +52,7 @@ static func fight(m: Mission, s: Squad, only_shoot: bool, goal: int, events: Arr
 	var best := -1e9
 	var choice: Array = [s.hex, "", 0]
 	var way := PackedInt32Array()
+	var bases := {}  # Hex -> how good it is to stand there.
 	if goal >= 0:
 		var nobody := PackedByteArray()
 		nobody.resize(m.level.count)
@@ -72,6 +76,7 @@ static func fight(m: Mission, s: Squad, only_shoot: bool, goal: int, events: Arr
 			base -= 0.3 * (way[hex] if way[hex] >= 0 else 99)
 		if not m.is_open and Plans._hides(m, s, hex, true):
 			base += 1.5
+		bases[hex] = base
 		if base > best:
 			best = base
 			choice = [hex, "", 0]
@@ -94,7 +99,52 @@ static func fight(m: Mission, s: Squad, only_shoot: bool, goal: int, events: Arr
 				if base + worth > best:
 					best = base + worth
 					choice = [hex, action, target]
+	if s.can("smoke") and not only_shoot:
+		for hex: int in [choice[0], s.hex]:
+			var cloud := _best_smoke(m, s, hex)
+			var worth: float = bases[hex] + cloud[1] - GRENADE
+			if worth > best:
+				best = worth
+				choice = [hex, "smoke", cloud[0]]
 	_go_and_act(m, s, choice[0], choice[1], choice[2], events)
+
+
+## Where smoke helps most when he throws it from a hex: [target, worth]. It takes shots from them, for two turns, and from yours. Only between them and who of yours they know of.
+static func _best_smoke(m: Mission, s: Squad, from: int) -> Array:
+	var risks := func() -> float:
+		var sum := 0.0
+		for o in m.soldiers:
+			if o.side == s.side and not o.is_out() and (m.is_open or o.exposed):
+				for threat in Plans.threats(m, o, from if o == s else o.hex, false):
+					sum += threat.chance / 100.0 * 4
+		return sum
+	var chances := func() -> float:
+		var sum := 0.0
+		for o in m.soldiers:
+			if o.side == s.side and not o.is_out():
+				var most := 0
+				for other in m.foes(o):
+					most = maxi(most, 0 if other.type.is_tank else Plans.shot(m, o, from if o == s else o.hex, other, other.hex, other.is_low(), other.pinned != Squad.FREE).chance)
+				sum += most / 100.0 * 4 * (0.5 if o == s or o.acted else 1.5)
+		return sum
+	var found := [-1, -1e9]
+	var before := [risks.call(), chances.call()]
+	var tried := {}
+	for o in m.soldiers:
+		if o.side != s.side or o.is_out() or not (m.is_open or o.exposed):
+			continue
+		var at := from if o == s else o.hex
+		for threat in Plans.threats(m, o, at, false):
+			var way := Vector2(m.level.centre(m.soldiers[threat.id].hex) - m.level.centre(at)).normalized()
+			for far: int in [0, 2, 4]:
+				var hex := m.level.hex_at(m.level.centre(at) + Vector2i((way * far * Level.WIDE).round()))
+				if hex < 0 or tried.has(hex) or Plans.of(m, s, "smoke", hex, from).problem != "":
+					continue
+				tried[hex] = true
+				var worth: float = 0.9 * (before[0] - float(Smoke.with_one(m, hex, risks))) - (before[1] - float(Smoke.with_one(m, hex, chances)))
+				if worth > found[1]:
+					found = [hex, worth]
+	return found
 
 
 static func _go_and_act(m: Mission, s: Squad, hex: int, action: String, target: int, events: Array[Dictionary]) -> void:
@@ -116,6 +166,8 @@ static func _rescue(m: Mission, s: Squad, events: Array[Dictionary]) -> bool:
 ## Where he should go for the job: the nearest hex of the place, or a way out. -1 when there is nothing to go to.
 static func _goal(m: Mission, s: Squad) -> int:
 	var job := m.objective()
+	if _fetches(m, s):
+		return Finds.hex(m)
 	var hexes: PackedInt32Array = job.hexes
 	if job.state == "failed" or (job.state == "done" and job.get_out == 1) or job.get("ready", 0) == 1:
 		hexes = job.exits
@@ -128,6 +180,14 @@ static func _goal(m: Mission, s: Squad) -> int:
 		if m.level.can_stand(hex) and (goal < 0 or m.level.distance(s.hex, hex) < m.level.distance(s.hex, goal)):
 			goal = hex
 	return goal
+
+
+## The nearest of yours goes for it, and only he.
+static func _fetches(m: Mission, s: Squad) -> bool:
+	if not fetches or Finds.state(m) != Finds.THERE:
+		return false
+	var at := Finds.hex(m)
+	return m.soldiers.all(func(o: Squad) -> bool: return o.side != Squad.OURS or o.is_out() or o == s or [m.level.distance(o.hex, at), o.id] > [m.level.distance(s.hex, at), s.id])
 
 
 ## Where to look for who is left: where one was seen last, or else somewhere else every four turns.
@@ -165,6 +225,9 @@ static func _get_clear(m: Mission, s: Squad, events: Array[Dictionary]) -> bool:
 
 ## Does what the job asks when he can do it now.
 static func _do_job(m: Mission, s: Squad, events: Array[Dictionary]) -> bool:
+	if _fetches(m, s) and m.reach(s.id).has(Finds.hex(m)):
+		events.append_array(m.move(s.id, Finds.hex(m)))
+		return s.hex == Finds.hex(m)
 	var job := m.objective()
 	var home := m.way_home(s.id)
 	if home == "slip" or (home == "friend" and m.is_hidden(s.id)):

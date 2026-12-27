@@ -59,6 +59,7 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 				m._pin(other)
 				m._say({"kind": "cold", "id": other.id, "at": other.hex})
 				Notice.miss(m, other)
+				Alarm.lose(m, other)
 		"rescue":
 			var other := m.soldiers[target]
 			m._aim(s, other.hex)
@@ -79,7 +80,7 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			m._say({"kind": "observe", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing})
 			if Talk.is_heard(m, other, s.hex):
 				Talk.hear(m, other)
-		"knife", "pull", "climb", "trap", "cut_down", "go", "fuse", "patch":
+		"knife", "pull", "climb", "trap", "smoke", "cut_down", "go", "fuse", "patch":
 			Skills.do(m, s, action, target)
 		"charge":
 			Works.place_charge(m, s, target)
@@ -93,6 +94,8 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			Job.leave(m, s, "edge")
 		"coat":
 			Coat.put_on(m, s, target)
+		"use":
+			Use.do(m, s, target)
 		"distract":
 			m._aim(s, target)
 			m._say({"kind": "stone", "id": s.id, "from": s.hex, "at": target, "facing": s.facing, "knock": 1 if Plans.is_knock(m, action, target, s.hex) else 0})
@@ -159,6 +162,8 @@ static func walk(m: Mission, s: Squad, path: PackedInt32Array, pace: String) -> 
 		var was_seen := s.spotted
 		s.hex = path[i]
 		s.steps += 1
+		Nose.leave(m, s)
+		Tracks.leave(m, s, path[i - 1])
 		if not s.pinned:
 			s.facing = m.level.direction(path[i - 1], path[i])
 		if s.side == Squad.THEIRS and not m.is_open:
@@ -227,9 +232,9 @@ static func say_move(m: Mission, s: Squad, path: PackedInt32Array) -> void:
 	m._say({"kind": "move", "id": s.id, "path": path, "pace": s.pace if s.pace != "" else "walk", "facing": s.facing})
 
 
-## The gunners whose fire lane someone is in.
+## The gunners whose fire lane someone is in, and who aren't blinded by smoke.
 static func _lanes_at(m: Mission, s: Squad) -> Array[Squad]:
-	return m.soldiers.filter(func(gunner: Squad) -> bool: return gunner.side != s.side and s.hex in gunner.lane and not s.type.is_tank)
+	return m.soldiers.filter(func(gunner: Squad) -> bool: return gunner.side != s.side and s.hex in gunner.lane and not s.type.is_tank and not Smoke.blocks(m, gunner.hex, s.hex))
 
 
 ## Who waits for someone like this, and knows him.

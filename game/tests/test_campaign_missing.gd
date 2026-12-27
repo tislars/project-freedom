@@ -177,7 +177,7 @@ func test_every_road_has_a_place_for_him() -> void:
 
 
 func test_at_corvane_the_guard_watches_the_way_in_behind_him() -> void:
-	for i in 2:
+	for i in Setup.sets("corvane"):
 		var m := Mission.start("corvane", 7, {"start": "south", "set": i}, {"name": "Ansel", "type": "engineer", "strength": 5})
 		var route := Route.on(m, "turn 1\n  Corin move 32,24\nturn 2\n  Corin sneak 33,20\nturn 3")
 		var guard: Squad = m.soldiers.filter(func(s: Squad) -> bool: return s.stays)[-1]

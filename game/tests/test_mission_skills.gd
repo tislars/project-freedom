@@ -24,10 +24,10 @@ func goes_through_json(m: Mission) -> void:
 	same(JSON.stringify(back.to_dict()), JSON.stringify(m.to_dict()), "the same after JSON")
 
 
-func test_each_type_has_two_and_only_who_learnt_it_can_do_it() -> void:
+func test_each_type_has_a_choice_and_only_who_learnt_it_can_do_it() -> void:
 	for type: String in ["scout", "rifleman", "gunner", "engineer"]:
 		var two := Skills.of_type(type)
-		same(two.size(), 2, type)
+		same(two.size(), 3 if type == "rifleman" else 2, type)
 		for d in two:
 			yes(d.id in Skills.ALL and SquadType.data.actions.has(d.id) and d.text != "", d.id)
 			var m := fresh(type, d.id)

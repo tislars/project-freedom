@@ -1,13 +1,15 @@
 extends SceneTree
 ## Plays missions or whole campaigns many times with the real rules, and prints a line of JSON for each. With "sum" and files of such lines it prints the tables. Run it with balance.sh.
-## Arguments: map, way, how many, first seed. A map is a mission, with "_b" for the second set of routes, or "campaign".
+## Arguments: map, way, how many, first seed. A map is a mission, with "_b" for the second set of routes, "_c" for the third and so on, or "campaign".
 ## Ways: "quiet", "ambush", "open" and "wait" play tests/routes/<map>_<way>.txt and let the commander finish it, "fight" is the commander alone, "camp" lets him lie in wait until he is found and then fight, "lie" lets him shoot from where he lies for the first turns. "mixed", only for a campaign, draws one of the first three for each mission.
 ## RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded, and ROAD=second takes the second way wherever the road forks after a victory.
 ## TEAM="Tove Joss Ilse Rusk Petra Quill" begins a campaign with those six, and TEAM=new with the six that aren't the usual ones.
 ## HABIT=pairs starts every mission as after that habit (Habits), and says so when it has nothing prepared for it.
+## DAY=rain starts every mission on that kind of day (Day). DAY=none keeps every day of a campaign an ordinary one.
+## FIND=1 has the commander fetch what lies off his way (Finds) before he does the job.
+## SKILL=smoke gives that skill to each of yours who can learn it. The commander uses only smoke, and only throws it to break their view of who they know of.
 ## TUNE changes numbers of data/units.json for this run only, as in TUNE="senses.noise.2=6 types.enemy_rifleman.damage.1=4".
 
-const FOLDER := "res://tests/routes/"
 const MISSIONS := 14  ## A campaign that takes longer counts as not finished.
 
 
@@ -17,6 +19,7 @@ func _init() -> void:
 		_sum(args.slice(1))
 		quit()
 		return
+	Commander.fetches = _number("FIND") > 0
 	for change in OS.get_environment("TUNE").split(" ", false):
 		_tune(change)
 	for i in args[2].to_int():
@@ -46,8 +49,8 @@ func _tune(change: String) -> void:
 
 
 func _mission(map: String, way: String, number: int) -> Dictionary:
-	var mission := map.trim_suffix("_b")
-	var set_number := 1 if map.ends_with("_b") else 0
+	var set_number := 0 if map[-2] != "_" else map.unicode_at(map.length() - 1) - 97
+	var mission := map if set_number == 0 else map.left(-2)
 	var text := _route(mission, set_number, way)
 	var choice := {"set": set_number}
 	if _head(text, "start") != "":
@@ -58,8 +61,10 @@ func _mission(map: String, way: String, number: int) -> Dictionary:
 	var habit := OS.get_environment("HABIT")
 	if habit != "" and not Habits.adapt(data, habit):
 		push_error("%s has nothing prepared for %s" % [map, habit])
+	data.day = OS.get_environment("DAY")
 	var m := Mission.from_data(data, number)
 	m.id = mission
+	_learn(m)
 	var fit := m.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS)
 	for i in mini(_number("HURT"), fit.size()):  # Chance says who.
 		var s: Squad = fit.pop_at(Odds.draw(number, 6000 + i) % fit.size())
@@ -67,7 +72,15 @@ func _mission(map: String, way: String, number: int) -> Dictionary:
 		s.strength = (s.type.strength + 1) / 2
 	var line := Tally.of(m, text, false, way if way in ["camp", "lie"] else "").result()
 	line.habit = Habits.of(m)
+	line.find = Finds.state(m)
 	return line
+
+
+func _learn(m: Mission) -> void:
+	var skill := OS.get_environment("SKILL")
+	for s in m.soldiers:
+		if s.side == Squad.OURS and Skills.of_type(s.type.id).any(func(d: Dictionary) -> bool: return d.id == skill):
+			s.learn(skill)
 
 
 func _number(key: String) -> int:
@@ -88,7 +101,11 @@ func _team() -> Array:
 
 ## A whole campaign: the soldiers it proposes, a green one for each who is lost, and no skills. A route that doesn't fit who is left goes over to the commander.
 func _campaign(way: String, number: int) -> Dictionary:
-	var c := Campaign.fresh(number, Campaign.story, _team())
+	var road := Campaign.story
+	if OS.get_environment("DAY") == "none":
+		road = road.duplicate(true)
+		road.other_days = 0
+	var c := Campaign.fresh(number, road, _team())
 	var began := c.team.map(func(s: Soldier) -> String: return s.type)
 	var played := []
 	while c.over == "" and played.size() < MISSIONS:
@@ -97,6 +114,8 @@ func _campaign(way: String, number: int) -> Dictionary:
 				c.call_in(one.type)
 		if _number("REST") > 0 and c.rest_choice().get("who", []).size() >= _number("REST"):
 			c.rest(true)
+		if not c.can_treat().is_empty():
+			c.treat(c.can_treat()[0])
 		var names: Array = c.briefing().proposed
 		var this: String = ["quiet", "ambush", "open"][Odds.draw(number, 5000 + played.size()) % 3] if way == "mixed" else way
 		var why := c.begin(names, _head(_route(c.at, 0, this), "start"))
@@ -107,14 +126,16 @@ func _campaign(way: String, number: int) -> Dictionary:
 		if _head(text, "start") != "" and _head(text, "start") != c.mission.setup.get("start", ""):
 			c.mission = null
 			c.begin(names, _head(text, "start"))
+		_learn(c.mission)
 		var tally := Tally.of(c.mission, _with_names(text, c), true)
 		if c.mission.over == "":
 			c.mission.give_up()
-		var it := {"id": c.at, "way": this, "rested": 1 if c.rests else 0, "men": c.came.size(), "wounded": c.team.filter(func(s: Soldier) -> bool: return s.name in c.came and s.is_wounded).size(), "turns": tally.m.turn}
+		var it := {"id": c.at, "way": this, "day": c.mission.day.id, "rested": 1 if c.rests else 0, "men": c.came.size(), "wounded": c.team.filter(func(s: Soldier) -> bool: return s.name in c.came and s.is_wounded).size(), "turns": tally.m.turn}
 		var page := c.close()
 		if OS.get_environment("ROAD") == "second" and not c.choices().is_empty():
 			c.choose(c.choices()[1].id)
 		it.won = 1 if page.won else 0
+		it.brought = page.brought.get("kind", "")
 		it.lost = page.soldiers.filter(func(s: Dictionary) -> bool: return s.fate == "lost").size()
 		it.missing = page.soldiers.filter(func(s: Dictionary) -> bool: return s.fate == "missing").size()
 		it.held = 0 if page.found.is_empty() else 1
@@ -147,7 +168,7 @@ func _with_names(text: String, c: Campaign) -> String:
 
 
 func _route(mission: String, set_number: int, way: String) -> String:
-	return "" if way in ["fight", "camp", "lie"] else FileAccess.get_file_as_string(FOLDER + "%s%s_%s.txt" % [mission, "_b" if set_number == 1 else "", way])
+	return "" if way in ["fight", "camp", "lie"] else FileAccess.get_file_as_string(Route.file_of(mission, set_number, way))
 
 
 ## A word at the top of a route, "" when it isn't there.
@@ -195,14 +216,14 @@ func _sum(files: PackedStringArray) -> void:
 
 ## Turns are those of the games that were won, the rest is of all. The way out is how many turns came after the job, and how many of those were empty, see Tally.
 func _print_games(games: Dictionary) -> void:
-	print("| Mission | Way | Games | Won % | As written % | Turns | Lost | Down | Strength lost % | Alarm % | On turn | Enemies out % | Way out | Empty | Lost on it |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+	print("| Mission | Way | Games | Won % | As written % | Turns | Lost | Down | Strength lost % | Alarm % | On turn | Enemies out % | Way out | Empty | Lost on it | Found % |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 	for key: String in _sorted(games):
 		var all: Array = games[key]
 		var words := key.split(" ", false)
 		var alarmed := all.filter(func(d: Dictionary) -> bool: return d.alarm > 0)
-		print("| %s | %s | %d | %.0f | %.0f | %.1f | %.2f | %.2f | %.0f | %.0f | %.1f | %.0f | %.1f | %.2f | %.2f |" % [words[0], words[1], all.size(), 100 * _mean(all, "won"), 100 * _mean(all, "written"), _mean(all.filter(func(d: Dictionary) -> bool: return d.won == 1), "turns"),
+		print("| %s | %s | %d | %.0f | %.0f | %.1f | %.2f | %.2f | %.0f | %.0f | %.1f | %.0f | %.1f | %.2f | %.2f | %.0f |" % [words[0], words[1], all.size(), 100 * _mean(all, "won"), 100 * _mean(all, "written"), _mean(all.filter(func(d: Dictionary) -> bool: return d.won == 1), "turns"),
 				_mean(all, "lost"), _mean(all, "downs"), 100 * _mean(all, "strength") / _mean(all, "full"), 100.0 * alarmed.size() / all.size(), _mean(alarmed, "alarm"), 100 * _mean(all, "felled_enemies") / _mean(all, "enemies"),
-				_mean(all.filter(func(d: Dictionary) -> bool: return d.after >= 0), "after"), _mean(all, "empty"), _mean(all, "lost_after")])
+				_mean(all.filter(func(d: Dictionary) -> bool: return d.after >= 0), "after"), _mean(all, "empty"), _mean(all, "lost_after"), 100.0 * all.filter(func(d: Dictionary) -> bool: return d.get("find", "") == Finds.HOME).size() / all.size()])
 
 
 func _print_deeds(deeds: Dictionary, felled: Dictionary) -> void:

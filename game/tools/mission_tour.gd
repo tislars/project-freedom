@@ -131,11 +131,28 @@ func _by_file(file: String) -> void:
 	await picture(file + "-won")
 
 
+## What stands in a village and works for you.
+func play_village() -> void:
+	await _bell()
+	await _lamp()
+	_limits()
+
+
+## The third and fourth set of Halden, which the workshop found, each by its quiet way.
+func play_patrols() -> void:
+	await _by_file("halden_c_quiet")
+	check(s.mission.setup.set == 2, "that was the third set")
+	await _by_file("halden_d_quiet")
+	check(s.mission.setup.set == 3, "that was the fourth set")
+	_limits()
+
+
 ## Engineer's work and the eight skills.
 func play_skills() -> void:
 	await _open_and_blow()
 	await _skills_one()
 	await _skills_two()
+	await _smoke()
 	_limits()
 
 
@@ -173,10 +190,11 @@ func play_tank() -> void:
 	await end_turn()
 	check(not s.mission.lamp().is_empty() and s.mission.over == "", "and it goes on")
 	await picture("tank-6-after")
+	await _officer()
 	_limits()
 
 
-## The borrowed coat at the gate of Corvane, a proposal (ADR-101), by its written way: he takes it, walks in past the machine gun, and takes it off again.
+## The borrowed coat at the gate of Corvane (ADR-101), by its written way: he takes it, walks in past the machine gun, and takes it off again.
 func play_coat() -> void:
 	var file := "corvane_coat"
 	trial("corvane", 1, {"start": "south", "set": 0})
@@ -202,7 +220,7 @@ func play_coat() -> void:
 	await follow(file, 11, 7)
 	await f.show(spot(30, 14))
 	await choose(0)
-	var his := s.mission.red(f.called("Gate"), 0)
+	var his := s.mission.red(f.called("Gate"), -1, 0)
 	check(his.dark.is_empty() and s.mission.red(f.called("Gate")).light.size() > 0, "for him the machine gun has no dark red")
 	await f.show(spot(29, 13))
 	await picture("coat-5-gate")
@@ -224,7 +242,148 @@ func play_coat() -> void:
 	await follow(file, 0, 12)
 	await f.wait(0.5)
 	check(s.mission.over == "won", "and so it is won: %s, turn %d" % [s.mission.over, s.mission.turn])
+	await _coat_by_the_rails()
 	_limits()
+
+
+## The same at Kestrane, straight to the ammunition.
+func _coat_by_the_rails() -> void:
+	var file := "kestrane_b_coat"
+	trial("kestrane", 1, {"start": "west", "set": 1})
+	await f.wait(0.4)
+	await f.press(s._sheet.buttons["Start"])
+	await follow(file, 7)
+	check(s.mission.soldiers[0].coat, "he wears one here too")
+	await choose(0)
+	await f.show(spot(23, 20))
+	await f.tap(await clear_of(spot(25, 18)))
+	await f.wait(0.4)
+	check(s.ghost == spot(25, 18) and s.plan.hidden == 1 and s.plan.eyes.is_empty(), "past the machine gun to the ammunition: " + s.bar.line)
+	await picture("coat-10-rails")
+
+
+## The dog of Keldrow: its reach on the ground, what a place inside it says, and round it unseen. Then what happens to who comes too near, and to who walked by.
+func play_dog() -> void:
+	var file := "keldrow_quiet"
+	trial("keldrow", 1, {"set": 0})
+	await f.wait(0.4)
+	await f.press(s._sheet.buttons["Start"])
+	var dog := _dog()
+	check(s.views.has(dog.id) and s.views[dog.id].visible and s.ink.noses.any(func(one: Dictionary) -> bool: return not one.later and not one.line.is_empty()), "you know where it is from the start, and how far it smells")
+	await f.show(dog.hex)
+	await picture("dog-1-reach")
+	await f.tap(f.body(dog.id))
+	check(s.studied == dog.id and s.bar.line == MissionWords.DOG.format({"far": 3}), "a tap on it says what it does: " + s.bar.line)
+	await picture("dog-2-tapped")
+	s._forget()
+	await follow(file, 2)
+	var corin := f.called("Corin")
+	await choose(corin)
+	await f.show(dog.hex)
+	await picture("dog-3-beside")
+	var inside := _place_for(corin, func(plan: Dictionary) -> bool: return not plan.smelled_by.is_empty() and plan.hidden == 1)
+	await aim_here(inside)
+	check("the dog smells him" in s.bar.line and s.signs.steps.any(func(step: Dictionary) -> bool: return step.get("paw", 0) == 1), "a place inside it says so: " + s.bar.line)
+	await picture("dog-4-inside")
+	for again in 3:  # He can meet somebody on the way.
+		if s.mission.soldiers[corin].hex != inside:
+			await go(corin, s.mission.level.column(inside), s.mission.level.row(inside))
+	check("smelled" in s.playback.kinds and dog.group.mark == "?" and s.mission.is_hidden(corin), "and there it smells him, though nobody sees him")
+	await picture("dog-5-smelled")
+	await end_turn()
+	await picture("dog-6-looks")
+	await _by_file(file)
+	await _trail()
+	_limits()
+
+
+func _dog() -> Squad:
+	return s.mission.soldiers.filter(func(one: Squad) -> bool: return one.type.nose > 0)[0]
+
+
+## The first place that he can go to of which this is true.
+func _place_for(id: int, fits: Callable) -> int:
+	for hex in s.mission.reach(id).hexes:
+		if fits.call(s.mission.preview(id, "move", hex)):
+			return hex
+	check(false, "there is such a place")
+	return s.mission.soldiers[id].hex
+
+
+## Who walks past it leaves a trail, and it goes after him.
+func _trail() -> void:
+	var from := Level.named(LEVEL)
+	for hex in from.count:  # Somewhere in the open, with the dog looking the other way.
+		var column := from.column(hex)
+		var row := from.row(hex)
+		if column < 8 or column > from.cols - 12 or row < 6 or row > from.rows - 8 or [Vector2i(0, 0), Vector2i(-4, 3), Vector2i(4, 3), Vector2i(0, 3)].any(func(by: Vector2i) -> bool: return not from.can_stand(from.at(column + by.x, row + by.y)) or from.house[from.at(column + by.x, row + by.y)] >= 0):
+			continue
+		await scene([["enemy_handler", column, row, 4], ["rifleman", column - 4, row + 3, 0, "Harker"]])
+		break
+	var dog := _dog()
+	var harker := f.called("Harker")
+	await choose(harker)
+	var past := _place_for(harker, func(plan: Dictionary) -> bool: return plan.pace == "walk" and plan.smelled_by.is_empty() and plan.watchers.is_empty() and plan.hears.is_empty() and not s.mission.risks(harker, plan).trail.is_empty())
+	await aim_here(past)
+	check("follow his trail" in s.bar.line, "walking past it says so: " + s.bar.line)
+	await picture("dog-7-past")
+	await f.wait(0.4)
+	await aim_here(past)
+	await done()
+	check(not s.ink.prints.is_empty(), "his steps stay on the ground")
+	await picture("dog-8-prints")
+	var before := dog.hex
+	await end_turn()
+	check("trail" in s.playback.kinds and dog.hex != before, "and it goes after him")
+	await picture("dog-9-follows")
+
+
+## Their officer: what a tap on him says, also with all there is to say, and what the lamp says once he is gone.
+func _officer() -> void:
+	Comfort.turn("larger_text", true)
+	var data := Setup.fill(Setup.read("orrin"), 0, {"set": 0})
+	data.soldiers[0].merge({"hex": [18, 3], "facing": 2}, true)
+	var m := Mission.from_data(data, 5)
+	m.id = "orrin"
+	await _open(m)
+	var man := f.called("Officer")
+	await f.show(m.soldiers[man].hex)
+	await strike(0, "observe", man)
+	check(s.studied == man and "4 turns" in s.bar.line and "Without him" in s.bar.line and "knows something" in s.bar.line, "all there is to say of him: " + s.bar.line)
+	await picture("officer-1-orders-large")
+	Comfort.turn("larger_text", false)
+	trial("wendrel", 1, {"start": "west", "set": 0})
+	await f.wait(0.4)
+	await f.press(s._sheet.buttons["Start"])
+	await follow("wendrel_officer", 6)
+	man = f.called("Officer")
+	await f.show(s.mission.soldiers[man].hex)
+	await f.tap(f.body(man))
+	check(s.studied == man and "Without him the reserve stays" in s.bar.line, "a tap on him says what he is for: " + s.bar.line)
+	check("officer" not in s.lamp.facts, "the lamp doesn't speak of him yet: " + s.lamp.facts)
+	await picture("officer-2-tap")
+	var told: Array[String] = []
+	s.playback.said.connect(func(text: String) -> void: told.append(text))
+	await go(0, 15, 20)
+	await strike(0, "takedown", man)
+	check(s.mission.soldiers[man].is_out() and "The officer is out. Nobody sends the reserve now" in told, "the line says what it brings: %s" % [told])
+	check("No officer, no reserve" in s.lamp.facts, "and so does the lamp: " + s.lamp.facts)
+	await picture("officer-3-gone")
+	Comfort.turn("larger_text", true)
+	await bridge([["Harker", "rifleman", 22, 13, 5], ["Corin", "scout", 14, 23, 0]], [["enemy_officer", 28, 11, 3], ["enemy_rifleman", 25, 9, 2, {"role": "reserve"}]], {"kind": "take", "place": "bridge"},
+			{"alarm": {"wave": [{"type": "enemy_rifleman", "hex": [11, 10], "facing": 0, "goal": [19, 11, 0], "group": "a"}, {"type": "enemy_rifleman", "hex": [39, 18], "facing": 3, "goal": [20, 12, 0], "group": "b"}]}}, func(m_: Mission) -> void:
+				m_.soldiers[2].spotted = true
+				m_._hurt(m_.soldiers[2], 99)
+				m_.alarm.flag = m_.level.at(20, 17)
+				m_.alarm.heard = 1
+				m_.alarm._raise(m_))
+	await f.wait(0.4)
+	check("No officer, no reserve" in s.lamp.facts and "Reinforcements" in s.lamp.facts and s.lamp.get_global_rect().end.x < s.menu.get_global_rect().position.x, "all of it fits in larger text: " + s.lamp.facts)
+	await f.show(s.mission.soldiers[3].hex)
+	await f.tap(f.body(3))
+	check(s.studied == 3, "a tap on the reserve: " + s.bar.line)
+	await picture("officer-4-alarm-large")
+	Comfort.turn("larger_text", false)
 
 
 ## What docs/INTERFACE.md and ADR-064 promise about speed.
@@ -1034,6 +1193,79 @@ func _telephone() -> void:
 		await picture("telephone-dead-" + way)
 
 
+# --- What stands in a village ---
+
+
+## The bell of Halden, from the hex behind the door: what it is, what it would do, the ringing, and he still gets out.
+func _bell() -> void:
+	var data := Setup.fill(Setup.read("halden"), 0, {"start": "north", "set": 0})
+	data.soldiers[0].merge({"hex": [24, 11], "facing": 0}, true)
+	data.soldiers[1].merge({"hex": [15, 9], "facing": 1}, true)
+	data.enemies = data.enemies.filter(func(d: Dictionary) -> bool: return d.name in ["Bridge", "Path"])
+	var m := Mission.from_data(data, 5)
+	m.id = "halden"
+	await _open(m)
+	var rope := m.level.bell
+	await f.show(rope)
+	await f.wait(0.4)
+	await f.tap(s.view.to_screen(s.signs.uses[0].at))
+	check("church bell" in s.bar.line and "15 hexes" in s.bar.line, "a tap says what it is: " + s.bar.line)
+	await picture("bell")
+	await choose(0)
+	check(not s.bar.actions.has("use"), "nothing in the bar of who is far away")
+	await choose(1)
+	await f.show(rope)
+	await picture("bell-chosen")
+	await aim(1, "use", rope)
+	check("still go" in s.bar.line, "and it says that he can still go: " + s.bar.line)
+	check(s.mission.preview(1, "use", rope).hears.size() == 1 and "Nobody" not in s.bar.line and apart(), "who hears it is told, and the large tag covers nobody")
+	await picture("bell-tag")
+	await confirm()
+	check(s.sound.made.has("bell") and s.mission.level.is_rung and s.signs.uses.is_empty(), "it rang, and its sign is gone")
+	check(s.selected == 1 and not s.mission.reach(1).hexes.is_empty(), "he stays chosen, with the ground where he can go: " + s.bar.line)
+	await picture("bell-rung")
+	await go(1, 17, 5)
+	check(m.soldiers[1].hex == spot(17, 5) and s.selected != 1, "and he goes, once")
+	await end_turn()
+	await picture("bell-after")
+
+
+## A lamp of Sorrel: out, missed by a guard who looks that way later, and lit again.
+func _lamp() -> void:
+	var data := Setup.fill(Setup.read("sorrel"), 0, {"set": 0})
+	data.soldiers[0].merge({"hex": [18, 0], "facing": 1}, true)
+	data.enemies = data.enemies.filter(func(d: Dictionary) -> bool: return d.name == "North")
+	data.enemies[0].merge({"hex": [18, 7], "facing": 1, "looks": [1, 5, 5, 5]}, true)
+	data.enemies[0].erase("route")
+	var m := Mission.from_data(data, 5)
+	m.id = "sorrel"
+	await _open(m)
+	var lamp := spot(18, 1)
+	await f.show(spot(18, 3))
+	await f.wait(0.4)
+	await f.tap(s.view.to_screen(s.signs.uses.filter(func(one: Dictionary) -> bool: return one.hex == lamp)[0].at))
+	check("put it out" in s.bar.line, "a tap on a lamp says what it is: " + s.bar.line)
+	await choose(0)
+	await f.show(spot(18, 3))
+	await picture("lamp-lit")
+	await aim(0, "use", lamp)
+	check("Nobody you know" in s.bar.line and apart(), "the preview says who looks at it: " + s.bar.line)
+	await picture("lamp-tag")
+	await confirm()
+	check(s.mission.level.is_dark(spot(18, 3)) and not s.map.shown(2).unlit.is_empty(), "it is dark there, also on the screen")
+	await picture("lamp-dark")
+	await go(1, 30, 13)
+	await end_turn()
+	check(m.soldiers[-1].group.mark == "?", "he looks that way now, and misses it")
+	await picture("lamp-missed")
+	await go(0, 24, 1)  # Out of his way.
+	for i in 3:
+		if not s.mission.level.lamps.has(lamp):
+			await end_turn()
+	check(s.mission.level.lamps.has(lamp) and s.map.shown(2).is_empty(), "he lit it again: " + s.bar.line)
+	await picture("lamp-again")
+
+
 # --- Work and skills ---
 
 
@@ -1104,6 +1336,48 @@ func _skills_two() -> void:
 	await confirm()
 	check(s.signs.gaps.size() == 1, "a hole in the hedge")
 	await picture("hole")
+
+
+## Harker throws smoke: they lose sight of Brandt, it hangs still, and after two turns it is gone. By day, and then by night.
+func _smoke() -> void:
+	await bridge([["Harker", "rifleman", 12, 11, 0, "smoke"], ["Brandt", "gunner", 14, 11, 0]], [["enemy_rifleman", 20, 11, 3], ["enemy_rifleman", 21, 9, 3]], {"kind": "all_out"}, {}, func(m: Mission) -> void:
+		for who in m.soldiers:
+			who.exposed = who.side == Squad.OURS
+		for g: Group in m.groups.values():
+			g.mark = "!"
+			g.knows = {0: m.soldiers[0].hex, 1: m.soldiers[1].hex})
+	await choose(0)
+	await f.press(s.bar.actions["smoke"])
+	await picture("smoke-places")
+	var hex := -1
+	for one in s._places:
+		if hex < 0 or s.mission.preview(0, "smoke", one).saves.size() > s.mission.preview(0, "smoke", hex).saves.size():
+			hex = one
+	await aim_here(hex)
+	check(s.target == hex and "can shoot at" in s.bar.line, "it says whom it saves: " + s.bar.line)
+	await f.wait(0.35)
+	await picture("smoke-preview")
+	var red := s.mission.red(2, hex)
+	await confirm()
+	check(s.mission.smokes.size() == 1 and s.clouds.has(hex) and s.signs.clouds.size() == 1, "a cloud hangs there, with how long it stays")
+	check(s.mission.red(2) == red, "the red is what the preview showed")
+	await picture("smoke")
+	check(await f.drawn_in(2.0) == 0, "it hangs still: nothing is drawn")
+	await choose(1)
+	await picture("smoke-chosen")
+	await end_turn()
+	check(s.playback.shots.is_empty() and "1 turn" in s.signs.clouds[0].text, "nobody shot, and it says that one turn is left")
+	await picture("smoke-thin")
+	await end_turn()
+	check(s.clouds.is_empty() and s.signs.clouds.is_empty(), "it is gone")
+	await picture("smoke-gone")
+	var m := Mission.start("sorrel", 1)
+	var who := m.soldiers[0]
+	Smoke.put(m, m.level.line(who.hex, 0, 3)[-1])
+	await _open(m)
+	await f.show(who.hex)
+	await picture("smoke-night")
+	check(s.clouds.size() == 1, "and by night, from a mission that was going on")
 
 
 ## Plays a written way (tests/routes) with fingers, up to but not including this turn. 0: to the end.

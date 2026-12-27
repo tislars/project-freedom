@@ -72,10 +72,10 @@ static func sight(m: Mission, hex: int) -> int:
 	return _reach(m, hex, int(numbers.light))
 
 
-## In the dark they see half as far, rounded up.
+## In the dark they see half as far, rounded up, and never further than the day allows.
 static func _reach(m: Mission, hex: int, far: int) -> int:
 	@warning_ignore("integer_division")
-	return (far + 1) / 2 if m.level.is_dark(hex) else far
+	return mini((far + 1) / 2 if m.level.is_dark(hex) else far, m.day.sight)
 
 
 ## Once it knows, all its red is dark.
@@ -88,8 +88,9 @@ static func carries(noise: int) -> int:
 	return int(numbers.noise[noise])
 
 
-static func hears(m: Mission, listener: Squad, noise: int, at: int) -> bool:
-	return noise > 0 and not listener.is_cold() and m.level.distance(listener.hex, at) <= carries(noise) and not (listener.type.is_tank and noise < 3) and not Tank.drowns(m, noise, at)
+## `far` is for a noise that carries further than others of its level.
+static func hears(m: Mission, listener: Squad, noise: int, at: int, far: int = -1) -> bool:
+	return noise > 0 and not listener.is_cold() and m.level.distance(listener.hex, at) <= (far if far >= 0 else carries(noise)) and not (listener.type.is_tank and noise < 3) and not Tank.drowns(m, noise, at)
 
 
 ## Whether his group knows of one of yours and has him in view. Then no stone makes them look away. With `known_only` as far as your side can know.

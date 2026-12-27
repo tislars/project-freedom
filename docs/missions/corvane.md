@@ -40,7 +40,7 @@ They report every 4 turns. Five turns after the alarm two pairs come: the machin
 | --- | --- | --- | --- |
 | **Quiet,** through the wire | 40 of 40 | 8 | 0 |
 | **Quiet without tools** (`corvane_shed`) | 40 of 40 | 11 | 0 |
-| *In the coat, through the gate* (`corvane_coat`, a proposal: ADR-101) | 40 of 40 | 15 | 0 |
+| *In the coat, through the gate* (`corvane_coat`, ADR-101) | 40 of 40 | 15 | 0 |
 | **Ambush,** from the north | 35 of 40 | 11 | 1.4 |
 | **Open,** from the south | 38 of 40 | 9.3 | 0.9 |
 | *Lying in wait until found* | 35 of 40 | 20 | 1.7 |
@@ -51,6 +51,6 @@ They report every 4 turns. Five turns after the alarm two pairs come: the machin
 
 - **Through the shed:** two men are in by turn 4. Both guards fall before the report of turn 8, the charge is ready as the alarm begins, and they run out through the gate.
 - **The small charge pays:** the second set's patrol stops beside the wire on turn 4. The bang takes him and the wire together. The same ambush with rifles only won 33 of 40, with 1.8 lost, in 13 turns.
-- **The coat** is a proposal, for the scout and once. The only man outside who is easy to take stands in the west, so he has to walk all the way round to the gate. In the second set an old hand stands there, who always knows.
+- **The coat** is for the scout, and once. The only man outside who is easy to take stands in the west, so he has to walk all the way round to the gate. In the second set an old hand stands there, who always knows.
 - **Lying in wait** still loses a little less than fighting in the second set, at twice the turns.
 - The scripts of the tests are played with chosen seeds, because one game is luck.

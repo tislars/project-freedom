@@ -53,11 +53,13 @@ static func next_step(m: Mission, s: Squad, known_only: bool = false, gone: Dict
 			for hex in Tank.hexes(m.level, other, gone.get(other.id, other.hex)):
 				friends[hex] = other.group and other.group.role == "reserve"
 	var stay := {"path": PackedInt32Array([s.hex]), "facing": s.facing, "step": s.step, "errand": s.errand}
+	if Use.to_light(m, s) >= 0:
+		return stay
 	var way := Sweep.path(m, s, known_only, gone) if Sweep.is_on(m, s) else PackedInt32Array()
 	if not way.is_empty():
 		var looks := s.facing if way.size() == 1 else m.level.direction(way[-2], way[-1])
 		return stay.merged({"path": way, "facing": looks if not _is_alarm(m) or s.group.place in [-1, way[-1]] else m.level.direction(way[-1], s.group.place)}, true)
-	if m.is_open or s.pinned or (s.group.mark == "!" and not (_is_alarm(m) and s.errand == "back" and s.group.role != "reserve")):
+	if m.is_open or s.pinned or (s.group.mark == "!" and not (_is_alarm(m) and s.errand == "back" and not Alarm.sends(m, s))):
 		return stay
 	if s.errand == "go":
 		return _way(m, s, friends, s.group.place, -1, s.step, "go")
@@ -113,6 +115,10 @@ static func _path(m: Mission, s: Squad, friends: Dictionary, goal: int, errand: 
 
 ## Its round, or a look at what it noticed. Who saw it searches there for a while.
 static func _live(m: Mission, s: Squad) -> void:
+	var lamp := Use.to_light(m, s)
+	if lamp >= 0:
+		Use.light(m, s, lamp)
+		return
 	if Sweep.go(m, s) or Search.go(m, s):
 		return
 	if s.errand != "go" and not Search.is_on(m, s.group, true):
@@ -181,13 +187,13 @@ static func _shoot(m: Mission, s: Squad) -> bool:
 	return best != null
 
 
-## 4. In the alarm the reserve attacks, and patrols and reinforcements go to their posts. Who comes to a shot that way takes it.
+## 4. In the alarm the reserve attacks, and patrols and reinforcements go to their posts. So does the reserve that nobody sends any more. Who comes to a shot that way takes it.
 static func _move_on(m: Mission, s: Squad) -> bool:
 	if not _is_alarm(m) or s.pinned:
 		return false
 	if Sweep.go(m, s):
 		return s.is_out() or s.pinned or not s.group.knows.is_empty()  # Who finds you that way doesn't shoot until his next turn.
-	if s.group.role == "reserve":
+	if Alarm.sends(m, s):
 		_attack(m, s)
 	elif s.errand == "back":
 		var plan := next_step(m, s)

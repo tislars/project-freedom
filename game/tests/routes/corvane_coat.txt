@@ -1,4 +1,4 @@
-# The borrowed coat (ADR-101, a proposal). Corin alone: he takes the man in the west right after a report, puts on his coat, walks round and in through the gate, past the lamp and the machine gun. Inside he takes it off again, because in it he can't sneak.
+# The borrowed coat (ADR-101). Corin alone: he takes the man in the west right after a report, puts on his coat, walks round and in through the gate, past the lamp and the machine gun. Inside he takes it off again, because in it he can't sneak.
 mission corvane
 seed 1
 set 0

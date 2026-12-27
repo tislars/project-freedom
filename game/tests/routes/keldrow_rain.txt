@@ -1,0 +1,26 @@
+# In the rain nobody hears him walk, so he comes from the clay pit along the south bank, and round behind the dog while it is on the track.
+mission keldrow
+seed 1
+set 0
+start pit
+day rain
+turn 1
+  Corin move 34,23
+turn 2
+  Corin move 35,24
+turn 3
+  Corin move 29,26
+turn 4
+  Corin move 18,24
+  expect Pit unaware
+turn 5
+  Corin move 15,20 ; takedown Door
+turn 6
+  Corin sneak 14,19
+turn 7
+  Corin sneak 15,20
+  Merrick sneak 14,20
+  Tess sneak 13,20
+turn 8
+expect won
+expect losses 0

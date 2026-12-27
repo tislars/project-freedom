@@ -39,6 +39,7 @@ They report every 4 turns. Five turns after an alarm a railcar brings a machine 
 | **Open,** from the west (only fighting) | 34 of 40 | 8.2 | 1.9 |
 | *Only waiting* | 31 of 40 | 16.4 | 2.3 |
 | **Quiet,** second set, from the north | 40 of 40 | 9 | 0 |
+| *In the coat,* second set, from the west (`kestrane_b_coat`, ADR-101) | 40 of 40 | 9 | 0 |
 | **Ambush,** second set, from the north | 40 of 40 | 9.5 | 0.9 |
 | **Open,** second set, from the north | 40 of 40 | 9.2 | 1.2 |
 | *Only fighting,* second set, from the west | 35 of 40 | 7.3 | 1.7 |
@@ -51,3 +52,5 @@ Who only fights from the hill, with the first set, won just 4 of 10 and lost 4 m
 **Quiet, first set.** T3: Edda joins. T4: a stone holds the man in the lane at its west end. T5: Corin takes him. T6: Marek lays the charge from the lane. T7: Edda sets it off from far away.
 
 **Quiet, second set.** T1 to T4: round the signal box while the patrol on the line is away. T6: Marek lays the charge from the lane and Corin fetches Edda. T8: when the road is empty, everybody runs south, and Vale sets it off last.
+
+**In the coat, second set.** Your scout can take one coat here. T3: Corin takes the man at the west end from behind. T4: he puts on his coat. T5 and T6: round by the south. T7: from there straight to the ammunition, past the machine gun, and to work. Nobody looks up, and the others stay in the cutting.

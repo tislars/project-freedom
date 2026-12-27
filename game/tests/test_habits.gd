@@ -180,8 +180,8 @@ func test_every_set_is_ready_for_every_habit() -> void:
 	for id in MISSIONS:
 		var data := Setup.read(id)
 		var raw := JSON.stringify(data)
-		same(Setup.sets(id), 2, id + ": both sets")
-		for i in 2:
+		yes(Setup.sets(id) >= 2, id + ": more than one set")
+		for i in Setup.sets(id):
 			for habit: String in PLACED + [Habits.SOONER] as Array[String]:
 				var what := "%s %d %s: " % [id, i, habit]
 				var before := Setup.fill(data, 1, {"set": i})
@@ -239,7 +239,7 @@ static func _seen(it: Dictionary, id: String, start: String) -> Array:
 ## One guard joins one patrol. The two are where their data says every turn, next to each other, and neither is in the other's way.
 func test_a_pair_walks_together() -> void:
 	for id in MISSIONS:
-		for i in 2:
+		for i in Setup.sets(id):
 			var what := "%s %d: " % [id, i]
 			var before := filled(id, i)
 			var it := filled(id, i, Habits.PAIRS)
@@ -264,7 +264,7 @@ func test_a_pair_walks_together() -> void:
 
 func test_an_old_hand_and_who_looks_round() -> void:
 	for id in MISSIONS:
-		for i in 2:
+		for i in Setup.sets(id):
 			var before := filled(id, i)
 			for habit: String in [Habits.OLD_HAND, Habits.LOOKS]:
 				var it := filled(id, i, habit)
@@ -282,7 +282,7 @@ func test_an_old_hand_and_who_looks_round() -> void:
 
 func test_a_stone_does_not_move_him() -> void:
 	for id in MISSIONS:
-		for i in 2:
+		for i in Setup.sets(id):
 			var name: String = Setup.read(id).sets[i].learned.old_hand[0].name
 			for habit: String in ["", Habits.OLD_HAND]:
 				var m := Mission.from_data(filled(id, i, habit), 1)
@@ -312,11 +312,11 @@ func test_there_is_still_a_way_in() -> void:
 ## The written quiet way still works as it is, also when they learnt something else. But for the two sets where a man looks round at the wrong moment: they have a way above.
 func test_the_quiet_ways_still_work() -> void:
 	for id in MISSIONS:
-		for i in 2:
+		for i in Setup.sets(id):
 			for habit: String in [Habits.OLD_HAND, Habits.SOONER, Habits.LOOKS]:
 				if UNSEEN.keys().any(func(key: String) -> bool: return key.begins_with("%s %d %s" % [id, i, habit])):
 					continue
-				var text := FileAccess.get_file_as_string("res://tests/routes/%s%s_quiet.txt" % [id, "_b" if i == 1 else ""])
+				var text := FileAccess.get_file_as_string(Route.file_of(id, i, "quiet"))
 				var start := "" if "\nstart " not in text else text.get_slice("\nstart ", 1).get_slice("\n", 0)
 				var route := Route.on(Mission.from_data(filled(id, i, habit, start), 1), text)
 				same([route.problems.size(), route.won(), route.losses()], [0, true, 0], "%s %d %s: %s" % [id, i, habit, route.summary()])

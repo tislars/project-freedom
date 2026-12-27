@@ -1695,6 +1695,44 @@ Chance alone makes about 10 points, so only for the open way the second road loo
 
 **Consequences:** a saved mission has one field more, `diary`, and an entry of the history too. Older saves can still be read, so `Mission.VERSION` stays. Such a mission is written down from where it goes on, and never claims that nobody saw you.
 
+## ADR-093: The officer sends the reserve
+
+**Status:** Proposed
+
+**Context:** idea 7. A loud player has the alarm and the reserve to deal with, and only an engineer has an answer to it, the telephone. A target you choose yourself is another.
+
+**Decision:**
+- While an officer stands, all is as always. Without one, nobody sends the reserve: not to a sign, not to where you are in the alarm, and not through the houses. Who was on his way goes back. A mission that never had one is as before, so the other missions didn't change.
+- **The alarm still sounds and the reinforcements still come.** The pair that would look for you only goes to its place.
+- What one of the reserve notices himself he still looks at, and he shoots at who he sees. A group remembers whether it was sent.
+- Out cold counts, for as long as it lasts. So *Knock out* buys two turns.
+- The lamp and the line only say it when your side saw it. When he falls where nobody looks, the ghosts of the reserve can still betray it, as every ghost shows what a man really does next.
+- He is a type in `units.json`: as strong as a rifleman, with a pistol for 6 hexes. A cap and a short coat give him an outline of his own. Eight poses and only by day, 360 KB in the app.
+- **He takes the place of a man who was there**, in the first set of three missions: on the road at Orrin, in the gate at Wendrel, on the hill at Brannock. The second sets have none, so he isn't always there.
+- He is seldom alone: a friend sees him in 21 of 24 turns at Orrin, 18 at Wendrel and 17 at Brannock. For that his rounds at Orrin and Wendrel changed, and the guard on the road at Wendrel looks round a turn sooner.
+
+**Measured,** 40 games each on the first sets, men lost:
+
+| | Quiet | Ambush | Open | Only fighting | Lying in wait |
+| --- | --- | --- | --- | --- | --- |
+| Orrin, before | 0 | 0.7 | 1.3 | 1.1 | 2.2 |
+| Orrin, now | 0 | 0.5 | 1.2 | 1.1 | 2.2 |
+| Wendrel, before | 0 | 0.1 | 0.4 | 1.6 | 1.2 |
+| Wendrel, now | 0 | 0.1 | 0.3 | 1.7 | 1.0 |
+| Brannock, before | 0 | 1.2 | 0.7 | 1.5 | 1.8 |
+| Brannock, now | 0 | 0.8 | 0.7 | 1.0 | 1.7 |
+
+None of these goes after him on purpose. With the same man but the reserve always coming, the numbers at Orrin and Brannock are nearly the same, so what became easier there comes from his pistol and his round, not from the rule.
+
+**One way goes for him,** at Wendrel (`wendrel_officer.txt`): Corin takes him on turn 6, then the others go in loud. It loses 0.05 men in 11.1 turns. When the reserve comes anyway, the same way loses 0.7. The open way without him loses 0.3 in 7.5 turns. So he is worth it for who wants everyone home, not for who wants to be quick, and a quiet player can leave him alone. That is neither always nor never, on this one map.
+
+**Not tested:**
+- Whether taking him pays at Orrin and Brannock. No way was written for it.
+- With a habit, an echo or a rest on top. The tests on those pass, but nobody goes for him in them.
+- Whether anyone notices him, and goes for him. **Drop it if** Lars always takes him, or never.
+
+**Consequences:** Brannock's first set became half a man easier for who only fights, and it is the last mission. If that is too easy, give him a rifle's range or one man more. An officer by night needs a second sheet. Saves can still be read: a group has one field more, `sent`. But a mission that was going on keeps the men it began with.
+
 ## ADR-094: Another six
 
 **Status:** Proposed
@@ -1725,43 +1763,272 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 
 **Consequences:** a soldier saves his `quirk`. Older saves go on without. An action of one of yours has to be asked of the soldier, not of his type.
 
+## ADR-095: The village works for you
+
+**Status:** Proposed
+
+**Context:** a map is walls, cover and enemies. Nothing in it works for you, so each village plays by the same few tools. The first of these things is a church bell, because Halden has a church and nothing has to be drawn again but a rope.
+
+**Decision:**
+- One action for everything, *Use*, for anyone on foot who stands next to such a thing. It is only in the bar there. `Use` in `game/sim/` knows what stands where, and `Level` holds what became of it, as with the telephone (ADR-077).
+- **The bell** is a stone for half the village: noise 2, but 15 hexes far. 14 doesn't reach the guard on the bridge. What a stone does it does too: a **?** each, an old hand only turns, and it ends a search. Once per mission, and not once they all fight.
+- **Who rang may still move,** if he hasn't yet. They all come to his hex, so otherwise ringing would be giving him up. It is the only action with a move after it.
+- The preview tells who of those you know hears it, and no more (ADR-006).
+- **A lamp** at night can be put out, which overturns *lamps can't be put out*. It is silent. Whoever looks at it from within 8 hexes, now or later, gets a **?**, comes, and lights it again in a turn of his own. An old hand only turns. The light of a window stays on.
+- That a lamp burns again is told even when nobody sees who lit it: the light on the ground is always drawn, and it can be seen from afar.
+
+**Measured** at Halden, both sets, on turns 4, 6, 7 and 9, with none of yours in the way:
+
+| | The bell | The best stone, 7 hexes |
+| --- | --- | --- |
+| Who comes to look | 6 or 7 men of 8 | 3 or 4, once 6, and it must be thrown among them |
+| Turns, of the next 5, in which someone could stand at the bridge unseen | 1 or 2 in the first set, 3 or 4 in the second | 2 or 3, mostly the last of the five |
+| Without either | 0 | 0 |
+
+- It isn't free. Of 250 places to go after ringing, 2 left him hidden after their turn.
+- One written way, `halden_bell`: won 40 of 40, 1 of those with two men lost, in 12 turns and with the alarm. The quiet way there takes 7 turns and loses nobody. The same way without ringing was not won in any of 5 seeds, and with a stone from the same church in 1 of 5, with two men lost.
+- So it is stronger than a stone, but it makes no way shorter that we know. It didn't simply replace the stone: that one works from 8 hexes away and any time, and brings one or two.
+
+**Measured** for the lamps, the 13 of Sorrel, Corvane and Kestrane, in both sets:
+
+- It is a small thing. One lamp less takes 0 to 11% off the red of all enemies together.
+- Someone alone who stays unseen can already reach nearly the whole map in 8 turns. With a lamp out from the start that is 0 to 21 hexes more, of about 850, and never the objective sooner or for the first time.
+- Mostly 0 to 3 men look at a lamp in a turn. Some are never missed.
+- One written way, `sorrel_lamp`: won 40 of 40 in 8 turns, nobody lost or seen. But the same way with the lamp left on was won as well, 5 of 5. A stone thrown instead lost 5 of 5, because it turns the guard round.
+- So no way that we know needs a lamp. What it gives is a way to do it: a silent lure, and a dark place where you want one.
+
+**Not done: fuel drums** that a shot sets off, the third thing of the idea. As the barrels stand now, in the ten missions with both sets, 15 of 60 times a barrel has an enemy within the blast of a charge in at least half of the first ten turns, and 6 times close to it. So most would be a bang for nothing. To be worth a shot they need places of their own on each map, their own picture whole and blown up, and a shot at the ground, which no soldier has now. That is a feature by itself.
+
+**Not measured:** the simple commander doesn't use either, so nothing says how a campaign changes. Nobody has played it.
+
+**Consequences:** a level with a church can have a `bell`. If ringing turns out to be the answer every time, take the move after it away first. If the lamps turn out to be never worth a turn, take them out again: they are one commit.
+
+## ADR-096: Another kind of day
+
+**Status:** Proposed
+
+**Context:** the second time at Ostrel you know where to walk. Idea 9: rain and fog, each with a rule that changes your plan. Lars had put weather off until the gates ask for it ([#155](https://github.com/tislars/project-freedom/issues/155)), so this is here to be judged, not because a gate asked.
+
+**Decision:**
+- A mission has one kind of day, and that is data: `days` in `units.json`. *Rain:* nobody hears who walks, but crops keep a track. *Fog:* nobody sees further than 6 hexes.
+- Only yours leave tracks. A track of theirs would be one more thing to read, and you see where they walk already.
+- A track tells the last hex of it and no more, to them too. So it can't give away where you are now, and who made it can't be known (ADR-006).
+- Which mission has which day follows from the seed and how many missions were played. Nothing more is saved, and the page can say it before you choose who goes.
+- Never two in a row, never at the mill and Halden while you still learn, and at a fork both ways have the same sky.
+- **Fog never at night.** It was measured first: they see 1 to 4 hexes in the dark already, so fog only takes away what *you* see. In the open way Corvane fell from 100% to 0 and 20% won, Kestrane from 90 and 100% to 30 and 80%. That is harder, not different. Kestrane has no crops either, so it is always an ordinary day there.
+- **Rain and fog stand still.** They are one picture each, drawn when something changes (ADR-086): 0 times in 3 seconds in the tour, and one draw call.
+- **Inspection is left out.** The idea had a third day on which their officer walks round and the reserve sleeps. Their officer (ADR-093) stands in one of the two sets of three missions, so it would need a round for him in the other thirteen. He is a proposal himself, and a sleeping reserve only makes a mission easier. First let Lars judge the officer.
+- **Beside the others:** smoke is asked for in `Mission.sees()` after the fog, so the nearest wall counts, and a track is looked at through both. A dog follows a walk in the rain as ever, and a man of the same group finds one of the two and not both. Who puts out a lamp does it in the rain as on any night.
+
+**Measured.** 10 games for each way and set of routes, the simple commander:
+
+| | |
+| --- | --- |
+| The written quiet way, in the rain | Still won without loss on 11 of the 16 sets. On Ostrel, Sorrel and the first set of Keldrow it is lost, because it goes through crops: a patrol sees the track |
+| The same, in the fog | Still won without loss on all |
+| Another quiet way, for those five in the rain | Won on all five, without a loss or a **!**, in 7 or 8 turns (`*_rain.txt`). He walks round the crops, or stays so deep in them that nobody sees the track. A script searched for most of them. Since the dog walks at Keldrow (ADR-100), that one starts at the clay pit. From the west none is known |
+| Loud ways, rain | As on an ordinary day |
+| Loud ways, fog by day | A little up or down on each set, no pattern |
+
+30 whole campaigns each with the same seeds, as in the game against only ordinary days:
+
+| | Won, ordinary | Won, with days | Men lost, ordinary | Men lost, with days |
+| --- | --- | --- | --- | --- |
+| Quiet | 87% | 77% | 5.9 | 6.6 |
+| Mixed | 73% | 77% | 6.7 | 6.6 |
+| Open | 57% | 63% | 8.2 | 7.9 |
+
+All of this was measured before the officer, the dog, the bell, smoke and what you find. Only the quiet ways were played again with them. Chance alone makes about 8 points either way, so only the quiet way may be harder, for who walks it as if it were dry.
+
+So **rain gives another plan where crops lie on your way, and hardly anything elsewhere. Fog changes what you know, not where you walk.** The weak one of the two is the fog.
+
+**Not tested:** whether a player makes another plan for it. The written ways don't look at the sky, and the simple commander doesn't either: he walks into the crops with the warning on the screen. Not played on a tablet.
+
+**Drop it if** Lars plays the same plan in the rain as without. Fog can go alone: it is one line in `campaign.json` for each mission.
+
+**Consequences:** a mission saves `day` and `tracks`, and an entry of the history `day`. Older saves go on, on ordinary days. Who has good ears (ADR-094) hears nobody in the rain. The mission itself knows nothing of crops as cover that is worse in the rain, so *red* doesn't show it: only the preview and *End turn* do.
+
+## ADR-097: The patrol workshop
+
+**Status:** Proposed
+
+**Context:** idea 5. Two sets of routes for each mission is thin for a second campaign, and making one by hand is slow. The idea said to drop it if fewer than 1 in 25 is worth playing.
+
+**Decision:**
+- `workshop.sh` proposes sets by number, the same men at other posts and on other rounds. It throws away what breaks the rules for a map, and plays the rest.
+- A set passes when the quiet ways of the other sets don't work in it, who only fights wins 9 of 10 from one start for 2 to 20 men in 10 games, there is a quiet way with something to do in every other turn, its first four turns and then a fight win 9 of 10, and only waiting costs more than fighting.
+- `Sneaker` looks for the quiet way, in 12 tries from each start. It decides with what your side sees, the ghosts, the orders of who was observed, and what it saw in its earlier tries, like someone who plays the mission again.
+- **Where it knows a little more than you:** whether someone out of view was disturbed, whether someone in view left his round, and where a man it took last reported. It is a tool. Nothing of it is in the game.
+- It throws no stones, opens nothing and storms nobody. So a set that it rejects can still be good.
+- Halden got two of them, so it has four. *Play another way* goes through them in turn. The tests, `balance.sh` and the tour take any number.
+
+**Measured** on Halden, three batches of about 50:
+
+| Batch | Passed | Drafts thrown away before that |
+| --- | --- | --- |
+| 1 to 50, while the tool was still being tuned | 4 of 50 | 134 |
+| 51 to 100, nothing changed | 3 of 50 | |
+| 101 to 150, with one rule more | **5 of 50** | 117 |
+
+- **So 1 in 10 of what it plays, but 1 in 33 of all drafts.** The idea didn't say which it meant. By the first it holds, by the second it doesn't.
+- The rule that came in between: somebody has to guard the job. Two of the first four passed with nobody at the bridge. The checks can't see everything, so somebody has to read what comes out.
+- Of the last 50, 13 had no quiet way that it found, 10 were too hard or too easy to fight, 10 had nothing to do for turns on end, 7 had a bad ambush, and in 5 waiting paid.
+- **It rejects both sets that were made by hand.** In the first its quiet way has idle turns, in the second it finds none. Good sets are lost that way.
+- I chose two of the five by reading them. A third, 107, was in first and came out again: who only fights lost 2.6 men in 40 games, against 0.7 and 1.0 in the two that stayed.
+
+The two sets, 40 games each, are in [the mission](missions/halden.md). They are about as hard as those made by hand.
+
+**What is weak:**
+- **All five quiet ways touch nobody.** They go round everyone. The two by hand need two or three takedowns at the right moment. A set by hand still tells more of a story.
+- The fourth is over in 5 turns when you know the way, and only waiting nearly always wins it, for 1.2 men.
+- In the third, lying in wait costs no more than the ambush (0.8 and 0.9 men).
+
+**Not tested:** any other mission, or another kind of day. Halden always has an ordinary one (ADR-096). Tried once: in rain and in fog the two quiet ways by hand still win without a loss, and the two new ones both fail. So Halden can only get such a day after a new search, and the test of the days would say so. The rules of the tool reject the sets of most of them, and those you reach after a victory also need places for what the enemy learns (ADR-089). Not played by a person, nor on a tablet.
+
+**Drop it if** Lars doesn't notice the difference, or finds the new sets emptier than the old.
+
+**Consequences:** the same seed can give another set at Halden than before. A mission that was going on keeps its men, and an older campaign goes on with the next set.
+## ADR-098: Loose ends
+
+**Status:** Proposed
+
+**Context:** idea 10. Everything on a map serves the job, so nothing asks how greedy you are.
+
+**Decision:**
+- At most one thing lies off your way in a mission, and the job never needs it. The rules are in the design, sections 8 and 9.
+- **Two finds:** the medical chest in the barn at Wendrel, and grenades in the ferry house at Orrin. Both lie beside the reserve.
+- A map in the inn at Halden was built too, and taken out. A commander who went for it while he fought by the written ambush got it in 97% of 80 games and lost no more men. A find without a risk is only a detour.
+- Standing on it is enough. An action would be one more button for something you do once. The enemy doesn't notice that it is gone.
+- It counts when who carries it gets home, also after a failure. So he is somebody to look after.
+- The briefing says where it lies, but not that the reserve is beside it.
+- What it does goes through `Setup.change()`, as an echo does. The chest is the only one you hand out yourself.
+- The page of the fork says it in the line of that way. For Wendrel that was *Nobody to find*.
+
+**Measured.** The simple commander only fights and sends who is nearest. 80 games each, with the officer (ADR-093):
+
+| | Got it home | Men lost with it | Without |
+| --- | --- | --- | --- |
+| Orrin, first set | 55% | 1.5 | 1.1 |
+| Orrin, second set | 35% | 1.5 | 1.1 |
+| Wendrel, first set | 1% | 1.6 | 1.6 |
+| Wendrel, second set | 0% | 1.0 | 0.9 |
+
+- **Orrin** asks a price: about 0.4 men. A written way that plans for it, 20 games each, brought it home in 10 with 1.9 men lost in the first set, but in 19 with 0.15 lost in the second. There it is close to free for who knows how.
+- **Wendrel** he can't do. The barn has one door, on the far side, and the others finish the job first. A written way got it in both sets, each with one chosen seed: nobody lost in the first, two in the second. In the first set that was one of 60 rough tries. It may be too hard. No quiet way was found.
+- Whole campaigns, 20 each, before the officer came: mixed 80% won with finds and 70% without, open 60 and 50%, only fighting 25 and 25%. Twenty are too few to tell these apart. That commander hardly ever has the chest, so they say nothing about it.
+
+**Not tested:** whether people go for it, which is the whole question. Not played on a tablet.
+
+**Drop it if** everybody always takes it, or nobody ever does. The second is the bigger danger at Wendrel.
+
+**Consequences:** once the job is done, who is hidden slips away by himself, also when the chest is still there. So you go before the maps, not after. When the officer falls, nobody sends the reserve out, and it stays beside the chest. The chest can only be used at Brannock, because Wendrel comes right before it. A mission saves its `find`, the campaign `finds` and `treats`, and older saves go on without.
+## ADR-099: Smoke
+
+**Status:** Proposed
+
+**Context:** when a plan goes wrong in the open, nothing breaks their view of you but running. Idea 13 of `feature-discovery.md` was a third skill for the rifleman, with its own test: *drop it if open missions don't lose fewer men.*
+
+**Decision:**
+- A skill for veterans that takes one of his grenades. It covers a hex and the six around it, for this turn and the next of both sides.
+- It is a wall for sight and nothing else. `Mission.sees()` asks `Smoke`, so shots, chances, watching, the red, hiding, spotting, fire lanes, rooms and the tank agree without a rule of their own. No chance is lowered: he sees you or he doesn't. Two callers that asked the level instead of `sees()` now ask it (*Go!* and *Cut down*).
+- Nobody is exempt, so it blinds you too. Only who is right next to someone sees him. A tank is a hex wider.
+- What is thrown, heard or blown up goes through. Guards hear it land and come to look.
+- It lifts before the enemy looks for the last time in his turn, so who still stands there is found, but has a turn before anybody shoots.
+- The preview asks the same rules with one cloud more. It counts only enemies you know (ADR-006).
+- It hangs still, so a still screen stays still (ADR-086). It is drawn as rows among the soldiers, so yours in it can be seen.
+- With three skills, the page of a rifleman only has the words of the one you tapped. Those of three ran under the *Home* button in larger text.
+
+**Measured,** the simple commander, both riflemen with smoke, all 20 sets of routes, the same seeds with and without. Men lost per mission:
+
+| | Seeds | Open, without | Open, smoke | Fight, without | Fight, smoke |
+| --- | --- | --- | --- | --- | --- |
+| Whenever it stops more than it costs in shots | 1-40 | 0.73 | 0.77 | 1.11 | 1.34 |
+| Only for who is down or going home | 1-40 | 0.73 | 0.75 | 1.11 | 1.15 |
+| Also counting what the grenade is worth | 1-40 | 0.73 | 0.73 | 1.11 | 1.28 |
+| The last one again, on new seeds | 41-100 | 0.73 | 0.76 | 1.08 | 1.28 |
+
+On the new seeds open missions were won 97.5% without and 96.5% with smoke, fights 94.9% and 92.2%. The differences in open missions are within chance (standard error 0.03 between the sets). In the fights most of it comes from Orrin 1 (0.97 to 3.42 men), where he throws fewer grenades. No fault was found there, but it wasn't looked into further.
+
+**So by its own test it should be dropped: with this commander open missions don't lose fewer men.** What speaks for playing it once first: the commander looks one action ahead and for one man at a time. He never throws smoke so that another can reach a man who is down, which was the idea. That a person does better with it is a guess.
+
+**Not tested:** smoke in a quiet way, where it may be too strong: a takedown in it is seen by nobody but who stands right next to it. Not played on a tablet. The numbers are from before the officer (ADR-093).
+
+**Drop it if** Lars doesn't miss it after a campaign in which a rifleman had it.
+
+**Consequences:** a mission saves `smokes`, and older saves have none. Turns don't run by themselves while smoke hangs. Whatever looks must ask `Mission.sees()`, never `level.clear()`.
+
+## ADR-100: The handler and his dog
+
+**Status:** Proposed
+
+**Context:** a bush was a safe place for ever. Idea 12: a dog that knows who lies there. The idea says to drop it if it only feels like bad luck.
+
+**Decision:**
+- **One soldier, not two.** The type `enemy_handler` is a rifleman with a `nose` of 3 hexes. The dog has no turn, no body and no strength of its own, so nothing about moving, falling or being missed needed a second rule. Nobody has to shoot a dog.
+- **Smelling isn't seeing.** Who is smelled stays hidden, and the handler gets a **?**. So it costs you the place, not the mission. The second time he knows, as always.
+- Your own move counts only where it ends. Otherwise nobody could get out of its reach again. Its own walk counts at every step.
+- A walk leaves a trail until the enemy's next turn is over, a sneak none. Each dog finds a trail once.
+- A stone or a knock holds its attention for a turn. That is the only way to come up behind him.
+- **Against bad luck:** you always hear it, like the tank. So its reach is always on the ground, also what it will smell on its way next turn, and the preview says it before you go (`smelled_by`, `smells`, `trail`). All of it comes from what you know and from its ghost (ADR-006).
+- On the first set of Keldrow only. Its round has the rhythm of the man with the bread, so there is a moment when both are away.
+- By day only, one sheet (0.5 MB). The bark is made up by `sounds.py`.
+
+**Measured:**
+- Is it foreseeable? 400 aimless games of up to 20 turns, in which three soldiers go to places near the dog. It smelled somebody 40 times and found a trail once. Of these 41 the screen had said 40 before. The other time the handler was alarmed already. In 168 more turns the screen warned of it and its handler noticed somebody in another way first, by eye or by a call. A warning for nothing never happened.
+- The quiet way from the west wins 40 of 40, in 7 turns, as it did without a dog. The one from the clay pit takes 13. In neither does the dog notice anything before the job is done.
+- 40 games each for the other ways, with and without its nose: ambush 36 and 35, open 37 and 33, only fighting 36 and 36, lying in wait 10 and 10. All within luck. Lying in wait won 21 with the patrol that walked there before, so the new round costs that, not the nose.
+- The tour: 83 draw calls, 136 MB of pictures.
+
+**So:** it isn't bad luck by the numbers, but they don't say that it is fun. The simple commander doesn't see its line, and the written ways are made by who knew the round.
+
+**Not tested:** a person who sees it for the first time, the bark by ear, and the thin dots for the next turn on a tablet. Ivo hides beside its track, so he is harder to reach: no written way goes to him.
+
+**Drop it if** Lars waits for it to pass and nothing else, or is caught without knowing why.
+
+**Consequences:** a mission saves `trails`, a soldier `lured`. Older saves go on without. Two more signs on the page of symbols, which is now full in larger text.
+
 ## ADR-101: The borrowed coat
 
-**Status:** Proposed, waits for Lars: it reopens the decision on disguises
+**Status:** Accepted. Lars decided on 27 December 2026 that disguises come back, only in this form
 
-**Context:** the design says that disguises don't come back without a new decision. The idea was last on the list, because it could make sneaking pointless and blurs the clearest rule on the screen. This is the prototype that the idea names, to decide with: one soldier, one coat, one mission.
+**Context:** the design said that disguises don't come back without a new decision. The idea was last on the list, because it could make sneaking pointless and blurs the clearest rule on the screen. A prototype at Corvane was made to decide with, and Lars wants it in.
 
-**Decision, if Lars wants it:**
-- The scout can take one coat, at Corvane only. The mission's data says so, so no other mission changes. The rules are in the design, section 7.
+**Decision:**
+- The scout can take one coat, at Corvane and Kestrane only. The data of a mission says so, and names the type, so it is also for Tove. The rules are in the design, section 7.
 - It buys distance and nothing else. It works on what they *see*. They still hear him, and he can't sneak in it, so the last 4 hexes to a guard are harder in the coat than without.
 - It is gone for good at the first attack, when they know of him, or in the alarm. *Coat off* was needed: without it he could get in, but do nothing there unheard.
 - He stays blue. Red for one of yours would break the one rule that nobody has to learn. So the enemy is mistaken and you never are: a mark above his head, and the red around the enemy shrinks to what counts for him.
 - You can only take it from who fell in your view. Else the button would tell where a body lies.
-- No new pictures: a mark was enough to try it.
+- No new pictures: a mark was enough.
+- **With the rest of the rules:** an officer knows his men, as an old hand does. A dog smells him in any coat. Smoke and fog work on him as on anyone, so in the fog it only helps at 5 and 6 hexes. In the rain nobody hears him walk, but his track in the crops stays. Lamps, stones and the bell don't end it. *Together* ends it before the two blows, and then both are shown at once.
+- Once someone sees through it halfway a move, the others see him for who he is. The preview says who.
+- Neither mission has an officer, a dog or fog today. Those rules are only tested on small fields, and are there for when a mission has both.
 
-**Is it always the best way in? At Corvane no,** rather hardly ever. `tools/coat.gd` looks for the first turn in which Corin alone can be inside the wire, and at the shells, with nobody noticing him. It tries every way to go, and each man he could take first:
+**Is it always the best way in? No, in neither.** `tools/coat.gd` looks for the first turn in which the scout alone can be near, and at the job, with nobody noticing him. It tries every way to go, and each man he could take first. In the coat he may take it off again where he likes:
 
-| At night | Inside, at the shells | In the coat, at best |
+| By night | Touching nobody: near, at the job | With the coat, at best |
 | --- | --- | --- |
-| First set, from the south | turn 2, 3 | turn 4, 7 |
-| First set, from the north | turn 4, 6 | turn 6, 8 |
-| Second set, from the south | turn 4, 5 | turn 7, 11 |
-| Second set, from the north | turn 4, 5 | turn 6, 11 |
+| Corvane, first set, south | turn 2, 3 | turn 4, 6 |
+| Corvane, first set, north | turn 4, 6 | turn 6, 8 |
+| Corvane, second set, south | turn 4, 5 | turn 7, 9 |
+| Corvane, second set, north | turn 4, 5 | turn 6, 7 |
+| Kestrane, first set, west | turn 2, 4 | turn 5, 6 |
+| Kestrane, first set, north | turn 3, 4 | turn 4, 5 |
+| Kestrane, second set, west | turn 2, 2 | turn 5, 5 |
+| Kestrane, second set, north | turn 2, 2 | turn 4, 4 |
 
-- The middle column touches nobody. The coat costs a man first, his turn to put it on, and a man who is missed at the next report.
-- Of the 21 men he could take first, he got to the shells in the coat after 4, and in his own clothes after 18. Those 4 were the guard at the shells himself. Alive, he hears him walk.
+- *Near* is inside the wire at Corvane, and within 4 hexes of the ammunition at Kestrane.
+- The coat costs a man first, his turn to put it on, and a man who is missed at the next report.
+- Against going on in his own clothes after taking the same man: at Corvane he is sooner at the shells after 5 of 21 men, later after 3, and just as soon after 13. At Kestrane sooner after 3 of 18, and never later.
 - **What it does do** is the gate itself. From the road, over 8 turns, he can walk in unnoticed on 8 in the coat, and on 4 without. With the old hand there it is 5 and 5: no help at all.
-- **By day it is much stronger.** The same place by day: 8 of 8 turns in the coat, none without. And after taking the man in the west he is inside on turn 7, against turn 10. So another mission has to be measured again before it gets a coat.
-- A whole way with it, `corvane_coat`, wins 40 of 40 games in 15 turns with nobody lost. The quiet way through the wire takes 8, the one through the shed 11.
+- **Rain at Corvane** makes it better, as nobody hears him walk: sooner after 7 of 21, never later. Still never sooner than who touches nobody.
+- **By day it is much too strong.** The gate of Corvane by day: 8 of 8 turns in the coat, none without. And after taking the man in the west he is inside on turn 7, against turn 10. So no mission by day gets one. A test guards that.
+- Whole ways with it, 40 of 40 won and nobody lost: `corvane_coat` in 15 turns, where the quiet way takes 8, and `kestrane_b_coat` in 9, as many as the quiet way there.
 
-**For:** a fourth way in, that asks for a plan: whom to take, when they will miss him, where to take it off. It makes the gate a place to go through, and lamps matter less to him. It reads on the screen without a new colour.
+**Correction:** the first numbers of this ADR kept him in the coat to the end, and so made it look worse than it is.
 
-**Against:** at Corvane it is slower than what is there already, so it is fun or it is nothing. It needs five sentences of rules for one button. By day it could do what was feared, and make sneaking pointless. More of it needs pictures for each type, or one mark for all.
-
-**My advice:** don't take it into the game as it is. Play it once at Corvane. If walking past the machine gun is worth the detour, try it in one mission by day, and measure that first.
+**What it costs:** at Corvane it is a detour, so it is fun or it is nothing. It needs many rules for one button.
 
 **Not tested:** the simple commander doesn't use the coat, so the numbers of the other ways say nothing about it. The search is for one man alone, without help, stones or cut wire. Not played on a tablet.
 
-**Known limits:** when an old hand sees through it halfway a move, the preview names him, but not who else would see him from then on.
-
-**Consequences:** a soldier saves `coat` and a mission too. Older saves can still be read, so `Mission.VERSION` stays. If the answer is no, this goes and only this ADR stays, as rejected.
+**Consequences:** a soldier saves `coat` and a mission too. Older saves can still be read, so `Mission.VERSION` stays, but a mission that was under way gets no coat.

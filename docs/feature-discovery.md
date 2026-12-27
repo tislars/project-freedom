@@ -195,6 +195,7 @@ Scores run from 1 to 5. For effort and risk, high is bad. They are estimates. **
 - **Weak spot:** the simple commander can't sneak, so a written quiet way is needed for each set, or a commander that can find one. The second is the larger job, and the more valuable one.
 - **Fun 3 · Replay 5 · Fit 5 · Effort 3 · Risk 2**
 - **Prototype:** 50 candidates for Halden, and keep the best two. **Drop it if** fewer than 1 in 25 is worth playing.
+- **Built** for Halden, two sets more (ADR-097): 5 of 50 passed, or 1 in 33 of all drafts.
 
 ### 6. Choose your road (quick win)
 
@@ -286,6 +287,7 @@ Scores run from 1 to 5. For effort and risk, high is bad. They are estimates. **
 - **Touches:** a new sense in `senses.gd`, a trail in `mission.gd`, and a full new sheet of pictures.
 - **Fun 4 · Replay 3 · Fit 4 · Effort 4 · Risk 3**
 - **Prototype:** a rifleman with that sense, without a dog. **Drop it if** it only feels like bad luck.
+- **Built** on the first set of Keldrow, for Lars to judge (ADR-100).
 
 ### 13. Smoke
 
@@ -297,6 +299,7 @@ Scores run from 1 to 5. For effort and risk, high is bad. They are estimates. **
 - **Touches:** a third skill for the rifleman that uses a grenade, because the bar is full. `Mission.sees()` can ask for smoke as it asks for the tank, but shots and previews must do the same.
 - **Fun 3 · Replay 2 · Fit 4 · Effort 3 · Risk 2**
 - **Prototype:** a flat grey circle. **Drop it if** open missions don't lose fewer men.
+- **Built and measured** (ADR-099): with the simple commander they don't.
 
 ### 14. The borrowed coat (a change to the core)
 
@@ -308,7 +311,7 @@ Scores run from 1 to 5. For effort and risk, high is bad. They are estimates. **
 - **Why it is last:** disguises are on the list of things that need a new decision. It could make sneaking pointless, and it blurs the clearest rule on the screen: red is theirs, blue is yours. Each type that can wear one needs new pictures.
 - **Fun 5 · Replay 5 · Fit 2 · Effort 5 · Risk 4**
 - **Prototype:** one soldier at Corvane's gate, with a mark above his head. **Drop it if** the coat is always the best way in.
-- **Built as a proposal:** ADR-101. It isn't the best way in at Corvane. Lars decides whether it comes at all.
+- **Built** at Corvane and Kestrane (ADR-101), after Lars decided that disguises may come back in this one form. It isn't the best way in at either.
 
 ### 15. He keeps looking
 
@@ -383,4 +386,4 @@ Anything that changes what is saved raises `Mission.VERSION` or `CampaignSave.VE
 1. When a guard searches for you, should he be alone, or fetch a friend?
 2. Should a second campaign start with other people, or do you want the same six back?
 3. May a victory let you choose the road, although failure was meant to be the only fork?
-4. Is the coat worth reopening the decision on disguises, or does it stay closed?
+4. Is the coat worth reopening the decision on disguises, or does it stay closed? *Answered: it goes in (ADR-101).*

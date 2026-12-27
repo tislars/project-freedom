@@ -1,5 +1,5 @@
 extends TestSuite
-## The borrowed coat, a proposal (ADR-101): from afar he is one of them, near by they look twice.
+## The borrowed coat (ADR-101): from afar he is one of them, near by they look twice.
 
 
 ## Corin stands behind a guard at (12,5) who looks west, with a fallen man beside him. With `worn` he has that coat on already.
@@ -177,10 +177,10 @@ func test_the_alarm_ends_it() -> void:
 func test_his_red_is_smaller() -> void:
 	var m := before_him(6)
 	var all := m.red(2)
-	var his := m.red(2, 0)
+	var his := m.red(2, -1, 0)
 	yes(not all.dark.is_empty() and Array(his.dark).is_empty(), "nobody knows him at once")
 	yes(Array(his.light).all(func(hex: int) -> bool: return m.level.distance(hex, m.soldiers[2].hex) <= 4) and his.light.size() == all.dark.size(), "only near by they notice him")
-	same(m.red(2, 1), all, "for a friend it is as it was")
+	same(m.red(2, -1, 1), all, "for a friend it is as it was")
 
 
 func test_a_preview_agrees_with_what_happens() -> void:
@@ -194,6 +194,107 @@ func test_a_preview_agrees_with_what_happens() -> void:
 			same(m.is_hidden(0), shown.hidden == 1, "to %s" % [hex])
 
 
+func test_an_officer_knows_his_men() -> void:
+	for far: int in [2, 7]:
+		var m := before_him(far)
+		m.soldiers[2].type = SquadType.all.enemy_officer
+		same(Senses.perceives_now(m, m.soldiers[2], m.soldiers[0]), Senses.SEEN if far <= 4 else Senses.NOTICED, "%d away" % far)
+		same(m.red(2, -1, 0), m.red(2), "and his red is as it was")
+
+
+func test_a_dog_smells_him_in_any_coat() -> void:
+	var m := fresh(true)
+	m.soldiers[2].type = SquadType.all.enemy_handler
+	m.soldiers[0].hex = m.level.at(17, 5)
+	var shown := m.preview(0, "move", m.level.at(15, 5))
+	same(Array(shown.smelled_by), [2], "the preview says so")
+	yes("smelled" in kinds(m.move(0, m.level.at(15, 5))) and m.soldiers[2].group.mark == "?" and m.soldiers[0].coat, "it doesn't look at coats, and he comes to see")
+	m = fresh(true)
+	m.soldiers[2].type = SquadType.all.enemy_handler
+	m.soldiers[0].hex = m.level.at(20, 9)
+	m.move(0, m.level.at(18, 5))
+	same(m.trails.map(func(one: Dictionary) -> int: return int(one.id)), [0], "and he walks, so he leaves a trail")
+
+
+func test_in_the_fog_it_only_helps_at_5_and_6() -> void:
+	for far in range(3, 9):
+		var m := before_him(far)
+		m.day = Day.named("fog")
+		same(Senses.perceives_now(m, m.soldiers[2], m.soldiers[0]), Senses.NOTICED if far <= 4 else Senses.NOTHING, "in it, %d away" % far)
+		m.soldiers[0].coat = false
+		same(Senses.perceives_now(m, m.soldiers[2], m.soldiers[0]) != Senses.NOTHING, far <= 6, "without it, %d away" % far)
+
+
+func test_in_the_rain_nobody_hears_him_but_his_track_tells() -> void:
+	var m := fresh(true, {"ground": [{"kind": "crops", "points": [[0, 0], [3000, 0], [3000, 2000], [0, 2000]]}]})
+	m.day = Day.named("rain")
+	var shown := m.preview(0, "move", m.level.at(16, 5))
+	same([Array(shown.hears), shown.hidden], [[], 1], "behind him he isn't heard")
+	yes(not Tracks.of(m, shown.path).is_empty(), "but he leaves a track as anyone")
+
+
+func test_smoke_hides_him_near_by_too() -> void:
+	var m := before_him(4)
+	m.smokes.append(Smoke._cloud(m, m.level.at(10, 5)))
+	same(Senses.perceives_now(m, m.soldiers[2], m.soldiers[0]), Senses.NOTHING, "nobody looks through it")
+	m = before_him(6)
+	var both := m.red(2, m.level.at(10, 5), 0)
+	yes(both.dark.is_empty() and both.light.size() < m.red(2, -1, 0).light.size(), "a preview of smoke counts with the coat")
+
+
+func test_he_puts_out_a_lamp_in_it() -> void:
+	var m := fresh(true, {"time": "night", "things": [{"kind": "lamp", "x": 3280, "y": 775}]})
+	var lamps := m.level.lamps.keys()
+	yes(not lamps.is_empty(), "there is a lamp")
+	if lamps.is_empty():
+		return
+	m.soldiers[0].hex = lamps[0] if m.level.can_stand(lamps[0]) else Array(m.level.next.slice(lamps[0] * 6, lamps[0] * 6 + 6)).filter(func(hex: int) -> bool: return hex >= 0 and m.level.can_stand(hex))[0]
+	yes("lamp" in kinds(m.act(0, "use", lamps[0])) and m.soldiers[0].coat, "one of them would, so it stays on")
+
+
+## The coat goes before the two blows, so that the screen shows those side by side.
+func test_together_ends_it_first() -> void:
+	var m := fresh(true)
+	m.soldiers[0].hex = m.level.at(13, 5)
+	m.soldiers[3].strength = 6
+	m.soldiers[1].hex = m.level.at(22, 5)
+	m.look_round()
+	var with := m.pairs(0, "takedown", 2)
+	yes(not with.is_empty(), "they can")
+	if with.is_empty():
+		return
+	same(kinds(m.act_together(0, "takedown", 2, with[0])).slice(0, 3), ["coat", "together", "takedown"], "then both at once")
+	yes(not m.soldiers[0].coat, "and it is gone")
+
+
+func test_whoever_is_the_scout_can_wear_it() -> void:
+	var m := fresh()
+	m.soldiers[0].name = "Tove"
+	m.soldiers[0].quirk = "ears"
+	m.soldiers[0].ears = 4
+	yes("coat" in names(m, 0), "it goes by his type")
+	m.act(0, "coat", m.level.at(21, 5))
+	same([m.soldiers[0].coat, m.soldiers[0].ears, m.soldiers[0].sneak()], [true, 4, 0], "and Tove hears as well in it")
+
+
+## An old hand sees through it halfway: from there on the others see him for who he is, and the preview says so.
+func test_who_else_sees_him_after_an_old_hand() -> void:
+	var m := fresh(true)
+	var other := m.add(Squad.THEIRS, "enemy_rifleman", m.level.at(12, 11), 3)
+	m.look_round()
+	var path := PackedInt32Array(range(1, 9).map(func(row: int) -> int: return m.level.at(8, row)))
+	var seen := func(id: int) -> Array: return Plans._eyes(m, m.soldiers[0], path, "walk").filter(func(eye: Dictionary) -> bool: return eye.id == id)
+	var before: int = seen.call(other.id).size()
+	m.soldiers[2].stays = true
+	yes(seen.call(2).any(func(eye: Dictionary) -> bool: return eye.sees == 1), "the old hand knows him")
+	yes(seen.call(other.id).size() > before, "from there on the other guard looks up from further away")
+	m.soldiers[0].hex = path[0]
+	m._events = []
+	Deeds.walk(m, m.soldiers[0], path, "walk")
+	Notice.settle(m)
+	yes(not m.soldiers[0].coat and other.group.mark != "", "and so it goes")
+
+
 func test_it_is_saved() -> void:
 	var m := again(fresh())
 	same([m.coat, m.soldiers[0].coat], ["scout", false], "the coat that can be had")
@@ -205,8 +306,11 @@ func test_it_is_saved() -> void:
 	same(Mission.from_dict(JSON.parse_string(JSON.stringify(old)), m.level).soldiers[0].coat, false, "an older save has none")
 
 
-func test_only_corvane_has_one() -> void:
+## By day it is much too strong, see ADR-101.
+func test_only_two_missions_by_night_have_one() -> void:
 	for file in DirAccess.get_files_at("res://data/missions"):
 		if file.ends_with(".json"):
 			var coat: String = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/" + file)).get("coat", "")
-			same(coat, "scout" if file == "corvane.json" else "", file)
+			same(coat, "scout" if file in ["corvane.json", "kestrane.json"] else "", file)
+			if coat != "":
+				yes(Mission.start(file.get_basename(), 1).level.is_night, "by night: " + file)
