@@ -47,7 +47,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `is_hidden(id)` | Whether one of yours is hidden, as far as you can know |
 | `way_home(id, plan)` | Whether he slips away after the enemy's next turn, as far as you can know, from where he stands or with the preview of a move: "slip", "near" (a known enemy will be too near), "again" (someone was too near him on this hex a turn ago), "seen", "friend" (one is down), or "" when nobody can now. An enemy you don't know can still keep him there |
 | `too_near()` | The hexes too near a known enemy to slip away from, for the red line. Empty when that doesn't matter |
-| `red(id)` | The red of an enemy you know: `dark` (sees you in the open) and `light` (notices you), lists of hexes. Changes when it turns, moves or gets a **!** |
+| `red(id)` | The red of an enemy you know: `dark` (sees you in the open) and `light` (notices you), lists of hexes. Changes when it turns, moves or gets a **!**. `red(id, mine)` is the red for that one of yours: smaller when he wears the coat |
 | `ghosts()` | Where each enemy you know will be after its next turn if nothing disturbs it: `id, path, hex, facing, about`. `about` is 1 when he searches there after seeing something: he looks all round, and finds who is right next to him |
 
 **A plan:** (the one of `"work"` also has `turns`, how many he still has to work, before holding there for one turn of the enemy)
@@ -67,6 +67,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 - `seen_by`: the known enemies who will see their friend fall, for `takedown`, `knock_out`, `storm`, `knife` and `pull`. They get a **!**. Not those who have one.
 
 **Quirks:** some of yours have a `quirk` (`Quirks`, and `quirks` in `units.json`): `without` some actions of their type, other `numbers` for an action, and `hears`, `sneak` or `guns_on`. So ask `s.can(action)`, `s.actions()`, `s.sneak()` and `s.number(action, what)`, not his type. In a mission file it is `"quirk"` of a soldier. The plan of `"open"` has `turns`: 0 when it is open at once, and its event then has `now` 1.
+
+**The coat** (a proposal, ADR-101): `"coat": "scout"` in a mission file says which type can take one, once. `m.coat` is "" when there is none or it was taken. The target of `coat` is the hex of a fallen enemy (`places`), of `coat_off` anything. `s.coat` says that he wears it, and then every plan, `red(id, mine)` and `s.sneak()` count with it.
 
 ## Do: returns a list of events
 
@@ -98,6 +100,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `knife`, `pull`, `go`, `patch` | `id`, `target`, `from`, `at`, `facing`, `left`. `patch` also has the `strength` he has now |
 | `dragged` | `id`, `from`, `at`. An enemy who was pulled in lies there now |
 | `climb`, `trap`, `cut_down`, `fuse` | `id`, `from`, `at` (hex), `facing`, `left`. After `climb` comes a `move`, after `cut_down` an `opened`, and a fuse ends in a `blast` |
+| `coat` | `id`, `at`, `on`: 1 when he puts on the coat of who lies at `at`, 0 when it is gone, for whatever reason |
 | `trap_fires` | `at`. A tripwire goes off. Those that lie there are in `m.traps` (`hex`) |
 | `lane` | `id`, `hexes`, `facing`. It lies there until your next turn, or until he is pinned |
 | `lane_fires` | `id`, `target`, `from`, `at`. Then `pinned` |

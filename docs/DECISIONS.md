@@ -1724,3 +1724,44 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 **Drop it if** Lars always picks the same six.
 
 **Consequences:** a soldier saves his `quirk`. Older saves go on without. An action of one of yours has to be asked of the soldier, not of his type.
+
+## ADR-101: The borrowed coat
+
+**Status:** Proposed, waits for Lars: it reopens the decision on disguises
+
+**Context:** the design says that disguises don't come back without a new decision. The idea was last on the list, because it could make sneaking pointless and blurs the clearest rule on the screen. This is the prototype that the idea names, to decide with: one soldier, one coat, one mission.
+
+**Decision, if Lars wants it:**
+- The scout can take one coat, at Corvane only. The mission's data says so, so no other mission changes. The rules are in the design, section 7.
+- It buys distance and nothing else. It works on what they *see*. They still hear him, and he can't sneak in it, so the last 4 hexes to a guard are harder in the coat than without.
+- It is gone for good at the first attack, when they know of him, or in the alarm. *Coat off* was needed: without it he could get in, but do nothing there unheard.
+- He stays blue. Red for one of yours would break the one rule that nobody has to learn. So the enemy is mistaken and you never are: a mark above his head, and the red around the enemy shrinks to what counts for him.
+- You can only take it from who fell in your view. Else the button would tell where a body lies.
+- No new pictures: a mark was enough to try it.
+
+**Is it always the best way in? At Corvane no,** rather hardly ever. `tools/coat.gd` looks for the first turn in which Corin alone can be inside the wire, and at the shells, with nobody noticing him. It tries every way to go, and each man he could take first:
+
+| At night | Inside, at the shells | In the coat, at best |
+| --- | --- | --- |
+| First set, from the south | turn 2, 3 | turn 4, 7 |
+| First set, from the north | turn 4, 6 | turn 6, 8 |
+| Second set, from the south | turn 4, 5 | turn 7, 11 |
+| Second set, from the north | turn 4, 5 | turn 6, 11 |
+
+- The middle column touches nobody. The coat costs a man first, his turn to put it on, and a man who is missed at the next report.
+- Of the 21 men he could take first, he got to the shells in the coat after 4, and in his own clothes after 18. Those 4 were the guard at the shells himself. Alive, he hears him walk.
+- **What it does do** is the gate itself. From the road, over 8 turns, he can walk in unnoticed on 8 in the coat, and on 4 without. With the old hand there it is 5 and 5: no help at all.
+- **By day it is much stronger.** The same place by day: 8 of 8 turns in the coat, none without. And after taking the man in the west he is inside on turn 7, against turn 10. So another mission has to be measured again before it gets a coat.
+- A whole way with it, `corvane_coat`, wins 40 of 40 games in 15 turns with nobody lost. The quiet way through the wire takes 8, the one through the shed 11.
+
+**For:** a fourth way in, that asks for a plan: whom to take, when they will miss him, where to take it off. It makes the gate a place to go through, and lamps matter less to him. It reads on the screen without a new colour.
+
+**Against:** at Corvane it is slower than what is there already, so it is fun or it is nothing. It needs five sentences of rules for one button. By day it could do what was feared, and make sneaking pointless. More of it needs pictures for each type, or one mark for all.
+
+**My advice:** don't take it into the game as it is. Play it once at Corvane. If walking past the machine gun is worth the detour, try it in one mission by day, and measure that first.
+
+**Not tested:** the simple commander doesn't use the coat, so the numbers of the other ways say nothing about it. The search is for one man alone, without help, stones or cut wire. Not played on a tablet.
+
+**Known limits:** when an old hand sees through it halfway a move, the preview names him, but not who else would see him from then on.
+
+**Consequences:** a soldier saves `coat` and a mission too. Older saves can still be read, so `Mission.VERSION` stays. If the answer is no, this goes and only this ADR stays, as rejected.

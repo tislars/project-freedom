@@ -240,6 +240,18 @@ Noise counts from the hex where the unit stands after its action, or where the s
 - A group reacts when your action is over, not halfway a move. A **?** walks there at full speed, looks all round, and goes back the turn after, unless he saw something. A guard goes no further than 15 hexes from its post.
 - Who hears an attack and has the attacker in view knows who it was. The others only know where it was. A group forgets you when you are hidden again.
 
+### The borrowed coat (a proposal, not decided: ADR-101)
+
+Only at Corvane, once in the mission, and only for the scout.
+
+- **Take his coat:** next to a fallen enemy that you saw fall, or on his hex. It costs his action and makes no noise. Not from who is out cold, and not in the alarm.
+- **From 5 hexes and more he is one of them.** Within 4, where they would see him, they only look twice: a **?**. The second time is a **!**, as always. The red shows it: while he is chosen it is his red, so smaller, and never dark.
+- **An old hand always knows**, and so does who has a **!** already.
+- **In the coat he walks and never sneaks**, so within 4 hexes of where he ends his move they hear him.
+- **It is over for good** when he attacks or takes someone, when they know of him, in the alarm, or when he takes it off, which costs his action. Taking it off is how he sneaks again.
+- His first shot from it isn't certain: they are looking at him.
+- He stays blue, with a coat above his head. Red is still theirs, and blue is still yours.
+
 ### Missing men
 
 This is what stops you from waiting in a wood and taking them one by one.
@@ -478,6 +490,6 @@ All of this left with the old game in v0.9.0.
 
 **Rules:** secret plans, six beats, signals, the stopwatch, the forecast, command points, planes, codewords, the satchel, telegrams, enemy characters and the file on you, suppression points, broken, cut off, surrender, prisoners, empty guns, riding on tanks, specialists, digging in, fixed damage, automatic targets.
 
-**Not coming back without a new decision:** building bases, production, research, card decks, online play, faked reports, disguises, rewards for playing unseen.
+**Not coming back without a new decision:** building bases, production, research, card decks, online play, faked reports, disguises, rewards for playing unseen. (Disguises: ADR-101 proposes to reopen this for one coat. Lars decides.)
 
 *Weather and smoke* return when missions need them. Night is back, with its own rules (section 7).

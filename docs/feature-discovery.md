@@ -308,6 +308,7 @@ Scores run from 1 to 5. For effort and risk, high is bad. They are estimates. **
 - **Why it is last:** disguises are on the list of things that need a new decision. It could make sneaking pointless, and it blurs the clearest rule on the screen: red is theirs, blue is yours. Each type that can wear one needs new pictures.
 - **Fun 5 · Replay 5 · Fit 2 · Effort 5 · Risk 4**
 - **Prototype:** one soldier at Corvane's gate, with a mark above his head. **Drop it if** the coat is always the best way in.
+- **Built as a proposal:** ADR-101. It isn't the best way in at Corvane. Lars decides whether it comes at all.
 
 ### 15. He keeps looking
 

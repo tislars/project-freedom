@@ -37,6 +37,7 @@ The level is larger than the screen.
 - ***Pull in*** shows the body, pale, on the hex where it will lie, and the line of text says so.
 - **A stone or a grenade goes to any hex in range** that he can throw to. Hexes are darker where a *known* enemy hears it or is hit. Elsewhere the bar says *"Nobody you know hears it"*. So the marks never give away an enemy you don't know. A stone on a hex next to him is a *Knock*.
 - **The old hand** has a long coat and a wide hat. A tap says *"The old hand won't leave his post, whatever he hears."*
+- **The coat** (a proposal, ADR-101; only at Corvane): next to a fallen enemy Corin has *Take his coat* in the bar. Its first tap says what ends it. Then a coat in a blue ring hangs above his head, and he stays blue. While he is chosen, the red is what they would see of *him*: smaller, and never dark, except of an old hand. The line says *"From 5 hexes he is one of them, nearer they look twice. He walks, never sneaks."* *Coat off* is in the same place in the bar.
 - **The tank** is always on the map, with its route's next place as a ghost. A tap on any part of it says what it does, and *Armoured* why a shot can't hurt it. It has no strength bar: it is whole, or it burns.
 - **Trying places is planning.** Tap five places and see where 45% becomes 75% or 100%. This replaces the forecast.
 - **The distance sets the pace.** The near band sneaks, the far band walks. No buttons for it.
