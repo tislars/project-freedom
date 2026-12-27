@@ -59,7 +59,7 @@ static func next_step(m: Mission, s: Squad, known_only: bool = false, gone: Dict
 	if not way.is_empty():
 		var looks := s.facing if way.size() == 1 else m.level.direction(way[-2], way[-1])
 		return stay.merged({"path": way, "facing": looks if not _is_alarm(m) or s.group.place in [-1, way[-1]] else m.level.direction(way[-1], s.group.place)}, true)
-	if m.is_open or s.pinned or (s.group.mark == "!" and not (_is_alarm(m) and s.errand == "back" and s.group.role != "reserve")):
+	if m.is_open or s.pinned or (s.group.mark == "!" and not (_is_alarm(m) and s.errand == "back" and not Alarm.sends(m, s))):
 		return stay
 	if s.errand == "go":
 		return _way(m, s, friends, s.group.place, -1, s.step, "go")
@@ -187,13 +187,13 @@ static func _shoot(m: Mission, s: Squad) -> bool:
 	return best != null
 
 
-## 4. In the alarm the reserve attacks, and patrols and reinforcements go to their posts. Who comes to a shot that way takes it.
+## 4. In the alarm the reserve attacks, and patrols and reinforcements go to their posts. So does the reserve that nobody sends any more. Who comes to a shot that way takes it.
 static func _move_on(m: Mission, s: Squad) -> bool:
 	if not _is_alarm(m) or s.pinned:
 		return false
 	if Sweep.go(m, s):
 		return s.is_out() or s.pinned or not s.group.knows.is_empty()  # Who finds you that way doesn't shoot until his next turn.
-	if s.group.role == "reserve":
+	if Alarm.sends(m, s):
 		_attack(m, s)
 	elif s.errand == "back":
 		var plan := next_step(m, s)

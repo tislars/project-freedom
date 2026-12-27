@@ -238,3 +238,53 @@ func test_a_group_that_misses_a_lamp_is_saved() -> void:
 	m.act(0, "use", lamp_of(m))
 	var saved := again(m, Level.from_data({"name": "Test", "cols": 30, "rows": 14, "time": "night", "things": [{"kind": "lamp", "x": 1120, "y": 775}]}))
 	same([saved.soldiers[1].group.dark, saved.level.lamps.size()], [guard.group.dark, 0], "what he knows is out")
+
+
+# With an officer
+
+
+## One of the reserve and the officer, both in earshot of the bell.
+static func led(m: Mission, reserve_at: Array, officer_at: Array) -> Array[Squad]:
+	m.alarm = Alarm.from_data({}, m.level)
+	var one := theirs(m, reserve_at[0], reserve_at[1], 3)
+	one.group.role = "reserve"
+	return [one, m.add(Squad.THEIRS, "enemy_officer", m.level.at(officer_at[0], officer_at[1]), 3)]
+
+
+func test_the_reserve_comes_to_the_bell_also_without_an_officer() -> void:
+	for falls: String in ["never", "before", "after"]:
+		var m := field()
+		var s := ours(m, "rifleman", 11, 6)
+		var pair := led(m, [24, 6], [22, 12])
+		if falls == "before":
+			m._hurt(pair[1], 99)
+		m.act(s.id, "use", m.level.bell)
+		same([pair[0].group.mark, pair[0].errand, pair[0].group.sent], ["?", "go", false], "officer falls %s: nobody sent him, he heard it" % falls)
+		if falls == "never":
+			same([pair[1].group.mark, pair[1].errand], ["?", "go"], "the officer comes himself")
+		if falls == "after":
+			m._hurt(pair[1], 99)
+			same([pair[0].group.mark, pair[0].errand], ["?", "go"], "and he goes on")
+
+
+func test_who_was_sent_and_then_hears_the_bell_comes_for_the_bell() -> void:
+	var m := field()
+	var s := ours(m, "rifleman", 11, 6)
+	var pair := led(m, [24, 6], [22, 12])
+	m.alarm._search(m, m.level.at(30, 6))
+	yes(pair[0].group.sent, "he is on his way for the officer")
+	m.act(s.id, "use", m.level.bell)
+	m._hurt(pair[1], 99)
+	same([pair[0].group.place, pair[0].errand], [m.level.bell, "go"], "now he wants to know himself")
+
+
+func test_the_reserve_lights_a_lamp_also_without_an_officer() -> void:
+	var m := night()
+	var pair := led(m, [13, 5], [20, 12])
+	m._hurt(pair[1], 99)
+	m.act(0, "use", lamp_of(m))
+	same([pair[0].group.mark, pair[0].errand], ["?", "go"], "he misses its light by himself")
+	m.soldiers[0].hex = m.level.at(0, 0)
+	m.end_turn()
+	m.end_turn()
+	yes(not m.level.is_dark(lamp_of(m)), "and lights it")

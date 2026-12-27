@@ -9,6 +9,7 @@ var noticed: int = 0  ## The turn it noticed something for the first time, 0 for
 var saw: bool = false  ## It saw something there, and didn't just hear it. Then it searches, see Search.
 var searched: PackedInt32Array = []  ## From where it has looked round in that search.
 var found: int = 0  ## The turn in which it found you by itself, in its own turn. It doesn't shoot in that one.
+var sent: bool = false  ## Somebody sent it to that place. It didn't notice anything itself.
 var knows: Dictionary = {}  ## Who of yours it knows of: id -> the hex where it saw him last.
 var dark: PackedInt32Array = []  ## The lamps that it knows are out, and went to look at.
 # For the alarm.
@@ -24,7 +25,7 @@ var slips: String = ""  ## The name of whom it knows something about, until you 
 
 
 func to_dict() -> Dictionary:
-	return {"name": name, "mark": mark, "place": place, "noticed": noticed, "saw": saw, "searched": Array(searched), "dark": Array(dark), "found": found, "role": role, "news": news, "reported": reported,
+	return {"name": name, "mark": mark, "place": place, "noticed": noticed, "saw": saw, "sent": sent, "searched": Array(searched), "dark": Array(dark), "found": found, "role": role, "news": news, "reported": reported,
 			"body": body, "body_at": body_at, "counted": counted, "observed": observed, "tells": tells, "slips": slips,
 			"knows": knows.keys().map(func(id: int) -> Array: return [id, knows[id]])}
 
@@ -36,6 +37,7 @@ static func from_dict(d: Dictionary) -> Group:
 	g.place = int(d.place)
 	g.noticed = int(d.noticed)
 	g.saw = d.get("saw", false)
+	g.sent = d.get("sent", false)
 	g.searched = PackedInt32Array(d.get("searched", []))
 	g.dark = PackedInt32Array(d.get("dark", []))
 	g.found = int(d.found)

@@ -4,7 +4,7 @@ extends Node
 
 const MIX := {"rifles": [3, -7.0], "burst": [3, -10.0], "mg": [3, -5.0], "shells": [3, -4.0], "engine": [1, -9.0], "drum": [2, -9.0], "paper": [2, -13.0], "pencil": [3, -17.0], "wind": [1, -25.0],
 		"bolt": [2, -14.0], "thud": [2, -8.0], "ricochet": [3, -13.0], "step": [3, -21.0], "bell": [1, -6.0]}
-const GUNS := {"rifleman": "rifles", "old_hand": "rifles", "engineer": "rifles", "scout": "burst", "gunner": "mg", "tank": "mg"}
+const GUNS := {"rifleman": "rifles", "old_hand": "rifles", "officer": "rifles", "engineer": "rifles", "scout": "burst", "gunner": "mg", "tank": "mg"}
 
 var made: PackedStringArray = []  ## What sounded, for the tour.
 var _players: Dictionary = {}
