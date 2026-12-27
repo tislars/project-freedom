@@ -12,10 +12,19 @@
     {"name": "Marek", "type": "engineer"},
     {"name": "Ansel", "type": "engineer"}
   ],
+  "others": [
+    {"name": "Tove", "type": "scout", "quirk": "ears"},
+    {"name": "Joss", "type": "rifleman", "quirk": "soft"},
+    {"name": "Ilse", "type": "rifleman", "quirk": "arm"},
+    {"name": "Rusk", "type": "gunner", "quirk": "light_gun"},
+    {"name": "Petra", "type": "engineer", "quirk": "sapper"},
+    {"name": "Quill", "type": "engineer", "quirk": "quick"}
+  ],
+  "six": {"scout": [1, 2], "rifleman": [2, 4], "gunner": [1, 2], "engineer": [1, 4]},
   "green": ["Tully", "Wren", "Osric", "Pell", "Moss", "Hale"],
   "first": "millbrook",
   "missions": [
-    {"id": "millbrook", "name": "The mill", "place": "Millbrook", "at": [90, 82], "most": 3, "team": ["Corin", "Harker", "Brandt"],
+    {"id": "millbrook", "name": "The mill", "place": "Millbrook", "at": [90, 82], "most": 3, "types": ["scout", "rifleman", "gunner"],
       "job": "Take the mill", "text": "Three guards hold the mill on the stream, and nobody knows who is inside. Take it, and we have a roof and a radio.", "won": "halden", "failed": "halden"},
     {"id": "halden", "name": "Halden bridge", "place": "Halden", "at": [77, 62], "most": 5,
       "job": "Blow up the bridge", "text": "Everything they send south goes over this bridge. Blow it up and get out.", "won": "ostrel", "failed": "sorrel",

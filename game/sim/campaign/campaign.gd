@@ -24,15 +24,44 @@ var replays: int = 0  ## How often something was played another way, so that cha
 var saves: int = 0  ## For CampaignSave.
 
 
-static func fresh(with_seed: int, on_road: Dictionary = story) -> Campaign:
+## With the six it proposes, or with six others of candidates() for whom problem_of_six() has no objection.
+static func fresh(with_seed: int, on_road: Dictionary = story, names: Array = []) -> Campaign:
 	var c := Campaign.new()
 	c.data = on_road
 	c.seed_number = with_seed
 	c.replacements = int(on_road.replacements)
 	c.at = on_road.first
-	for d: Dictionary in on_road.team:
-		c.team.append(Soldier.make(d.name, d.type))
+	for d: Dictionary in on_road.team if names.is_empty() else candidates(on_road).filter(func(one: Dictionary) -> bool: return one.name in names):
+		c.team.append(Soldier.make(d.name, d.type, d.get("quirk", "")))
 	return c
+
+
+## Everyone a new campaign can begin with: {"name", "type", "quirk", "text", "usual"}. `text` is his gift and his price, "" without, and `usual` are the six it proposes. In the order of a team: first the scouts, then the riflemen, the gunners and the engineers.
+static func candidates(on_road: Dictionary = story) -> Array[Dictionary]:
+	var types: Array = on_road.six.keys()
+	var list: Array[Dictionary] = []
+	for type: String in types:
+		for d: Dictionary in on_road.team + on_road.others:
+			if d.type == type:
+				list.append({"name": d.name, "type": type, "quirk": d.get("quirk", ""), "text": Quirks.words(d.get("quirk", "")), "usual": d in on_road.team})
+	return list
+
+
+## Why a campaign can't begin with these, "" when it can. How many of each type is in campaign.json, "six".
+static func problem_of_six(names: Array, on_road: Dictionary = story) -> String:
+	var who := candidates(on_road).filter(func(d: Dictionary) -> bool: return d.name in names)
+	if who.size() != names.size():
+		return "Not one of them"
+	var short: int = on_road.team.size() - who.size()
+	if short != 0:
+		return "Choose %d more" % short if short > 0 else "%d too many" % -short
+	for type: String in on_road.six:
+		var count := who.filter(func(d: Dictionary) -> bool: return d.type == type).size()
+		var called: String = (SquadType.all[type].name as String).to_lower()
+		for one: Array in [["At least", int(on_road.six[type][0]), count < int(on_road.six[type][0])], ["At most", int(on_road.six[type][1]), count > int(on_road.six[type][1])]]:
+			if one[2]:
+				return "%s %s %s" % [one[0], ["no", "one", "two", "three", "four"][one[1]], called if one[1] == 1 else called.trim_suffix("man") + "men" if called.ends_with("man") else called + "s"]
+	return ""
 
 
 # What you can ask. Nothing here changes anything.
@@ -74,7 +103,7 @@ func briefing(which: int = -1) -> Dictionary:
 	if it.is_empty():
 		return {"problem": "The road ends here"}
 	var file := _file(it)
-	var page := {"id": it.id, "name": it.name, "place": it.place, "job": it.job, "text": it.text, "least": int(data.least), "most": _most(it), "fixed": it.has("team"),
+	var page := {"id": it.id, "name": it.name, "place": it.place, "job": it.job, "text": it.text, "least": int(data.least), "most": _most(it), "fixed": it.has("types"),
 			"team": roster(which), "proposed": Array(_proposed(it, _soldiers(which))), "starts": Setup.starts(file) if is_made(it.id) else [] as Array[Dictionary], "rest": rest_choice() if which < 0 else {}, "held": held_there(which), "echo": _echo_words(which), "problem": ""}
 	if not is_made(it.id):
 		page.problem = "This mission isn't made yet"
@@ -119,12 +148,12 @@ func next_level() -> String:
 	return Setup.read(_file(node(at))).level if over == "" and is_made(at) else ""
 
 
-## Your soldiers: {"name", "type", "strength" he would start with, "full", "wounded", "missions", "skill", "learns"}, the skills he can choose from now, as in Skills.of_type().
+## Your soldiers: {"name", "type", "strength" he would start with, "full", "wounded", "missions", "skill", "about", "learns"}: his gift and his price or "", and the skills he can choose from now, as in Skills.of_type().
 func roster(which: int = -1) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for s in _soldiers(which):
 		list.append({"name": s.name, "type": s.type, "strength": s.strength(), "full": SquadType.all[s.type].strength, "wounded": s.is_wounded, "missions": s.missions,
-				"skill": s.skill, "learns": Skills.of_type(s.type) if which < 0 and _may_learn(s) else [] as Array[Dictionary]})
+				"skill": s.skill, "about": Quirks.words(s.quirk), "learns": Skills.of_type(s.type) if which < 0 and _may_learn(s) else [] as Array[Dictionary]})
 	return list
 
 
@@ -188,7 +217,7 @@ func begin(names: Array, start: String = "", which: int = -1) -> String:
 	came = []
 	for s in _soldiers(which):  # In the order of the team, whoever was tapped first.
 		if s.name in names:
-			var d := {"name": s.name, "type": s.type, "strength": s.strength(), "skill": s.skill}
+			var d := {"name": s.name, "type": s.type, "strength": s.strength(), "skill": s.skill, "quirk": s.quirk}
 			if with.get("starts", []).is_empty():
 				d.merge({"hex": spots[came.size()].hex, "facing": spots[came.size()].facing})
 			with.soldiers.append(d)
@@ -203,7 +232,7 @@ func begin(names: Array, start: String = "", which: int = -1) -> String:
 	var held: Dictionary = history[which].get("held", {}) if which >= 0 else missing
 	if not held.is_empty():
 		var s := Soldier.from_dict(held)
-		Setup.hold(filled, {"name": s.name, "type": s.type, "strength": s.strength(), "skill": s.skill})
+		Setup.hold(filled, {"name": s.name, "type": s.type, "strength": s.strength(), "skill": s.skill, "quirk": s.quirk})
 	mission = Mission.from_data(filled, number)
 	mission.id = file
 	again = which
@@ -363,7 +392,7 @@ static func from_dict(d: Dictionary, on_road: Dictionary = story) -> Campaign:
 static func fits(d: Dictionary, on_road: Dictionary = story) -> bool:
 	var ids: Array = on_road.missions.map(func(one: Dictionary) -> String: return one.id) + [""]
 	return d.at in ids and d.history.all(func(one: Dictionary) -> bool: return one.id in ids) and (d.team + ([d.missing] if d.get("missing", {}) else [])).all(func(one: Dictionary) -> bool:
-		return SquadType.all.has(one.type) and (one.skill == "" or one.skill in Skills.ALL or Skills.WAS.has(one.skill)))
+		return SquadType.all.has(one.type) and (one.get("quirk", "") == "" or Quirks.all.has(one.quirk)) and (one.skill == "" or one.skill in Skills.ALL or Skills.WAS.has(one.skill)))
 
 
 static func _stamp(level_id: String) -> String:
@@ -463,8 +492,14 @@ func _most(it: Dictionary) -> int:
 
 ## A good team to begin with: who is fit first, and one of each type before a second.
 func _proposed(it: Dictionary, among: Array[Soldier]) -> PackedStringArray:
-	if it.has("team"):
-		return PackedStringArray(it.team)
+	if it.has("types"):  # A lesson for one of each, whoever they are.
+		var first := PackedStringArray()
+		for type: String in it.types:
+			for s in among:
+				if s.type == type:
+					first.append(s.name)
+					break
+		return first
 	var most := _most(it)
 	var chosen: Array[Soldier] = []
 	for round in 4:  # Fit and new, fit, wounded and new, wounded.
