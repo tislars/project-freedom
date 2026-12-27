@@ -163,20 +163,23 @@ func _draw_signs() -> void:
 		spots[one.id] = one
 	for one in _road:
 		var done: bool = one.state in ["won", "failed"]
-		for way: String in ["won", "failed"] if one.won != one.failed else ["won"]:
-			var next: String = one[way]
-			if next == one.id or (way == "failed" and next == ""):
+		var ways: Array = one.won + ([] if one.failed in one.won else [one.failed])
+		for next: String in ways:
+			var by_win: bool = next in one.won
+			if next == one.id:
 				continue
 			var from := _spot(one)
 			var to := _spot(spots[next]) if next != "" else Vector2(34, from.y - 60)
-			var walked: bool = done and (one.won == one.failed or one.state == way) and (next == "" or spots[next].state != "passed")  # The road of an older save went past it.
-			var open: bool = one.state in ["now", "ahead"] and (next == "" or spots[next].state in ["ahead", "now"])
+			var there: String = spots[next].state if next != "" else "ahead"
+			var led: bool = done and (by_win if one.state == "won" else next == one.failed)
+			var walked := led and there not in ["passed", "choice"]  # The road of an older save went past it.
+			var open: bool = (led and there == "choice") or (one.state in ["now", "choice", "ahead"] and there in ["ahead", "now", "choice"])
 			_way(pen, from, to, walked, open)
 			if next == "":
 				Paper.write_on_map(pen, to + Vector2(46, -22), "Our lines", Comfort.letters(26), Paper.of("ours"))
 				pen.draw_colored_polygon(PackedVector2Array([to + Vector2(-16, 0), to + Vector2(8, -13), to + Vector2(8, 13)]), Paper.of("ours"))
-			elif one.won != one.failed and one.state == "now":  # Only where you stand now, or the words cover each other.
-				words["if it works" if way == "won" else "if it fails"] = from.lerp(to, 0.62) + (to - from).orthogonal() * 0.09 + Vector2(0, 34 if to.y > from.y else 8)
+			elif ways.size() > 1 and one.state == "now":  # Only where you stand now, or the words cover each other.
+				words["if it fails" if not by_win else "either way" if next == one.failed else "if it works"] = from.lerp(to, 0.62) + (to - from).orthogonal() * 0.09 + Vector2(0, 34 if to.y > from.y else 8)
 	for text: String in words:
 		var wide := Paper.wide(text, Comfort.letters(23))
 		pen.draw_rect(Rect2(words[text] - Vector2(wide / 2 + 3, 21 * Comfort.size()), Vector2(wide + 6, 27 * Comfort.size())), Paper.of("sheet"))
@@ -206,12 +209,13 @@ func _draw_place(pen: Ink, one: Dictionary) -> void:
 	var now: bool = one.state == "now"
 	var passed: bool = one.state == "passed"
 	var ink := Paper.of("faint" if passed else "ink")
-	var radius := 21.0 if now else 15.0
+	var choice: bool = one.state == "choice"  # You can go there instead.
+	var radius := 21.0 if now or choice else 15.0
 	pen.draw_circle(at, radius + 5, Paper.of("sheet"))
 	pen.draw_circle(at, radius, Paper.of("ours") if now or one.state == "won" else Paper.of("sheet"))
 	pen.draw_circle(at, radius, ink, false, 3.0 if not passed else 2.0)
-	if now:
-		pen.draw_colored_polygon(PackedVector2Array([at + Vector2(-5, -10), at + Vector2(11, 0), at + Vector2(-5, 10)]), Paper.of("sheet"))
+	if now or choice:
+		pen.draw_colored_polygon(PackedVector2Array([at + Vector2(-5, -10), at + Vector2(11, 0), at + Vector2(-5, 10)]), Paper.of("sheet" if now else "ours"))
 	elif one.state == "won":
 		pen.draw_polyline(PackedVector2Array([at + Vector2(-7, 0), at + Vector2(-2, 6), at + Vector2(8, -6)]), Paper.of("sheet"), 3.5)
 	elif one.state == "failed":
@@ -220,7 +224,7 @@ func _draw_place(pen: Ink, one: Dictionary) -> void:
 	var name_: String = one.name
 	var wide := Paper.wide(name_, Comfort.letters(26)) + 24
 	var tag := Rect2(clampf(at.x - wide / 2, 10, size.x - wide - 16), at.y + radius + 7, wide, 38 * Comfort.size())
-	if one.id == _chosen or now:
+	if one.id == _chosen or now or choice:
 		Paper.sheet(pen, tag, Paper.of("dark") if one.id == _chosen else Paper.of("sheet"), Paper.of("ink"), 2.5, true)
 		Paper.write(pen, Vector2(tag.position.x + 12, tag.position.y + 28 * Comfort.size()), name_, Comfort.letters(26), Paper.of("on_dark" if one.id == _chosen else "ink"))
 	else:

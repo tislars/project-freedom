@@ -82,7 +82,7 @@ func start(mission_id: String, with_seed: int, choice: Dictionary = {}) -> void:
 
 func open(m: Mission) -> void:
 	mission = m
-	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/%s.json" % m.id))
+	data = Setup.words(m)
 	_level_data = JSON.parse_string(FileAccess.get_file_as_string("res://data/levels/%s.json" % m.level_id))
 	for place: Dictionary in _level_data.get("places", []):
 		_place_names[place.id] = place.name

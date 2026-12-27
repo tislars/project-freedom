@@ -6,9 +6,9 @@ const THREE := ["Corin", "Vale", "Marek"]
 
 
 ## The real missions. This one has just been played, and the next is on the page.
-static func after(id: String, won: bool, habit: String = "") -> Campaign:
+static func after(id: String, won: bool, habit: String = "", to: String = "") -> Campaign:
 	var c := Campaign.fresh(7)
-	c.at = c.node(id).won if won else c.node(id).failed
+	c.at = to if to != "" else c.ways(id)[0] if won else c.node(id).failed
 	c.echo = {"from": id, "won": won, "habit": habit}
 	return c
 
@@ -19,20 +19,22 @@ static func begin(c: Campaign, which: int = -1) -> Mission:
 
 
 ## The next mission in one set of routes, with the echo and nothing else.
-static func filled(id: String, won: bool, i: int, rested: bool = false) -> Dictionary:
-	var c := after(id, won)
+static func filled(id: String, won: bool, i: int, rested: bool = false, to: String = "") -> Dictionary:
+	var c := after(id, won, "", to)
 	var data := Setup.fill(Setup.read(c.at), 1, {"set": i})
 	c._prepare(data, -1, rested)
 	return data
 
 
-## Every echo of the road: [the mission that causes it, won or not, what it does].
+## Every echo of the road: [the mission that causes it, won or not, what it does, where it leads].
 static func all() -> Array:
 	var list := []
 	for d: Dictionary in Campaign.story.missions:
-		for won: bool in [true, false]:
-			if d.get("echo", {}).has("won" if won else "failed"):
-				list.append([d.id, won, d.echo["won" if won else "failed"]])
+		if d.get("echo", {}).has("won"):
+			for to: String in Campaign.fresh(1).ways(d.id):
+				list.append([d.id, true, d.echo.get(to, d.echo.won), to])
+		if d.get("echo", {}).has("failed"):
+			list.append([d.id, false, d.echo.failed, d.failed])
 	return list
 
 
@@ -47,24 +49,25 @@ func back(c: Campaign) -> Campaign:
 
 
 func test_which_result_does_what() -> void:
-	same(all().map(func(one: Array) -> Array: return [one[0], one[1], one[2].keys().filter(func(key: String) -> bool: return key != "text")[0]]), [
-			["halden", true, "late"], ["ostrel", true, "told"], ["ostrel", false, "signs"], ["sorrel", true, "late"], ["sorrel", false, "signs"], ["orrin", true, "told"],
-			["corvane", true, "instead"], ["corvane", false, "old_hand"], ["keldrow", true, "told"], ["keldrow", false, "old_hand"], ["wendrel", true, "told"], ["wendrel", false, "early"],
-			["kestrane", true, "instead"], ["kestrane", false, "early"]], "the table of the design")
+	same(all().map(func(one: Array) -> Array: return [one[0], one[3] if one[1] else "", one[2].keys().filter(func(key: String) -> bool: return key != "text")[0]]), [
+			["halden", "ostrel", "late"], ["halden", "sorrel", "late"], ["ostrel", "orrin", "told"], ["ostrel", "", "signs"], ["sorrel", "orrin", "late"], ["sorrel", "", "signs"],
+			["orrin", "corvane", "told"], ["orrin", "keldrow", "late"], ["corvane", "wendrel", "instead"], ["corvane", "kestrane", "instead"], ["corvane", "", "old_hand"],
+			["keldrow", "wendrel", "told"], ["keldrow", "kestrane", "told"], ["keldrow", "", "old_hand"], ["wendrel", "brannock", "told"], ["wendrel", "", "early"],
+			["kestrane", "brannock", "instead"], ["kestrane", "", "early"]], "the table of the design")
 
 
 ## Whatever it does, it does it in both sets, because the briefing says it before you know which one it is.
 func test_every_echo_works_where_it_leads() -> void:
 	for one: Array in all():
 		var by: Dictionary = one[2]
-		var c := after(one[0], one[1])
+		var c := after(one[0], one[1], "", one[3])
 		same(by.size(), 2, "%s: one effect and its sentence" % one[0])
 		yes(by.text.length() in range(20, 80) and by.text.ends_with("."), "%s: a short sentence" % one[0])
 		same(c.briefing().echo, [by.text] as Array[String], "%s: the briefing says it" % one[0])
 		for i in Setup.sets(c.at):
 			var what := "%s to %s, set %d" % [one[0], c.at, i]
 			var plain := Setup.fill(Setup.read(c.at), 1, {"set": i})
-			var with := filled(one[0], one[1], i)
+			var with := filled(one[0], one[1], i, false, one[3])
 			var m := Mission.from_data(with, 1)
 			var usual := Mission.from_data(plain, 1)
 			yes(m.alarm != null and not m.alarm.wave.is_empty(), what + ": it has an alarm and reinforcements")
@@ -255,7 +258,7 @@ func test_a_habit_is_told_when_every_set_has_something_for_it() -> void:
 ## The written quiet ways, under every echo that can come before them.
 func test_the_quiet_ways_still_work() -> void:
 	for one: Array in all():
-		var id: String = after(one[0], one[1]).at
+		var id: String = one[3]
 		for i in Setup.sets(id):
 			var text := FileAccess.get_file_as_string("res://tests/routes/%s%s_quiet.txt" % [id, "_b" if i == 1 else ""])
 			var head := {"seed": "1", "start": ""}
@@ -263,7 +266,7 @@ func test_the_quiet_ways_still_work() -> void:
 				if line.get_slice(" ", 0) in head:
 					head[line.get_slice(" ", 0)] = line.get_slice(" ", 1)
 			var data := Setup.fill(Setup.read(id), head.seed.to_int(), {"set": i, "start": head.start})
-			var c := after(one[0], one[1])
+			var c := after(one[0], one[1], "", id)
 			c._prepare(data, -1, false)
 			var route := Route.on(Mission.from_data(data, head.seed.to_int()), text)
 			yes(route.won() and route.losses() == 0 and route.problems.is_empty(), "%s %s, then %s, set %d: %s, %s" % [one[0], "won" if one[1] else "failed", id, i, route.summary(), route.problems])
