@@ -3,14 +3,14 @@ extends RefCounted
 ## Turns what the rules say into one line of text for the bar.
 
 const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", "takedown": "take him down", "knock_out": "knock him out", "grenades": "throw", "distract": "throw the stone", "lane": "lay the lane", "rescue": "rescue him", "observe": "watch him and learn his orders", "charge": "lay the charge", "open": "open it", "set_off": "set it off", "work": "work on the big charge", "leave": "leave", "use": "use it",
-		"knife": "throw the knife", "pull": "pull him in", "climb": "climb over", "trap": "lay the tripwire", "cut_down": "shoot a hole in it", "go": "send him on", "fuse": "lay the charge", "patch": "patch him up"}
+		"knife": "throw the knife", "pull": "pull him in", "climb": "climb over", "trap": "lay the tripwire", "smoke": "throw the smoke", "cut_down": "shoot a hole in it", "go": "send him on", "fuse": "lay the charge", "patch": "patch him up"}
 const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look. Right next to him he only knocks.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open or cut.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.", "use": "Tap what he has to use.",
-		"climb": "Tap the other side.", "trap": "Tap a marked hex to lay the tripwire there.", "cut_down": "Tap a marked hex: a hole comes in what stands before it.", "fuse": "Tap a marked hex. It goes off by itself, after their second turn."}
+		"climb": "Tap the other side.", "trap": "Tap a marked hex to lay the tripwire there.", "smoke": "Tap a marked hex. Nobody sees through the smoke, yours neither.", "cut_down": "Tap a marked hex: a hole comes in what stands before it.", "fuse": "Tap a marked hex. It goes off by itself, after their second turn."}
 const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "the charge", "work": "lay it here", "leave": "over the edge", "use": "next to him", "observe": "his orders",
-		"knife": "%d left", "pull": "to his hex", "climb": "over or through", "trap": "%d left", "cut_down": "hedge or wire", "go": "a friend", "rescue": "back with 3", "fuse": "%d left", "patch": "%d left"}
+		"knife": "%d left", "pull": "to his hex", "climb": "over or through", "trap": "%d left", "smoke": "%d left", "cut_down": "hedge or wire", "go": "a friend", "rescue": "back with 3", "fuse": "%d left", "patch": "%d left"}
 ## What it brings, when that isn't damage.
 const BRINGS := {"knock_out": "wakes after your next turn", "suppress": "they can't watch, and hardly shoot", "lane": "pins and stops who enters", "observe": "you learn his orders", "charge": "set it off from next turn", "fuse": "goes off in two turns, by itself", "set_off": "goes off now", "leave": "he is home", "open": "open next turn", "trap": "for who steps on it",
-		"go": "he may move once more", "patch": "3 strength back", "cut_down": "makes a hole"}
+		"go": "he may move once more", "patch": "3 strength back", "smoke": "nobody sees through it, for two turns", "cut_down": "makes a hole"}
 
 ## Whether he slips away after the enemy's turn, from where he is. Never who is too near.
 const WAY_HOME := {"slip": ", and can slip away", "near": ", but too near them to slip away", "again": ", but someone is too near to slip away"}
@@ -246,6 +246,16 @@ static func noise(plan: Dictionary) -> String:
 	if most == 0:
 		return "{silent} Silent"
 	return "{ear} Heard by %s" % ("everyone" if most == 3 else "nobody you know" if plan.hears.is_empty() else str(plan.hears.size()))
+
+
+## What smoke would bring yours. `names` are those nobody can shoot at any more then.
+static func smoke(names: Array) -> String:
+	return ("Nobody you know can shoot at %s then. " % list(names) if not names.is_empty() else "Nobody sees through it, yours neither. ") + "Tap again to throw the smoke."
+
+
+## How long a cloud still hangs there.
+static func smoke_left(turns: int) -> String:
+	return "{smoke} %d turn%s" % [turns, "" if turns == 1 else "s"]
 
 
 ## What a hit takes, as it rises from him afterwards. `puts_out`: it is the end of him.

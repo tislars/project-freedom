@@ -1763,50 +1763,6 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 
 **Consequences:** a soldier saves his `quirk`. Older saves go on without. An action of one of yours has to be asked of the soldier, not of his type.
 
-## ADR-096: Another kind of day
-
-**Status:** Proposed
-
-**Context:** the second time at Ostrel you know where to walk. Idea 9: rain and fog, each with a rule that changes your plan. Lars had put weather off until the gates ask for it ([#155](https://github.com/tislars/project-freedom/issues/155)), so this is here to be judged, not because a gate asked.
-
-**Decision:**
-- A mission has one kind of day, and that is data: `days` in `units.json`. *Rain:* nobody hears who walks, but crops keep a track. *Fog:* nobody sees further than 6 hexes.
-- Only yours leave tracks. A track of theirs would be one more thing to read, and you see where they walk already.
-- A track tells the last hex of it and no more, to them too. So it can't give away where you are now, and who made it can't be known (ADR-006).
-- Which mission has which day follows from the seed and how many missions were played. Nothing more is saved, and the page can say it before you choose who goes.
-- Never two in a row, never at the mill and Halden while you still learn, and at a fork both ways have the same sky.
-- **Fog never at night.** It was measured first: they see 1 to 4 hexes in the dark already, so fog only takes away what *you* see. In the open way Corvane fell from 100% to 0 and 20% won, Kestrane from 90 and 100% to 30 and 80%. That is harder, not different. Kestrane has no crops either, so it is always an ordinary day there.
-- **Rain and fog stand still.** They are one picture each, drawn when something changes (ADR-086): 0 times in 3 seconds in the tour, and one draw call.
-- **Inspection is left out.** The idea had a third day on which their officer walks round and the reserve sleeps. Their officer (ADR-093) stands in one of the two sets of three missions, so it would need a round for him in the other thirteen. He is a proposal himself, and a sleeping reserve only makes a mission easier. First let Lars judge the officer.
-- Smoke is left out as well: nobody carries any.
-
-**Measured.** 10 games for each way and set of routes, the simple commander:
-
-| | |
-| --- | --- |
-| The written quiet way, in the rain | Still won without loss on 11 of the 16 sets. On Ostrel, Sorrel and the first set of Keldrow it is lost, because it goes through crops: a patrol sees the track |
-| The same, in the fog | Still won without loss on all |
-| Another quiet way, for those five in the rain | Won on all five, without a loss or a **!**, in 7 or 8 turns (`*_rain.txt`). He walks round the crops, or stays so deep in them that nobody sees the track. A script searched for most of them |
-| Loud ways, rain | As on an ordinary day |
-| Loud ways, fog by day | A little up or down on each set, no pattern |
-
-30 whole campaigns each with the same seeds, as in the game against only ordinary days:
-
-| | Won, ordinary | Won, with days | Men lost, ordinary | Men lost, with days |
-| --- | --- | --- | --- | --- |
-| Quiet | 87% | 77% | 5.9 | 6.6 |
-| Mixed | 73% | 77% | 6.7 | 6.6 |
-| Open | 57% | 63% | 8.2 | 7.9 |
-
-Chance alone makes about 8 points either way, so only the quiet way may be harder, for who walks it as if it were dry.
-
-So **rain gives another plan where crops lie on your way, and hardly anything elsewhere. Fog changes what you know, not where you walk.** The weak one of the two is the fog.
-
-**Not tested:** whether a player makes another plan for it. The written ways don't look at the sky, and the simple commander doesn't either: he walks into the crops with the warning on the screen. Not played on a tablet.
-
-**Drop it if** Lars plays the same plan in the rain as without. Fog can go alone: it is one line in `campaign.json` for each mission.
-
-**Consequences:** a mission saves `day` and `tracks`, and an entry of the history `day`. Older saves go on, on ordinary days. Who has good ears (ADR-094) hears nobody in the rain. The mission itself knows nothing of crops as cover that is worse in the rain, so *red* doesn't show it: only the preview and *End turn* do.
 ## ADR-095: The village works for you
 
 **Status:** Proposed
@@ -1846,6 +1802,86 @@ So **rain gives another plan where crops lie on your way, and hardly anything el
 **Not measured:** the simple commander doesn't use either, so nothing says how a campaign changes. Nobody has played it.
 
 **Consequences:** a level with a church can have a `bell`. If ringing turns out to be the answer every time, take the move after it away first. If the lamps turn out to be never worth a turn, take them out again: they are one commit.
+
+## ADR-096: Another kind of day
+
+**Status:** Proposed
+
+**Context:** the second time at Ostrel you know where to walk. Idea 9: rain and fog, each with a rule that changes your plan. Lars had put weather off until the gates ask for it ([#155](https://github.com/tislars/project-freedom/issues/155)), so this is here to be judged, not because a gate asked.
+
+**Decision:**
+- A mission has one kind of day, and that is data: `days` in `units.json`. *Rain:* nobody hears who walks, but crops keep a track. *Fog:* nobody sees further than 6 hexes.
+- Only yours leave tracks. A track of theirs would be one more thing to read, and you see where they walk already.
+- A track tells the last hex of it and no more, to them too. So it can't give away where you are now, and who made it can't be known (ADR-006).
+- Which mission has which day follows from the seed and how many missions were played. Nothing more is saved, and the page can say it before you choose who goes.
+- Never two in a row, never at the mill and Halden while you still learn, and at a fork both ways have the same sky.
+- **Fog never at night.** It was measured first: they see 1 to 4 hexes in the dark already, so fog only takes away what *you* see. In the open way Corvane fell from 100% to 0 and 20% won, Kestrane from 90 and 100% to 30 and 80%. That is harder, not different. Kestrane has no crops either, so it is always an ordinary day there.
+- **Rain and fog stand still.** They are one picture each, drawn when something changes (ADR-086): 0 times in 3 seconds in the tour, and one draw call.
+- **Inspection is left out.** The idea had a third day on which their officer walks round and the reserve sleeps. Their officer (ADR-093) stands in one of the two sets of three missions, so it would need a round for him in the other thirteen. He is a proposal himself, and a sleeping reserve only makes a mission easier. First let Lars judge the officer.
+- **Beside the others:** smoke is asked for in `Mission.sees()` after the fog, so the nearest wall counts, and a track is looked at through both. A dog follows a walk in the rain as ever, and a man of the same group finds one of the two and not both. Who puts out a lamp does it in the rain as on any night.
+
+**Measured.** 10 games for each way and set of routes, the simple commander:
+
+| | |
+| --- | --- |
+| The written quiet way, in the rain | Still won without loss on 11 of the 16 sets. On Ostrel, Sorrel and the first set of Keldrow it is lost, because it goes through crops: a patrol sees the track |
+| The same, in the fog | Still won without loss on all |
+| Another quiet way, for those five in the rain | Won on all five, without a loss or a **!**, in 7 or 8 turns (`*_rain.txt`). He walks round the crops, or stays so deep in them that nobody sees the track. A script searched for most of them |
+| Loud ways, rain | As on an ordinary day |
+| Loud ways, fog by day | A little up or down on each set, no pattern |
+
+30 whole campaigns each with the same seeds, as in the game against only ordinary days:
+
+| | Won, ordinary | Won, with days | Men lost, ordinary | Men lost, with days |
+| --- | --- | --- | --- | --- |
+| Quiet | 87% | 77% | 5.9 | 6.6 |
+| Mixed | 73% | 77% | 6.7 | 6.6 |
+| Open | 57% | 63% | 8.2 | 7.9 |
+
+Chance alone makes about 8 points either way, so only the quiet way may be harder, for who walks it as if it were dry.
+
+So **rain gives another plan where crops lie on your way, and hardly anything elsewhere. Fog changes what you know, not where you walk.** The weak one of the two is the fog.
+
+**Not tested:** whether a player makes another plan for it. The written ways don't look at the sky, and the simple commander doesn't either: he walks into the crops with the warning on the screen. Not played on a tablet.
+
+**Drop it if** Lars plays the same plan in the rain as without. Fog can go alone: it is one line in `campaign.json` for each mission.
+
+**Consequences:** a mission saves `day` and `tracks`, and an entry of the history `day`. Older saves go on, on ordinary days. Who has good ears (ADR-094) hears nobody in the rain. The mission itself knows nothing of crops as cover that is worse in the rain, so *red* doesn't show it: only the preview and *End turn* do.
+
+## ADR-099: Smoke
+
+**Status:** Proposed
+
+**Context:** when a plan goes wrong in the open, nothing breaks their view of you but running. Idea 13 of `feature-discovery.md` was a third skill for the rifleman, with its own test: *drop it if open missions don't lose fewer men.*
+
+**Decision:**
+- A skill for veterans that takes one of his grenades. It covers a hex and the six around it, for this turn and the next of both sides.
+- It is a wall for sight and nothing else. `Mission.sees()` asks `Smoke`, so shots, chances, watching, the red, hiding, spotting, fire lanes, rooms and the tank agree without a rule of their own. No chance is lowered: he sees you or he doesn't. Two callers that asked the level instead of `sees()` now ask it (*Go!* and *Cut down*).
+- Nobody is exempt, so it blinds you too. Only who is right next to someone sees him. A tank is a hex wider.
+- What is thrown, heard or blown up goes through. Guards hear it land and come to look.
+- It lifts before the enemy looks for the last time in his turn, so who still stands there is found, but has a turn before anybody shoots.
+- The preview asks the same rules with one cloud more. It counts only enemies you know (ADR-006).
+- It hangs still, so a still screen stays still (ADR-086). It is drawn as rows among the soldiers, so yours in it can be seen.
+- With three skills, the page of a rifleman only has the words of the one you tapped. Those of three ran under the *Home* button in larger text.
+
+**Measured,** the simple commander, both riflemen with smoke, all 20 sets of routes, the same seeds with and without. Men lost per mission:
+
+| | Seeds | Open, without | Open, smoke | Fight, without | Fight, smoke |
+| --- | --- | --- | --- | --- | --- |
+| Whenever it stops more than it costs in shots | 1-40 | 0.73 | 0.77 | 1.11 | 1.34 |
+| Only for who is down or going home | 1-40 | 0.73 | 0.75 | 1.11 | 1.15 |
+| Also counting what the grenade is worth | 1-40 | 0.73 | 0.73 | 1.11 | 1.28 |
+| The last one again, on new seeds | 41-100 | 0.73 | 0.76 | 1.08 | 1.28 |
+
+On the new seeds open missions were won 97.5% without and 96.5% with smoke, fights 94.9% and 92.2%. The differences in open missions are within chance (standard error 0.03 between the sets). In the fights most of it comes from Orrin 1 (0.97 to 3.42 men), where he throws fewer grenades. No fault was found there, but it wasn't looked into further.
+
+**So by its own test it should be dropped: with this commander open missions don't lose fewer men.** What speaks for playing it once first: the commander looks one action ahead and for one man at a time. He never throws smoke so that another can reach a man who is down, which was the idea. That a person does better with it is a guess.
+
+**Not tested:** smoke in a quiet way, where it may be too strong: a takedown in it is seen by nobody but who stands right next to it. Not played on a tablet. The numbers are from before the officer (ADR-093).
+
+**Drop it if** Lars doesn't miss it after a campaign in which a rifleman had it.
+
+**Consequences:** a mission saves `smokes`, and older saves have none. Turns don't run by themselves while smoke hangs. Whatever looks must ask `Mission.sees()`, never `level.clear()`.
 
 ## ADR-100: The handler and his dog
 

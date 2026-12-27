@@ -126,6 +126,17 @@ func add_soldier(soldier: SoldierView) -> void:
 	soldier.behind(_heights_texture, _frame)
 
 
+## A row of smoke stands among the soldiers, and is hidden by what stands in front of it.
+func add_smoke(row: Node2D) -> void:
+	var sheet := ShaderMaterial.new()
+	sheet.shader = preload("res://view/mission/smoke.gdshader")
+	sheet.set_shader_parameter("heights", _heights_texture)
+	sheet.set_shader_parameter("frame", Vector4(_frame.position.x, _frame.position.y, _frame.size.x, _frame.size.y))
+	sheet.set_shader_parameter("foot", row.position.y)
+	row.material = sheet
+	people.add_child(row)
+
+
 ## Takes the roof off a house, or puts it back.
 func open_roof(house: String, open: bool) -> void:
 	if _roofs[house].open == open:
