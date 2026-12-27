@@ -134,3 +134,14 @@ func test_an_older_save_goes_on() -> void:
 	same([old.mission.day.id, old.day_of(), old.briefing(1).day], ["", "", {}], "on an ordinary day")
 	Way.end(old, true)
 	same(old.history[-1].day, "", "until it is over")
+
+
+## A quiet way is left on each kind of day a mission can have, without anyone lost: the written one, or another for the rain.
+func test_a_quiet_way_is_left() -> void:
+	for d: Dictionary in Campaign.story.missions:
+		for day: String in d.get("days", []):
+			for of_set: String in ["", "_b"]:
+				var file := "res://tests/routes/%s%s_%%s.txt" % [d.id, of_set]
+				var other := file % day
+				var route := Route.play(other if FileAccess.file_exists(other) else file % "quiet", -1, false, false, day)
+				same([route.m.day.id, route.won(), route.losses(), route.downs], [day, true, 0, 0], "%s%s, %s: %s" % [d.id, of_set, day, route.report()])

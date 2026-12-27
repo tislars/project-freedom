@@ -101,12 +101,15 @@ The level is larger than the screen.
 | A man who knows something | A small red speech balloon beside his strength. A tap says from how near a scout must observe him. What he let slip stays on the map as a name on a board: *Reserve*, *Machine gunner* |
 | The telephone | A red telephone in a round above its pole. Struck out once it is dead. A tap says what it does |
 | Where they think you are | One pale flag |
+| Rain | Still pen strokes over the ground, under everything that tells you something. Nothing moves, so nothing is drawn again |
+| Fog | Pale paper over what lies further than 6 hexes from all of yours. It is clear round each, and goes along with him |
+| A track in the crops | Trodden stalks with blue steps on them, until the enemy's turn is over |
 | Too near them to slip away | Inside one red line, only when the job is done and it is an alarm |
 | Who slips away, and who doesn't | The sign of *Leave* beside his strength, struck through when someone is too near |
 
 The red lies on the ground, under everything that stands on it. Colour never stands alone.
 
-**The lamp**, top left, is the only panel over the map: *Quiet, Men missed*, a round for each and an arrow to **!**, and *Report in 3 turns*. In the alarm: *Hidden*, a round for each turn and an arrow to **?**, and *Reinforcements in 2 turns, east and south*: the sides of the map they come from. *They search houses* while they finish that after the alarm. Once their telephone is dead it has a struck telephone, and in the alarm *No reinforcements*.
+**The lamp**, top left, is the only panel over the map: *Quiet, Men missed*, a round for each and an arrow to **!**, and *Report in 3 turns*. In the alarm: *Hidden*, a round for each turn and an arrow to **?**, and *Reinforcements in 2 turns, east and south*: the sides of the map they come from. *They search houses* while they finish that after the alarm. On another kind of day it has a sign and *Rain* or *Fog* beside the turn, the line at the bottom says what that does in the first turn, and *Menu* says it in full. Once their telephone is dead it has a struck telephone, and in the alarm *No reinforcements*.
 
 **Symbols** (`Symbols`) mean one thing each, everywhere: the closed eye is hidden, the ear is heard, the struck ear is silent, the arrow on a line is pinned, the skull is out for good. They come beside a word or a number, or take the place of one that comes back all the time. *Menu > Symbols* explains them on one page, with the other signs that come without a word: both blues, both reds, the ring of noise, the dark tag, strength that goes, the flag, a round and the pale figures.
 
