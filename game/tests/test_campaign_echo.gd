@@ -85,7 +85,7 @@ func test_every_echo_works_where_it_leads() -> void:
 ## A lone rifleman who stands, and with him never more than two. A guard of who is held there doesn't count, as in the mission files.
 func test_who_becomes_an_old_hand() -> void:
 	for id: String in ["corvane", "keldrow"]:
-		for i in 2:
+		for i in Setup.sets(id):
 			var with := filled(id, false, i)
 			var who: Array = with.enemies.filter(func(d: Dictionary) -> bool: return d.name == with.old_hand)
 			same([who.size(), who[0].type, who[0].stays], [1, "enemy_rifleman", true], "one rifleman")

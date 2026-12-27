@@ -388,7 +388,7 @@ func test_play_another_way_changes_nothing() -> void:
 	var page := c.briefing(1)
 	same([page.id, page.team.size(), page.team[0].name], ["halden", 6, "Corin"], "with the soldiers of then")
 	same(c.begin(["Corin", "Harker", "Ansel"], "field", 1), "", "others may go this time")
-	same([c.mission.setup, c.again], [{"start": "field", "set": 1 - routes}, 1], "against the other routes")
+	same([c.mission.setup, c.again], [{"start": "field", "set": (routes + 1) % Setup.sets("halden")}, 1], "against the other routes")
 	var first := c.mission.seed_number
 	var result := end(c, false, {"Harker": "lost"})
 	same([result.again, result.soldiers[1].fate, result.next], [true, "lost", "ostrel"], "what came of it")

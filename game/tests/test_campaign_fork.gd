@@ -146,7 +146,7 @@ func test_after_a_victory_the_words_fit() -> void:
 ## The other words are the only difference.
 func test_the_mission_itself_is_the_same() -> void:
 	for id: String in ["sorrel", "keldrow"]:
-		for i in 2:
+		for i in Setup.sets(id):
 			var plain := Setup.fill(Setup.read(id), 1, {"set": i})
 			var other := Setup.fill(Setup.read(id), 1, {"set": i, "after_win": true})
 			yes(other.setup.after_win, id + ": it has its own words")

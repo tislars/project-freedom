@@ -94,7 +94,10 @@ func test_who_talks_in_the_missions() -> void:
 			continue
 		count += 1
 		yes(not data.win.has("among"), d.id + ": one runner is enough")
-		yes(talks.size() < 2 or talks[0][0].name != talks[1][0].name, d.id + ": somebody else in each set")
+		var names := {}
+		for list: Array in talks:
+			names[list[0].name] = true
+		yes(names.size() == talks.size(), d.id + ": somebody else in each set")
 		for i in talks.size():
 			same(talks[i].size(), 1, "%s, set %d: one man" % [d.id, i])
 			var news := false
