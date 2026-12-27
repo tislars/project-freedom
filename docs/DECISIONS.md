@@ -1663,11 +1663,20 @@ What the written ways and that commander leave behind as a habit, 8 sets: quiet 
 - The line under each way says who hides there, because that is what you choose for. It never says where he is.
 - An echo belongs to the way it leads to. Where the old sentence fits both ways, both have it.
 
-**Not measured yet:** whole campaigns on the second road against the first (`ROAD=second` with balance.sh).
+**Measured,** 20 whole campaigns each with the same seeds, by the simple commander, always the first way or always the second:
+
+| | Won, first | Won, second | Men lost, first | Men lost, second |
+| --- | --- | --- | --- | --- |
+| Quiet | 85% | 80% | 5.8 | 4.7 |
+| Mixed | 70% | 65% | 7.2 | 7.2 |
+| Open | 50% | 30% | 8.9 | 9.4 |
+
+Chance alone makes about 10 points, so only for the open way the second road looks harder: Kestrane is won 53% of the times there. That is the price it should have.
 
 **Not tested:** whether anyone takes the harder way. The simple commander doesn't look for who hides there, so these numbers show the price of it and not the gain. **Drop it if** one road is chosen nearly every time.
 
 **Consequences:** *They learn* has nothing prepared at Sorrel, Keldrow and Kestrane, because you only came there after a failure. So who takes those ways after a victory meets no habit there. That makes them a little easier than they could be.
+
 ## ADR-092: The campaign writes itself down
 
 **Status:** Proposed
