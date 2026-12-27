@@ -66,6 +66,10 @@ static func _path(m: Mission, s: Squad, way: Reach, hex: int) -> PackedInt32Arra
 
 ## Where he can go without a step in the red of an enemy you know. Kept until something changes, because every hex of a preview asks for it.
 static func _round(m: Mission, s: Squad, way: Reach, pace: String) -> Reach:
+	return m.recall(["round", s.id, pace], _find_round.bind(m, s, way, pace))
+
+
+static func _find_round(m: Mission, s: Squad, way: Reach, pace: String) -> Reach:
 	var key: Array = [s.id, pace, s.steps, s.again, s.moved, s.acted, s.attacked, m.changes.size(), m.smokes.hash(), m.is_open]
 	for other in m.soldiers:
 		key.append_array([other.hex, other.facing, other.pinned, other.is_out(), other.is_down(), other.spotted, other.is_cold(), other.group.mark if other.group else ""])
@@ -123,6 +127,10 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 
 ## Whether he would be hidden on a hex. With `known_only` as far as his side can know.
 static func _hides(m: Mission, s: Squad, hex: int, known_only: bool) -> bool:
+	return m.recall(["hides", s.id, hex, known_only], _would_hide.bind(m, s, hex, known_only))
+
+
+static func _would_hide(m: Mission, s: Squad, hex: int, known_only: bool) -> bool:
 	if s.side != Squad.OURS:
 		return false
 	if hex == s.hex:
@@ -518,6 +526,10 @@ static func _lane(m: Mission, s: Squad, plan: Dictionary, target: int, from: int
 ## Where an action aimed at the ground can go: for a stone, a grenade or a lane everywhere it can come, so that it never tells whether someone is there.
 ## With `one` it stops at the first.
 static func places(m: Mission, s: Squad, action: String, from: int, one: bool = false) -> PackedInt32Array:
+	return m.recall(["places", s.id, action, from, one], _find_places.bind(m, s, action, from, one))
+
+
+static func _find_places(m: Mission, s: Squad, action: String, from: int, one: bool) -> PackedInt32Array:
 	var list := PackedInt32Array()
 	if action in ["grenades", "distract"]:
 		for hex in m.level.count:

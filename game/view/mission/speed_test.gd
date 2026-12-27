@@ -179,15 +179,14 @@ func _process(delta: float) -> void:
 			_rest[i] -= delta
 			if _rest[i] <= 0.0:
 				_next_act(i)
+	_roof_time = maxf(_roof_time, view.lifted_in)
 	_until_roof -= delta
 	if _until_roof <= 0.0:
 		_until_roof = ROOF_EVERY
 		if _roof >= 0:
 			view.open_roof(_level.houses[_roof], false)
 		_roof = (_roof + 1) % _level.houses.size()
-		var began := Time.get_ticks_usec()
 		view.open_roof(_level.houses[_roof], true)
-		_roof_time = maxf(_roof_time, (Time.get_ticks_usec() - began) / 1000.0)
 
 
 ## Two times out of three he goes somewhere, otherwise he takes a pose.
