@@ -32,6 +32,11 @@ static func file_of(mission: String, set_number: int, way: String) -> String:
 ## Plays a file. With a seed of -1 the one in the file counts, and without `on_day` the day in the file.
 static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_player: bool = false, on_day: String = "") -> Route:
 	var text := FileAccess.get_file_as_string(file)
+	return on(begin(text, with_seed, on_day), text, with_maps, as_player)
+
+
+## The mission that a route is written for, before its first turn.
+static func begin(text: String, with_seed: int = -1, on_day: String = "") -> Mission:
 	var mission := ""
 	var number := with_seed
 	var choice := {}
@@ -67,7 +72,7 @@ static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_
 	for s in m_.soldiers:
 		if s.side == Squad.OURS and learnt.has(s.name):
 			s.learn(learnt[s.name])
-	return on(m_, text, with_maps, as_player)
+	return m_
 
 
 ## Plays the text of a route on a mission that has started.
