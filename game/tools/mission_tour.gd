@@ -1250,6 +1250,7 @@ func _pages() -> void:
 func play_close() -> void:
 	await _look_inside()
 	await _knock_out()
+	await _together()
 	await _first_times()
 
 
@@ -1347,6 +1348,43 @@ func _look_inside() -> void:
 	await done()
 	check(s.view._roofs[name_].open, "and stays off while he looks in")
 	await picture("looks-in")
+
+
+## Two guards who see each other: one friend for each, and one tap more. Also with larger text.
+func _together() -> void:
+	var people := [["scout", 16, 18, 0, "Corin"], ["rifleman", 26, 18, 3, "Harker"], ["enemy_rifleman", 17, 18, 0], ["enemy_rifleman", 25, 18, 3], ["enemy_rifleman", 34, 3, 0]]
+	for large: bool in [true, false]:
+		Comfort.turn("larger_text", large)
+		await scene(people, 9)
+		await choose(0)
+		await f.press(s.bar.actions["takedown"])
+		await f.wait(0.4)
+		var tags := s.signs.tags.filter(func(tag: Dictionary) -> bool: return tag.text == "Together")
+		check(s.target == 2 and tags.size() == 1 and tags[0].id == 3 and tags[0].more == "Harker", "the other guard has a tag: Together, Harker")
+		check("Tap him too: Harker" in s.bar.line, "the line says what for: " + s.bar.line)
+		await picture("together-offer" + ("-large" if large else ""))
+		check(apart(), "the tags cover nobody")
+		var before := state()
+		await f.tap(f.body(3))
+		await f.tap(f.body(3))
+		check(state() == before and s._pair.chosen.get("id", -1) == 1 and "Harker" in s.big.ask.first, "a quick double tap only shows it: " + s.bar.line)
+		await f.wait(0.4)
+		await picture("together" + ("-large" if large else ""))
+		check(apart() and s.room().encloses(s.big.get_global_rect()), "nothing is covered, and the large tag is on the screen")
+	s._on_portrait(0)
+	check(s._pair.chosen.is_empty() and s.target == MissionScreen.NONE, "his portrait takes it back")
+	await f.press(s.bar.actions["takedown"])
+	await f.wait(0.4)
+	await f.tap(s.signs.tag_rect(3).get_center())
+	await f.wait(0.4)
+	await f.tap(f.body(3))
+	await f.wait(0.25)
+	await picture("together-strike")
+	await done()
+	check("together" in s.playback.kinds and s.mission.soldiers[2].is_out() and s.mission.soldiers[3].is_cold(), "both are down")
+	check(s.shown[2].strength == 0 and s.shown[3].cold and s.shown[3].mark == "" and "mark" not in s.playback.kinds, "and nobody knows")
+	check(s.mission.soldiers[0].acted and s.mission.soldiers[1].acted and s.selected == MissionScreen.NONE, "both have acted")
+	await picture("together-after")
 
 
 ## Two in one turn, in silence, from a few steps away and without choosing a place first.

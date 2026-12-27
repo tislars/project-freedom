@@ -1630,3 +1630,21 @@ What the written ways and that commander leave behind as a habit, 8 sets: quiet 
 - Whether people notice, and play differently because of it. That is the question for Lars. **Drop it if** they repeat their approach and don't see a difference.
 
 **Consequences:** a new set for one of these missions needs its own `learned`, a test says so. The count is saved with the mission (`Mission.VERSION` 7), so one from before begins again from its briefing.
+
+## ADR-090: Together
+
+**Status:** Proposed
+
+**Context:** two guards who see each other can't be taken in silence: the second sees the first fall and gets a **!**. The maps are full of such pairs.
+
+**Decision:**
+- Two of yours strike in the same moment, each another enemy. Each does exactly what he could do alone from where he stands, and spends his action. No move is part of it, so you see the result at once (pillar 1).
+- Only what is silent and from hiding: *Takedown*, *Knock out*, *Pull in* and *Knife*.
+- Nobody is exempt from seeing. While the two strike, `Notice` only writes down who sees it, and tells them once both have fallen. Who is out or cold by then can't know anything. So a third guard sees it as always, and two men of one group need no rule of their own.
+- Whether it may be done and the preview go by what you know, what happens by what is true. A guard you don't know can still see it (ADR-006).
+- No new button. The other enemy gets a tag. `PairOffer` holds that part of the screen. When a friend has more ways, the screen offers the one that costs least: a knife last.
+- An enemy with the tag *Together* can't be chosen as the first target instead. Take the preview back first.
+
+**Not measured:** the simple commander and the written ways don't use it, so no numbers say how much easier the quiet way becomes. The tour plays it once in the village. Nobody has played it in a real mission yet.
+
+**Consequences:** in the open each of yours must stand behind his man and out of sight of the other, so the two guards are about 8 hexes apart, or something is in between. Closer pairs in the open stay a puzzle. If it makes the quiet way easier without making it more interesting, limit it to once per mission. Nothing new is saved.
