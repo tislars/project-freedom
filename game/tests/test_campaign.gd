@@ -156,7 +156,7 @@ func hurt() -> Campaign:
 
 func test_rest_or_march() -> void:
 	var c := hurt()
-	same(c.briefing().rest, {"who": [{"name": "Corin", "strength": 4, "full": 8}, {"name": "Harker", "strength": 5, "full": 10}], "rests": false, "signs": 1, "signs_most": 2, "early": 1}, "both sides of the choice")
+	same(c.briefing().rest, {"who": [{"name": "Corin", "strength": 4, "full": 8}, {"name": "Harker", "strength": 5, "full": 10}], "rests": false, "signs": 1, "now": 0, "signs_most": 2, "early": 1}, "both sides of the choice")
 	var before := c.to_dict()
 	yes(c.rest(true), "rest")
 	same([c.roster().any(func(d: Dictionary) -> bool: return d.wounded), c.roster()[0].strength, "Corin" in c.briefing().proposed], [false, 8, true], "all are well, and proposed again")
