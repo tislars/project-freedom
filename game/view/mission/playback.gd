@@ -556,11 +556,11 @@ func _one(e: Dictionary, theirs: bool) -> void:
 ## Busy with his hands: at the charge, at a wire.
 func _handwork(e: Dictionary, who: SoldierView) -> void:
 	await _go_to([_at(e.from), _at(e.at)])
-	var what: String = {"work": "works on the big charge", "charge": "lays a charge", "trap": "lays a tripwire", "fuse": "lays a charge with a fuse", "open": "opens it: ready next turn"}[e.kind]
+	var what: String = {"work": "works on the big charge", "charge": "lays a charge", "trap": "lays a tripwire", "fuse": "lays a charge with a fuse", "open": "opens it" + ("" if e.get("now", 0) == 1 else ": ready next turn")}[e.kind]
 	if e.kind == "work" and e.left == 0:
 		what = "has placed it. He must hold there this turn"
 	if e.get("what", "") == "telephone":
-		what = "cuts the telephone: dead next turn"
+		what = "cuts the telephone" + (": it is dead" if e.get("now", 0) == 1 else ": dead next turn")
 	said.emit("%s %s" % [screen.called(e.id, true), what])
 	who.turn(e.facing)
 	who.take("work")

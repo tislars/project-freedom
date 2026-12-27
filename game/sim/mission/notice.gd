@@ -4,9 +4,9 @@ extends RefCounted
 ## What a sense makes of someone is in Senses. A group reacts when an action is over, see settle().
 
 
-## Whether an enemy is in view of any of yours. A tank is heard from everywhere.
+## Whether an enemy is in view of any of yours. A tank is heard from everywhere, and some of yours have good ears (Quirks), but not in the rain.
 static func _is_in_view(m: Mission, s: Squad) -> bool:
-	return m.is_open or s.type.is_tank or m.soldiers.any(func(o: Squad) -> bool: return o.side == Squad.OURS and not o.is_out() and m.sees(o.hex, s.hex, s.is_low()))
+	return m.is_open or s.type.is_tank or m.soldiers.any(func(o: Squad) -> bool: return o.side == Squad.OURS and not o.is_out() and (m.sees(o.hex, s.hex, s.is_low()) or (o.ears > 0 and not m.day.hushes and m.level.distance(o.hex, s.hex) <= o.ears)))
 
 
 ## Takes in an enemy that is in view. True when you never saw it before.

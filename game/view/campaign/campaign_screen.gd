@@ -406,6 +406,8 @@ func _show_soldier() -> void:
 	var s: Dictionary = campaign.roster().filter(func(one: Dictionary) -> bool: return one.name == _about)[0]
 	_title(s.name, SquadType.all[s.type].name)
 	_text("Came home from %d mission%s." % [s.missions, "" if s.missions == 1 else "s"] if s.missions > 0 else "Has not been on a mission yet.")
+	if s.about != "":
+		_text(s.about)
 	if s.wounded:
 		_text("Wounded: can rest one mission, or come along with %d of %d." % [s.strength, s.full], 27, Paper.bold)
 	var scars := campaign.scars(s.name).map(func(id: String) -> String: return campaign.node(id).place)

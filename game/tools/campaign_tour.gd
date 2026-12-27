@@ -264,7 +264,9 @@ func _too_few() -> void:
 	check(start._campaign.over == "lost" and start._campaign.lost.size() == 1, "with two left it is over: %s" % [start._campaign.lost])
 	await press("Home")
 	await press("New campaign")
-	check(start._screen is MissionScreen and start._campaign.history.is_empty(), "a new one begins at once")
+	check(start._screen is SixPage, "the next can begin with other people")
+	await press("Start")
+	check(start._screen is MissionScreen and start._campaign.history.is_empty(), "with the six that are proposed it begins at once")
 
 
 func press(text: String) -> void:

@@ -3,6 +3,7 @@ extends SceneTree
 ## Arguments: map, way, how many, first seed. A map is a mission, with "_b" for the second set of routes, or "campaign".
 ## Ways: "quiet", "ambush", "open" and "wait" play tests/routes/<map>_<way>.txt and let the commander finish it, "fight" is the commander alone, "camp" lets him lie in wait until he is found and then fight, "lie" lets him shoot from where he lies for the first turns. "mixed", only for a campaign, draws one of the first three for each mission.
 ## RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded, and ROAD=second takes the second way wherever the road forks after a victory.
+## TEAM="Tove Joss Ilse Rusk Petra Quill" begins a campaign with those six, and TEAM=new with the six that aren't the usual ones.
 ## HABIT=pairs starts every mission as after that habit (Habits), and says so when it has nothing prepared for it.
 ## DAY=rain starts every mission on that kind of day (Day). DAY=none keeps every day of a campaign an ordinary one.
 ## TUNE changes numbers of data/units.json for this run only, as in TUNE="senses.noise.2=6 types.enemy_rifleman.damage.1=4".
@@ -75,17 +76,30 @@ func _number(key: String) -> int:
 	return OS.get_environment(key).to_int()
 
 
+## Who a campaign begins with: TEAM, or nobody for the usual six.
+func _team() -> Array:
+	var names := Array(OS.get_environment("TEAM").split(" ", false))
+	if names == ["new"]:
+		names = Campaign.candidates().filter(func(d: Dictionary) -> bool: return not d.usual).map(func(d: Dictionary) -> String: return d.name)
+	var why := Campaign.problem_of_six(names) if not names.is_empty() else ""
+	if why != "":
+		push_error("TEAM: " + why)
+		quit(1)
+	return names
+
+
 ## A whole campaign: the soldiers it proposes, a green one for each who is lost, and no skills. A route that doesn't fit who is left goes over to the commander.
 func _campaign(way: String, number: int) -> Dictionary:
 	var road := Campaign.story
 	if OS.get_environment("DAY") == "none":
 		road = road.duplicate(true)
 		road.other_days = 0
-	var c := Campaign.fresh(number, road)
+	var c := Campaign.fresh(number, road, _team())
+	var began := c.team.map(func(s: Soldier) -> String: return s.type)
 	var played := []
 	while c.over == "" and played.size() < MISSIONS:
 		for one: Dictionary in c.lost + ([] if c.missing.is_empty() else [c.missing]):
-			if c.can_call().has(one.type) and c.team.filter(func(s: Soldier) -> bool: return s.type == one.type).size() < c.data.team.filter(func(d: Dictionary) -> bool: return d.type == one.type).size():
+			if c.can_call().has(one.type) and c.team.filter(func(s: Soldier) -> bool: return s.type == one.type).size() < began.count(one.type):
 				c.call_in(one.type)
 		if _number("REST") > 0 and c.rest_choice().get("who", []).size() >= _number("REST"):
 			c.rest(true)

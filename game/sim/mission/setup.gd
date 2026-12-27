@@ -71,7 +71,7 @@ static func change(it: Dictionary, by: Dictionary) -> void:
 				d.stays = true
 
 
-## Puts a soldier who was left behind in a filled mission that has a place for him, with a guard of his own. `who` is {"name", "type", "strength", "skill"}. Without a place it changes nothing.
+## Puts a soldier who was left behind in a filled mission that has a place for him, with a guard of his own. `who` is {"name", "type", "strength", "skill", "quirk"}. Without a place it changes nothing.
 static func hold(it: Dictionary, who: Dictionary) -> void:
 	if not it.has("held"):
 		return

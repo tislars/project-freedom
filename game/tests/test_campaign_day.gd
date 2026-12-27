@@ -39,7 +39,9 @@ func test_the_road_names_days_that_exist() -> void:
 			if id == "rain":  # Else it only makes the mission easier.
 				var level := Level.named(Setup.read(d.id).level)
 				yes(Array(level.ground).count("crops") >= 10, "%s has crops that keep a track: %d" % [d.id, Array(level.ground).count("crops")])
-		same(d.has("days"), d.id not in ["millbrook", "halden"], "%s: never while you still learn to play" % d.id)
+		same(d.has("days"), d.id not in ["millbrook", "halden", "kestrane"], "%s: never while you still learn to play, and nothing for the halt" % d.id)
+		if "fog" in d.get("days", []):
+			yes(not Level.named(Setup.read(d.id).level).is_night, "%s: no fog at night, that only hurts you" % d.id)
 
 
 func test_what_the_page_says_is_so() -> void:
@@ -86,7 +88,7 @@ func test_at_a_fork_each_way_tells_its_day() -> void:
 		same(told[1], Day.named(c.day_of()).name, "and the other")
 		c.choose("wendrel")
 		seen[told] = true
-	same(seen.keys().map(func(two: Array) -> String: return ",".join(PackedStringArray(two))).filter(func(two: String) -> bool: return two not in [",", "Rain,", "Fog,Fog"]), [], "the same sky, but no rain at Kestrane")
+	same(seen.keys().map(func(two: Array) -> String: return ",".join(PackedStringArray(two))).filter(func(two: String) -> bool: return two not in [",", "Rain,", "Fog,"]), [], "nothing but an ordinary day at Kestrane")
 	same(seen.size(), 3, "all three come")
 
 
