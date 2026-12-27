@@ -1,4 +1,4 @@
-# Lies in wait and fights until the reserve has come out. Harker then fetches the medical chest from the barn before anyone touches the maps: once the job is done, who is hidden slips away.
+# Lies in wait and fights until most of the reserve has come out. Harker runs into the barn for the medical chest and falls beside it. A friend gets him up, he takes it, and everyone comes home.
 mission wendrel
 seed 2
 set 0
@@ -7,9 +7,8 @@ fight 3
 turn 12
   Harker towards 26,10
 turn 13
-  Harker towards 26,10
+  ? Harker towards 26,10
 turn 14
-  Harker towards 26,10
 fight 12
 expect find home
 expect won
