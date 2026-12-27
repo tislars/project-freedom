@@ -107,7 +107,7 @@ func _note(events: Array[Dictionary]) -> void:
 				deeds[_cause[0]][2] += e.damage
 				var key := "%s|%s|%s" % ["theirs" if e.id < 0 or m.soldiers[e.id].side == THEIRS else "ours", "%d" % e.chance if e.why != "hidden" else "hidden", "far" if e.from >= 0 and m.level.distance(e.from, e.at) > int(Senses.numbers.light) else "near"]
 				from_where[key] = from_where.get(key, 0) + 1
-			"grenade", "blast", "storm", "takedown", "knock_out", "suppress", "lane_fires":
+			"smoke", "grenade", "blast", "storm", "takedown", "knock_out", "suppress", "lane_fires":
 				_cause = [_count(e, e.kind, 0), _type(e.id)]
 			"hurt":
 				if not _cause.is_empty():

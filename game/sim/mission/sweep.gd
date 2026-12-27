@@ -149,7 +149,7 @@ static func _first_from(m: Mission, at: int) -> int:
 ## All of them, or only those of one house. That stays the same as long as the level and the list do, and is asked very often.
 static func _found_from(m: Mission, at: int, house: int = -1) -> PackedInt32Array:
 	var it := m.alarm
-	var now := [m.level, it.unsearched, m.tanks.map(func(t: Squad) -> int: return t.hex)]
+	var now := [m.level, it.unsearched, m.tanks.map(func(t: Squad) -> int: return t.hex), m.smokes.hash()]
 	if it._seen_when != now:
 		it._seen_when = now
 		it._seen_from = {}

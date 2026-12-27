@@ -189,7 +189,7 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 
 ## Whether he would step into a part of a room that nobody of yours sees now, so someone may be there.
 static func _is_blind(m: Mission, s: Squad, hex: int) -> bool:
-	return m.level.house[hex] >= 0 and not m.is_open and not m.soldiers.any(func(o: Squad) -> bool: return o.side == s.side and not o.is_out() and (o.hex == hex or m.level.clear(o.hex, hex)))
+	return m.level.house[hex] >= 0 and not m.is_open and not m.soldiers.any(func(o: Squad) -> bool: return o.side == s.side and not o.is_out() and (o.hex == hex or m.sees(o.hex, hex, false)))
 
 
 ## How many different enemies are in a list.

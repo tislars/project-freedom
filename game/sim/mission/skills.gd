@@ -1,14 +1,14 @@
 class_name Skills
 extends RefCounted
-## What a veteran learnt: one more action, two to choose from for each type (design, section 9). Which and how much is in data/units.json. Works like Plans and Deeds: plan() changes nothing, do() does it.
+## What a veteran learnt: one more action, two or three to choose from for each type (design, section 9). Which and how much is in data/units.json. Works like Plans and Deeds: plan() changes nothing, do() does it.
 
-const ALL: Array[String] = ["knife", "pull", "climb", "trap", "cut_down", "go", "fuse", "patch"]
+const ALL: Array[String] = ["knife", "pull", "climb", "trap", "smoke", "cut_down", "go", "fuse", "patch"]
 const LOW: Array[String] = ["low_wall", "sandbags", "hedge", "fence", "window"]  ## What someone can climb over.
 const WAS := {"stow": "pull"}  ## Skills that gave way to another: who learnt it before has the new one.
 const FRIENDS: Array[String] = ["go", "patch"]  ## Those that are for a friend.
 
 
-## The two a type can choose from: {"id", "name", "text"}.
+## Those a type can choose from: {"id", "name", "text"}.
 static func of_type(type: String) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for d: Dictionary in SquadType.data.skills:
@@ -23,6 +23,8 @@ static func plan(m: Mission, s: Squad, action: String, it: Dictionary, target: i
 			return Works.plan_charge(m, s, it, target, from, "A tripwire" if action == "trap" else "A charge")
 		"climb":
 			return _climb(m, s, it, target, from)
+		"smoke":
+			return Smoke.plan(m, s, it, target, from)
 		"cut_down":
 			return _cut_down(m, s, it, target, from)
 	for other in Plans.whom(m, s, action):
@@ -75,7 +77,7 @@ static func _go(m: Mission, s: Squad, it: Dictionary, other: Squad, from: int) -
 		return Plans._no(it, 2, "Is pinned", "%s can't get up now." % other.name)
 	if m.level.distance(from, other.hex) > SquadType.number("go", "range"):
 		return Plans._no(it, 3, "Too far", "Up to %d hexes away." % SquadType.number("go", "range"))
-	if not m.level.clear(from, other.hex):
+	if not m.sees(from, other.hex, false):
 		return Plans._no(it, 3, "No view", "%s must see him." % s.name)
 	return Works._sure(it)
 
@@ -106,7 +108,7 @@ static func _cut_down(m: Mission, s: Squad, it: Dictionary, target: int, from: i
 		return Plans._no(it, 2, "Too far", "Range %d." % s.type.reach)
 	if line_before(m, target, from) == null:
 		return Plans._no(it, 1, "Nothing there", tip(s, "cut_down"))
-	return Works._sure(it) if m.level.clear(from, target) else Plans._no(it, 3, "No view", "%s must see it." % s.name)
+	return Works._sure(it) if m.sees(from, target, false) else Plans._no(it, 3, "No view", "%s must see it." % s.name)
 
 
 ## The hedge or wire right before a hex, for who shoots at it.
@@ -122,7 +124,7 @@ static func line_before(m: Mission, target: int, from: int) -> Barrier:
 
 static func places(m: Mission, s: Squad, action: String, from: int, one: bool = false) -> PackedInt32Array:
 	var list := PackedInt32Array()
-	var hexes: Array = range(m.level.count) if action == "cut_down" else [from] + range(6).map(func(d: int) -> int: return m.level._neighbour(from, d))
+	var hexes: Array = range(m.level.count) if action in ["cut_down", "smoke"] else [from] + range(6).map(func(d: int) -> int: return m.level._neighbour(from, d))
 	for hex: int in hexes:
 		if hex >= 0 and Plans.of(m, s, action, hex, from).problem == "":
 			list.append(hex)
@@ -140,6 +142,8 @@ static func tip(s: Squad, action: String) -> String:
 			return "%s climbs over a low wall, a hedge or a fence, or through a window, right in front of him." % s.name
 		"trap":
 			return "There is no room for a tripwire next to %s." % s.name
+		"smoke":
+			return "%s can't throw smoke anywhere from here." % s.name
 		"cut_down":
 			return "%s sees no hedge or wire he can cut down from here." % s.name
 		"fuse":
@@ -176,6 +180,9 @@ static func do(m: Mission, s: Squad, action: String, target: int) -> void:
 			Deeds.walk(m, s, PackedInt32Array([s.hex, target]), s.pace if s.pace != "" else "sneak")
 		"trap":
 			m.traps.append({"hex": target, "id": s.id})
+			m._say(event)
+		"smoke":
+			Smoke.put(m, target)
 			m._say(event)
 		"cut_down":
 			var line := line_before(m, target, s.hex)

@@ -7,14 +7,14 @@ extends RefCounted
 ## `hits` is everyone it touches that the side knows of: {"id", "min", "max", "pins"}. `stage` is how far it came, to choose the best reason for the bar.
 
 const BUILT: Array[String] = ["shoot", "suppress", "storm", "grenades", "lane", "takedown", "knock_out", "distract", "rescue", "charge", "open", "set_off", "work", "leave", "observe",
-		"knife", "pull", "climb", "trap", "cut_down", "go", "fuse", "patch"]
+		"knife", "pull", "climb", "trap", "smoke", "cut_down", "go", "fuse", "patch"]
 const CLOSE: Array[String] = ["storm", "takedown", "knock_out", "pull"]  ## Close combat: only at someone next to him.
 const FELLS: Array[String] = ["storm", "takedown", "knock_out", "knife", "pull"]  ## One surely goes down, and not everyone hears it. So it matters which friends of his see it.
-const ON_GROUND: Array[String] = ["grenades", "lane", "distract", "charge", "open", "set_off", "work", "leave", "climb", "trap", "cut_down", "fuse"]
+const ON_GROUND: Array[String] = ["grenades", "lane", "distract", "charge", "open", "set_off", "work", "leave", "climb", "trap", "smoke", "cut_down", "fuse"]
 const ANYONE: Array[String] = ["work", "set_off", "leave"]  ## What all of yours can do when there is reason to. The rest is in their type.
 const ATTACKS: Array[String] = ["shoot", "suppress", "storm", "grenades", "cut_down"]  ## What gives you away.
 const NAMES := {"shoot": "Shoot", "suppress": "Suppress", "storm": "Storm", "grenades": "Grenades", "lane": "Fire lane", "takedown": "Takedown", "knock_out": "Knock out", "distract": "Distract", "rescue": "Rescue", "charge": "Charge", "open": "Open", "set_off": "Set off", "work": "Big charge", "leave": "Leave", "observe": "Observe",
-		"knife": "Knife", "pull": "Pull in", "climb": "Climb", "trap": "Tripwire", "cut_down": "Cut down", "go": "Go!", "fuse": "Time fuse", "patch": "Patch up"}
+		"knife": "Knife", "pull": "Pull in", "climb": "Climb", "trap": "Tripwire", "smoke": "Smoke", "cut_down": "Cut down", "go": "Go!", "fuse": "Time fuse", "patch": "Patch up"}
 
 
 static func why_no_action(m: Mission, s: Squad) -> String:
@@ -64,7 +64,7 @@ static func _path(m: Mission, s: Squad, way: Reach, hex: int) -> PackedInt32Arra
 
 ## Where he can go without a step in the red of an enemy you know. Kept until something changes, because every hex of a preview asks for it.
 static func _round(m: Mission, s: Squad, way: Reach, pace: String) -> Reach:
-	var key: Array = [s.id, pace, s.steps, s.again, s.moved, s.acted, s.attacked, m.changes.size(), m.is_open]
+	var key: Array = [s.id, pace, s.steps, s.again, s.moved, s.acted, s.attacked, m.changes.size(), m.smokes.hash(), m.is_open]
 	for other in m.soldiers:
 		key.append_array([other.hex, other.facing, other.pinned, other.is_out(), other.is_down(), other.spotted, other.is_cold(), other.group.mark if other.group else ""])
 	if m.round_key != key:
@@ -106,6 +106,8 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 	for one: Dictionary in result.threats:
 		one.knows = 1 if _would_know(m, s, m.soldiers[one.id], action if attacks else "", target, from, result.eyes) else 0
 	_noises(m, s, action, target, result)
+	if result.problem == "" and action == "smoke":
+		Smoke.foretell(m, s, target, from, result)
 	if result.problem == "" and action in FELLS:
 		result.seen_by = m.foes(s).filter(func(other: Squad) -> bool: return other.id != target and not other.is_cold() and other.group.mark != "!" and Notice.sees_fall(m, other, m.soldiers[target])).map(func(other: Squad) -> int: return other.id)
 	return result
@@ -147,6 +149,9 @@ static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
 		if next.id in warned:
 			continue  # It won't do what its ghost shows.
 		var other := m.soldiers[next.id]
+		if Smoke.once_lifted(m, func() -> bool: return Senses.perceives(m, other, path[-1], still, low, next.facing, next.hex) != Senses.NOTHING):
+			found.later.append(next.id)
+			continue
 		var stops: Array = [[next.hex, next.facing]]
 		for i in range(1, next.path.size()):
 			stops.append([next.path[i], m.level.direction(next.path[i - 1], next.path[i])])
@@ -214,7 +219,7 @@ static func noise_of(m: Mission, action: String, target: int, from: int) -> Vect
 		return Vector2i(SquadType.number("open", "noise_door"), from)
 	if is_knock(m, action, target, from):
 		return Vector2i(SquadType.number("distract", "noise_near"), target)
-	return Vector2i(SquadType.number(action, "noise"), target if action in ["distract", "set_off", "climb"] else from)
+	return Vector2i(SquadType.number(action, "noise"), target if action in ["distract", "set_off", "climb", "smoke"] else from)
 
 
 static func _noise(m: Mission, s: Squad, noise: int, at: int, result: Dictionary, lures: bool = false) -> void:

@@ -4,6 +4,7 @@ extends SceneTree
 ## Ways: "quiet", "ambush", "open" and "wait" play tests/routes/<map>_<way>.txt and let the commander finish it, "fight" is the commander alone, "camp" lets him lie in wait until he is found and then fight, "lie" lets him shoot from where he lies for the first turns. "mixed", only for a campaign, draws one of the first three for each mission.
 ## RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded.
 ## HABIT=pairs starts every mission as after that habit (Habits), and says so when it has nothing prepared for it.
+## SKILL=smoke gives that skill to each of yours who can learn it. The commander uses only smoke, and only throws it to break their view of who they know of.
 ## TUNE changes numbers of data/units.json for this run only, as in TUNE="senses.noise.2=6 types.enemy_rifleman.damage.1=4".
 
 const FOLDER := "res://tests/routes/"
@@ -59,6 +60,7 @@ func _mission(map: String, way: String, number: int) -> Dictionary:
 		push_error("%s has nothing prepared for %s" % [map, habit])
 	var m := Mission.from_data(data, number)
 	m.id = mission
+	_learn(m)
 	var fit := m.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS)
 	for i in mini(_number("HURT"), fit.size()):  # Chance says who.
 		var s: Squad = fit.pop_at(Odds.draw(number, 6000 + i) % fit.size())
@@ -67,6 +69,13 @@ func _mission(map: String, way: String, number: int) -> Dictionary:
 	var line := Tally.of(m, text, false, way if way in ["camp", "lie"] else "").result()
 	line.habit = Habits.of(m)
 	return line
+
+
+func _learn(m: Mission) -> void:
+	var skill := OS.get_environment("SKILL")
+	for s in m.soldiers:
+		if s.side == Squad.OURS and Skills.of_type(s.type.id).any(func(d: Dictionary) -> bool: return d.id == skill):
+			s.learn(skill)
 
 
 func _number(key: String) -> int:
@@ -93,6 +102,7 @@ func _campaign(way: String, number: int) -> Dictionary:
 		if _head(text, "start") != "" and _head(text, "start") != c.mission.setup.get("start", ""):
 			c.mission = null
 			c.begin(names, _head(text, "start"))
+		_learn(c.mission)
 		var tally := Tally.of(c.mission, _with_names(text, c), true)
 		if c.mission.over == "":
 			c.mission.give_up()
