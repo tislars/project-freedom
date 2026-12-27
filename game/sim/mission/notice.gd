@@ -158,7 +158,18 @@ static func miss(m: Mission, fallen: Squad) -> void:
 		if other == fallen or other.is_cold():
 			continue
 		if sees_fall(m, other, fallen):
-			know(m, other.group, fallen.hex)
+			m._witnesses.append({"who": other, "at": fallen.hex})
+	if not m._waits:
+		tell_witnesses(m)
+
+
+## Whoever saw a friend fall knows, unless he fell himself in the same moment, see Together.
+static func tell_witnesses(m: Mission) -> void:
+	var all := m._witnesses
+	m._witnesses = []
+	for one in all:
+		if not one.who.is_out() and not one.who.is_cold():
+			know(m, one.who.group, one.at)
 
 
 ## Whether an enemy looks at the place where a friend of his falls.

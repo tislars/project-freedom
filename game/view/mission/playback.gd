@@ -13,6 +13,8 @@ const THEIR_LIMIT := 8.5  ## The same for the enemy's turn.
 const STEP_REST := 0.17  ## Seconds between two footsteps at least, however fast it goes.
 const MARCH := 2.4  ## The longest that anyone walks in one go.
 const CROWDS: Array[String] = ["spotted", "call", "report", "home", "too_near"]  ## Of these, some in a row are shown at once.
+const BLOWS: Array[String] = ["takedown", "knock_out", "pull", "knife"]  ## With "together" before them two of these happen side by side,
+const FALLS: Array[String] = ["hurt", "pinned", "out", "cold", "dragged"]  ## each with what comes of it.
 const FREE_KINDS: Array[String] = ["move", "turn", "spotted", "lost", "hidden", "free", "watch", "side"]  ## In the enemy's turn these happen side by side.
 
 var screen: MissionScreen
@@ -105,7 +107,9 @@ func play(events: Array[Dictionary], theirs: bool = false) -> void:
 	_pace = clampf(long / (THEIR_LIMIT if theirs else OWN_LIMIT), least, 3.0)
 	_apply_rate()
 	for step in steps:
-		if step.size() == 1 and step[0].kind not in FREE_KINDS and step[0].kind != "mark":
+		if step[0].kind == "together":
+			await _pair(step)
+		elif step.size() == 1 and step[0].kind not in FREE_KINDS and step[0].kind != "mark":
 			await _one(step[0], theirs)
 		else:
 			await _together(step, theirs)
@@ -129,6 +133,9 @@ func _steps(events: Array[Dictionary], theirs: bool) -> Array[Array]:
 		var free: bool = theirs and side == Squad.THEIRS and e.kind in FREE_KINDS
 		if not steps.is_empty():
 			var last: Dictionary = steps[-1][-1]
+			if steps[-1][0].kind == "together" and (e.kind in BLOWS or e.kind in FALLS):
+				steps[-1].append(e)
+				continue
 			if free and last.kind in FREE_KINDS and last.kind != "side" and e.kind != "side":
 				steps[-1].append(e)
 				continue
@@ -143,6 +150,8 @@ func _steps(events: Array[Dictionary], theirs: bool) -> Array[Array]:
 func _guess(step: Array) -> float:
 	if step.size() > 1 and step[0].kind in CROWDS and step.all(func(one: Dictionary) -> bool: return one.kind == step[0].kind):
 		return _guess([step[0]]) + 0.38
+	if step[0].kind == "together":
+		return _rows_of(step).map(func(row: Array) -> float: return row.reduce(func(sum: float, one: Dictionary) -> float: return sum + _guess([one]), 0.0)).max()
 	if step.size() > 1 and step[0].kind != "mark":
 		var each := {}
 		for e: Dictionary in step:
@@ -252,6 +261,30 @@ func _nobody_sends(id: int) -> String:
 	screen.lamp_now.stands = 1
 	screen.lamp.pop()
 	return ". Nobody sends the reserve now"
+
+
+## Two blows in the same moment, and what comes of each.
+func _pair(step: Array) -> void:
+	var rows := _rows_of(step)
+	await _go_to(rows.map(func(row: Array) -> Vector2: return _at(row[0].at)))
+	_stays = true
+	var left := [rows.size()]
+	for row in rows:
+		_row(row, false, left)
+	while left[0] > 0:
+		await _tick
+	_stays = false
+	said.emit("%s and %s strike at the same moment" % step[0].ids.map(func(id: int) -> String: return screen.called(id, true)))
+
+
+## The events after "together", a row for each blow.
+static func _rows_of(step: Array) -> Array[Array]:
+	var rows: Array[Array] = []
+	for e: Dictionary in step.slice(1):
+		if e.kind in BLOWS:
+			rows.append([])
+		rows[-1].append(e)
+	return rows
 
 
 func _row(row: Array, theirs: bool, left: Array) -> void:
