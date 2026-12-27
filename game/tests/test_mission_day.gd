@@ -111,8 +111,10 @@ func test_nobody_shoots_at_what_he_does_not_see() -> void:
 			var plan := m.preview(s.id, action, him.id)
 			same(plan.problem, "" if far == 6 else "Too far", "%s from %d away" % [action, far])
 			yes(far == 6 or "fog" in plan.tip, "and it says why: " + plan.tip)
-		m.know_all(him, s)
-		same(Plans.of(m, him, "shoot", s.id, him.hex).problem, "" if far == 6 else "Too far", "nor does he from %d away" % far)
+		Notice.expose(m, s)
+		Notice.know(m, him.group, s.hex, s)
+		m.side = Squad.THEIRS
+		same(Plans.of(m, him, "shoot", s.id, him.hex).problem == "", far == 6, "nor does he from %d away" % far)
 
 
 func test_a_lane_lies_where_he_sees() -> void:
@@ -127,15 +129,11 @@ func test_a_lane_lies_where_he_sees() -> void:
 
 func test_cutting_down_needs_sight_too() -> void:
 	for far: int in [6, 7]:
-		var m := fresh("fog", {"lines": [{"kind": "hedge", "points": [[1000, 0], [1000, 2000]]}]})
-		var s := ours(m, "gunner", 6 - far + 5, 5)
+		var m := fresh("fog", {"lines": [{"kind": "hedge", "points": [[1960, 0], [1960, 2000]]}]})
+		var s := ours(m, "gunner", 12 - far, 5)
 		s.learn("cut_down")
-		var line := -1
-		for hex in m.level.count:
-			if m.level.distance(s.hex, hex) == far and m.level.row(hex) == 5 and Skills.line_before(m, hex, s.hex) != null:
-				line = hex
-		if line >= 0:
-			same(m.preview(s.id, "cut_down", line).problem, "" if far == 6 else "Too far", "a hedge %d away" % far)
+		yes(Skills.line_before(m, m.level.at(12, 5), s.hex) != null, "there is a hedge before it")
+		same(m.preview(s.id, "cut_down", m.level.at(12, 5)).problem, "" if far == 6 else "Too far", "%d away" % far)
 
 
 func test_noise_goes_as_far_in_the_fog() -> void:

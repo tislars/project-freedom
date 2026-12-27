@@ -19,19 +19,25 @@ const MEANS: Array[Array] = [
 	["phone_cut", "Cut: no reinforcements can come", "ink"], ["phone", "Telephone: calls reinforcements", "theirs"],
 	["leave", "Done, hidden: can slip away", "ours"], ["line", "Inside it: too near to slip away", "theirs"],
 	["observe", "A scout can observe an enemy", "ink"], ["talk", "Observe him near by: he talks", "theirs"]]
+const TRACK := ["track", "In the rain: your track, they see it", "ours"]
+
+var _means: Array = MEANS
 
 
-func _init() -> void:
-	custom_minimum_size = Vector2(1000, HIGH * Comfort.size() * ceili(MEANS.size() / 2.0))
+## With `tracks` also the sign that only the rain has.
+func _init(tracks: bool = false) -> void:
+	if tracks:
+		_means = MEANS + [TRACK]
+	custom_minimum_size = Vector2(1000, HIGH * Comfort.size() * ceili(_means.size() / 2.0))
 
 
 func _draw() -> void:
 	var pen := Ink.on(self)
 	var high := HIGH * Comfort.size()
-	for i in MEANS.size():
+	for i in _means.size():
 		var at := Vector2(32 + (i % 2) * size.x / 2, high * (floori(i / 2.0) + 0.5))
-		_sign(pen, MEANS[i][0], at, Paper.of(MEANS[i][2]))
-		Paper.write(pen, at + Vector2(44, 10), MEANS[i][1], Comfort.letters(28), Paper.of("ink"), Paper.plain)
+		_sign(pen, _means[i][0], at, Paper.of(_means[i][2]))
+		Paper.write(pen, at + Vector2(44, 10), _means[i][1], Comfort.letters(28), Paper.of("ink"), Paper.plain)
 	pen.done()
 
 
@@ -72,6 +78,9 @@ func _sign(pen: Ink, name_: String, at: Vector2, colour: Color) -> void:
 			Paper.write(pen, at + Vector2(1, 3), "?", 22, colour, Paper.title, true)
 		"line":
 			pen.draw_polyline(PackedVector2Array([at + Vector2(-20, 8), at + Vector2(-12, 8), at + Vector2(-6, -4), at + Vector2(6, -4), at + Vector2(12, 8), at + Vector2(20, 8)]), colour, 3.5)
+		"track":
+			for k in 4:
+				pen.draw_line(at + Vector2(-17 + k * 11, 6 - (k % 2) * 11), at + Vector2(-10 + k * 11, 4 - (k % 2) * 11), colour, 5.0)
 		"round":
 			pen.draw_line(at + Vector2(-9, 6), at + Vector2(9, -6), colour, 3.0)
 			for end: float in [-1.0, 1.0]:

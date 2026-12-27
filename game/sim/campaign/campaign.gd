@@ -14,7 +14,7 @@ var at: String  ## The mission that comes next, or is going on. "" when the road
 var over: String = ""  ## "won" or "lost" once the campaign has ended.
 var missing: Dictionary = {}  ## Who was left behind alive: a Soldier.to_dict() with "mission", where that was. Held in the next mission that has a place for it. Empty when nobody is.
 var taken: int = 0  ## How many have been missing up to now.
-var history: Array[Dictionary] = []  ## What was played: {"id", "won", "setup", "team" as it was before, "came", "soldiers": [{"name", "fate"}], "joined", "rested"}, and "held", who was missing before, and "found", what became of him, when he was held there. "echo" is the one it was played under.
+var history: Array[Dictionary] = []  ## What was played: {"id", "won", "setup", "team" as it was before, "came", "soldiers": [{"name", "fate"}], "joined", "rested"}, and "held", who was missing before, and "found", what became of him, when he was held there. "echo" is the one it was played under, and "diary" what was written down, see Diary.
 var echo: Dictionary = {}  ## What the last mission does to the one that comes next, or that is going on: {"from", its id, "won", "habit", see Habits}. For that one mission only. Empty before the first.
 var mission: Mission = null  ## The mission that is going on. Play it with its own functions.
 var again: int = -1  ## Which one of the history it plays another way, or -1 when it counts.
@@ -67,7 +67,7 @@ func road() -> Array[Dictionary]:
 	return list
 
 
-## Everything for the page before a mission: {"id", "name", "place", "job", "text", "least", "most", "fixed", "team" you can choose from (see roster), "proposed" names, "starts" to choose from (see Setup), "rest" (see rest_choice), "held" (see held_there), "echo" (sentences: what the last mission changes here, at most two), "problem" when it can't be played}.
+## Everything for the page before a mission: {"id", "name", "place", "job", "text", "least", "most", "fixed", "team" you can choose from (see roster), "proposed" names, "starts" to choose from (see Setup), "rest" (see rest_choice), "held" (see held_there), "echo" (sentences: what the last mission changes here, at most two), "day" ({"id", "name", "words"}, empty on an ordinary one), "problem" when it can't be played}.
 ## With `which` it is about one of the history, to play it another way with the soldiers you had then.
 func briefing(which: int = -1) -> Dictionary:
 	var it := node(history[which].id if which >= 0 else at)
@@ -75,12 +75,30 @@ func briefing(which: int = -1) -> Dictionary:
 		return {"problem": "The road ends here"}
 	var file := _file(it)
 	var page := {"id": it.id, "name": it.name, "place": it.place, "job": it.job, "text": it.text, "least": int(data.least), "most": _most(it), "fixed": it.has("team"),
-			"team": roster(which), "proposed": Array(_proposed(it, _soldiers(which))), "starts": Setup.starts(file) if is_made(it.id) else [] as Array[Dictionary], "rest": rest_choice() if which < 0 else {}, "held": held_there(which), "echo": _echo_words(which), "problem": ""}
+			"team": roster(which), "proposed": Array(_proposed(it, _soldiers(which))), "starts": Setup.starts(file) if is_made(it.id) else [] as Array[Dictionary], "rest": rest_choice() if which < 0 else {}, "held": held_there(which), "echo": _echo_words(which), "day": {}, "problem": ""}
+	var day := Day.named(day_of(which))
+	if day.id != "":
+		page.day = {"id": day.id, "name": day.name, "words": day.words}
 	if not is_made(it.id):
 		page.problem = "This mission isn't made yet"
 	elif page.team.size() < page.least:
 		page.problem = "Call for replacements first"
 	return page
+
+
+## What kind of day it is in the mission that comes next, or was in one of the history: an id of Day, "" for an ordinary one.
+## Chance says so from the seed, so nothing of it is saved until it has been played. Never two such days in a row, and only the kinds that campaign.json gives this mission.
+func day_of(which: int = -1) -> String:
+	if which >= 0:
+		return history[which].get("day", "")
+	if mission and again < 0:
+		return mission.day.id
+	var kinds: Array = node(at).get("days", [])
+	if kinds.is_empty() or (not history.is_empty() and history[-1].get("day", "") != ""):
+		return ""
+	var number := Odds.draw(seed_number, 500 + history.size())
+	@warning_ignore("integer_division")
+	return kinds[number / 100 % kinds.size()] if number % 100 < int(data.get("other_days", 0)) else ""
 
 
 ## Rest or march, for the page before a mission: {"who" is wounded: [{"name", "strength", "full"}], "rests", "signs" they start with if you rest, "now" if you march, "signs_most", "early": how many turns sooner their reinforcements come than if you march}. Empty when there is nothing to choose.
@@ -164,6 +182,25 @@ func problem(names: Array, which: int = -1) -> String:
 	return ""
 
 
+## The diary: a page for each mission of the history, the oldest first: {"id", "name", "place", "won", "level", "cols" of it, "text": two to four sentences, "ways": [{"name", "hexes"}], one hex for each turn in which he went on, "marks": [{"name", "hex", "what"}], "down", "missing" or "lost"}.
+## `ways` and `marks` are empty when the level has another size now, or in an older save.
+func diary() -> Array[Dictionary]:
+	var pages: Array[Dictionary] = []
+	for i in history.size():
+		var it := node(history[i].id)
+		var page := {"id": it.id, "name": it.name, "place": it.place, "won": history[i].won, "level": "", "cols": 0, "text": DiaryWords.of(history[i], seed_number, i), "ways": [], "marks": []}
+		if is_made(it.id):
+			page.level = Setup.read(_file(it)).level
+			var size := Level.size_of(page.level)
+			page.cols = size[0]
+			var kept: Dictionary = history[i].get("diary", {})
+			if kept.get("size", []) == size:
+				page.ways = kept.ways.map(func(way: Dictionary) -> Dictionary: return {"name": way.name, "hexes": way.hexes})
+				page.marks = DiaryWords.marks(history[i])
+		pages.append(page)
+	return pages
+
+
 # What you can do. While a mission is going on, only the mission itself, and close() once it is over.
 
 
@@ -204,6 +241,7 @@ func begin(names: Array, start: String = "", which: int = -1) -> String:
 	if not held.is_empty():
 		var s := Soldier.from_dict(held)
 		Setup.hold(filled, {"name": s.name, "type": s.type, "strength": s.strength(), "skill": s.skill})
+	filled.day = day_of(which)
 	mission = Mission.from_data(filled, number)
 	mission.id = file
 	again = which
@@ -293,7 +331,7 @@ func _go_on(it: Dictionary, page: Dictionary) -> void:
 		for one: Dictionary in page.soldiers:
 			one.fate = "lost" if one.fate == "missing" else one.fate
 		missing = {}
-	history.append({"echo": echo, "id": it.id, "won": page.won, "setup": mission.setup.duplicate(), "team": before, "came": Array(came), "soldiers": page.soldiers.duplicate(true), "joined": page.joined, "rested": rests, "held": held, "found": page.found})
+	history.append({"echo": echo, "id": it.id, "won": page.won, "setup": mission.setup.duplicate(), "team": before, "came": Array(came), "soldiers": page.soldiers.duplicate(true), "joined": page.joined, "rested": rests, "held": held, "found": page.found, "diary": mission.diary.to_dict(), "day": mission.day.id})
 	echo = {"from": it.id, "won": page.won, "habit": Habits.of(mission) if page.won else ""}
 	rests = false
 	page.next = at

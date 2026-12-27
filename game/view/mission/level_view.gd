@@ -108,6 +108,13 @@ static func pictures(id: String) -> Array[String]:
 	return files
 
 
+## Over the level and under everything that is drawn on it, so that all of that stays clear.
+func add_weather(weather: Weather) -> void:
+	weather.cover(_frame.grow(_frame.size.x))
+	_world.add_child(weather)
+	_world.move_child(weather, on_ground.get_index())
+
+
 func add_soldier(soldier: SoldierView) -> void:
 	people.add_child(soldier)
 	soldier.behind(_heights_texture, _frame)

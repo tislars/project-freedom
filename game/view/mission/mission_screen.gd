@@ -23,6 +23,7 @@ var marks := GroundMarks.new()
 var ink := GroundInk.new()
 var signs := Signs.new()
 var effects := EffectsInk.new()
+var weather: Weather  ## Rain or fog, on the map. null on an ordinary day.
 var bar := MissionBar.new()
 var big := BigTag.new()
 var lamp := Lamp.new()
@@ -98,6 +99,10 @@ func _ready() -> void:
 	view.on_ground.add_child(map)
 	view.on_ground.add_child(marks)
 	view.on_ground.add_child(ink)
+	if mission.day.id != "":
+		weather = Weather.new(mission.day, view)
+		view.add_weather(weather)
+		lamp.day = "{%s} %s" % [mission.day.id, mission.day.name]
 	var over := CanvasLayer.new()
 	over.layer = 1
 	add_child(over)
@@ -140,6 +145,8 @@ func _ready() -> void:
 	_sync()
 	_refresh()
 	_first_look()
+	if mission.day.id != "" and mission.turn == 1:
+		bar.line = mission.day.words
 	if campaign == null:
 		_brief()
 	elif _is_new():  # The others had their briefing on the route map.
@@ -582,6 +589,7 @@ func _refresh() -> void:
 	ink.noises = []
 	ink.routes = []
 	ink.rings = []
+	_show_tracks()
 	_clear_pale()
 	_show_orders()
 	if not busy and mission.over == "":
@@ -595,11 +603,15 @@ func _refresh() -> void:
 		map.show_marks({"lies": map.shown(1).get("lies", PackedInt32Array())})
 		big.close()
 		bar.show_actions([])
+	var looking: Array[SoldierView] = []
 	for s in mission.soldiers:
 		if s.side == Squad.OURS and shown[s.id].strength > 0 and shown[s.id].known and not shown[s.id].home:
+			looking.append(views[s.id])
 			ink.rings.append({"view": views[s.id], "look": "chosen" if s.id == selected else "ours"})
 	if studied != NONE and views.has(studied):
 		ink.rings.append({"view": views[studied], "look": "theirs"})
+	if weather:
+		weather.eyes = looking
 	signs.ghost = _ghost_view
 	ink.queue_redraw()
 	effects.queue_redraw()
@@ -612,6 +624,13 @@ func _refresh() -> void:
 		signs.panels.append(ahead.get_global_rect())
 	_place_big()
 	_show_hint()
+
+
+## Where yours went through the crops in the rain, and where he would go now.
+func _show_tracks() -> void:
+	ink.tracks = []
+	for one in mission.tracks if not busy else []:
+		ink.tracks.append(one.hexes.map(func(hex: int) -> Vector2: return Vector2(mission.level.centre(hex))))
 
 
 ## Nobody is chosen: all the red, and where they will be.
@@ -628,7 +647,8 @@ func _show_overview() -> void:
 	_show_next_places()
 	if ending:
 		bar.line = MissionWords.end(_able().map(func(s: Squad) -> String: return s.name), mission.down().filter(func(one: Dictionary) -> bool: return one.turns <= 1).map(func(one: Dictionary) -> String: return mission.soldiers[one.id].name),
-				mission.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS and not s.is_out() and not mission.risks(s.id).later.is_empty()).map(func(s: Squad) -> String: return s.name))
+				mission.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS and not s.is_out() and not mission.risks(s.id).later.is_empty()).map(func(s: Squad) -> String: return s.name),
+				mission.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS and not mission.risks(s.id).tracked.is_empty()).map(func(s: Squad) -> String: return s.name))
 	elif studied != NONE:
 		var orders := mission.orders(studied)
 		if shown[studied].cold:
@@ -1637,6 +1657,8 @@ func _open_menu() -> void:
 		_place()
 		_refresh()
 		_open_menu())
+	if mission.day.id != "":
+		lines.append(mission.day.help)
 	if _steady.words() != "":
 		lines.append(Paper.label(_steady.words(), 21, Paper.plain, "faint"))
 	if campaign:
@@ -1646,7 +1668,7 @@ func _open_menu() -> void:
 
 
 func _open_key() -> void:
-	open_sheet(MissionPage.make("Symbols", [SymbolKey.new()], [["Continue", _close_sheet], ["Back", _open_menu]], 1000.0))
+	open_sheet(MissionPage.make("Symbols", [SymbolKey.new(mission.day.keeps_tracks)], [["Continue", _close_sheet], ["Back", _open_menu]], 1000.0))
 
 
 ## It can't be undone, so it says first what it costs.

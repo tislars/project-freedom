@@ -10,6 +10,10 @@ var words: String = "":
 	set(value):
 		words = value
 		_fit()
+var day: String = "":  ## Its symbol and its name, when it isn't an ordinary one.
+	set(value):
+		day = value
+		_fit()
 var goal: String = "":
 	set(value):
 		goal = value
@@ -29,7 +33,7 @@ func _init() -> void:
 
 
 func _fit() -> void:
-	size = Vector2(maxf(maxf(Paper.wide(words, 30), Paper.wide(goal, 23, Paper.plain)), Symbols.wide(facts, 25)) + 84, 78 if facts == "" else 108)
+	size = Vector2(maxf(maxf(Paper.wide(words, 30) + (Symbols.wide(day, 30) + 30 if day != "" else 0.0), Paper.wide(goal, 23, Paper.plain)), Symbols.wide(facts, 25)) + 84, 78 if facts == "" else 108)
 	queue_redraw()
 
 
@@ -56,6 +60,8 @@ func _draw() -> void:
 			pen.draw_line(at + way * 22, at + way * (28 if i % 2 == 0 else 26), Paper.of("ink"), 2.5)
 		Paper.write(pen, at + Vector2(0, 10), "!" if state == "alert" else "?", 28, Paper.of("sheet" if state == "alert" else "ink"), Paper.title, true)
 	Paper.write(pen, Vector2(68, 34), words, 30, Paper.of("ink"))
+	if day != "":
+		Symbols.write(pen, Vector2(98 + Paper.wide(words, 30), 34), day, 30, Paper.of("ours"))
 	Paper.write(pen, Vector2(68, 62), goal, 23, Paper.of("ink"), Paper.plain)
 	if facts != "":
 		Symbols.write(pen, Vector2(68, 93), facts, 25, Paper.of("theirs" if state == "alert" else "ink"))

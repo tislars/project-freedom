@@ -331,10 +331,14 @@ static func _in_view(m: Mission, s: Squad, plan: Dictionary, from: int, at: int,
 	elif s.type.is_tank and not m.level.in_front(from, s.facing, at):
 		_no(plan, 3, "Not in front", "It has to turn first.")
 	elif far > m.day.sight:
-		_no(plan, 2, "Too far", "In the %s nobody sees further than %d hexes." % [m.day.name.to_lower(), m.day.sight])
+		_no(plan, 2, "Too far", too_foggy(m))
 	elif not m.sees(from, at, is_low):
 		_no(plan, 3, "No view", "%s can't see him from there. Go round what is in between." % s.name)
 	return plan.problem == ""
+
+
+static func too_foggy(m: Mission) -> String:
+	return "In the %s nobody sees further than %d hexes." % [m.day.name.to_lower(), m.day.sight]
 
 
 static func _suppress(m: Mission, s: Squad, plan: Dictionary, other: Squad, from: int) -> Dictionary:

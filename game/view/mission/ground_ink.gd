@@ -13,6 +13,7 @@ var places: Array[Vector2] = []  ## What the mission is about, in centimetres.
 var exits: Array[Dictionary] = []  ## Where yours can leave: {"at", "way"}, the way is off the map.
 var clear: PackedVector2Array = []  ## Round the hexes too near an enemy to slip away from, two points for each side, in centimetres.
 var things: Array[Dictionary] = []  ## What lies there: {"kind": "charge", "big", "trap", "crater" or "gone", "at"}
+var tracks: Array[Array] = []  ## The hexes in the crops that keep a track, in centimetres.
 var routes: Array[PackedVector2Array] = []  ## Where enemies walk next, in centimetres.
 
 
@@ -41,6 +42,8 @@ func _draw() -> void:
 	pen = Ink.on(self)
 	for way in routes:
 		_dots(way, Paper.of("theirs", 0.8), 34.0, 4.0)
+	for one in tracks:
+		_track(one)
 	for one in things:
 		_thing(one)
 	if not clear.is_empty():
@@ -83,6 +86,28 @@ func _draw() -> void:
 	if path.size() > 1:
 		_dots(path, Paper.of("ours"), 30.0 if sneaks else 52.0, 5.0 if sneaks else 7.0)
 	pen.done()
+
+
+## Trodden stalks, and the feet that did it. It is drawn heavily, because the crops let little of it through.
+func _track(hexes: Array) -> void:
+	var feet := PackedVector2Array()
+	for i in hexes.size():
+		var at: Vector2 = hexes[i]
+		var way: Vector2 = (at - hexes[i - 1] if i > 0 else hexes[1] - at if hexes.size() > 1 else Vector2(160, 0)).limit_length(160.0)
+		pen.draw_colored_polygon(_oval(at, 58.0), Color(0.2, 0.15, 0.08, 0.5))
+		for k in 4:
+			var foot := at + way * (-0.42 + k * 0.25) + way.orthogonal().normalized() * (17.0 if k % 2 == 0 else -17.0)
+			feet.append(LevelProjection.to_picture(foot))
+			feet.append(LevelProjection.to_picture(foot + way * 0.13))
+	pen.draw_multiline(feet, Paper.of("sheet"), 13.0)
+	pen.draw_multiline(feet, Paper.of("ours"), 8.0)
+
+
+func _oval(at: Vector2, radius: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in 14:
+		points.append(LevelProjection.to_picture(at + Vector2.from_angle(i * TAU / 14) * radius))
+	return points
 
 
 ## A pencil line: short strokes along the way, longer when he walks.

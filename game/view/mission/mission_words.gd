@@ -177,6 +177,10 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		text += ". They will search that house"
 	if m.level.is_night:
 		text += ", in the dark" if m.level.is_dark(plan.path[-1]) else ", in the light"
+	if not risks.tracked.is_empty():
+		text += ". %s will see his track" % ("One" if risks.tracked.size() == 1 else str(risks.tracked.size()))
+	elif not plan.track.is_empty():
+		text += ". He leaves a track"
 	for room: Dictionary in m.rooms(s.id, plan.path[-1]):
 		if room.house == m.level.house[plan.path[-1]]:
 			if _is_blind(m, s, plan.path[-1]):
@@ -246,11 +250,13 @@ static func cut_line(m: Mission, action: String) -> String:
 
 
 ## Who can still do something, for End turn.
-static func end(able: Array, dying: Array = [], risky: Array = []) -> String:
+static func end(able: Array, dying: Array = [], risky: Array = [], tracked: Array = []) -> String:
 	if not dying.is_empty():
 		return "%s will be lost if you end the turn now. Tap again to do it." % list(dying)
 	if not risky.is_empty():
 		return "One is coming by where %s hide%s. Tap again to end the turn." % [list(risky), "s" if risky.size() == 1 else ""]
+	if not tracked.is_empty():
+		return "One will see the track of %s. Tap again to end the turn." % list(tracked)
 	if able.is_empty():
 		return "Everyone is done. Tap again to end the turn."
 	return "%s can still act. Tap again to end the turn." % list(able)

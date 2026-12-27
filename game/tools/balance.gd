@@ -4,7 +4,7 @@ extends SceneTree
 ## Ways: "quiet", "ambush", "open" and "wait" play tests/routes/<map>_<way>.txt and let the commander finish it, "fight" is the commander alone, "camp" lets him lie in wait until he is found and then fight, "lie" lets him shoot from where he lies for the first turns. "mixed", only for a campaign, draws one of the first three for each mission.
 ## RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded.
 ## HABIT=pairs starts every mission as after that habit (Habits), and says so when it has nothing prepared for it.
-## DAY=rain starts every mission on that kind of day (Day).
+## DAY=rain starts every mission on that kind of day (Day). DAY=none keeps every day of a campaign an ordinary one.
 ## TUNE changes numbers of data/units.json for this run only, as in TUNE="senses.noise.2=6 types.enemy_rifleman.damage.1=4".
 
 const FOLDER := "res://tests/routes/"
@@ -77,7 +77,11 @@ func _number(key: String) -> int:
 
 ## A whole campaign: the soldiers it proposes, a green one for each who is lost, and no skills. A route that doesn't fit who is left goes over to the commander.
 func _campaign(way: String, number: int) -> Dictionary:
-	var c := Campaign.fresh(number)
+	var road := Campaign.story
+	if OS.get_environment("DAY") == "none":
+		road = road.duplicate(true)
+		road.other_days = 0
+	var c := Campaign.fresh(number, road)
 	var played := []
 	while c.over == "" and played.size() < MISSIONS:
 		for one: Dictionary in c.lost + ([] if c.missing.is_empty() else [c.missing]):
@@ -98,7 +102,7 @@ func _campaign(way: String, number: int) -> Dictionary:
 		var tally := Tally.of(c.mission, _with_names(text, c), true)
 		if c.mission.over == "":
 			c.mission.give_up()
-		var it := {"id": c.at, "way": this, "rested": 1 if c.rests else 0, "men": c.came.size(), "wounded": c.team.filter(func(s: Soldier) -> bool: return s.name in c.came and s.is_wounded).size(), "turns": tally.m.turn}
+		var it := {"id": c.at, "way": this, "day": c.mission.day.id, "rested": 1 if c.rests else 0, "men": c.came.size(), "wounded": c.team.filter(func(s: Soldier) -> bool: return s.name in c.came and s.is_wounded).size(), "turns": tally.m.turn}
 		var page := c.close()
 		it.won = 1 if page.won else 0
 		it.lost = page.soldiers.filter(func(s: Dictionary) -> bool: return s.fate == "lost").size()
