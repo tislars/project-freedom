@@ -32,7 +32,7 @@ if c.mission.over != "": var page := c.close()   # then write again
 | `missing` | Who was left behind alive: a soldier with `name, type, mission`. Empty when nobody is. He is not in `roster()` or `lost`. `taken` counts how many there have been |
 | `echo` | What the last mission does to the one that comes next: `from, won, habit`. For the rules: show `briefing().echo`. Empty before the first, and in older saves |
 | `problem(names, which = -1)` | Why these can't go, to show beside *Start*: "At least 3", "One scout at most". "" when they can |
-| `roster(which = -1)` | Each soldier: `name, type, strength` he starts with, `full, wounded, missions, skill, about` (his gift and price, or ""), `learns`: the two skills he can choose from now (`id, name, text`), empty when he can't |
+| `roster(which = -1)` | Each soldier: `name, type, strength` he starts with, `full, wounded, missions, skill, about` (his gift and price, or ""), `learns`: the skills he can choose from now (`id, name, text`), empty when he can't |
 | `can_call()` | The types command can send now, empty when none. `replacements` is how many are left |
 | `lost` | Who is gone: `name, type, mission` |
 | `history` | What was played: `id, won, soldiers` (`name, fate`), `joined`, `held` (who was missing before it) and `found` (as in `close()`). `echo` is the one it was played under, and `diary` is for `diary()`. Older saves lack the last four. Don't show `setup.set`: that would tell which routes the enemy walks |

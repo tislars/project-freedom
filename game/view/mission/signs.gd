@@ -19,6 +19,7 @@ var hint_rect := Rect2()  ## Where that is drawn. Empty when it isn't in view, o
 var big := Rect2()  ## Where the large tag is, that no other may cover.
 var buttons: Array[Dictionary] = []  ## Actions that have no place in the bar: {"at": place in the picture, "text", "action"}
 var gaps: Array[Dictionary] = []  ## What was opened: {"at": place in the picture, "kind": "cut" or "unlock"}
+var clouds: Array[Dictionary] = []  ## Smoke: {"at": place in the picture, "text": how long it stays}
 var phone: Dictionary = {}  ## The telephone that calls the reinforcements: {"at": place in the picture, "cut"}
 var uses: Array[Dictionary] = []  ## What stands there and can be used: {"at": place in the picture, "kind": a symbol, "hex"}
 var seen: Array[Dictionary] = []  ## The parts of a path in their view, in the picture: {"way", "sees"}. Above everything, so that no wall hides them.
@@ -154,6 +155,8 @@ func obstacles() -> Array:
 		list.append([note.get("rect", Rect2()), 3.0])
 	for one in buttons:
 		list.append([one.get("rect", Rect2()), 6.0])
+	for cloud in clouds:
+		list.append([_cloud_rect(cloud), 3.0])
 	if not phone.is_empty():
 		list.append([Rect2(view.to_screen(phone.at), Vector2.ZERO).grow(22 * scale_now()), 2.0])
 	for one in uses:
@@ -189,6 +192,10 @@ func _draw() -> void:
 		pen.draw_circle(at, 17 * s, Paper.of("sheet"))
 		pen.draw_circle(at, 17 * s, Paper.of("ink"), false, 2.0)
 		Symbols.draw(pen, one.kind, at, 22 * s, Paper.of("ink"))
+	for cloud in clouds:
+		var rect := _cloud_rect(cloud)
+		Paper.sheet(pen, rect, Paper.of("sheet", 0.92), Paper.of("ink"), 2.0, false)
+		Symbols.write(pen, Vector2(rect.get_center().x, rect.end.y - 9 * Comfort.size()), cloud.text, Comfort.letters(24), Paper.of("ink"), Paper.bold, true)
 	for flag in flags:
 		_draw_flag(view.to_screen(flag.at), flag.post, s)
 	_place_notes()
@@ -282,6 +289,11 @@ func use_at(screen: Vector2) -> int:
 		if view.to_screen(one.at).distance_to(screen) < 30 * scale_now():
 			return one.hex
 	return -1
+
+
+func _cloud_rect(cloud: Dictionary) -> Rect2:
+	var size_ := Vector2(Symbols.wide(cloud.text, Comfort.letters(24)) + 18, 34 * Comfort.size())
+	return Rect2(view.to_screen(cloud.at) - size_ / 2, size_)
 
 
 ## A hole in a hedge or a wall, or a door that is open now: a small stamp with a way through.

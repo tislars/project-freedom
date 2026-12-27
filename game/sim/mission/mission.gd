@@ -26,6 +26,7 @@ var alarm: Alarm = null  ## What the enemy does together. Without it each group 
 var charges: Array[Dictionary] = []  ## That lie somewhere, see Works.
 var traps: Array[Dictionary] = []  ## Tripwires, see Skills: {"hex", "id"}, who laid it.
 var trails: Array[Dictionary] = []  ## Where yours walked, for the nose of a dog, see Nose.
+var smokes: Array[Dictionary] = []  ## Clouds, see Smoke: {"hex", "hexes", "till"}, all it covers, and the turn at whose end it is gone.
 var opening: Array[Dictionary] = []  ## What is being opened: {"hexes", "turn"}, the two hexes it lies between and when it is open.
 var changes: Array[Dictionary] = []  ## What was opened or broken, see Level.changed(). `level` is the place as it is now.
 var did: Dictionary = {}  ## How often yours did what, by action, and "lane_fires", "trap_fires" and "blast" for what went off. See Habits.
@@ -220,11 +221,13 @@ func too_near() -> PackedInt32Array:
 	return Job.near_known(self) if job.state == "done" and Job.gets_out(self) and over == "" else PackedInt32Array()
 
 
-## The red of an enemy you know: {"dark", "light"}, lists of hexes. Empty for one you don't know.
-func red(soldier: int) -> Dictionary:
+## The red of an enemy you know: {"dark", "light"}, lists of hexes. Empty for one you don't know. With `smoke` as it would be with a cloud on that hex.
+func red(soldier: int, smoke: int = -1) -> Dictionary:
 	var s := soldiers[soldier]
 	if s.side != Squad.THEIRS or s not in known(Squad.OURS):
 		return {"dark": PackedInt32Array(), "light": PackedInt32Array()}
+	if smoke >= 0:
+		return Smoke.with_one(self, smoke, Senses.red.bind(self, s))
 	return Senses.red(self, s)
 
 
@@ -326,6 +329,8 @@ func ahead(events: Array[Dictionary] = []) -> String:
 		return "Not now"
 	if alarm and alarm.is_on():
 		return "Alarm"
+	if not smokes.is_empty():
+		return "Your smoke won't last"
 	for e in events:
 		if e.kind not in ["side", "move", "turn", "lost", "report"]:
 			return "Something changed"
@@ -350,7 +355,7 @@ func ahead(events: Array[Dictionary] = []) -> String:
 
 ## Whether one soldier has another in view, from where they would stand. `but` is a tank that looks from where it doesn't stand yet.
 func sees(a: int, b: int, b_is_low: bool, but: Squad = null) -> bool:
-	return level.clear(a, b) and not Tank.blocks(self, a, b, but) and not (b_is_low and level.hides(b) and level.distance(a, b) > 1)
+	return level.clear(a, b) and not Tank.blocks(self, a, b, but) and not Smoke.blocks(self, a, b) and not (b_is_low and level.hides(b) and level.distance(a, b) > 1)
 
 
 ## Where a soldier can move to. Nobody can pass a hex where someone stands.
@@ -512,6 +517,7 @@ func end_turn() -> Array[Dictionary]:
 	if over == "":
 		Works.burn_down(self)
 		_check_end()
+		Smoke.lift(self)  # Before they look for the last time, as after any turn.
 	if over == "":
 		for s in _enemies():
 			Notice.follow(self, s)
@@ -556,7 +562,7 @@ func give_up() -> Array[Dictionary]:
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
 	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(),
-			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "trails": trails.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
+			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "trails": trails.duplicate(true), "smokes": smokes.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
 
@@ -583,6 +589,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.charges.assign(whole(d.charges))
 	m.traps.assign(whole(d.traps))
 	m.trails.assign(whole(d.get("trails", [])))  # Older saves have none.
+	m.smokes.assign(whole(d.get("smokes", [])))  # Older saves have none.
 	m.opening.assign(whole(d.opening))
 	m.did = whole(d.get("did", {}))  # Older saves have none.
 	for one: Dictionary in whole(d.changes):
