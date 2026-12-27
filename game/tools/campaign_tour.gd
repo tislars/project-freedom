@@ -112,6 +112,7 @@ func play_comfort() -> void:
 	it.campaign.missing = {}
 	it.campaign.team.append(Soldier.make("Moss", "rifleman"))
 	await _echo_fits("comfort-echo")
+	await _fork_fits("comfort-fork")
 	for what: String in SettingsPage.CHOICES:
 		Comfort.turn(what, false)
 	for one in it.campaign.team:
@@ -382,10 +383,71 @@ func _halden() -> void:
 	await hand.picture("echo-choose")
 	await press("Back")
 	await _echo_fits("echo-full")
+	await _fork()
 
 
 func _says(text: String) -> bool:
 	return start.find_children("*", "Label", true, false).any(func(one: Label) -> bool: return one.text == text and one.is_visible_in_tree())
+
+
+## Halden is won, so the road forks: a tap on the map or in the panel chooses.
+func _fork() -> void:
+	var it: CampaignScreen = start._screen
+	check(it.buttons.has("Two villages") and it.buttons.has("The gap"), "two ways to choose from")
+	await f.press(it.map.pin("sorrel"))
+	check(it.campaign.at == "sorrel" and CampaignSave.read().at == "sorrel" and _says(it.campaign.briefing().text), "a tap on the map chooses the gap, and it is saved")
+	await hand.picture("fork")
+	await press("Choose who goes")
+	check(it.choosing and _says("Break out with three"), "and that is where they go")
+	await press("Back")
+	await press("Two villages")
+	check(it.campaign.at == "ostrel" and CampaignSave.read().at == "ostrel", "a button in the panel changes it back")
+	await _fork_fits("fork-full")
+
+
+## The fullest page with a fork: an echo of two sentences, three who are wounded, and somebody held on one of the ways.
+func _fork_fits(name_: String) -> void:
+	var it: CampaignScreen = start._screen
+	var c := it.campaign
+	for from: String in ["halden", "orrin", "corvane", "keldrow"]:
+		it.campaign = Campaign.from_dict(c.to_dict(), Campaign.story.duplicate(true))
+		var ways := it.campaign.ways(from)
+		it.campaign.history.append({"id": from, "won": true, "setup": {}, "team": [], "came": [], "soldiers": [], "joined": ""})
+		it.campaign.echo = {"from": from, "won": true, "habit": ""}
+		var echoes: Dictionary = it.campaign.node(from).echo
+		for one: String in echoes:
+			echoes[one].text += "\n" + Habits.words(Habits.OLD_HAND)  # The longest habit.
+		it.campaign.missing = Soldier.make("Tully", "rifleman").to_dict().merged({"mission": from})
+		for i in 3:
+			it.campaign.team[i].is_wounded = true
+		for way: String in ways:
+			it.campaign.at = way
+			it.refresh()
+			await f.wait(0.2)
+			await hand.picture("%s-%s-%s" % [name_, from, way])
+			_fork_is_whole("%s to %s, all of it fits" % [from, way])
+			var team := it.campaign.team
+			it.campaign.team = [] as Array[Soldier]
+			for one in team:
+				it.campaign.team.append(Soldier.make(one.name, one.type))
+			it.refresh()
+			await f.wait(0.2)
+			_fork_is_whole("and when nobody is wounded")
+			var him := it.campaign.missing
+			it.campaign.missing = {}
+			it.refresh()
+			await f.wait(0.2)
+			_fork_is_whole("nor missing")
+			check(_says(it.campaign.briefing().text), "then the story is there too")
+			it.campaign.missing = him
+			it.campaign.team = team
+	it.campaign = c
+	it.refresh()
+
+
+func _fork_is_whole(what: String) -> void:
+	var it: CampaignScreen = start._screen
+	check(_says(it.campaign.briefing().echo[0]) and it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y and it._panel.get_global_rect().end.x <= it.size.x, "%s: %s above %s" % [what, it._panel.get_global_rect(), it._bottom.get_global_rect()])
 
 
 ## The fullest page there can be: two sentences of what the last mission changes, somebody held there, and three who are wounded.

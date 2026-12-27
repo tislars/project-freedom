@@ -1447,7 +1447,6 @@ A second player, who hadn't built it, played Ostrel, Sorrel, Corvane, Wendrel an
 
 **Consequences:** a body is never hidden for good any more. An old save with *Hide body* has *Pull in* instead. The saved mission is version 6, so one that was halfway begins again from its briefing. The simple commander uses no skills, so its numbers stay. In 53 written ways with a takedown, *Pull in* instead of each one gave the same result in 51. In two it was worse: at Ostrel the body then lies where a patrol passes, and at Brannock one more man noticed something. So where he will lie still matters. The way `wendrel_b_pull` is made for it: the man in the garden sees the clerk's place through the kitchen door, but not the corner beside it. With a takedown on the same turn he finds the body in the next, and the alarm sounds.
 
-
 ## ADR-084: What he lets slip
 
 **Status:** Proposed
@@ -1649,6 +1648,53 @@ What the written ways and that commander leave behind as a habit, 8 sets: quiet 
 
 **Consequences:** in the open each of yours must stand behind his man and out of sight of the other, so the two guards are about 8 hexes apart, or something is in between. Closer pairs in the open stay a puzzle. If it makes the quiet way easier without making it more interesting, limit it to once per mission. Nothing new is saved.
 
+## ADR-091: Choose your road
+
+**Status:** Proposed
+
+**Context:** three missions, and the soldiers who hide there, were only for who failed. A good player never saw them.
+
+**Decision:**
+- After a victory you choose between the two ways that were there already. After a failure you still take the harder one. No new missions, and every road stays seven missions long.
+- The road of before is proposed, so who only taps on plays the campaign as it was.
+- Nothing new is saved. The choice is `at`, and `history` says whether there is one. So an older save goes on, and who had just won may choose too.
+- A mission has a second set of words for who comes there after a victory, not a second version. At Keldrow the prisoners also have other names.
+- The line under each way says who hides there, because that is what you choose for. It never says where he is.
+- An echo belongs to the way it leads to. Where the old sentence fits both ways, both have it.
+
+**Measured,** 20 whole campaigns each with the same seeds, by the simple commander, always the first way or always the second:
+
+| | Won, first | Won, second | Men lost, first | Men lost, second |
+| --- | --- | --- | --- | --- |
+| Quiet | 85% | 80% | 5.8 | 4.7 |
+| Mixed | 70% | 65% | 7.2 | 7.2 |
+| Open | 50% | 30% | 8.9 | 9.4 |
+
+Chance alone makes about 10 points, so only for the open way the second road looks harder: Kestrane is won 53% of the times there. That is the price it should have.
+
+**Not tested:** whether anyone takes the harder way. The simple commander doesn't look for who hides there, so these numbers show the price of it and not the gain. **Drop it if** one road is chosen nearly every time.
+
+**Consequences:** *They learn* has nothing prepared at Sorrel, Keldrow and Kestrane, because you only came there after a failure. So who takes those ways after a victory meets no habit there. That makes them a little easier than they could be.
+
+## ADR-092: The campaign writes itself down
+
+**Status:** Proposed
+
+**Context:** after a mission only a roll of names was left. Idea 11: a page for each mission, because people talk about stories, not statistics.
+
+**Decision:**
+- `Diary` notes a few chosen moments from the events in `Mission._say()`, where everything about an enemy you don't know is already left out. So it can't tell more than you saw. No rule reads it.
+- It keeps what happened, not the sentences. `DiaryWords` makes those when you open the page, from `data/diary.json`. So better words also reach old pages. Which variant it is follows from the seed and the page.
+- What brought the alarm is a guess from what you saw: a sign, or else the first time in this turn or the one before that they saw someone, someone attacked or something blew up. Without any of these it says that nobody knows.
+- The ways are one hex for each turn, so a line can cross a wall that he walked round. All steps would be more true, but more to save and more of a tangle to look at.
+- The drawing is made of the level's own pictures, an eighth of their size, while the page is open already: at most two parts are read at a time, and what stays is one small picture, about 3 MB for the screen and as much in memory. It goes with the page. Extra small pictures in the game were the other way, but they have to be drawn again with every level.
+- One more button went over the limit of 100 draw calls on the fullest page (102). So the cards of the soldiers are now drawn together there, as in a mission: 61.
+- The houses have their names in the same file, and what you did in each mission too. A test says so when one is missing.
+
+**Not tested:** how long the drawing takes on the tablet, and whether anyone reads it after the second mission. If not, drop it, as the idea says.
+
+**Consequences:** a saved mission has one field more, `diary`, and an entry of the history too. Older saves can still be read, so `Mission.VERSION` stays. Such a mission is written down from where it goes on, and never claims that nobody saw you.
+
 ## ADR-094: Another six
 
 **Status:** Proposed
@@ -1678,21 +1724,3 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 **Drop it if** Lars always picks the same six.
 
 **Consequences:** a soldier saves his `quirk`. Older saves go on without. An action of one of yours has to be asked of the soldier, not of his type.
-## ADR-092: The campaign writes itself down
-
-**Status:** Proposed
-
-**Context:** after a mission only a roll of names was left. Idea 11: a page for each mission, because people talk about stories, not statistics.
-
-**Decision:**
-- `Diary` notes a few chosen moments from the events in `Mission._say()`, where everything about an enemy you don't know is already left out. So it can't tell more than you saw. No rule reads it.
-- It keeps what happened, not the sentences. `DiaryWords` makes those when you open the page, from `data/diary.json`. So better words also reach old pages. Which variant it is follows from the seed and the page.
-- What brought the alarm is a guess from what you saw: a sign, or else the first time in this turn or the one before that they saw someone, someone attacked or something blew up. Without any of these it says that nobody knows.
-- The ways are one hex for each turn, so a line can cross a wall that he walked round. All steps would be more true, but more to save and more of a tangle to look at.
-- The drawing is made of the level's own pictures, an eighth of their size, while the page is open already: at most two parts are read at a time, and what stays is one small picture, about 3 MB for the screen and as much in memory. It goes with the page. Extra small pictures in the game were the other way, but they have to be drawn again with every level.
-- One more button went over the limit of 100 draw calls on the fullest page (102). So the cards of the soldiers are now drawn together there, as in a mission: 61.
-- The houses have their names in the same file, and what you did in each mission too. A test says so when one is missing.
-
-**Not tested:** how long the drawing takes on the tablet, and whether anyone reads it after the second mission. If not, drop it, as the idea says.
-
-**Consequences:** a saved mission has one field more, `diary`, and an entry of the history too. Older saves can still be read, so `Mission.VERSION` stays. Such a mission is written down from where it goes on, and never claims that nobody saw you.
