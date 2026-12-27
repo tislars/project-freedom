@@ -60,6 +60,8 @@ They report every 4 turns. Six turns after an alarm two pairs come: the one with
 
 In the open ways the commander takes over after the fourth turn. Going in costs less than lying in wait in both sets. Who only fights loses about as many in the first set as at Brannock (1.6 against 1.4 men).
 
+**The medical chest** (ADR-098) stands at (26,10), the far end of the barn, with the reserve between it and the only door. `wendrel_find.txt` and `wendrel_b_find.txt` fetch it: first the reserve comes out and falls, then one man goes in, just before the lorries come. Each is won with this one seed, and costs one man in the first set and two in the second. No way that fetches it without a fight has been found.
+
 **By hand** (an agent, one game each, first set, from the west): quiet won in 9 turns with nobody lost, loud lost in 10 with all five, an ambush won in 12 with nobody lost. Only the ambush, played last and knowing where the reserve sleeps, used the fire lane behind the gate: it pinned the first man of the reserve before he fired. In the loud game the shooting began in the orchard, and the reserve went round.
 
 **Ambush, first set.** T3: Marek opens the wire. T5: Corin takes the yard patrol, Harker and Marek knock out the gunner and the clerk, and Brandt lays his lane behind the gate. The reserve walks into it and is pinned. T6: Vale storms the first of them. T7: Marek goes for the maps, and the others go back through the hole. T8: he leaves by the yard, out of their reach.
