@@ -82,7 +82,7 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 	elif from < 0:
 		from = s.hex
 	var result := {"problem": "", "tip": "", "from": from, "pace": s.pace, "path": PackedInt32Array([s.hex]),
-			"hidden": 0, "if_unseen": 0, "noise": [], "hears": [], "seen_by": [], "eyes": [], "watchers": [], "threats": []}
+			"hidden": 0, "if_unseen": 0, "noise": [], "hears": [], "seen_by": [], "notices": [], "eyes": [], "watchers": [], "threats": []}
 	if action == "move" or from != s.hex:
 		result.merge(move(m, s, from), true)
 		if result.problem != "":
@@ -108,6 +108,8 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 	for one: Dictionary in result.threats:
 		one.knows = 1 if _would_know(m, s, m.soldiers[one.id], action if attacks else "", target, from, result.eyes) else 0
 	_noises(m, s, action, target, result)
+	if result.problem == "" and action == "use":
+		result.notices = Use.notices(m, s, target)
 	if result.problem == "" and action in FELLS:
 		result.seen_by = m.foes(s).filter(func(other: Squad) -> bool: return other.id != target and not other.is_cold() and other.group.mark != "!" and Notice.sees_fall(m, other, m.soldiers[target])).map(func(other: Squad) -> int: return other.id)
 	return result
@@ -144,7 +146,7 @@ static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
 				found.near.append(last.id)  # He may have turned since.
 	if plan.get("hidden", 1 if m.is_hidden(s.id) else 0) == 0:
 		return found  # Then that is what you are told.
-	var warned: Array = plan.get("hears", []) + plan.get("eyes", []).map(func(eye: Dictionary) -> int: return eye.id)
+	var warned: Array = plan.get("hears", []) + plan.get("notices", []) + plan.get("eyes", []).map(func(eye: Dictionary) -> int: return eye.id)
 	for next in m.ghosts():
 		if next.id in warned:
 			continue  # It won't do what its ghost shows.

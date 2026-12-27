@@ -357,7 +357,10 @@ func show_things() -> void:
 	signs.uses = []
 	for hex in Use.things(mission):
 		var what := Use.what(mission, hex)
-		signs.uses.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(hex)), 230.0), "kind": what, "hex": hex})
+		signs.uses.append({"at": LevelProjection.to_picture(Vector2(mission.level.lamps.get(hex, mission.level.centre(hex))), 400.0 if what == "lamp" else 230.0), "kind": what, "hex": hex})
+	for hex: int in mission.level.dark_lamps:
+		signs.uses.append({"at": LevelProjection.to_picture(Vector2(mission.level.dark_lamps[hex]), 400.0), "kind": "lamp_out", "hex": hex})
+	map.show_light(mission.level.lit)
 	for one: Dictionary in mission.charges:
 		ink.things.append({"kind": "big" if one.job == 1 else "charge", "at": Vector2(mission.level.centre(one.hex))})
 	for one: Dictionary in mission.traps:
@@ -973,6 +976,8 @@ func _show_target(s: Squad) -> void:
 	var used: Array[String] = MissionWords.use(Use.what(mission, target), plan, ghost == NONE and not s.moved) if action == "use" else [] as Array[String]
 	if action == "use":
 		brings = used[1]
+		if used[0] == "Put out":
+			noise = used[3]
 	if plan.has("telephone"):
 		brings = MissionWords.cut_brings(mission, action)
 	var letter := brings.find("} ") + 2 if brings.begins_with("{") else 0
@@ -1257,7 +1262,7 @@ func _on_tap(ground: Vector2, picture: Vector2) -> void:
 			_tap_ground(thing)
 			return
 		_refresh()
-		bar.line = MissionWords.thing(Use.what(mission, thing))
+		bar.line = MissionWords.thing("lamp_out" if mission.level.dark_lamps.has(thing) else Use.what(mission, thing))
 		return
 	if who == NONE:
 		_tap_ground(hex)

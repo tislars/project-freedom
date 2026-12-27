@@ -32,6 +32,7 @@ const SHAPES := {
 	"use": [["area", -5, 1, -5, -9, -2, -9, -2, -1, 6, 1, 8, 4, 6, 11, -3, 11, -9, 4, -8, 2]],
 	# What stands on the map and can be used.
 	"bell": [["line", 0, -12, 0, -9], ["area", -10, 7, -7, 3, -6, -4, -3, -8, 3, -8, 6, -4, 7, 3, 10, 7], ["dot", 0, 9.5, 2.4]],
+	"lamp": [["dot", 0, 2, 5.5], ["line", 0, -11, 0, -7], ["line", -9, -7, -6.5, -4], ["line", 9, -7, 6.5, -4], ["line", -12, 3, -8.5, 3], ["line", 12, 3, 8.5, 3], ["line", -3.5, 10.5, 3.5, 10.5]],
 	# What it brings, and how someone is.
 	"pin": [["line", 0, -11, 0, 0], ["area", -7, -2, 7, -2, 0, 7], ["line", -10, 10, 10, 10]],
 	"out": [["line", -5, 6, -9, 3, -10, -3, -7, -9, 0, -11.5, 7, -9, 10, -3, 9, 3, 5, 6, 5, 11, -5, 11, -5, 6], ["dot", -4, -2, 2.6], ["dot", 4, -2, 2.6], ["line", 0, 7, 0, 11]],
@@ -68,8 +69,8 @@ static func draw(on: Ink, name: String, at: Vector2, size: float, colour: Color)
 			if name == "silent":
 				on.draw_line(at + Vector2(-0.45, 0.45) * size, at + Vector2(0.45, -0.45) * size, colour, maxf(2.0, size * 0.11))
 			return
-		"phone_cut":
-			draw(on, "phone", at, size, colour)
+		"phone_cut", "lamp_out":
+			draw(on, name.get_slice("_", 0), at, size, colour)
 			for wide_: float in [0.3, 0.11]:  # On a rim of paper, or it is lost in the black.
 				on.draw_line(at + Vector2(-0.5, 0.5) * size, at + Vector2(0.5, -0.5) * size, Paper.of("sheet") if wide_ > 0.2 else colour, maxf(2.0, size * wide_))
 			return

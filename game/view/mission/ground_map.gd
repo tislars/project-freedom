@@ -12,11 +12,15 @@ var _cells: Array[PackedInt32Array] = []  ## The pixels of each hex, never those
 var _bytes: Array[PackedByteArray] = [PackedByteArray(), PackedByteArray(), PackedByteArray(), PackedByteArray()]
 var _textures: Array[ImageTexture] = []
 var _shown: Array = [{}, {}, {}, {}]
+var _lit: PackedInt32Array = []  ## Where light falls now.
+var _unlit: PackedInt32Array = []  ## Where it did in the picture, and doesn't any more.
+var _unseen: PackedInt32Array = []
 var _sheet := ShaderMaterial.new()
 
 
 func _init(level: Level, view: LevelView, level_data: Dictionary) -> void:
 	_level = level
+	_lit = level.lit
 	var size := Vector2(Level.EDGE + Level.WIDE * level.cols, 2 * Level.EDGE + Level.DOWN * (level.rows - 1))
 	_wide = ceili(size.x / CELL)
 	_high = ceili(size.y / CELL)
@@ -91,14 +95,33 @@ func show_marks(areas: Dictionary) -> void:
 	var touching: PackedInt32Array = all.get("touching", PackedInt32Array())
 	all.erase("touching")
 	_show(3, {"touching": touching} if not touching.is_empty() else {}, ["touching"])
-	if not _level.lit.is_empty():
-		all.lit = _level.lit
+	if not _lit.is_empty():
+		all.lit = _lit
 	_show(1, all, ["places", "shown", "lies", "lit"])
 
 
 ## The part of a room that nobody of yours sees, while one of them looks in or is about to.
 func show_unseen(hexes: PackedInt32Array) -> void:
-	_show(2, {"unseen": hexes} if not hexes.is_empty() else {}, ["unseen"])
+	_unseen = hexes
+	var all := {}
+	if not hexes.is_empty():
+		all.unseen = hexes
+	if not _unlit.is_empty():
+		all.unlit = _unlit
+	_show(2, all, ["unseen", "unlit"])
+
+
+## Where light falls after a lamp was put out or lit again. What burns in the picture itself is darkened.
+func show_light(lit: PackedInt32Array) -> void:
+	if lit == _lit:
+		return
+	_lit = lit
+	_unlit = PackedInt32Array(Array(_level.lit).filter(func(hex: int) -> bool: return hex not in lit))
+	var marks: Dictionary = _shown[1].duplicate()
+	marks.erase("lit")
+	marks.touching = _shown[3].get("touching", PackedInt32Array())
+	show_marks(marks)
+	show_unseen(_unseen)
 
 
 ## What is painted now, for the tour.

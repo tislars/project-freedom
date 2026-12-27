@@ -1660,6 +1660,8 @@ What the written ways and that commander leave behind as a habit, 8 sets: quiet 
 - **The bell** is a stone for half the village: noise 2, but 15 hexes far. 14 doesn't reach the guard on the bridge. What a stone does it does too: a **?** each, an old hand only turns, and it ends a search. Once per mission, and not once they all fight.
 - **Who rang may still move,** if he hasn't yet. They all come to his hex, so otherwise ringing would be giving him up. It is the only action with a move after it.
 - The preview tells who of those you know hears it, and no more (ADR-006).
+- **A lamp** at night can be put out, which overturns *lamps can't be put out*. It is silent. Whoever looks at it from within 8 hexes, now or later, gets a **?**, comes, and lights it again in a turn of his own. An old hand only turns. The light of a window stays on.
+- That a lamp burns again is told even when nobody sees who lit it: the light on the ground is always drawn, and it can be seen from afar.
 
 **Measured** at Halden, both sets, on turns 4, 6, 7 and 9, with none of yours in the way:
 
@@ -1673,6 +1675,16 @@ What the written ways and that commander leave behind as a habit, 8 sets: quiet 
 - One written way, `halden_bell`: won 40 of 40, 1 of those with two men lost, in 12 turns and with the alarm. The quiet way there takes 7 turns and loses nobody. The same way without ringing was not won in any of 5 seeds, and with a stone from the same church in 1 of 5, with two men lost.
 - So it is stronger than a stone, but it makes no way shorter that we know. It didn't simply replace the stone: that one works from 8 hexes away and any time, and brings one or two.
 
-**Not measured:** the simple commander doesn't use it, so nothing says how a campaign changes. Nobody has played it.
+**Measured** for the lamps, the 13 of Sorrel, Corvane and Kestrane, in both sets:
 
-**Consequences:** a level with a church can have a `bell`. If ringing turns out to be the answer every time, take the move after it away first.
+- It is a small thing. One lamp less takes 0 to 11% off the red of all enemies together.
+- Someone alone who stays unseen can already reach nearly the whole map in 8 turns. With a lamp out from the start that is 0 to 21 hexes more, of about 850, and never the objective sooner or for the first time.
+- Mostly 0 to 3 men look at a lamp in a turn. Some are never missed.
+- One written way, `sorrel_lamp`: won 40 of 40 in 8 turns, nobody lost or seen. But the same way with the lamp left on was won as well, 5 of 5. A stone thrown instead lost 5 of 5, because it turns the guard round.
+- So no way that we know needs a lamp. What it gives is a way to do it: a silent lure, and a dark place where you want one.
+
+**Not done: fuel drums** that a shot sets off, the third thing of the idea. As the barrels stand now, in the ten missions with both sets, 15 of 60 times a barrel has an enemy within the blast of a charge in at least half of the first ten turns, and 6 times close to it. So most would be a bang for nothing. To be worth a shot they need places of their own on each map, their own picture whole and blown up, and a shot at the ground, which no soldier has now. That is a feature by itself.
+
+**Not measured:** the simple commander doesn't use either, so nothing says how a campaign changes. Nobody has played it.
+
+**Consequences:** a level with a church can have a `bell`. If ringing turns out to be the answer every time, take the move after it away first. If the lamps turn out to be never worth a turn, take them out again: they are one commit.

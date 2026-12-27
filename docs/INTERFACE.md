@@ -36,7 +36,7 @@ The level is larger than the screen.
 - **Together.** While a silent blow is shown, an enemy that a friend could strike in the same moment has a tag *Together*, with the name of that friend. A tap on it shows both, and a second tap on either of them, or on the large tag, does both. His portrait, or a tap elsewhere, takes it back. If he sees his friend fall, the line says: *"The rifleman sees him fall, and will know. Tap him too: Harker strikes at the same moment."* Not while he still has to go there first.
 - ***Pull in*** shows the body, pale, on the hex where it will lie, and the line of text says so.
 - **A stone or a grenade goes to any hex in range** that he can throw to. Hexes are darker where a *known* enemy hears it or is hit. Elsewhere the bar says *"Nobody you know hears it"*. So the marks never give away an enemy you don't know. A stone on a hex next to him is a *Knock*.
-- **Use** is in the bar only for who stands next to something that works for him, with the symbol of that thing. The large tag has its own word: *Ring*. Who rang the bell stays chosen, with the blue ground where he can still go, and his portrait keeps its boot.
+- **Use** is in the bar only for who stands next to something that works for him, with the symbol of that thing. The large tag has its own word: *Ring*, or *Put out*. For a lamp it says how many of those you know look at it. Who rang the bell stays chosen, with the blue ground where he can still go, and his portrait keeps its boot.
 - **The old hand** has a long coat and a wide hat. A tap says *"The old hand won't leave his post, whatever he hears."*
 - **The tank** is always on the map, with its route's next place as a ghost. A tap on any part of it says what it does, and *Armoured* why a shot can't hurt it. It has no strength bar: it is whole, or it burns.
 - **Trying places is planning.** Tap five places and see where 45% becomes 75% or 100%. This replaces the forecast.
@@ -101,7 +101,7 @@ The level is larger than the screen.
 | **?** and **!** | Hand-drawn above the head, never covered |
 | A man who knows something | A small red speech balloon beside his strength. A tap says from how near a scout must observe him. What he let slip stays on the map as a name on a board: *Reserve*, *Machine gunner* |
 | The telephone | A red telephone in a round above its pole. Struck out once it is dead. A tap says what it does |
-| Something he can use | Its symbol in a small round above it: a bell. Gone once it can't be used any more. A tap says what it does, also from afar |
+| Something he can use | Its symbol in a small round above it: a bell, or a lamp with rays. A bell that has rung has none, a lamp that is out has one with a stroke through it. A tap says what it does, also from afar |
 | Where they think you are | One pale flag |
 | Too near them to slip away | Inside one red line, only when the job is done and it is an alarm |
 | Who slips away, and who doesn't | The sign of *Leave* beside his strength, struck through when someone is too near |

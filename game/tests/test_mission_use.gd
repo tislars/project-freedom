@@ -126,3 +126,115 @@ func test_who_rang_may_still_go() -> void:
 	same(m.reach(s.id).hexes.size(), 0, "and not after anything else")
 	m.end_turn()
 	yes(m.reach(s.id).has(m.level.at(16, 6)), "a turn later as always")
+
+
+# The lamps
+
+
+## A lamp at (6,5) in the dark, one of yours beside it and nobody else.
+static func night(time: String = "night") -> Mission:
+	var m := Mission.on(Level.from_data({"name": "Test", "cols": 30, "rows": 14, "time": time, "things": [{"kind": "lamp", "x": 1120, "y": 775}]}), 1)
+	ours(m, "rifleman", 5, 5)
+	return m
+
+
+static func lamp_of(m: Mission) -> int:
+	return m.level.at(6, 5)
+
+
+func test_a_lamp_can_be_put_out() -> void:
+	var m := night()
+	var level := m.level
+	same(Array(m.places(0, "use")), [lamp_of(m)], "the lamp beside him")
+	yes(not level.is_dark(level.at(5, 5)), "he stands in its light")
+	var shown := m.preview(0, "use", lamp_of(m))
+	same([shown.problem, shown.noise, shown.notices], ["", [], []], "silent, and nobody looks at it")
+	same(kinds(m.act(0, "use", lamp_of(m))).slice(0, 2), ["lamp", "opened"], "he puts it out")
+	yes(m.level.is_dark(level.at(5, 5)) and m.level.lit.is_empty(), "and it is dark there")
+	yes(not level.is_dark(level.at(5, 5)), "the level itself is as it was")
+	yes(not m.soldiers[0].exposed and m.reach(0).hexes.is_empty(), "it doesn't give him away, and he is done")
+	yes(again(m, level).level.is_dark(level.at(5, 5)), "also after loading")
+	m.end_turn()
+	yes(not has(m, m.soldiers[0], "use"), "it can't be put out twice")
+	yes(not has(night("day"), night("day").soldiers[0], "use"), "and by day it doesn't burn")
+
+
+func test_who_looks_at_a_lamp_goes_to_light_it_again() -> void:
+	var m := night()
+	var guard := theirs(m, 13, 5, 3)
+	var away := theirs(m, 13, 9, 0)
+	var far := theirs(m, 16, 5, 3)
+	var old := theirs(m, 6, 12, 4)
+	old.stays = true
+	m.look_round()
+	same(m.preview(0, "use", lamp_of(m)).notices, [guard.id, old.id], "7 and 7 hexes away, and looking at it")
+	m.act(0, "use", lamp_of(m))
+	same([guard.group.mark, away.group.mark, far.group.mark, old.group.mark], ["?", "", "", "?"], "not who looks away, nor from 10 hexes")
+	same([guard.errand, old.errand], ["go", ""], "an old hand only looks")
+	m.soldiers[0].hex = m.level.at(0, 0)
+	m.end_turn()
+	yes(m.level.distance(guard.hex, lamp_of(m)) <= 1 and m.level.is_dark(lamp_of(m)), "he is there, and stands in the dark")
+	var level := m.level
+	var events := m.end_turn()
+	yes("lit" in kinds(events) and not m.level.is_dark(lamp_of(m)), "a turn later it burns again")
+	yes(m.level.distance(guard.hex, lamp_of(m)) <= 1, "that took his turn")
+	m.end_turn()
+	same([guard.group.mark, guard.hex], ["", guard.post], "and then he goes back")
+	yes(guard.group.dark.is_empty(), "he forgets about it")
+
+
+func test_a_patrol_finds_the_dark_lamp_later_and_only_once() -> void:
+	var m := night()
+	var guard := theirs(m, 13, 5, 0)
+	m.act(0, "use", lamp_of(m))
+	m.soldiers[0].hex = m.level.at(0, 0)
+	m.end_turn()
+	same(guard.group.mark, "", "he looks the other way")
+	guard.facing = 3
+	guard.post_facing = 3
+	m.end_turn()
+	same(guard.group.mark, "?", "now he looks at it")
+	guard.stays = true
+	guard.errand = ""
+	m.end_turn()
+	m.end_turn()
+	same(guard.group.mark, "", "and doesn't wonder about the same lamp again")
+
+
+func test_whoever_is_taken_at_the_lamp_leaves_it_dark() -> void:
+	var m := night()
+	var guard := theirs(m, 13, 5, 3)
+	m.act(0, "use", lamp_of(m))
+	m.soldiers[0].hex = m.level.at(0, 0)
+	m.end_turn()
+	guard.cold = m.turn + 2
+	m.end_turn()
+	yes(m.level.is_dark(lamp_of(m)), "nobody to light it")
+
+
+func test_nobody_lights_a_lamp_once_he_knows() -> void:
+	var m := night()
+	var guard := theirs(m, 7, 5, 3)
+	m.act(0, "use", lamp_of(m))
+	guard.group.mark = "!"
+	m.end_turn()
+	yes(m.level.is_dark(lamp_of(m)), "he has something better to do")
+
+
+func test_the_preview_of_a_lamp_only_tells_of_who_you_know() -> void:
+	var data := {"name": "Test", "cols": 30, "rows": 14, "time": "night", "things": [{"kind": "lamp", "x": 1120, "y": 775}], "lines": [{"kind": "wall", "points": [[1040, 560], [1040, 735]]}]}
+	var m := Mission.on(Level.from_data(data), 1)
+	ours(m, "rifleman", 5, 5)
+	var guard := theirs(m, 9, 1, 2)
+	m.look_round()
+	same([guard.spotted, m.preview(0, "use", lamp_of(m)).notices], [false, []], "a wall hides him, and the preview is silent")
+	m.act(0, "use", lamp_of(m))
+	same(guard.group.mark, "?", "he does see it")
+
+
+func test_a_group_that_misses_a_lamp_is_saved() -> void:
+	var m := night()
+	var guard := theirs(m, 13, 5, 3)
+	m.act(0, "use", lamp_of(m))
+	var saved := again(m, Level.from_data({"name": "Test", "cols": 30, "rows": 14, "time": "night", "things": [{"kind": "lamp", "x": 1120, "y": 775}]}))
+	same([saved.soldiers[1].group.dark, saved.level.lamps.size()], [guard.group.dark, 0], "what he knows is out")

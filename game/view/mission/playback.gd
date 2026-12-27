@@ -173,7 +173,7 @@ func _guess(step: Array) -> float:
 			return 1.1
 		"bell":
 			return 1.0
-		"work", "charge", "trap", "fuse", "open", "observe", "knife", "job", "wave", "alarm", "blast":
+		"work", "lamp", "lit", "charge", "trap", "fuse", "open", "observe", "knife", "job", "wave", "alarm", "blast":
 			return 0.7
 		"sign", "ready", "opened", "freed", "learned", "slipped", "call", "report", "home", "too_near", "go", "climb", "cut_down", "trap_fires":
 			return 0.45
@@ -435,6 +435,8 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			await _handwork(e, who)
 		"bell":
 			await _bell(e, who)
+		"lamp", "lit":
+			await _lamp(e, who)
 		"climb":
 			said.emit("%s climbs over" % screen.called(e.id, true))
 			who.turn(e.facing)
@@ -582,6 +584,19 @@ func _bell(e: Dictionary, who: SoldierView) -> void:
 	who.take(screen.rest_pose(e.id))
 
 
+## One of yours puts a lamp out, or one of theirs lights it again.
+func _lamp(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.from), _at(e.at)])
+	said.emit("%s %s" % [screen.called(e.id, true), "puts out the lamp" if e.kind == "lamp" else "lights the lamp again"])
+	who.turn(e.facing)
+	who.take("work")
+	sound.make("bolt", 1.3)
+	await pause(0.4)
+	screen.show_things()
+	await pause(0.2)
+	who.take(screen.rest_pose(e.id))
+
+
 func _patch(e: Dictionary, who: SoldierView) -> void:
 	await _go_to([_at(e.at)])
 	said.emit("%s patches up %s" % [screen.called(e.id, true), screen.called(e.target)])
@@ -614,7 +629,7 @@ func _cut_down(e: Dictionary, who: SoldierView) -> void:
 
 func _opened(e: Dictionary) -> void:
 	screen.show_things()
-	if e.what.kind in ["blast", "gone", "bell"]:
+	if e.what.kind in ["blast", "gone", "bell", "lamp_out", "lamp_lit"]:
 		return
 	var at := Vector2(e.what.x, e.what.y)
 	await _go_to([at])

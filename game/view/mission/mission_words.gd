@@ -103,11 +103,19 @@ static func lamp(now: Dictionary) -> Array[String]:
 
 ## What stands there and can be used, when it is tapped. `what` is as in Use.what().
 static func thing(what: String) -> String:
+	if what == "lamp":
+		return "A lamp. Someone next to it can put it out. Who looks at it then comes to light it again."
+	if what == "lamp_out":
+		return "This lamp is out. Any of them who looks this way comes to light it again."
 	return "The church bell. Someone next to the rope can ring it once, and all within %d hexes come to look." % SquadType.number("use", "reach_bell")
 
 
-## Using it: its name on the large tag, what that brings, and the line below. `goes` is whether he can still leave afterwards.
+## Using it: its name on the large tag, what that brings, the line below, and for a lamp what takes the place of its noise. `goes` is whether he can still leave afterwards.
 static func use(what: String, plan: Dictionary, goes: bool) -> Array[String]:
+	if what == "lamp":
+		var many: int = plan.notices.size()
+		return ["Put out", "dark here, until someone lights it again", ("Nobody you know looks at it. " if many == 0 else "%s and comes to light it. " % ("One of them misses it" if many == 1 else "%d of them miss it" % many)).replace("them miss it and comes", "them miss it and come") + "Tap again to put it out.",
+				"{silent} Silent, " + ("nobody you know looks" if many == 0 else "but %d will see it" % many)]
 	return ["Ring", "who hears it comes here to look", ("Nobody you know hears it. " if plan.hears.is_empty() else "They come here to look. ") + ("He can still go after it. Tap again to ring." if goes else "He has moved, so he can't get away. Tap again to ring.")]
 
 
