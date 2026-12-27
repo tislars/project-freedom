@@ -1,13 +1,20 @@
-# The way for who won't wait: a stone holds the dog for a turn, and Corin comes up behind its handler.
+# The way for who wants the dog gone: a stone holds it for a turn, and Harker comes up behind its handler.
 mission keldrow
 seed 1
 set 0
 turn 1
   Corin creep 6,22
+  Harker creep 6,20
 turn 2
-  Corin creep 8,23
-  ask Corin move 9,23
-  ask Corin distract 10,25
-  ask Corin distract 14,25
+  Corin creep 8,23 ; observe Pit
+  Harker creep 7,22
 turn 3
-  ask Corin
+turn 4
+turn 5
+turn 6
+turn 7
+turn 8
+  ask Harker
+  ask Corin distract 14,24
+  Corin distract 14,24
+  ask Harker

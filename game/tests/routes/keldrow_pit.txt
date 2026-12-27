@@ -10,19 +10,24 @@ turn 2
 turn 3
   Corin sneak 24,26
 turn 4
-turn 5
   Corin sneak 19,26
-turn 6
+turn 5
   Corin sneak 15,23
+turn 6
+  Corin sneak 15,20
 turn 7
-  Corin sneak 15,20 ; takedown Door
 turn 8
-  Corin sneak 14,19
 turn 9
+turn 10
+turn 11
+  Corin takedown Door
+turn 12
+  Corin sneak 14,19
+turn 13
   Corin sneak 15,20
   Merrick sneak 14,20
   Tess sneak 13,20
-turn 10
+turn 14
 expect won
 expect losses 0
 expect Pit unaware
