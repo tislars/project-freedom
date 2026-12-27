@@ -168,7 +168,17 @@ Your units have no overwatch: waiting for the enemy to walk into a shot is what 
 | --- | --- |
 | **Rifleman** | *When* is he alone and looking away? |
 | **Machine gunner**, can suppress | His front is closed. Go round, or pin it first |
+| **Officer** (at the ferry, the farm and Brannock) | Is he *worth* the detour? Without him nobody sends the reserve |
 | **Tank** (one, at Brannock) | *Where* will it be? Go past behind it, or blow it up |
+
+**The officer.** A peaked cap, a short coat and a pistol, so you know him from afar. He is as strong as a rifleman, shoots up to 6 hexes, and walks a round where a friend sees him most of the time.
+
+- **While he stands, he sends the reserve:** to a sign, to where you are in the alarm, and through the houses.
+- **Without him it stays at its post.** Who was on his way goes back, also in the alarm. The alarm still sounds, and the reinforcements still come. But the pair that would look for you only goes to its place.
+- They still are soldiers. Who of the reserve hears or sees something himself goes to look at that, calls, and shoots at who he sees.
+- **Out cold he sends nobody** either, until he wakes.
+- He is missed like anyone: one sign. So taking him is a trade, never the job. A mission without an officer is as always.
+- The lamp says *No officer, no reserve*, but only when you know it.
 
 **The tank.** You hear it, so you always see where it is and where it drives. Its engine drowns noise 1 and 2 within 5 hexes, for everyone.
 

@@ -745,6 +745,7 @@ func _fall(s: Squad) -> void:
 	if s.side == Squad.THEIRS:
 		_say({"kind": "out", "id": s.id, "at": s.hex})
 		Notice.miss(self, s)
+		Alarm.lose(self, s)
 	elif s.fallen:
 		_lose(s)
 	else:
