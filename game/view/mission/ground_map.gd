@@ -133,6 +133,7 @@ func _show(layer: int, areas: Dictionary, names: Array) -> void:
 	if areas == _shown[layer]:
 		return
 	_shown[layer] = areas.duplicate(true)
+	visible = _shown.any(func(one: Dictionary) -> bool: return one.values().any(func(hexes: PackedInt32Array) -> bool: return not hexes.is_empty()))  # The sheet lies over the whole level, also when it is empty.
 	var bytes := _bytes[layer]
 	bytes.fill(0)
 	for channel in names.size():
