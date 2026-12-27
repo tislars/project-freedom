@@ -201,6 +201,7 @@ static func spring(m: Mission, s: Squad) -> bool:
 	for trap in m.traps:
 		if s.side == Squad.THEIRS and m.level.distance(trap.hex, s.hex) <= Tank.wide(s):
 			m.traps.erase(trap)
+			m._did(m.soldiers[trap.id], "trap_fires")
 			m._say({"kind": "trap_fires", "at": trap.hex})
 			for other in Plans.blast(m, trap.hex, SquadType.number("grenades", "blast")):
 				m._hurt(other, SquadType.number("trap", "damage"))

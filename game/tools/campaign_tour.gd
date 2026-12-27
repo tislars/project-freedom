@@ -349,7 +349,7 @@ func _echo_fits(name_: String) -> void:
 	it.campaign.at = "kestrane"
 	it.campaign.echo = {"from": "corvane", "won": false, "habit": ""}
 	var echo: Dictionary = it.campaign.node("corvane").echo.failed
-	echo.text += "\nThey walk in pairs now, so nobody is alone."  # As long as a habit can be.
+	echo.text += "\n" + Habits.words(Habits.OLD_HAND)  # The longest habit.
 	it.campaign.missing = Soldier.make("Tully", "rifleman").to_dict().merged({"mission": "corvane"})
 	for i in 3:
 		it.campaign.team[i].is_wounded = true

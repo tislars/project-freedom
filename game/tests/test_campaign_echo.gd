@@ -243,13 +243,28 @@ func test_a_habit_is_told_when_every_set_has_something_for_it() -> void:
 	for habit: String in ["", Habits.PAIRS, Habits.OLD_HAND, Habits.SOONER, Habits.LOOKS, "nonsense"]:
 		for id: String in ["halden", "ostrel", "orrin", "corvane", "wendrel"]:
 			var c := after(id, true, habit)
-			var works := habit != "" and range(Setup.sets(c.at)).all(func(i: int) -> bool: return Habits.adapt(Setup.fill(Setup.read(c.at), 1, {"set": i}), habit))
+			var works: bool = habit != "" and not (habit == Habits.SOONER and c.node(id).echo.won.has("late")) and range(Setup.sets(c.at)).all(func(i: int) -> bool: return Habits.adapt(Setup.fill(Setup.read(c.at), 1, {"set": i}), habit))
 			var said: Array[String] = [c.node(id).echo.won.text]
 			if works and Habits.words(habit) != "":
 				said.append(Habits.words(habit))
 			same([c.briefing().echo, c._habit(-1)], [said, habit if works else ""], "%s after %s" % [habit, id])
 			same(back(c).echo.habit, habit, "saved")
 			same(c.begin(Array(c.briefing().proposed)), "", "and it begins")
+
+
+## Later because of what you did, and sooner because of how: that would cancel out, and the page would say both.
+func test_an_opening_is_not_taken_back() -> void:
+	var c := after("halden", true, Habits.SOONER)
+	begin(c)
+	same(c.mission.alarm.early, -1, "the bridge counts")
+	c = after("ostrel", true, Habits.SOONER)
+	begin(c)
+	same(c.mission.alarm.early, 1, "at Orrin they are ready")
+
+
+func test_the_mill_teaches_them_nothing() -> void:
+	for habit: String in [Habits.PAIRS, Habits.OLD_HAND, Habits.SOONER, Habits.LOOKS]:
+		same(after("millbrook", true, habit).briefing().echo, [] as Array[String], habit)
 
 
 ## The written quiet ways, under every echo that can come before them.

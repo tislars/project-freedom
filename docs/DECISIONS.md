@@ -1580,6 +1580,57 @@ A test plays every written quiet way under each echo that can come before it: al
 
 **Consequences:** the campaign saves one thing more, `echo`, and an older save goes on without it. If a soldier of yours is held at Kestrane after a failure, there are three old hands in the second set: the two of the set and his guard.
 
+## ADR-089: They learn, one thing at a time
+
+**Status:** Proposed
+
+**Context:** the enemy should prepare for the way you work, so that you don't play every mission the same. *His file on you* (ADR-057) tried that in the old game and failed: it needed several battles to learn, and had hardly any effect that you could see. The idea comes from Metal Gear Solid V.
+
+**Decision:**
+- One mission is enough to learn from, and what they learn holds for one mission. ADR-057 needed marks from five battles.
+- One change, that you are told before you go and can find on the map. ADR-057 changed the guesses of the AI, and nobody sees those.
+- Only after a victory. Who failed has it hard enough, and is on another road.
+- The changes are placed by hand in the mission data, for both sets of the five missions you reach by winning: Ostrel, Orrin, Corvane, Wendrel and Brannock. No rule of the enemy is new: a pair, an old hand, looking round and early reinforcements existed already.
+- **Pairs are a trade.** No man is added. A guard leaves his post, so one place is watched better and another is open. In a pair one looks back at times, otherwise the knife just takes the one behind and then the other.
+- `Mission` only counts what was done. `Habits` makes a habit of it. Two men, two stones and five attacks weigh the same, because a fight always has more shots than a quiet way has knives.
+
+| | Pairs | Old hand | Looks round |
+| --- | --- | --- | --- |
+| Ostrel 1 | The clerk leaves the inn and joins the garden patrol | The clerk | The machine gunner |
+| Ostrel 2 | The clerk leaves the school and joins the garden patrol | The clerk | The machine gunner |
+| Orrin 1 | The jailer leaves the boathouse and joins the bank patrol | The jailer | The gunner at the landing |
+| Orrin 2 | The man at the net shed joins the yard patrol | The man at the net shed | The same |
+| Corvane 1 | The man in the store shed joins the patrol at the wire | The man at the shells | The man in the corner |
+| Corvane 2 | The man in the store shed joins the yard patrol | The man in the store shed | The same |
+| Wendrel 1 and 2 | The man in the garden joins the orchard patrol | The man in the garden | The gunner in the stable, or in the yard |
+| Brannock 1 | The man on the track joins the patrol at the wire | A man of the crew | The gunner in the nest |
+| Brannock 2 | The man at the post joins the terrace patrol | The man at the post | A man of the crew |
+
+**Measured,** the simple commander alone, all ten sets, 10 games each (Orrin 1 with pairs: 20):
+
+| | Won | Men lost | Most extra in one set |
+| --- | --- | --- | --- |
+| No habit | 100% | 0.98 | |
+| Pairs | 98% | 0.81 | +0.7 (Ostrel 1) |
+| Sooner | 97% | 1.33 | +0.8 (Wendrel 1) |
+| Old hand | 100% | 0.98 | 0 |
+| Looks round | 100% | 0.98 | 0 |
+
+Again with 30 games where it cost most: pairs +0.3 at Ostrel 1 and +0.3 at Orrin 1, sooner +0.8 at Wendrel 1 and +0.5 at Wendrel 2. At Orrin 1 the man at the net shed first joined a patrol. That cost two men more and only 30% was won, so now it is the jailer.
+
+What the written ways and that commander leave behind as a habit, 8 sets: quiet gives *pairs* or nothing, open and fighting nearly always *sooner*, ambush either.
+
+**A way is left.** For each set and each habit a test plays a quiet way that nobody notices, or the written one.
+
+**Not tested:**
+- An old hand and a guard who looks round cost the commander nothing, because he starts the alarm in turn 1 and throws no stones. What they cost a quiet player isn't measured.
+- With pairs the written ambushes at Ostrel 1, Orrin 2 and Wendrel 1 fall apart, because they count on a lone man: 60% won at Orrin 2, none at Wendrel 1, and two men more lost at Ostrel 1 (10 games each). A script can't change its plan. A person can, but no new ambush was written to prove it.
+- With pairs some places are easier for who touches nobody, such as the inn at Ostrel.
+- The guard of a missing soldier is an old hand of his own. With him there can be three at Corvane 2 and Wendrel 2.
+- Whether people notice, and play differently because of it. That is the question for Lars. **Drop it if** they repeat their approach and don't see a difference.
+
+**Consequences:** a new set for one of these missions needs its own `learned`, a test says so. The count is saved with the mission (`Mission.VERSION` 7), so one from before begins again from its briefing.
+
 ## ADR-090: Together
 
 **Status:** Proposed

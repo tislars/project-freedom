@@ -3,6 +3,7 @@ extends SceneTree
 ## Arguments: map, way, how many, first seed. A map is a mission, with "_b" for the second set of routes, or "campaign".
 ## Ways: "quiet", "ambush", "open" and "wait" play tests/routes/<map>_<way>.txt and let the commander finish it, "fight" is the commander alone, "camp" lets him lie in wait until he is found and then fight, "lie" lets him shoot from where he lies for the first turns. "mixed", only for a campaign, draws one of the first three for each mission.
 ## RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded.
+## HABIT=pairs starts every mission as after that habit (Habits), and says so when it has nothing prepared for it.
 ## TUNE changes numbers of data/units.json for this run only, as in TUNE="senses.noise.2=6 types.enemy_rifleman.damage.1=4".
 
 const FOLDER := "res://tests/routes/"
@@ -50,15 +51,22 @@ func _mission(map: String, way: String, number: int) -> Dictionary:
 	var choice := {"set": set_number}
 	if _head(text, "start") != "":
 		choice.start = _head(text, "start")
-	var m := Mission.start(mission, number, choice)
-	if _number("RESTED") > 0 and m.alarm:
-		m.alarm = Alarm.from_data(Setup.fill(Setup.read(mission), number, choice).alarm.merged(Campaign.story.rest, true), m.level)
+	var data := Setup.fill(Setup.read(mission), number, choice)
+	if _number("RESTED") > 0 and data.has("alarm"):
+		data.alarm.merge(Campaign.story.rest, true)
+	var habit := OS.get_environment("HABIT")
+	if habit != "" and not Habits.adapt(data, habit):
+		push_error("%s has nothing prepared for %s" % [map, habit])
+	var m := Mission.from_data(data, number)
+	m.id = mission
 	var fit := m.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS)
 	for i in mini(_number("HURT"), fit.size()):  # Chance says who.
 		var s: Squad = fit.pop_at(Odds.draw(number, 6000 + i) % fit.size())
 		@warning_ignore("integer_division")
 		s.strength = (s.type.strength + 1) / 2
-	return Tally.of(m, text, false, way if way in ["camp", "lie"] else "").result()
+	var line := Tally.of(m, text, false, way if way in ["camp", "lie"] else "").result()
+	line.habit = Habits.of(m)
+	return line
 
 
 func _number(key: String) -> int:
