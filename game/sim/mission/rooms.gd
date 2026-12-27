@@ -22,7 +22,7 @@ static func looked_into(m: Mission, who: Squad = null, hex: int = -1) -> Array[D
 		var inside: PackedInt32Array = insides[house]
 		if Array(from).any(func(at: int) -> bool: return _looks_in(m.level, at, house, inside)):
 			list.append({"house": house, "unseen": PackedInt32Array(Array(inside).filter(func(h: int) -> bool:
-				return not Array(from).any(func(at: int) -> bool: return at == h or m.level.clear(at, h))))})
+				return not Array(from).any(func(at: int) -> bool: return at == h or (m.level.clear(at, h) and m.level.distance(at, h) <= m.day.sight))))})
 	return list
 
 

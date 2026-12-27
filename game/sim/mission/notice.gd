@@ -42,6 +42,7 @@ static func sense(m: Mission, watcher: Squad, react: bool = true) -> void:
 		if s.side == Squad.OURS and not s.is_out():
 			perceive(m, watcher, s)
 	_find_cold(m, watcher)
+	Tracks.look(m, watcher)
 	if m.alarm:
 		_find_bodies(m, watcher)
 	if react:

@@ -4,6 +4,7 @@ extends SceneTree
 ## Ways: "quiet", "ambush", "open" and "wait" play tests/routes/<map>_<way>.txt and let the commander finish it, "fight" is the commander alone, "camp" lets him lie in wait until he is found and then fight, "lie" lets him shoot from where he lies for the first turns. "mixed", only for a campaign, draws one of the first three for each mission.
 ## RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded.
 ## HABIT=pairs starts every mission as after that habit (Habits), and says so when it has nothing prepared for it.
+## DAY=rain starts every mission on that kind of day (Day).
 ## TUNE changes numbers of data/units.json for this run only, as in TUNE="senses.noise.2=6 types.enemy_rifleman.damage.1=4".
 
 const FOLDER := "res://tests/routes/"
@@ -57,6 +58,7 @@ func _mission(map: String, way: String, number: int) -> Dictionary:
 	var habit := OS.get_environment("HABIT")
 	if habit != "" and not Habits.adapt(data, habit):
 		push_error("%s has nothing prepared for %s" % [map, habit])
+	data.day = OS.get_environment("DAY")
 	var m := Mission.from_data(data, number)
 	m.id = mission
 	var fit := m.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS)

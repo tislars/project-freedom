@@ -67,10 +67,10 @@ static func sight(m: Mission, hex: int) -> int:
 	return _reach(m, hex, int(numbers.light))
 
 
-## In the dark they see half as far, rounded up.
+## In the dark they see half as far, rounded up, and never further than the day allows.
 static func _reach(m: Mission, hex: int, far: int) -> int:
 	@warning_ignore("integer_division")
-	return (far + 1) / 2 if m.level.is_dark(hex) else far
+	return mini((far + 1) / 2 if m.level.is_dark(hex) else far, m.day.sight)
 
 
 ## Once it knows, all its red is dark.

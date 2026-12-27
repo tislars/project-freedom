@@ -155,6 +155,7 @@ static func walk(m: Mission, s: Squad, path: PackedInt32Array, pace: String) -> 
 		var was_seen := s.spotted
 		s.hex = path[i]
 		s.steps += 1
+		Tracks.leave(m, s, path[i - 1])
 		if not s.pinned:
 			s.facing = m.level.direction(path[i - 1], path[i])
 		if s.side == Squad.THEIRS and not m.is_open:
