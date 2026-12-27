@@ -1803,6 +1803,40 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 
 **Consequences:** a level with a church can have a `bell`. If ringing turns out to be the answer every time, take the move after it away first. If the lamps turn out to be never worth a turn, take them out again: they are one commit.
 
+## ADR-098: Loose ends
+
+**Status:** Proposed
+
+**Context:** idea 10. Everything on a map serves the job, so nothing asks how greedy you are.
+
+**Decision:**
+- At most one thing lies off your way in a mission, and the job never needs it. The rules are in the design, sections 8 and 9.
+- **Two finds:** the medical chest in the barn at Wendrel, and grenades in the ferry house at Orrin. Both lie beside the reserve.
+- A map in the inn at Halden was built too, and taken out. A commander who went for it while he fought by the written ambush got it in 97% of 80 games and lost no more men. A find without a risk is only a detour.
+- Standing on it is enough. An action would be one more button for something you do once. The enemy doesn't notice that it is gone.
+- It counts when who carries it gets home, also after a failure. So he is somebody to look after.
+- The briefing says where it lies, but not that the reserve is beside it.
+- What it does goes through `Setup.change()`, as an echo does. The chest is the only one you hand out yourself.
+- The page of the fork says it in the line of that way. For Wendrel that was *Nobody to find*.
+
+**Measured.** The simple commander only fights and sends who is nearest. 80 games each, with the officer (ADR-093):
+
+| | Got it home | Men lost with it | Without |
+| --- | --- | --- | --- |
+| Orrin, first set | 55% | 1.5 | 1.1 |
+| Orrin, second set | 35% | 1.5 | 1.1 |
+| Wendrel, first set | 1% | 1.6 | 1.6 |
+| Wendrel, second set | 0% | 1.0 | 0.9 |
+
+- **Orrin** asks a price: about 0.4 men. A written way that plans for it, 20 games each, brought it home in 10 with 1.9 men lost in the first set, but in 19 with 0.15 lost in the second. There it is close to free for who knows how.
+- **Wendrel** he can't do. The barn has one door, on the far side, and the others finish the job first. A written way got it in both sets, each with one chosen seed: nobody lost in the first, two in the second. In the first set that was one of 60 rough tries. It may be too hard. No quiet way was found.
+- Whole campaigns, 20 each, before the officer came: mixed 80% won with finds and 70% without, open 60 and 50%, only fighting 25 and 25%. Twenty are too few to tell these apart. That commander hardly ever has the chest, so they say nothing about it.
+
+**Not tested:** whether people go for it, which is the whole question. Not played on a tablet.
+
+**Drop it if** everybody always takes it, or nobody ever does. The second is the bigger danger at Wendrel.
+
+**Consequences:** once the job is done, who is hidden slips away by himself, also when the chest is still there. So you go before the maps, not after. When the officer falls, nobody sends the reserve out, and it stays beside the chest. The chest can only be used at Brannock, because Wendrel comes right before it. A mission saves its `find`, the campaign `finds` and `treats`, and older saves go on without.
 ## ADR-099: Smoke
 
 **Status:** Proposed

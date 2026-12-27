@@ -53,7 +53,7 @@
       "echo": {"won": {"told": "reserve", "text": "Those we freed heard where the reserve waits."},
         "failed": {"old_hand": true, "text": "They took no chances, and sent an old hand. He never leaves his post."}}},
     {"id": "wendrel", "name": "The farm", "place": "Wendrel", "at": [25, 50], "most": 5,
-      "job": "Take the maps", "text": "The staff of an army corps sleeps at a farm. Their maps show every gun on the last road. Take them.", "offer": "Walls all round. Nobody to find.", "won": "brannock", "failed": "brannock",
+      "job": "Take the maps", "text": "The staff of an army corps sleeps at a farm. Their maps show every gun on the last road. Take them.", "offer": "Walls all round. A medical chest in the barn.", "won": "brannock", "failed": "brannock",
       "echo": {"won": {"told": "reserve", "text": "Their maps show where the reserve waits."},
         "failed": {"early": 1, "text": "The farm has warned them, so their lorries come a turn sooner."}}},
     {"id": "kestrane", "name": "The halt", "place": "Kestrane", "at": [19, 22], "most": 5, "joins": {"name": "Edda", "type": "engineer"},

@@ -16,6 +16,8 @@ var missing: Dictionary = {}  ## Who was left behind alive: a Soldier.to_dict() 
 var taken: int = 0  ## How many have been missing up to now.
 var history: Array[Dictionary] = []  ## What was played: {"id", "won", "setup", "team" as it was before, "came", "soldiers": [{"name", "fate"}], "joined", "rested"}, and "held", who was missing before, and "found", what became of him, when he was held there. "echo" is the one it was played under, and "diary" what was written down, see Diary.
 var echo: Dictionary = {}  ## What the last mission does to the one that comes next, or that is going on: {"from", its id, "won", "habit", see Habits}. For that one mission only. Empty before the first.
+var finds: Array[String] = []  ## What was brought from a mission and not used yet, see Finds. All but the chest are for the next one only.
+var treats: String = ""  ## Who gets the medical chest when he goes along in the next mission. "" when nobody does.
 var mission: Mission = null  ## The mission that is going on. Play it with its own functions.
 var again: int = -1  ## Which one of the history it plays another way, or -1 when it counts.
 var came: PackedStringArray = []  ## Who are in it. The first soldiers of the mission, in this order.
@@ -122,7 +124,7 @@ func road() -> Array[Dictionary]:
 	return list
 
 
-## Everything for the page before a mission: {"id", "name", "place", "job", "text", "least", "most", "fixed", "team" you can choose from (see roster), "proposed" names, "starts" to choose from (see Setup), "rest" (see rest_choice), "held" (see held_there), "echo" (sentences: what the last mission changes here, at most two), "problem" when it can't be played}.
+## Everything for the page before a mission: {"id", "name", "place", "job", "text", "least", "most", "fixed", "team" you can choose from (see roster), "proposed" names, "starts" to choose from (see Setup), "rest" (see rest_choice), "held" (see held_there), "echo" (sentences: what the last mission changes here, at most two, and what you found there), "find" (a sentence: what lies off your way, or ""), "problem" when it can't be played}.
 ## With `which` it is about one of the history, to play it another way with the soldiers you had then.
 func briefing(which: int = -1) -> Dictionary:
 	var it := _told(history[which].id if which >= 0 else at, which)
@@ -130,7 +132,7 @@ func briefing(which: int = -1) -> Dictionary:
 		return {"problem": "The road ends here"}
 	var file := _file(it)
 	var page := {"id": it.id, "name": it.name, "place": it.place, "job": it.job, "text": it.text, "least": int(data.least), "most": _most(it), "fixed": it.has("types"),
-			"team": roster(which), "proposed": Array(_proposed(it, _soldiers(which))), "starts": Setup.starts(file) if is_made(it.id) else [] as Array[Dictionary], "rest": rest_choice() if which < 0 else {}, "held": held_there(which), "echo": _echo_words(which), "problem": ""}
+			"team": roster(which), "proposed": Array(_proposed(it, _soldiers(which))), "starts": Setup.starts(file) if is_made(it.id) else [] as Array[Dictionary], "rest": rest_choice() if which < 0 else {}, "held": held_there(which), "echo": _echo_words(which), "find": _find_words(it) if which < 0 else "", "problem": ""}
 	if not is_made(it.id):
 		page.problem = "This mission isn't made yet"
 	elif page.team.size() < page.least:
@@ -144,7 +146,7 @@ func rest_choice() -> Dictionary:
 		return {}
 	var who: Array[Dictionary] = []
 	for s in team:
-		if s.is_wounded:
+		if s.is_wounded and s.name != treats:
 			who.append({"name": s.name, "strength": s.strength(), "full": int(SquadType.all[s.type].strength)})
 	if who.is_empty():
 		return {}
@@ -177,11 +179,11 @@ func next_level() -> String:
 	return Setup.read(_file(node(at))).level if over == "" and is_made(at) else ""
 
 
-## Your soldiers: {"name", "type", "strength" he would start with, "full", "wounded", "missions", "skill", "about", "learns"}: his gift and his price or "", and the skills he can choose from now, as in Skills.of_type().
+## Your soldiers: {"name", "type", "strength" he would start with, "full", "wounded", "treated" (the medical chest is for him), "missions", "skill", "about", "learns"}: his gift and his price or "", and the skills he can choose from now, as in Skills.of_type().
 func roster(which: int = -1) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for s in _soldiers(which):
-		list.append({"name": s.name, "type": s.type, "strength": s.strength(), "full": SquadType.all[s.type].strength, "wounded": s.is_wounded, "missions": s.missions,
+		list.append({"name": s.name, "type": s.type, "strength": s.strength(), "full": SquadType.all[s.type].strength, "wounded": s.is_wounded, "treated": which < 0 and s.name == treats, "missions": s.missions,
 				"skill": s.skill, "about": Quirks.words(s.quirk), "learns": Skills.of_type(s.type) if which < 0 and _may_learn(s) else [] as Array[Dictionary]})
 	return list
 
@@ -258,6 +260,22 @@ func rest(yes: bool) -> bool:
 	if rest_choice().is_empty():
 		return false
 	rests = yes
+	treats = "" if yes else treats  # Then nobody needs it.
+	return true
+
+
+## Who can get the medical chest: the names of the wounded. Nobody without one, or when all rest.
+func can_treat() -> PackedStringArray:
+	if "chest" not in finds or mission or over != "" or rests:
+		return []
+	return PackedStringArray(team.filter(func(s: Soldier) -> bool: return s.is_wounded).map(func(s: Soldier) -> String: return s.name))
+
+
+## The medical chest makes him well before the mission that comes next. You can change your mind until it begins, "" is for nobody. It is only used when he goes along. Returns whether that can be.
+func treat(name: String) -> bool:
+	if name != "" and name not in can_treat():
+		return false
+	treats = name
 	return true
 
 
@@ -274,11 +292,16 @@ func begin(names: Array, start: String = "", which: int = -1) -> String:
 	came = []
 	for s in _soldiers(which):  # In the order of the team, whoever was tapped first.
 		if s.name in names:
+			if which < 0 and s.name == treats:
+				_named(treats, team).is_wounded = false  # For good, so the history has him well too.
+				finds.erase("chest")
 			var d := {"name": s.name, "type": s.type, "strength": s.strength(), "skill": s.skill, "quirk": s.quirk}
 			if with.get("starts", []).is_empty():
 				d.merge({"hex": spots[came.size()].hex, "facing": spots[came.size()].facing})
 			with.soldiers.append(d)
 			came.append(s.name)
+	if which < 0:
+		treats = ""
 	var number := Odds.draw(seed_number, history.size() + 1 if which < 0 else 1000 + replays)
 	var choice := {"start": start, "after_win": _after_win(which)}
 	for i in history.size():  # The second time they walk other routes.
@@ -286,6 +309,8 @@ func begin(names: Array, start: String = "", which: int = -1) -> String:
 			choice.set = int(history[i].setup.set) + 1
 	var filled := Setup.fill(with, number, choice)
 	_prepare(filled, which, rests if which < 0 else _rested(which))
+	if which >= 0:
+		filled.erase("find")  # Nothing you bring back would count.
 	var held: Dictionary = history[which].get("held", {}) if which >= 0 else missing
 	if not held.is_empty():
 		var s := Soldier.from_dict(held)
@@ -298,13 +323,13 @@ func begin(names: Array, start: String = "", which: int = -1) -> String:
 	return ""
 
 
-## The mission is over: who is hurt, lost or new, and which road you take. Returns what to show: {"id", "won", "again", "soldiers": [{"name", "fate"}], "joined": a name or "", "found", "next", "over"}.
-## `found` is what became of who was held there: {"name", "fate"}, "held" when nobody freed him. Empty when nobody was.
+## The mission is over: who is hurt, lost or new, and which road you take. Returns what to show: {"id", "won", "again", "soldiers": [{"name", "fate"}], "joined": a name or "", "found", "brought", "next", "over"}.
+## `found` is what became of who was held there: {"name", "fate"}, "held" when nobody freed him. Empty when nobody was. `brought` is what somebody took along and got home with: {"kind", "name", "text"}. Empty when nobody did.
 func close() -> Dictionary:
 	if mission == null or mission.over == "":
 		return {}
 	var it := node(history[again].id if again >= 0 else at)
-	var page := {"id": it.id, "won": mission.over == "won", "again": again >= 0, "soldiers": [], "joined": "", "found": _found(), "next": at, "over": over}
+	var page := {"id": it.id, "won": mission.over == "won", "again": again >= 0, "soldiers": [], "joined": "", "found": _found(), "brought": _brought(), "next": at, "over": over}
 	for one in mission.fates().slice(0, came.size()):
 		page.soldiers.append({"name": mission.soldiers[one.id].name, "fate": one.fate})
 	if again < 0:
@@ -326,6 +351,15 @@ func _found() -> Dictionary:
 		if mission.soldiers[one.id].name == who.name:
 			return {"name": who.name, "fate": one.fate}
 	return {}
+
+
+## What was taken along in the mission and is yours now.
+func _brought() -> Dictionary:
+	var it := mission.loose_end()
+	if it.is_empty() or it.state != Finds.HOME:
+		return {}
+	var who: String = mission.soldiers[it.by].name
+	return {"kind": it.kind, "name": who, "text": (Finds.all[it.kind].home as String).format({"who": who})}
 
 
 ## One of those who were left behind alive is only missing: the last who went down, if nobody else is, and not too often in one campaign.
@@ -379,9 +413,10 @@ func _go_on(it: Dictionary, page: Dictionary) -> void:
 		for one: Dictionary in page.soldiers:
 			one.fate = "lost" if one.fate == "missing" else one.fate
 		missing = {}
-	history.append({"echo": echo, "id": it.id, "won": page.won, "setup": mission.setup.duplicate(), "team": before, "came": Array(came), "soldiers": page.soldiers.duplicate(true), "joined": page.joined, "rested": rests, "held": held, "found": page.found, "diary": mission.diary.to_dict()})
+	history.append({"echo": echo, "id": it.id, "won": page.won, "setup": mission.setup.duplicate(), "team": before, "came": Array(came), "soldiers": page.soldiers.duplicate(true), "joined": page.joined, "rested": rests, "held": held, "found": page.found, "finds": _helps(-1), "diary": mission.diary.to_dict()})
 	echo = {"from": it.id, "won": page.won, "habit": Habits.of(mission) if page.won else ""}
 	rests = false
+	finds.assign(finds.filter(_is_kept) + ([page.brought.kind] if not page.brought.is_empty() else []))
 	page.next = at
 	page.over = over
 
@@ -417,7 +452,7 @@ func call_in(type: String) -> String:
 ## Everything, with the mission that is going on, fit for JSON.
 func to_dict() -> Dictionary:
 	return {"seed": str(seed_number), "team": team.map(func(s: Soldier) -> Dictionary: return s.to_dict()), "lost": lost.duplicate(true), "missing": missing.duplicate(), "taken": taken, "replacements": replacements, "at": at, "over": over,
-			"history": history.duplicate(true), "again": again, "came": Array(came), "rests": rests, "echo": echo.duplicate(), "replays": replays,
+			"history": history.duplicate(true), "again": again, "came": Array(came), "rests": rests, "echo": echo.duplicate(), "finds": finds.duplicate(), "treats": treats, "replays": replays,
 			"mission": mission.to_dict() if mission else {}, "level": _stamp(mission.level_id) if mission else ""}
 
 
@@ -437,6 +472,8 @@ static func from_dict(d: Dictionary, on_road: Dictionary = story) -> Campaign:
 	c.history.assign(Mission.whole(d.history))
 	c.rests = d.get("rests", false)  # Older saves have none.
 	c.echo = d.get("echo", {})  # And no echo.
+	c.finds.assign(d.get("finds", []))  # Nor anything they found.
+	c.treats = d.get("treats", "")
 	c.replays = int(d.replays)
 	if not d.mission.is_empty() and int(d.mission.version) == Mission.VERSION and d.level == _stamp(d.mission.level):
 		c.mission = Mission.from_dict(d.mission)
@@ -448,7 +485,7 @@ static func from_dict(d: Dictionary, on_road: Dictionary = story) -> Campaign:
 ## Whether this road still has everything a saved campaign names.
 static func fits(d: Dictionary, on_road: Dictionary = story) -> bool:
 	var ids: Array = on_road.missions.map(func(one: Dictionary) -> String: return one.id) + [""]
-	return d.at in ids and d.history.all(func(one: Dictionary) -> bool: return one.id in ids) and (d.team + ([d.missing] if d.get("missing", {}) else [])).all(func(one: Dictionary) -> bool:
+	return d.at in ids and d.get("finds", []).all(func(kind: String) -> bool: return Finds.all.has(kind)) and d.history.all(func(one: Dictionary) -> bool: return one.id in ids) and (d.team + ([d.missing] if d.get("missing", {}) else [])).all(func(one: Dictionary) -> bool:
 		return SquadType.all.has(one.type) and (one.get("quirk", "") == "" or Quirks.all.has(one.quirk)) and (one.skill == "" or one.skill in Skills.ALL or Skills.WAS.has(one.skill)))
 
 
@@ -458,12 +495,12 @@ static func _stamp(level_id: String) -> String:
 
 ## The soldiers as they would go. Who has rested is well.
 func _soldiers(which: int) -> Array[Soldier]:
-	if which < 0 and not rests:
+	if which < 0 and not rests and treats == "":
 		return team
 	var list: Array[Soldier] = []
 	for d: Dictionary in history[which].team if which >= 0 else team.map(func(s: Soldier) -> Dictionary: return s.to_dict()):
 		var s := Soldier.from_dict(d)
-		s.is_wounded = s.is_wounded and not (rests if which < 0 else _rested(which))
+		s.is_wounded = s.is_wounded and not (rests or s.name == treats if which < 0 else _rested(which))
 		list.append(s)
 	return list
 
@@ -472,14 +509,31 @@ func _rested(which: int) -> bool:
 	return history[which].get("rested", false)
 
 
-## What the last mission and a rest change in a filled one. It all adds up.
+## What the last mission, what you found there and a rest change in a filled one. It all adds up.
 func _prepare(filled: Dictionary, which: int, rested: bool) -> void:
 	var habit := _habit(which)
 	if habit != "":
 		Habits.adapt(filled, habit)
 	Setup.change(filled, _effect(which))
+	for kind in _helps(which):
+		Setup.change(filled, Finds.all[kind])
 	if rested:
 		Setup.change(filled, data.rest)
+
+
+## What was found and counts in this mission, by itself.
+func _helps(which: int) -> Array:
+	return history[which].get("finds", []) if which >= 0 else finds.filter(func(kind: String) -> bool: return not _is_kept(kind))
+
+
+## The medical chest stays until somebody needs it.
+static func _is_kept(kind: String) -> bool:
+	return Finds.all[kind].get("keeps", false)
+
+
+func _find_words(it: Dictionary) -> String:
+	var find: Dictionary = Setup.read(_file(it)).get("find", {}) if is_made(it.id) else {}
+	return Finds.words(find) if not find.is_empty() else ""
 
 
 ## Whether you came to it after a victory.
@@ -521,7 +575,7 @@ func _habit(which: int) -> String:
 
 func _echo_words(which: int) -> Array[String]:
 	var list: Array[String] = []
-	for text: String in [_effect(which).get("text", ""), Habits.words(_habit(which))]:
+	for text: String in [_effect(which).get("text", ""), Habits.words(_habit(which))] + _helps(which).map(func(kind: String) -> String: return Finds.all[kind].text):
 		if text != "":
 			list.append(text)
 	return list

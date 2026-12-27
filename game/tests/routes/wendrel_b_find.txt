@@ -1,0 +1,17 @@
+# Lies in wait and fights until the way to the barn is open. Vale fetches the medical chest before anyone touches the maps: once the job is done, who is hidden slips away.
+mission wendrel
+seed 1
+set 1
+wait 8
+fight 4
+turn 13
+  Brandt shoot #10
+  Vale towards 26,10
+  Marek towards 21,14
+turn 14
+  Vale towards 26,10
+turn 15
+  expect find carried
+fight 14
+expect won
+expect find home

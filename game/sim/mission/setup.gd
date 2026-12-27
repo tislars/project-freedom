@@ -54,9 +54,9 @@ static func fill(data: Dictionary, with_seed: int, choice: Dictionary = {}) -> D
 	return it
 
 
-## What came before changes a filled mission, on top of what it has: a rest or an echo of campaign.json (design, section 9).
+## What came before changes a filled mission, on top of what it has: a rest or an echo of campaign.json, or something you found (design, section 9).
 ## "signs", "early" and "late" in turns are added to its alarm. "instead" says who comes in the place of whom with the reinforcements: a type for a type.
-## "told" is the role of whom you know from the start, see Talk. "old_hand" makes one of the guard whom the set names in its own "old_hand".
+## "told" is the role of whom you know from the start, see Talk. "more" is what yours have more of, for who can do that: {"grenades": 1}. "old_hand" makes one of the guard whom the set names in its own "old_hand".
 static func change(it: Dictionary, by: Dictionary) -> void:
 	if it.has("alarm"):
 		it.alarm.signs = int(it.alarm.get("signs", 0)) + int(by.get("signs", 0))
@@ -65,6 +65,8 @@ static func change(it: Dictionary, by: Dictionary) -> void:
 			d.type = by.get("instead", {}).get(d.type, d.type)
 	if by.has("told"):
 		it.told = by.told
+	for d: Dictionary in it.soldiers if by.has("more") else []:
+		d.more = by.more
 	if by.get("old_hand", false):
 		for d: Dictionary in it.enemies:
 			if d.get("name", "") == it.get("old_hand", ""):
