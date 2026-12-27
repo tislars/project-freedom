@@ -424,6 +424,10 @@ This is the first version: ten missions made, seven played.
 - **Replacements.** Command can send six green units in the whole campaign. They fight as well as anyone, but have no skill and no history. You choose their type. They only come in the place of someone who is lost, so until there are six again.
 - **It ends badly** only with fewer than three units, also counting the replacements that are left.
 - **Play another way.** A finished mission can be played again with the units you had then, as they were then, against other routes. If they had rested, it starts suspicious again. You choose again who goes. It changes nothing in the campaign.
+- **The diary.** The campaign writes itself down, a page for each mission: two to four short sentences, and a small map with the ways your soldiers walked in blue pencil and a mark where somebody went down or stayed. The most telling comes first: who was lost, left behind or went down and who went back, how a failed mission ended, who was found or joined, what brought the alarm, who did the job, that nobody saw you, who left last.
+  - It only tells what you saw. When you can't know what gave you away, it says so. Two things at once may have: then it names the first.
+  - No numbers, and it changes nothing. *Play another way* isn't written down.
+  - A mission of an older save has what is known of it: who was lost, hurt or joined, and no ways on the map.
 
 **Names.** The enemy's country is **Dravern**, yours is **Tolmark**. The texts use them sparingly: "they" and "we" stay the rule. A web search found no country, region, people, brand, known game or book with either name, and no bad meaning. Nearest: the river Drava, and Draven, a surname used in films and games. Dropped: Vastmark (a novel), Averland (Warhammer). The names of villages aren't checked: some, such as Halden, are real towns too.
 
