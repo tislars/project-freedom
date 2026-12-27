@@ -12,7 +12,7 @@ var spreading: Array[Dictionary] = []  ## Rings that run now: {"at", "far", "age
 var places: Array[Vector2] = []  ## What the mission is about, in centimetres.
 var exits: Array[Dictionary] = []  ## Where yours can leave: {"at", "way"}, the way is off the map.
 var clear: PackedVector2Array = []  ## Round the hexes too near an enemy to slip away from, two points for each side, in centimetres.
-var things: Array[Dictionary] = []  ## What lies there: {"kind": "charge", "big", "trap", "crater" or "gone", "at"}
+var things: Array[Dictionary] = []  ## What lies there: {"kind": "charge", "big", "trap", "crater", "gone", or a find: "chest" or "grenades", "at"}
 var routes: Array[PackedVector2Array] = []  ## Where enemies walk next, in centimetres.
 
 
@@ -141,6 +141,21 @@ func _thing(one: Dictionary) -> void:
 				pen.draw_line(box.position + Vector2(0, box.size.y * (i + 0.5) / 3), box.position + Vector2(box.size.x, box.size.y * (i + 0.5) / 3), Paper.of("ink"), 2.0)
 			pen.draw_rect(Rect2(box.get_center().x - 6 * k, box.position.y, 12 * k, box.size.y), Paper.of("ours"))
 			pen.draw_polyline(PackedVector2Array([Vector2(box.end.x, box.position.y + 8), box.end + Vector2(18, -34) * k, box.end + Vector2(26, -14) * k]), Paper.of("ink"), 3.0)
+		"chest", "grenades":  # A box with a lid: a white one with a blue cross, or a crate with three grenades on it.
+			var is_chest: bool = one.kind == "chest"
+			var box := Rect2(at - Vector2(36, 34), Vector2(72, 46))
+			if not is_chest:
+				for i in 3:
+					var top := Vector2(box.position.x + 17 + 19 * i, box.position.y - 4)
+					pen.draw_circle(top, 9, Color("6b7348"))
+					pen.draw_circle(top, 9, Paper.of("ink"), false, 2.5)
+			pen.draw_rect(box, Color("f3ecdc") if is_chest else Color("8f8a55"))
+			pen.draw_frame(box, Paper.of("ink"), 3.5)
+			pen.draw_line(box.position + Vector2(0, 12), box.position + Vector2(box.size.x, 12), Paper.of("ink"), 2.5)
+			if is_chest:
+				var middle := box.get_center() + Vector2(0, 6)
+				pen.draw_rect(Rect2(middle - Vector2(4, 12), Vector2(8, 24)), Color("33567d"))
+				pen.draw_rect(Rect2(middle - Vector2(12, 4), Vector2(24, 8)), Color("33567d"))
 		"trap":
 			pen.draw_line(at + Vector2(-46, 10), at + Vector2(46, -10), Paper.of("sheet"), 6.0)
 			pen.draw_line(at + Vector2(-46, 10), at + Vector2(46, -10), Paper.of("ink"), 3.0)

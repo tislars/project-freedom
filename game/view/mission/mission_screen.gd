@@ -358,6 +358,9 @@ func show_things() -> void:
 		ink.things.append({"kind": "big" if one.job == 1 else "charge", "at": Vector2(mission.level.centre(one.hex))})
 	for one: Dictionary in mission.traps:
 		ink.things.append({"kind": "trap", "at": Vector2(mission.level.centre(one.hex))})
+	var find := mission.loose_end()
+	if find.get("state", "") == Finds.THERE:
+		ink.things.append({"kind": find.kind, "at": Vector2(mission.level.centre(find.hex))})
 	ink.queue_redraw()
 	signs.queue_redraw()
 
@@ -439,12 +442,13 @@ func _show_people() -> void:
 	for hit: Dictionary in (plan.get("hits", []) if target != NONE else []):
 		harm[hit.id] = [hit.min if plan.chance == 100 else 0, hit.max]
 	var people: Array[Dictionary] = []
+	var find := mission.loose_end()
 	for s in mission.soldiers:
 		var now: Dictionary = shown[s.id]
 		if (now.strength > 0 or now.down > 0) and now.known and not now.home:
 			var hurt: Array = harm.get(s.id, [0, 0])
 			people.append({"id": s.id, "view": views[s.id], "ours": s.side == Squad.OURS, "strength": now.strength, "full": 0 if s.type.is_tank else s.type.strength, "sure": hurt[0], "may": hurt[1],
-					"hidden": now.hidden, "mark": now.mark, "talks": mission.knows_something(s.id), "pinned": now.pinned and not now.cold, "cold": now.cold, "hears": s.id in plan.get("hears", []), "name": s.name if s.id == selected or now.down > 0 else "Runner" if s.group and s.group.tells and not now.cold else "", "down": now.down,
+					"hidden": now.hidden, "mark": now.mark, "talks": mission.knows_something(s.id), "pinned": now.pinned and not now.cold, "cold": now.cold, "hears": s.id in plan.get("hears", []), "name": s.name if s.id == selected or now.down > 0 else find.name if find.get("by", -1) == s.id else "Runner" if s.group and s.group.tells and not now.cold else "", "down": now.down,
 					"way_home": mission.way_home(s.id) if s.side == Squad.OURS and not busy else ""})
 		if s.side == Squad.OURS and bar.soldiers.has(s.id):
 			_show_card(s, now)
@@ -508,6 +512,9 @@ func _show_job() -> void:
 		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), 60.0), "text": "%s, held here" % one.name})
 	for one: Dictionary in about.get("stray", []):
 		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), 60.0), "text": ("%s, held here" if one.has("held") else "%s waits for you") % one.name})
+	var find := mission.loose_end()
+	if find.get("state", "") == Finds.THERE:
+		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(find.hex)), 60.0), "text": find.name})
 	var heard := {}  # Whom you only heard of, those in one house together.
 	for one in mission.told() if not busy else []:
 		var where: String = "house %d" % one.inside if one.inside >= 0 else "hex %d" % one.hex

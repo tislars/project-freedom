@@ -225,10 +225,12 @@ func _add(text: String, does: Callable, main_one: bool = false, high: float = 76
 func _show_next() -> void:
 	var page := campaign.briefing()
 	var fork := campaign.choices()
-	var extra := [page.echo, page.held, page.rest, fork].filter(func(what: Variant) -> bool: return not what.is_empty()).size()
+	var chest := _chest()
+	var find: String = page.find if fork.is_empty() else ""  # The fork says in a few words what lies there.
+	var extra := [page.echo, page.held, page.rest, fork, chest, find].filter(func(what: Variant) -> bool: return not what.is_empty()).size()
 	var is_large := Comfort.is_on("larger_text")
-	var is_full := is_large and extra >= 3
-	var is_fullest := is_full and not fork.is_empty()
+	var is_full := is_large and extra >= 3 or fork.is_empty() and extra >= 4
+	var is_fullest := is_full and (not fork.is_empty() or extra >= 4)
 	if is_full or (is_large and not fork.is_empty()):  # Every line counts. The job is on the page to choose too.
 		_box.add_theme_constant_override("separation", 8)
 	if not fork.is_empty():
@@ -242,7 +244,10 @@ func _show_next() -> void:
 		_text(page.text)
 	_text_echo(page.echo, 24 if is_full else 27)
 	if fork.is_empty() or extra < 4:  # The fork says it too.
-		_text_held(page.held)
+		_text_held(page.held, 24 if is_fullest else 27)
+	for text: String in [find, chest]:
+		if text != "":
+			_text(text, 24 if is_full else 27)
 	if page.problem != "":
 		_text(page.problem + ".", 27, Paper.bold)
 	elif page.fixed:
@@ -282,10 +287,17 @@ func _text_echo(echo: Array[String], high: int = 27) -> void:
 		_text(text, high)
 
 
+## What to do with the medical chest, "" without one, or when nobody needs it.
+func _chest() -> String:
+	if campaign.treats != "":
+		return "The medical chest is for %s." % campaign.treats
+	return "We have a medical chest. Tap a wounded soldier to use it." if not campaign.can_treat().is_empty() else ""
+
+
 ## Who of yours is held there, so that you can plan for him.
-func _text_held(held: Dictionary) -> void:
+func _text_held(held: Dictionary, high: int = 27) -> void:
 	if not held.is_empty():
-		_text("They hold %s %s, with a guard. Now or never." % [held.name, held.where], 27, Paper.bold)
+		_text("They hold %s %s, with a guard. Now or never." % [held.name, held.where], high, Paper.bold)
 
 
 ## Rest or march, side by side with what each costs.
@@ -316,13 +328,15 @@ func _show_rest(rest: Dictionary, is_full: bool = false) -> void:
 func _show_choice() -> void:
 	var page := campaign.briefing(_which)
 	var is_large := Comfort.is_on("larger_text")
-	var is_full: bool = (not page.echo.is_empty() or not page.held.is_empty()) if is_large else (not page.echo.is_empty() and not page.held.is_empty())
+	var is_full: bool = [page.echo, page.held, page.find].filter(func(what: Variant) -> bool: return not what.is_empty()).size() > (0 if is_large else 1)
 	if is_full:  # Every line counts.
 		_box.add_theme_constant_override("separation", 8)
 	_title(page.name, "Another way" if _which >= 0 else "Who goes?")
 	_text(page.job, 30, Paper.bold)
 	_text_echo(page.echo, 24 if is_full else 27)
-	_text_held(page.held)
+	_text_held(page.held, 24 if is_full and is_large else 27)
+	if page.find != "" and not is_full:  # The page before this one said it, and the map does.
+		_text(page.find)
 	if page.starts.size() > 1:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
@@ -341,7 +355,7 @@ func _show_choice() -> void:
 			row.add_child(b)
 			buttons[one.name] = b
 			if one.id == from:
-				_text(one.text)
+				_text(one.text, 24 if is_full and is_large else 27)
 	var is_tight := is_full and is_large  # The page before this one said that they have rested, and the cards who goes.
 	var how_many := "%d to %d can go." % [page.least, page.most] if page.least < page.most else "%d can go." % page.most
 	if not is_tight:
@@ -396,10 +410,15 @@ func _show_other_place() -> void:
 func _show_soldier() -> void:
 	var s: Dictionary = campaign.roster().filter(func(one: Dictionary) -> bool: return one.name == _about)[0]
 	_title(s.name, SquadType.all[s.type].name)
-	_text("Came home from %d mission%s." % [s.missions, "" if s.missions == 1 else "s"] if s.missions > 0 else "Has not been on a mission yet.")
+	var has_chest: bool = s.treated or s.name in campaign.can_treat()
+	var is_full: bool = (s.wounded or has_chest) and not s.learns.is_empty() and Comfort.is_on("larger_text")  # Every line counts.
+	if not is_full:
+		_text("Came home from %d mission%s." % [s.missions, "" if s.missions == 1 else "s"] if s.missions > 0 else "Has not been on a mission yet.")
 	if s.about != "":
 		_text(s.about)
-	if s.wounded:
+	if s.treated:
+		_text("The medical chest makes him well before the next mission.", 27, Paper.bold)
+	elif s.wounded:
 		_text("Wounded: can rest one mission, or come along with %d of %d." % [s.strength, s.full], 27, Paper.bold)
 	var scars := campaign.scars(s.name).map(func(id: String) -> String: return campaign.node(id).place)
 	if not scars.is_empty():
@@ -414,12 +433,21 @@ func _show_soldier() -> void:
 		_text("A veteran. Choose one skill, for good.", 27, Paper.bold)
 		for one: Dictionary in s.learns:
 			_add(one.name, _pick.bind(one.id), one.id == _picked, Paper.TOUCH)
-			_text(one.text, 24)
+			if not is_full or one.id == _picked:
+				_text(one.text, 24)
 	_push_down()
 	for one: Dictionary in s.learns:
 		if one.id == _picked:
 			_add("%s learns this" % s.name, _learn, true)
-	_add("Back", back)
+	var other := _add("Back", back)
+	if has_chest:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		_box.add_child(row)
+		var chest := _add("Keep the chest" if s.treated else "Use the chest", _treat.bind("" if s.treated else s.name), not s.treated)
+		for b: Button in [chest, other]:
+			b.reparent(row)
+			b.size_flags_horizontal = SIZE_EXPAND_FILL
 
 
 ## Who was left behind alive.
@@ -527,6 +555,12 @@ func _choose(which: int) -> void:
 
 func _rest(yes: bool) -> void:
 	if campaign.rest(yes):
+		CampaignSave.write(campaign)
+	refresh()
+
+
+func _treat(name_: String) -> void:
+	if campaign.treat(name_):
 		CampaignSave.write(campaign)
 	refresh()
 

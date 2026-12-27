@@ -184,6 +184,9 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		elif not m.rooms().any(func(now: Dictionary) -> bool: return now.house == room.house and now.unseen.size() <= room.unseen.size()):
 			text += ". From there he looks inside"
 			break
+	var find := m.loose_end()
+	if find.get("state", "") == Finds.THERE and find.hex == plan.path[-1]:
+		text += ". He takes the %s along" % (find.name as String).to_lower()
 	return text + ". Tap again to go."
 
 

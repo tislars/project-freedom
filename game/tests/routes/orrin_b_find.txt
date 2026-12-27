@@ -17,7 +17,7 @@ turn 2
   Brandt creep 9,14
 turn 3
   Harker distract 10,14
-  Corin sneak 11,15 ; takedown 11,14
+  Corin sneak 11,15 ; takedown #11
 turn 4
   Corin sneak 10,13
   expect find carried
