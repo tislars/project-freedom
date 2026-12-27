@@ -1724,3 +1724,48 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 **Drop it if** Lars always picks the same six.
 
 **Consequences:** a soldier saves his `quirk`. Older saves go on without. An action of one of yours has to be asked of the soldier, not of his type.
+
+## ADR-096: Another kind of day
+
+**Status:** Proposed
+
+**Context:** the second time at Ostrel you know where to walk. Idea 9: rain and fog, each with a rule that changes your plan. Lars had put weather off until the gates ask for it ([#155](https://github.com/tislars/project-freedom/issues/155)), so this is here to be judged, not because a gate asked.
+
+**Decision:**
+- A mission has one kind of day, and that is data: `days` in `units.json`. *Rain:* nobody hears who walks, but crops keep a track. *Fog:* nobody sees further than 6 hexes.
+- Only yours leave tracks. A track of theirs would be one more thing to read, and you see where they walk already.
+- A track tells the last hex of it and no more, to them too. So it can't give away where you are now, and who made it can't be known (ADR-006).
+- Which mission has which day follows from the seed and how many missions were played. Nothing more is saved, and the page can say it before you choose who goes.
+- Never two in a row, never at the mill and Halden while you still learn, and at a fork both ways have the same sky.
+- **Fog never at night.** It was measured first: they see 1 to 4 hexes in the dark already, so fog only takes away what *you* see. In the open way Corvane fell from 100% to 0 and 20% won, Kestrane from 90 and 100% to 30 and 80%. That is harder, not different. Kestrane has no crops either, so it is always an ordinary day there.
+- **Rain and fog stand still.** They are one picture each, drawn when something changes (ADR-086): 0 times in 3 seconds in the tour, and one draw call.
+- **Inspection is left out.** The idea had a third day on which their officer walks round. He is another idea with his own rules, and without him such a day is only a guard more.
+- Smoke is left out as well: nobody carries any.
+
+**Measured.** 10 games for each way and set of routes, the simple commander:
+
+| | |
+| --- | --- |
+| The written quiet way, in the rain | Still won without loss on 11 of the 16 sets. On Ostrel, Sorrel and the first set of Keldrow it is lost, because it goes through crops: a patrol sees the track |
+| The same, in the fog | Still won without loss on all |
+| Another quiet way, for those five in the rain | RAINWAYS |
+| Loud ways, rain | As on an ordinary day |
+| Loud ways, fog by day | A little up or down on each set, no pattern |
+
+30 whole campaigns each with the same seeds, as in the game against only ordinary days:
+
+| | Won, ordinary | Won, with days | Men lost, ordinary | Men lost, with days |
+| --- | --- | --- | --- | --- |
+| Quiet | 87% | 77% | 5.9 | 6.6 |
+| Mixed | 73% | 77% | 6.7 | 6.6 |
+| Open | 57% | 63% | 8.2 | 7.9 |
+
+Chance alone makes about 8 points either way, so only the quiet way may be harder, for who walks it as if it were dry.
+
+So **rain gives another plan where crops lie on your way, and hardly anything elsewhere. Fog changes what you know, not where you walk.** The weak one of the two is the fog.
+
+**Not tested:** whether a player makes another plan for it. The written ways don't look at the sky, and the simple commander doesn't either: he walks into the crops with the warning on the screen. Not played on a tablet.
+
+**Drop it if** Lars plays the same plan in the rain as without. Fog can go alone: it is one line in `campaign.json` for each mission.
+
+**Consequences:** a mission saves `day` and `tracks`, and an entry of the history `day`. Older saves go on, on ordinary days. Who has good ears (ADR-094) hears nobody in the rain. The mission itself knows nothing of crops as cover that is worse in the rain, so *red* doesn't show it: only the preview and *End turn* do.

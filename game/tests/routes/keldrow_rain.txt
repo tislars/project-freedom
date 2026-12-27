@@ -1,4 +1,4 @@
-# In the rain nobody hears him walk, and the crops would keep his track. So he goes round them at a walk, and is behind the old hand a turn sooner.
+# In the rain the crops would keep his track, so he goes round them. It is quiet to walk there, but he has to wait a turn for the patrol at the pit.
 mission keldrow
 seed 1
 set 0
@@ -10,13 +10,15 @@ turn 2
 turn 3
   Corin move 15,21
 turn 4
-  Corin move 15,20 ; takedown Door
+  Corin move 15,21
 turn 5
-  Corin sneak 14,19
+  Corin move 15,20 ; takedown Door
 turn 6
+  Corin sneak 14,19
+turn 7
   Corin sneak 15,20
   Merrick sneak 14,20
   Tess sneak 13,20
-turn 7
+turn 8
 expect won
 expect losses 0

@@ -192,7 +192,7 @@ func test_nobody_hears_who_walks_in_the_rain() -> void:
 func test_good_ears_hear_nobody_in_the_rain() -> void:
 	for day: String in ["", "rain", "fog"]:
 		var level := Level.from_data({"name": "Test", "cols": 30, "rows": 14, "houses": [{"id": "h", "x": 1300, "y": 567, "w": 640, "d": 417, "doors": [{"side": "e", "at": 208}]}]})
-		var m := Mission.from_data({"soldiers": [{"name": "Tove", "type": "scout", "quirk": "ears", "hex": [5, 5], "facing": 0}], "enemies": [{"type": "enemy_rifleman", "hex": [8, 5], "facing": 0}], "day": day}, 1, level)
+		var m := Mission.from_data({"name": "Test", "win": {"kind": "all_out"}, "soldiers": [{"name": "Tove", "type": "scout", "quirk": "ears", "hex": [5, 5], "facing": 0}], "enemies": [{"type": "enemy_rifleman", "hex": [8, 5], "facing": 0}], "day": day}, 1, level)
 		yes(not m.sees(m.soldiers[0].hex, m.soldiers[1].hex, false), "a wall is in between")
 		same(m.soldiers[1].spotted, day != "rain", "she hears him: " + day)
 

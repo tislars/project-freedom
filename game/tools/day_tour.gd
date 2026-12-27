@@ -149,7 +149,7 @@ func _at_the_fork(name_: String) -> void:
 		it.refresh()
 		await f.wait(0.2)
 		await hand.picture(name_ + "-fork" + ("-hurt" if hurt else ""))
-		check(not it.campaign.choices().is_empty() and way._says("Fog") and it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y, "the fork fits, with the fog: %s" % it._panel.get_global_rect())
+		check(not it.campaign.choices().is_empty() and it.find_children("*", "Label", true, false).any(func(one: Label) -> bool: return one.text.begins_with("Fog. ")) and it._panel.get_global_rect().end.y <= it._bottom.get_global_rect().position.y, "the fork fits, with the fog: %s" % it._panel.get_global_rect())
 
 
 func _by_night() -> void:

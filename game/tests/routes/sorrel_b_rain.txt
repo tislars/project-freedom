@@ -1,4 +1,4 @@
-# The hole in the north again. Corin comes last, and stays out of the crops, for the patrol on the road looks there.
+# The hole in the north again. Every place behind it where Corin could follow is in the crops, so he goes back to the wood he came from, and the others go without him.
 mission sorrel
 seed 1
 set 1
@@ -16,15 +16,14 @@ turn 2
   Vale towards 20,6
   Marek towards 21,7
 turn 3
+  Corin move 32,13
   Harker towards 14,6
   Marek towards 15,4
   Vale towards 14,5
   Brandt towards 15,5
-  Corin move 20,8
 turn 4
   Harker distract 19,7
   Marek towards 15,2
-  Corin sneak 20,6
 turn 5
   Vale sneak 11,3 ; knock_out Field
   Marek towards 9,1
