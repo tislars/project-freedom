@@ -33,7 +33,7 @@ func test_a_guard_who_stays_put_is_no_risk() -> void:
 	var m := fresh()
 	var s := ours(m, 8, 5)
 	guard(m, 12, 5)
-	same(m.risks(s.id), {"lost": PackedInt32Array(), "near": PackedInt32Array(), "later": PackedInt32Array(), "tracked": PackedInt32Array()}, "he looks the other way and stays")
+	same(m.risks(s.id), {"lost": PackedInt32Array(), "near": PackedInt32Array(), "later": PackedInt32Array(), "smells": PackedInt32Array(), "trail": PackedInt32Array(), "tracked": PackedInt32Array()}, "he looks the other way and stays")
 
 
 func test_one_you_lost_is_told() -> void:
@@ -92,6 +92,6 @@ func test_one_you_lost_is_told_to_who_is_exposed() -> void:
 	yes("you lost sight of was looking there" in MissionWords.place(m, s, plan), "and the line says so: " + MissionWords.place(m, s, plan))
 	plan.threats = [{"id": him.id, "knows": 1}]
 	yes("One can shoot at him, and one you lost sight of was looking there" in MissionWords.place(m, s, plan), "also when another can shoot: " + MissionWords.place(m, s, plan))
-	same(m.risks(s.id), {"lost": PackedInt32Array(), "near": PackedInt32Array(), "later": PackedInt32Array(), "tracked": PackedInt32Array()}, "not while he keeps still")
+	same(m.risks(s.id), {"lost": PackedInt32Array(), "near": PackedInt32Array(), "later": PackedInt32Array(), "smells": PackedInt32Array(), "trail": PackedInt32Array(), "tracked": PackedInt32Array()}, "not while he keeps still")
 	him.hex = m.level.at(28, 12)
 	same(Array(m.risks(s.id, plan).lost), [him.id], "it goes by where he was, not by where he is")

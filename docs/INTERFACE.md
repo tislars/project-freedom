@@ -36,9 +36,11 @@ The level is larger than the screen.
 - **Together.** While a silent blow is shown, an enemy that a friend could strike in the same moment has a tag *Together*, with the name of that friend. A tap on it shows both, and a second tap on either of them, or on the large tag, does both. His portrait, or a tap elsewhere, takes it back. If he sees his friend fall, the line says: *"The rifleman sees him fall, and will know. Tap him too: Harker strikes at the same moment."* Not while he still has to go there first.
 - ***Pull in*** shows the body, pale, on the hex where it will lie, and the line of text says so.
 - **A stone or a grenade goes to any hex in range** that he can throw to. Hexes are darker where a *known* enemy hears it or is hit. Elsewhere the bar says *"Nobody you know hears it"*. So the marks never give away an enemy you don't know. A stone on a hex next to him is a *Knock*.
+- **Use** is in the bar only for who stands next to something that works for him, with the symbol of that thing. The large tag has its own word: *Ring*, or *Put out*. For a lamp it says how many of those you know look at it. Who rang the bell stays chosen, with the blue ground where he can still go, and his portrait keeps its boot.
 - **The old hand** has a long coat and a wide hat. A tap says *"The old hand won't leave his post, whatever he hears."*
 - **The officer** has a peaked cap and a short coat. A tap says *"The officer. Without him the reserve stays where it is."* When he falls the line adds *Nobody sends the reserve now*, and a tap on one of the reserve whose orders you know says so too.
 - **The tank** is always on the map, with its route's next place as a ghost. A tap on any part of it says what it does, and *Armoured* why a shot can't hurt it. It has no strength bar: it is whole, or it burns.
+- **The dog** has a dashed red line round all that it smells, always, with a paw on it, and thin dots round what it will smell on its way in its next turn. While something plays the line is a ring that goes along. The name *Dog* stands above its handler, and a tap says what it does. A place inside the line gets a full paw, one where it will smell him or find his trail an open one, and the line of text says which.
 - **Trying places is planning.** Tap five places and see where 45% becomes 75% or 100%. This replaces the forecast.
 - **The distance sets the pace.** The near band sneaks, the far band walks. No buttons for it.
 - The game picks the shortest path, or one round what a known enemy sees if that is possible at the same pace. For another way round, go in two turns or tap a nearer place.
@@ -78,7 +80,7 @@ The level is larger than the screen.
 - **One line of text** about what is selected. Never two.
 - **Portraits:** face, name, strength, state. A boot: he can still move. A cross-hair: he can still act. Names have at most 8 letters.
 - **An action** has a symbol, its name, and its chance or why it can't be done.
-- **At most 6 actions,** always in the same place. The sixth is *Knock out* for all but the scout. It gives way to *Big charge*, *Set off* and *Leave* when those can be done, and is then a button on the map, at the enemy. One that can't be used says why in two words, "not pinned". A tap on it says what to do about it: *"Storm needs a pinned enemy. Brandt can pin him."* It only names a gunner who sees that enemy from where he is now.
+- **At most 6 actions,** always in the same place. The sixth is *Knock out* for all but the scout. It gives way to *Big charge*, *Set off*, *Leave* and *Use* when those can be done, and is then a button on the map, at the enemy. One that can't be used says why in two words, "not pinned". A tap on it says what to do about it: *"Storm needs a pinned enemy. Brandt can pin him."* It only names a gunner who sees that enemy from where he is now.
 - ***End turn*:** tap twice. While it is quiet, the first tap also shows *Ahead* above it: turns run by themselves until something changes, or until you tap. The line of text then says why it stopped.
 
 ## 5. The level answers one question at a time
@@ -98,9 +100,12 @@ The level is larger than the screen.
 | Your hidden unit | A closed eye above his strength. Who attacked from where he stands doesn't get it back there: the line at the bottom says so |
 | Yours and theirs | A thin ring on the ground, and a different outline and colour of the soldier himself |
 | Route | A pencil line, one dot per turn |
+| A dog smells you here | Inside a dashed red line with a paw on it |
+| Where yours walked and a dog can follow | Blue footprints, only while you know of a dog |
 | **?** and **!** | Hand-drawn above the head, never covered |
 | A man who knows something | A small red speech balloon beside his strength. A tap says from how near a scout must observe him. What he let slip stays on the map as a name on a board: *Reserve*, *Machine gunner* |
 | The telephone | A red telephone in a round above its pole. Struck out once it is dead. A tap says what it does |
+| Something he can use | Its symbol in a small round above it: a bell, or a lamp with rays. A bell that has rung has none, a lamp that is out has one with a stroke through it. A tap says what it does, also from afar |
 | Where they think you are | One pale flag |
 | Rain | Still pen strokes over the ground, under everything that tells you something. Nothing moves, so nothing is drawn again |
 | Fog | Pale paper over what lies further than 6 hexes from all of yours. It is clear round each, and goes along with him |
@@ -133,6 +138,7 @@ The result is already known and saved. The picture tells it: **aim, shot, hit, m
 - **Two together** are one beat: both blows at the same time, and then the silence.
 - **A miss is honest.** The tag comes back for a second with the chance it had.
 - **A grenade leaves soot** on the ground, a small star in pen, until you close the mission. A charge leaves a crater, larger and darker, and that one is saved.
+- **A dog barks** when it smells you or finds a trail, and only then.
 - **The drum is for bad news:** a call, the alarm, someone out. A hit is a thud.
 - **Who walks has footsteps, who sneaks has none.** One row of steps, also when many walk. Never for an enemy who isn't on the map.
 - No screen shake, no slow motion, no blood.

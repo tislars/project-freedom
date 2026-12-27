@@ -7,7 +7,8 @@
     {"id": "enemy_rifleman", "name": "Rifleman", "strength": 6, "speed": 10, "range": 12, "damage": [3, 5], "actions": ["shoot"]},
     {"id": "enemy_gunner", "name": "Machine gunner", "strength": 6, "speed": 8, "range": 16, "damage": [3, 5], "actions": ["shoot", "suppress"]},
     {"id": "enemy_officer", "name": "Officer", "strength": 6, "speed": 10, "range": 6, "damage": [3, 5], "actions": ["shoot"], "officer": true},
-    {"id": "enemy_tank", "name": "Tank", "strength": 3, "speed": 5, "range": 12, "damage": [3, 5], "actions": ["shoot", "suppress"], "tank": true}
+    {"id": "enemy_tank", "name": "Tank", "strength": 3, "speed": 5, "range": 12, "damage": [3, 5], "actions": ["shoot", "suppress"], "tank": true},
+    {"id": "enemy_handler", "name": "Dog handler", "strength": 6, "speed": 10, "range": 12, "damage": [3, 5], "actions": ["shoot"], "nose": 3}
   ],
   "skills": [
     {"id": "knife", "type": "scout", "name": "Knife", "text": "Throw a knife, once per mission: a takedown from up to 4 hexes, only while hidden."},
@@ -41,6 +42,7 @@
     "charge": {"uses": 2, "range": 1, "blast": 1, "damage": 8, "blast_far": 2, "damage_far": 4, "noise": 0},
     "set_off": {"noise": 3},
     "work": {"turns": 2, "turns_engineer": 1, "noise": 0},
+    "use": {"noise": 0, "noise_bell": 2, "reach_bell": 15},
     "leave": {"noise": 0, "clear": 8, "clear_quiet": 0},
     "knife": {"uses": 1, "range": 4, "damage": 6, "noise": 0},
     "pull": {"noise": 0},

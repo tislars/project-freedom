@@ -1,0 +1,53 @@
+# Round the south, past the lamp at the end of the road. Corin puts it out and takes the patrol beside it, and the others cross where its light was. It also works with the lamp left on, see ADR-095.
+mission sorrel
+seed 1
+set 0
+turn 1
+  Corin sneak 32,16
+  Marek move 28,23
+  Harker towards 29,21
+  Vale towards 30,21
+  Brandt towards 31,21
+turn 2
+  Corin move 23,23
+  Marek move 25,25
+  Harker towards 24,24
+  Vale towards 25,23
+  Brandt towards 26,24
+turn 3
+  Corin sneak 18,24 ; use 17,24
+  Marek sneak 22,24
+  Harker sneak 21,23
+  Vale sneak 22,23
+  Brandt sneak 23,24
+turn 4
+  Corin takedown South
+  Marek towards 13,25
+  Harker towards 12,24
+  Vale towards 14,24
+  Brandt towards 15,25
+turn 5
+  Harker towards 5,26
+  Vale towards 6,26
+  Brandt towards 7,26
+  Marek towards 11,26
+  Corin towards 10,26
+turn 6
+  Harker towards 0,24
+  Vale towards 1,24
+  Brandt towards 1,25
+  Marek towards 3,26
+  Corin towards 2,26
+turn 7
+  ? Brandt towards 0,24
+  Harker sneak 0,22 ; leave
+  Vale sneak 0,22 ; leave
+  Marek towards 0,24
+  Corin towards 0,25
+turn 8
+  ? Corin sneak 0,22 ; leave
+  ? Brandt sneak 0,22 ; leave
+  ? Marek sneak 0,22 ; leave
+turn 10
+expect won
+expect losses 0

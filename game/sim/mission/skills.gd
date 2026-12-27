@@ -176,6 +176,7 @@ static func do(m: Mission, s: Squad, action: String, target: int) -> void:
 		"climb":
 			m._say(event)
 			Deeds.walk(m, s, PackedInt32Array([s.hex, target]), s.pace if s.pace != "" else "sneak")
+			Nose.arrive(m, s)
 		"trap":
 			m.traps.append({"hex": target, "id": s.id})
 			m._say(event)

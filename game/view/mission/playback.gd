@@ -171,7 +171,9 @@ func _guess(step: Array) -> float:
 			return 0.45
 		"rescued", "patch":
 			return 1.1
-		"work", "charge", "trap", "fuse", "open", "observe", "knife", "job", "wave", "alarm", "blast":
+		"bell":
+			return 1.0
+		"work", "lamp", "lit", "charge", "trap", "fuse", "open", "observe", "knife", "job", "wave", "alarm", "blast":
 			return 0.7
 		"sign", "ready", "opened", "freed", "learned", "slipped", "call", "report", "home", "too_near", "track", "go", "climb", "cut_down", "trap_fires":
 			return 0.45
@@ -179,6 +181,8 @@ func _guess(step: Array) -> float:
 			return 0.45
 		"mark":
 			return 0.5
+		"smelled", "trail":
+			return 0.8
 		"noise", "spotted", "lane":
 			return 0.3
 	return 0.08
@@ -440,6 +444,10 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			await pause(0.6)
 		"work", "charge", "trap", "fuse", "open":
 			await _handwork(e, who)
+		"bell":
+			await _bell(e, who)
+		"lamp", "lit":
+			await _lamp(e, who)
 		"climb":
 			said.emit("%s climbs over" % screen.called(e.id, true))
 			who.turn(e.facing)
@@ -526,6 +534,13 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			effects.add("word", _breast(e.at, 190.0), {"text": "Calls!" if e.kind == "call" else "Reports", "colour": "theirs", "size": 34})
 			sound.make("drum" if e.kind == "call" else "pencil", 1.4)
 			await pause(0.45)
+		"smelled", "trail":
+			await _go_to([_at(e.at)] + ([who.ground] if who else []))
+			said.emit(("The dog smells %s" if e.kind == "smelled" else "The dog finds where %s walked") % screen.called(e.of))
+			if who:
+				effects.add("word", who.position - Vector2(0, 165), {"text": "Smells you" if e.kind == "smelled" else "A trail", "colour": "theirs", "size": 34})
+			sound.make("bark")
+			await pause(0.8)
 		"flag":
 			screen.lamp_now.flag = e.at
 			changed.emit()
@@ -580,6 +595,32 @@ func _handwork(e: Dictionary, who: SoldierView) -> void:
 	who.take(screen.rest_pose(e.id))
 
 
+## He pulls the rope, and it sounds over the whole village.
+func _bell(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.from), _at(e.at)])
+	said.emit("%s rings the church bell" % screen.called(e.id, true))
+	who.turn(e.facing)
+	who.take("work")
+	for i in 2:
+		sound.make("bell", 1.0 - 0.06 * i)
+		effects.add("word", _breast(e.at, 330.0 + 60.0 * i), {"text": "Dong", "size": 44 - 6 * i})
+		await pause(0.42)
+	who.take(screen.rest_pose(e.id))
+
+
+## One of yours puts a lamp out, or one of theirs lights it again.
+func _lamp(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.from), _at(e.at)])
+	said.emit("%s %s" % [screen.called(e.id, true), "puts out the lamp" if e.kind == "lamp" else "lights the lamp again"])
+	who.turn(e.facing)
+	who.take("work")
+	sound.make("bolt", 1.3)
+	await pause(0.4)
+	screen.show_things()
+	await pause(0.2)
+	who.take(screen.rest_pose(e.id))
+
+
 func _patch(e: Dictionary, who: SoldierView) -> void:
 	await _go_to([_at(e.at)])
 	said.emit("%s patches up %s" % [screen.called(e.id, true), screen.called(e.target)])
@@ -612,7 +653,7 @@ func _cut_down(e: Dictionary, who: SoldierView) -> void:
 
 func _opened(e: Dictionary) -> void:
 	screen.show_things()
-	if e.what.kind == "blast" or e.what.kind == "gone":
+	if e.what.kind in ["blast", "gone", "bell", "lamp_out", "lamp_lit"]:
 		return
 	var at := Vector2(e.what.x, e.what.y)
 	await _go_to([at])

@@ -275,7 +275,7 @@ func _end_turn() -> void:
 		idle.append(m.turn)
 	_acts = 0
 	for s in m.soldiers:
-		if only_known and s.side == Squad.OURS and s.is_there() and not m.risks(s.id).later.is_empty():
+		if only_known and s.side == Squad.OURS and s.is_there() and m.risks(s.id).values().any(func(list: PackedInt32Array) -> bool: return not list.is_empty()):
 			story.append("  Careful, %s:\n%s" % [s.name, "\n".join(_risks(s))])
 	story.append("  -- the enemy")
 	_note(m.end_turn())
@@ -346,6 +346,8 @@ func _ask(words: PackedStringArray) -> void:
 		lines.append("    %s will see him fall" % ", ".join(Array(shown.seen_by).map(func(id: int) -> String: return _who(id))))
 	if words[2] in ["move", "distract", "observe", "work", "open", "charge", "leave"]:  # Not the one he is about to take out.
 		lines.append_array(_risks(s, shown))
+	if not shown.get("smelled_by", PackedInt32Array()).is_empty():
+		lines.append("    smelled there by %s" % _who(shown.smelled_by[0]))
 	if not shown.hears.is_empty():
 		lines.append("    heard by %s" % ", ".join(Array(shown.hears).map(func(id: int) -> String: return _who(id))))
 	story.append("\n".join(lines))
@@ -357,6 +359,10 @@ func _risks(s: Squad, plan: Dictionary = {}) -> PackedStringArray:
 	var lines := PackedStringArray()
 	for id: int in risks.later:
 		lines.append("    %s comes to see him in its turn" % _who(id))
+	for id: int in risks.smells:
+		lines.append("    %s comes to smell him in its turn" % _who(id))
+	for id: int in risks.trail:
+		lines.append("    %s comes to find his trail in its turn" % _who(id))
 	for id: int in risks.tracked:
 		lines.append("    %s will see his track" % _who(id))
 	for id: int in risks.near:
@@ -379,20 +385,22 @@ func _note(events: Array[Dictionary]) -> void:
 				story.append("     %s is down" % _who(e.id))
 			"pinned", "out", "exposed", "hidden", "home", "freed", "ready", "call", "rescued", "too_near":
 				story.append("     %s: %s" % [_who(e.get("target", e.id)), e.kind])
-			"suppress", "storm", "takedown", "pull", "dragged", "knock_out", "cold", "woke", "grenade", "stone", "lane_fires", "blast", "work", "lane":
+			"suppress", "storm", "takedown", "pull", "dragged", "knock_out", "cold", "woke", "grenade", "stone", "lane_fires", "blast", "work", "lane", "bell":
 				if e.get("id", -1) < 0 or m.soldiers[e.id].side == Squad.THEIRS or story.is_empty() or not story[-1].begins_with("  " + m.soldiers[e.id].name):
 					story.append("     %s: %s %s" % [_who(e.id), e.kind, _at(e.get("at", -1))])
 			"track":
 				story.append("     %s sees a track at %s" % [_who(e.id), _at(e.at)])
 			"slipped":
 				story.append("     %s lets slip where %s" % [_who(e.id), ", ".join(Array(e.about).map(func(id: int) -> String: return "%s is, at %s" % [_who(id), _at(m.soldiers[id].hex)])) if not e.about.is_empty() else "nobody is"])
+			"smelled", "trail":
+				story.append("     the dog of %s %s %s" % [_who(e.id), "smells" if e.kind == "smelled" else "finds the trail of", _who(e.of)])
 			"alarm":
 				story.append("     The alarm is now: " + e.state)
 			"sign", "wave", "job", "opened":
 				story.append("     %s %s" % [e.kind, e.get("signs", e.get("state", ""))])
 			"end":
 				story.append("== " + ("Won" if e.won == 1 else "Lost"))
-		if e.kind in ["storm", "takedown", "pull", "knock_out", "grenade", "suppress", "shot", "stone", "charge", "blast", "work", "rescued", "observe", "open", "lane"] and e.id >= 0 and m.soldiers[e.id].side == Squad.OURS:
+		if e.kind in ["storm", "takedown", "pull", "knock_out", "grenade", "suppress", "shot", "stone", "charge", "blast", "work", "rescued", "observe", "open", "lane", "bell"] and e.id >= 0 and m.soldiers[e.id].side == Squad.OURS:
 			_acts += 1
 	for s in m.soldiers:
 		if s.side == Squad.OURS or (only_known and not s.is_out() and s not in m.known(Squad.OURS)):

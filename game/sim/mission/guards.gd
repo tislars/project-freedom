@@ -53,6 +53,8 @@ static func next_step(m: Mission, s: Squad, known_only: bool = false, gone: Dict
 			for hex in Tank.hexes(m.level, other, gone.get(other.id, other.hex)):
 				friends[hex] = other.group and other.group.role == "reserve"
 	var stay := {"path": PackedInt32Array([s.hex]), "facing": s.facing, "step": s.step, "errand": s.errand}
+	if Use.to_light(m, s) >= 0:
+		return stay
 	var way := Sweep.path(m, s, known_only, gone) if Sweep.is_on(m, s) else PackedInt32Array()
 	if not way.is_empty():
 		var looks := s.facing if way.size() == 1 else m.level.direction(way[-2], way[-1])
@@ -113,6 +115,10 @@ static func _path(m: Mission, s: Squad, friends: Dictionary, goal: int, errand: 
 
 ## Its round, or a look at what it noticed. Who saw it searches there for a while.
 static func _live(m: Mission, s: Squad) -> void:
+	var lamp := Use.to_light(m, s)
+	if lamp >= 0:
+		Use.light(m, s, lamp)
+		return
 	if Sweep.go(m, s) or Search.go(m, s):
 		return
 	if s.errand != "go" and not Search.is_on(m, s.group, true):

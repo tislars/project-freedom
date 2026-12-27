@@ -2,11 +2,11 @@ class_name MissionWords
 extends RefCounted
 ## Turns what the rules say into one line of text for the bar.
 
-const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", "takedown": "take him down", "knock_out": "knock him out", "grenades": "throw", "distract": "throw the stone", "lane": "lay the lane", "rescue": "rescue him", "observe": "watch him and learn his orders", "charge": "lay the charge", "open": "open it", "set_off": "set it off", "work": "work on the big charge", "leave": "leave",
+const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", "takedown": "take him down", "knock_out": "knock him out", "grenades": "throw", "distract": "throw the stone", "lane": "lay the lane", "rescue": "rescue him", "observe": "watch him and learn his orders", "charge": "lay the charge", "open": "open it", "set_off": "set it off", "work": "work on the big charge", "leave": "leave", "use": "use it",
 		"knife": "throw the knife", "pull": "pull him in", "climb": "climb over", "trap": "lay the tripwire", "cut_down": "shoot a hole in it", "go": "send him on", "fuse": "lay the charge", "patch": "patch him up"}
-const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look. Right next to him he only knocks.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open or cut.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.",
+const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look. Right next to him he only knocks.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open or cut.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.", "use": "Tap what he has to use.",
 		"climb": "Tap the other side.", "trap": "Tap a marked hex to lay the tripwire there.", "cut_down": "Tap a marked hex: a hole comes in what stands before it.", "fuse": "Tap a marked hex. It goes off by itself, after their second turn."}
-const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "the charge", "work": "lay it here", "leave": "over the edge", "observe": "his orders",
+const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "the charge", "work": "lay it here", "leave": "over the edge", "use": "next to him", "observe": "his orders",
 		"knife": "%d left", "pull": "to his hex", "climb": "over or through", "trap": "%d left", "cut_down": "hedge or wire", "go": "a friend", "rescue": "back with 3", "fuse": "%d left", "patch": "%d left"}
 ## What it brings, when that isn't damage.
 const BRINGS := {"knock_out": "wakes after your next turn", "suppress": "they can't watch, and hardly shoot", "lane": "pins and stops who enters", "observe": "you learn his orders", "charge": "set it off from next turn", "fuse": "goes off in two turns, by itself", "set_off": "goes off now", "leave": "he is home", "open": "open next turn", "trap": "for who steps on it",
@@ -19,6 +19,8 @@ const WAY_HOME := {"slip": ", and can slip away", "near": ", but too near them t
 const OFFICER := "%s. Without him the reserve stays where it is."
 
 ## Their tank, when it is tapped. What harms it, the rules say when you aim at it.
+## {far} is how many hexes.
+const DOG := "The dog smells you within {far} hexes, hidden or not, and follows where you walked. A stone distracts it for a turn."
 const TANK := "A tank. You hear it everywhere, and near it nobody hears a small noise. It shoots only to its front, up to 12 hexes."
 
 ## What to know when something happens for the first time, the most urgent first. At most 10 words.
@@ -43,6 +45,8 @@ static func chosen(s: Squad, can_move: bool, tags: int, hidden: bool, action: St
 	if s.is_out():
 		return "%s is out of the fight." % s.name
 	var home: String = WAY_HOME.get(way_home, "")
+	if s.acted and can_move:
+		return "%s rang the bell, and can still go. Tap the blue ground." % s.name
 	if s.acted:
 		return "%s is done for this turn%s." % [s.name, home]
 	var state := " is pinned and can only crawl." if s.pinned else " is hidden%s." % home if hidden else " attacked from here, so he stays exposed until he moves." if s.is_marked() else ""
@@ -106,6 +110,24 @@ static func lamp(now: Dictionary) -> Array[String]:
 	return [head, "   ".join(facts)]
 
 
+## What stands there and can be used, when it is tapped. `what` is as in Use.what().
+static func thing(what: String) -> String:
+	if what == "lamp":
+		return "A lamp. Someone next to it can put it out. Who looks at it then comes to light it again."
+	if what == "lamp_out":
+		return "This lamp is out. Any of them who looks this way comes to light it again."
+	return "The church bell. Someone next to the rope can ring it once, and all within %d hexes come to look." % SquadType.number("use", "reach_bell")
+
+
+## Using it: its name on the large tag, what that brings, the line below, and for a lamp what takes the place of its noise. `goes` is whether he can still leave afterwards.
+static func use(what: String, plan: Dictionary, goes: bool) -> Array[String]:
+	if what == "lamp":
+		var many: int = plan.notices.size()
+		return ["Put out", "dark here, until someone lights it again", ("Nobody you know looks at it. " if many == 0 else "%s and comes to light it. " % ("One of them misses it" if many == 1 else "%d of them miss it" % many)).replace("them miss it and comes", "them miss it and come") + "Tap again to put it out.",
+				"{silent} Silent, " + ("nobody you know looks" if many == 0 else "but %d will see it" % many)]
+	return ["Ring", "who hears it comes here to look", ("Nobody you know hears it. " if plan.hears.is_empty() else "They come here to look. ") + ("He can still go after it. Tap again to ring." if goes else "He has moved, so he can't get away. Tap again to ring.")]
+
+
 ## So many of so many, as filled and open rounds.
 static func _steps(done: int, most: int) -> String:
 	return "{on}".repeat(mini(done, most)) + "{off}".repeat(maxi(0, most - done))
@@ -163,6 +185,8 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		parts.append("%s something" % ("one notices" if notice == 1 else "%d notice" % notice))
 	if plan.hears.size() > 0:
 		parts.append("%s him" % ("one hears" if plan.hears.size() == 1 else "%d hear" % plan.hears.size()))
+	if not plan.get("smelled_by", PackedInt32Array()).is_empty():
+		parts.append("the dog smells him")
 	var text := ", ".join(parts)
 	var risks := m.risks(s.id, plan)
 	var aware: Array = plan.threats.filter(func(one: Dictionary) -> bool: return one.knows == 1)
@@ -174,6 +198,10 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		text += ". One you lost sight of was looking there"
 	elif not risks.later.is_empty():
 		text += ". Hidden for now, but one is coming by"
+	elif not risks.smells.is_empty():
+		text += ". The dog comes by, and will smell him"
+	elif not risks.trail.is_empty():
+		text += ". The dog comes by, and will follow his trail"
 	elif plan.hidden == 1 and not risks.near.is_empty():
 		text += ". One you lost sight of was close by"
 	elif plan.hidden == 1 and not _is_blind(m, s, plan.path[-1]):
@@ -257,11 +285,13 @@ static func cut_line(m: Mission, action: String) -> String:
 
 
 ## Who can still do something, for End turn.
-static func end(able: Array, dying: Array = [], risky: Array = [], tracked: Array = []) -> String:
+static func end(able: Array, dying: Array = [], risky: Array = [], smelled: Array = [], tracked: Array = []) -> String:
 	if not dying.is_empty():
 		return "%s will be lost if you end the turn now. Tap again to do it." % list(dying)
 	if not risky.is_empty():
 		return "One is coming by where %s hide%s. Tap again to end the turn." % [list(risky), "s" if risky.size() == 1 else ""]
+	if not smelled.is_empty():
+		return "The dog will smell %s or where he walked. Tap again to end the turn." % list(smelled)
 	if not tracked.is_empty():
 		return "One will see the track of %s. Tap again to end the turn." % list(tracked)
 	if able.is_empty():

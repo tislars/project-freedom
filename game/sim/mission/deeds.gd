@@ -90,6 +90,8 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			m.job.do_work(m, s)
 		"leave":
 			Job.leave(m, s, "edge")
+		"use":
+			Use.do(m, s, target)
 		"distract":
 			m._aim(s, target)
 			m._say({"kind": "stone", "id": s.id, "from": s.hex, "at": target, "facing": s.facing, "knock": 1 if Plans.is_knock(m, action, target, s.hex) else 0})
@@ -156,6 +158,7 @@ static func walk(m: Mission, s: Squad, path: PackedInt32Array, pace: String) -> 
 		var was_seen := s.spotted
 		s.hex = path[i]
 		s.steps += 1
+		Nose.leave(m, s)
 		Tracks.leave(m, s, path[i - 1])
 		if not s.pinned:
 			s.facing = m.level.direction(path[i - 1], path[i])

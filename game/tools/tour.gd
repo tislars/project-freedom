@@ -47,6 +47,10 @@ func _tour(part: String) -> void:
 			await MissionTour.new(self, start).play_road()
 		"tank":
 			await MissionTour.new(self, start).play_tank()
+		"dog":
+			await MissionTour.new(self, start).play_dog()
+		"village":
+			await MissionTour.new(self, start).play_village()
 		"skills":
 			await MissionTour.new(self, start).play_skills()
 		_:
