@@ -31,7 +31,8 @@ if c.mission.over != "": var page := c.close()   # then write again
 | `roster(which = -1)` | Each soldier: `name, type, strength` he starts with, `full, wounded, missions, skill, learns`: the two skills he can choose from now (`id, name, text`), empty when he can't |
 | `can_call()` | The types command can send now, empty when none. `replacements` is how many are left |
 | `lost` | Who is gone: `name, type, mission` |
-| `history` | What was played: `id, won, soldiers` (`name, fate`), `joined`, `held` (who was missing before it) and `found` (as in `close()`). `echo` is the one it was played under. Older saves lack the last three. Don't show `setup.set`: that would tell which routes the enemy walks |
+| `history` | What was played: `id, won, soldiers` (`name, fate`), `joined`, `held` (who was missing before it) and `found` (as in `close()`). `echo` is the one it was played under, and `diary` is for `diary()`. Older saves lack the last four. Don't show `setup.set`: that would tell which routes the enemy walks |
+| `diary()` | A page for each of `history`: `id, name, place, won, level` ("" when it isn't made) and `cols` of it, `text` (2 to 4 sentences to show as they are), `ways` (`name, hexes`: where he began and stood after each turn) and `marks` (`name, hex, what`: "down", "missing" or "lost"). The last two are empty for an older save, or when the level has another size now |
 | `scars(name)` | The ids of the missions this soldier was down in and lived |
 
 `which` is a place in `history`, for *Play another way*.

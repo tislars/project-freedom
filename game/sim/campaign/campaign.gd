@@ -14,7 +14,7 @@ var at: String  ## The mission that comes next, or is going on. "" when the road
 var over: String = ""  ## "won" or "lost" once the campaign has ended.
 var missing: Dictionary = {}  ## Who was left behind alive: a Soldier.to_dict() with "mission", where that was. Held in the next mission that has a place for it. Empty when nobody is.
 var taken: int = 0  ## How many have been missing up to now.
-var history: Array[Dictionary] = []  ## What was played: {"id", "won", "setup", "team" as it was before, "came", "soldiers": [{"name", "fate"}], "joined", "rested"}, and "held", who was missing before, and "found", what became of him, when he was held there. "echo" is the one it was played under.
+var history: Array[Dictionary] = []  ## What was played: {"id", "won", "setup", "team" as it was before, "came", "soldiers": [{"name", "fate"}], "joined", "rested"}, and "held", who was missing before, and "found", what became of him, when he was held there. "echo" is the one it was played under, and "diary" what was written down, see Diary.
 var echo: Dictionary = {}  ## What the last mission does to the one that comes next, or that is going on: {"from", its id, "won", "habit", see Habits}. For that one mission only. Empty before the first.
 var mission: Mission = null  ## The mission that is going on. Play it with its own functions.
 var again: int = -1  ## Which one of the history it plays another way, or -1 when it counts.
@@ -193,6 +193,25 @@ func problem(names: Array, which: int = -1) -> String:
 	return ""
 
 
+## The diary: a page for each mission of the history, the oldest first: {"id", "name", "place", "won", "level", "cols" of it, "text": two to four sentences, "ways": [{"name", "hexes"}], one hex for each turn in which he went on, "marks": [{"name", "hex", "what"}], "down", "missing" or "lost"}.
+## `ways` and `marks` are empty when the level has another size now, or in an older save.
+func diary() -> Array[Dictionary]:
+	var pages: Array[Dictionary] = []
+	for i in history.size():
+		var it := node(history[i].id)
+		var page := {"id": it.id, "name": it.name, "place": it.place, "won": history[i].won, "level": "", "cols": 0, "text": DiaryWords.of(history[i], seed_number, i), "ways": [], "marks": []}
+		if is_made(it.id):
+			page.level = Setup.read(_file(it)).level
+			var size := Level.size_of(page.level)
+			page.cols = size[0]
+			var kept: Dictionary = history[i].get("diary", {})
+			if kept.get("size", []) == size:
+				page.ways = kept.ways.map(func(way: Dictionary) -> Dictionary: return {"name": way.name, "hexes": way.hexes})
+				page.marks = DiaryWords.marks(history[i])
+		pages.append(page)
+	return pages
+
+
 # What you can do. While a mission is going on, only the mission itself, and close() once it is over.
 
 
@@ -331,7 +350,7 @@ func _go_on(it: Dictionary, page: Dictionary) -> void:
 		for one: Dictionary in page.soldiers:
 			one.fate = "lost" if one.fate == "missing" else one.fate
 		missing = {}
-	history.append({"echo": echo, "id": it.id, "won": page.won, "setup": mission.setup.duplicate(), "team": before, "came": Array(came), "soldiers": page.soldiers.duplicate(true), "joined": page.joined, "rested": rests, "held": held, "found": page.found})
+	history.append({"echo": echo, "id": it.id, "won": page.won, "setup": mission.setup.duplicate(), "team": before, "came": Array(came), "soldiers": page.soldiers.duplicate(true), "joined": page.joined, "rested": rests, "held": held, "found": page.found, "diary": mission.diary.to_dict()})
 	echo = {"from": it.id, "won": page.won, "habit": Habits.of(mission) if page.won else ""}
 	rests = false
 	page.next = at

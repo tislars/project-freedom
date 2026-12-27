@@ -1668,3 +1668,21 @@ What the written ways and that commander leave behind as a habit, 8 sets: quiet 
 **Not tested:** whether anyone takes the harder way. The simple commander doesn't look for who hides there, so these numbers show the price of it and not the gain. **Drop it if** one road is chosen nearly every time.
 
 **Consequences:** *They learn* has nothing prepared at Sorrel, Keldrow and Kestrane, because you only came there after a failure. So who takes those ways after a victory meets no habit there. That makes them a little easier than they could be.
+## ADR-092: The campaign writes itself down
+
+**Status:** Proposed
+
+**Context:** after a mission only a roll of names was left. Idea 11: a page for each mission, because people talk about stories, not statistics.
+
+**Decision:**
+- `Diary` notes a few chosen moments from the events in `Mission._say()`, where everything about an enemy you don't know is already left out. So it can't tell more than you saw. No rule reads it.
+- It keeps what happened, not the sentences. `DiaryWords` makes those when you open the page, from `data/diary.json`. So better words also reach old pages. Which variant it is follows from the seed and the page.
+- What brought the alarm is a guess from what you saw: a sign, or else the first time in this turn or the one before that they saw someone, someone attacked or something blew up. Without any of these it says that nobody knows.
+- The ways are one hex for each turn, so a line can cross a wall that he walked round. All steps would be more true, but more to save and more of a tangle to look at.
+- The drawing is made of the level's own pictures, an eighth of their size, while the page is open already: at most two parts are read at a time, and what stays is one small picture, about 3 MB for the screen and as much in memory. It goes with the page. Extra small pictures in the game were the other way, but they have to be drawn again with every level.
+- One more button went over the limit of 100 draw calls on the fullest page (102). So the cards of the soldiers are now drawn together there, as in a mission: 61.
+- The houses have their names in the same file, and what you did in each mission too. A test says so when one is missing.
+
+**Not tested:** how long the drawing takes on the tablet, and whether anyone reads it after the second mission. If not, drop it, as the idea says.
+
+**Consequences:** a saved mission has one field more, `diary`, and an entry of the history too. Older saves can still be read, so `Mission.VERSION` stays. Such a mission is written down from where it goes on, and never claims that nobody saw you.
