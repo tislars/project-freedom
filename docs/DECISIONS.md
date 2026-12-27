@@ -1732,6 +1732,7 @@ None of these goes after him on purpose. With the same man but the reserve alway
 - Whether anyone notices him, and goes for him. **Drop it if** Lars always takes him, or never.
 
 **Consequences:** Brannock's first set became half a man easier for who only fights, and it is the last mission. If that is too easy, give him a rifle's range or one man more. An officer by night needs a second sheet. Saves can still be read: a group has one field more, `sent`. But a mission that was going on keeps the men it began with.
+
 ## ADR-094: Another six
 
 **Status:** Proposed
@@ -1801,3 +1802,33 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 **Not measured:** the simple commander doesn't use either, so nothing says how a campaign changes. Nobody has played it.
 
 **Consequences:** a level with a church can have a `bell`. If ringing turns out to be the answer every time, take the move after it away first. If the lamps turn out to be never worth a turn, take them out again: they are one commit.
+
+## ADR-100: The handler and his dog
+
+**Status:** Proposed
+
+**Context:** a bush was a safe place for ever. Idea 12: a dog that knows who lies there. The idea says to drop it if it only feels like bad luck.
+
+**Decision:**
+- **One soldier, not two.** The type `enemy_handler` is a rifleman with a `nose` of 3 hexes. The dog has no turn, no body and no strength of its own, so nothing about moving, falling or being missed needed a second rule. Nobody has to shoot a dog.
+- **Smelling isn't seeing.** Who is smelled stays hidden, and the handler gets a **?**. So it costs you the place, not the mission. The second time he knows, as always.
+- Your own move counts only where it ends. Otherwise nobody could get out of its reach again. Its own walk counts at every step.
+- A walk leaves a trail until the enemy's next turn is over, a sneak none. Each dog finds a trail once.
+- A stone or a knock holds its attention for a turn. That is the only way to come up behind him.
+- **Against bad luck:** you always hear it, like the tank. So its reach is always on the ground, also what it will smell on its way next turn, and the preview says it before you go (`smelled_by`, `smells`, `trail`). All of it comes from what you know and from its ghost (ADR-006).
+- On the first set of Keldrow only. Its round has the rhythm of the man with the bread, so there is a moment when both are away.
+- By day only, one sheet (0.5 MB). The bark is made up by `sounds.py`.
+
+**Measured:**
+- Is it foreseeable? 400 aimless games of up to 20 turns, in which three soldiers go to places near the dog. It smelled somebody 40 times and found a trail once. Of these 41 the screen had said 40 before. The other time the handler was alarmed already. In 168 more turns the screen warned of it and its handler noticed somebody in another way first, by eye or by a call. A warning for nothing never happened.
+- The quiet way from the west wins 40 of 40, in 7 turns, as it did without a dog. The one from the clay pit takes 13. In neither does the dog notice anything before the job is done.
+- 40 games each for the other ways, with and without its nose: ambush 36 and 35, open 37 and 33, only fighting 36 and 36, lying in wait 10 and 10. All within luck. Lying in wait won 21 with the patrol that walked there before, so the new round costs that, not the nose.
+- The tour: 83 draw calls, 136 MB of pictures.
+
+**So:** it isn't bad luck by the numbers, but they don't say that it is fun. The simple commander doesn't see its line, and the written ways are made by who knew the round.
+
+**Not tested:** a person who sees it for the first time, the bark by ear, and the thin dots for the next turn on a tablet. Ivo hides beside its track, so he is harder to reach: no written way goes to him.
+
+**Drop it if** Lars waits for it to pass and nothing else, or is caught without knowing why.
+
+**Consequences:** a mission saves `trails`, a soldier `lured`. Older saves go on without. Two more signs on the page of symbols, which is now full in larger text.

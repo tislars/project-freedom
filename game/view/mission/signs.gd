@@ -12,7 +12,7 @@ var free := Rect2()  ## The part of the screen that no panel covers.
 var panels: Array[Rect2] = []
 var people: Array[Dictionary] = []  ## {"id", "view", "ours", "strength", "full", "sure", "may", "hidden", "mark", "hears", "pinned", "cold", "talks", "name", "way_home"}
 var tags: Array[Dictionary] = []  ## {"id", "view", "text", "more", "sure", "back"}. `text` is his chance, `back` that of the enemy.
-var steps: Array[Dictionary] = []  ## Eyes on a path: {"at": place in the picture, "sees"}
+var steps: Array[Dictionary] = []  ## Eyes on a path: {"at": place in the picture, "sees"}, or with "paw" a dog that smells him there: 1, or that will in its turn: 0
 var ghost: SoldierView
 var hint: Dictionary = {}  ## At most one: {"text", "near": SoldierView, or "tag": id of the tag it is about, "above": room to leave over his head}
 var hint_rect := Rect2()  ## Where that is drawn. Empty when it isn't in view, or has no place where it covers nobody.
@@ -203,6 +203,12 @@ func _draw() -> void:
 		_draw_seen(part, s)
 	for step in steps:
 		var at := view.to_screen(step.at)
+		if step.has("paw"):
+			var now: bool = step.paw == 1
+			pen.draw_circle(at, 19 * s, Paper.of("theirs" if now else "sheet"))
+			pen.draw_circle(at, 19 * s, Paper.of("ink" if now else "theirs"), false, 2.0)
+			Symbols.draw(pen, "paw", at, 25 * s, Paper.of("sheet" if now else "theirs"))
+			continue
 		var sees: bool = step.sees == 1  # Full and larger where he is seen.
 		pen.draw_circle(at, (19 if sees else 13) * s, Paper.of("theirs" if sees else "sheet"))
 		pen.draw_circle(at, (19 if sees else 13) * s, Paper.of("ink" if sees else "theirs"), false, 2.0)

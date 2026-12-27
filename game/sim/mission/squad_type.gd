@@ -15,6 +15,7 @@ var damage_max: int
 var actions: PackedStringArray
 var is_tank: bool  ## See Tank.
 var is_officer: bool  ## He sends the reserve, see Alarm.is_led().
+var nose: int  ## How far the dog beside him smells, 0 for who has none. See Nose.
 
 
 static func _load() -> Dictionary:
@@ -31,6 +32,7 @@ static func _load() -> Dictionary:
 		t.actions = PackedStringArray(d.actions)
 		t.is_tank = d.get("tank", false)
 		t.is_officer = d.get("officer", false)
+		t.nose = int(d.get("nose", 0))
 		types[t.id] = t
 	return types
 

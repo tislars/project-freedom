@@ -72,7 +72,7 @@ func place(at: Vector2, direction: int, pose_: String = "stand") -> void:
 
 ## Takes a pose and holds it. A tank has only a few.
 func take(pose_: String) -> void:
-	pose = pose_ if _frames.has(pose_) else "stand"
+	pose = pose_ if _frames.has(pose_) else "walk" if pose_ == "sneak" and _frames.has("walk") else "stand"
 	_shader.set_shader_parameter("lying", 0.35 if pose in LYING and not is_tank() else -1.0)
 	queue_redraw()
 
@@ -137,7 +137,7 @@ func body() -> Rect2:
 	if is_tank():
 		return Rect2(position.x - 180, position.y - 170, 360, 260)
 	var high := 60.0 if pose in LYING else 110.0 if pose in ["crouch", "sneak", "work"] else 150.0
-	var wide := 200.0 if pose in LYING else 84.0
+	var wide := 200.0 if pose in LYING else 150.0 if kind == "handler" else 84.0  # His dog is a part of him.
 	return Rect2(position.x - wide / 2, position.y - high + 20, wide, high)
 
 

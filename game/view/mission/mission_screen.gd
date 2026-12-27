@@ -451,7 +451,7 @@ func _show_people() -> void:
 		if (now.strength > 0 or now.down > 0) and now.known and not now.home:
 			var hurt: Array = harm.get(s.id, [0, 0])
 			people.append({"id": s.id, "view": views[s.id], "ours": s.side == Squad.OURS, "strength": now.strength, "full": 0 if s.type.is_tank else s.type.strength, "sure": hurt[0], "may": hurt[1],
-					"hidden": now.hidden, "mark": now.mark, "talks": mission.knows_something(s.id), "pinned": now.pinned and not now.cold, "cold": now.cold, "hears": s.id in plan.get("hears", []), "name": s.name if s.id == selected or now.down > 0 else "Runner" if s.group and s.group.tells and not now.cold else "", "down": now.down,
+					"hidden": now.hidden, "mark": now.mark, "talks": mission.knows_something(s.id), "pinned": now.pinned and not now.cold, "cold": now.cold, "hears": s.id in plan.get("hears", []), "name": s.name if s.id == selected or now.down > 0 else "Runner" if s.group and s.group.tells and not now.cold else "Dog" if s.type.nose > 0 and not now.cold else "", "down": now.down,
 					"way_home": mission.way_home(s.id) if s.side == Squad.OURS and not busy else ""})
 		if s.side == Squad.OURS and bar.soldiers.has(s.id):
 			_show_card(s, now)
@@ -523,7 +523,29 @@ func _show_job() -> void:
 		notes.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(heard[where][0].hex)), 150.0), "text": MissionWords.hearsay(mission, heard[where].map(func(one: Dictionary) -> int: return one.id))})
 	if signs.notes.map(func(note: Dictionary) -> String: return note.text) != notes.map(func(note: Dictionary) -> String: return note.text):
 		signs.notes = notes
+	_show_dogs()
 	ink.queue_redraw()
+
+
+## How far each dog smells, always: from hex to hex, or as a ring that goes along while something plays. And where yours walked, as long as it can follow that.
+func _show_dogs() -> void:
+	ink.noses = []
+	ink.sniffs = []
+	ink.prints = []
+	for s in mission.soldiers:
+		if s.type.nose == 0:
+			continue
+		if busy:
+			if shown[s.id].known and not shown[s.id].cold and shown[s.id].strength > 0 and views.has(s.id):
+				ink.sniffs.append({"view": views[s.id], "far": (s.type.nose + 0.5) * Level.WIDE})
+			continue
+		ink.noses.append({"line": _edge_of(mission.nose_next(s.id)), "later": true})
+		ink.noses.append({"line": _edge_of(mission.nose(s.id)), "later": false})
+	for one in mission.trail_marks() if not busy else []:
+		var way := PackedVector2Array()
+		for hex: int in one.hexes:
+			way.append(Vector2(mission.level.centre(hex)))
+		ink.prints.append(way)
 
 
 ## The line round some hexes, in centimetres: two points for each side.
@@ -635,7 +657,8 @@ func _show_overview() -> void:
 	_show_next_places()
 	if ending:
 		bar.line = MissionWords.end(_able().map(func(s: Squad) -> String: return s.name), mission.down().filter(func(one: Dictionary) -> bool: return one.turns <= 1).map(func(one: Dictionary) -> String: return mission.soldiers[one.id].name),
-				mission.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS and not s.is_out() and not mission.risks(s.id).later.is_empty()).map(func(s: Squad) -> String: return s.name))
+				mission.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS and not s.is_out() and not mission.risks(s.id).later.is_empty()).map(func(s: Squad) -> String: return s.name),
+				mission.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.OURS and not s.is_out() and not (mission.risks(s.id).smells + mission.risks(s.id).trail).is_empty()).map(func(s: Squad) -> String: return s.name))
 	elif studied != NONE:
 		var orders := mission.orders(studied)
 		if shown[studied].cold:
@@ -646,6 +669,8 @@ func _show_overview() -> void:
 			bar.line = MissionWords.OFFICER % (called(studied, true) + ("" if orders.is_empty() else " " + MissionWords.orders(orders)))
 		elif mission.soldiers[studied].type.is_tank:
 			bar.line = MissionWords.TANK
+		elif mission.soldiers[studied].type.nose > 0:
+			bar.line = MissionWords.DOG.format({"far": mission.soldiers[studied].type.nose})
 		elif orders.is_empty():
 			bar.line = "%s: strength %d, shoots up to %d hexes. Hatched: sees you. Dots: notices something." % [called(studied, true), shown[studied].strength, mission.soldiers[studied].type.reach]
 		else:
@@ -867,6 +892,10 @@ func _show_senses() -> void:
 		at[eye.at] = maxi(at.get(eye.at, 0), eye.sees)
 	for hex: int in at:
 		steps.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(hex))), "sees": at[hex]})
+	var end: int = plan.path[-1] if not Array(plan.path).is_empty() else mission.soldiers[selected].hex
+	var risks := mission.risks(selected, plan) if ghost != NONE else {"smells": [], "trail": []}
+	if not plan.get("smelled_by", PackedInt32Array()).is_empty() or not risks.smells.is_empty() or not risks.trail.is_empty():
+		steps.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(end))) + Vector2(0, 34), "sees": 0, "paw": 0 if plan.get("smelled_by", PackedInt32Array()).is_empty() else 1})
 	signs.steps = steps
 	signs.seen = _seen_parts(Array(plan.path), at)
 	ink.noises = []

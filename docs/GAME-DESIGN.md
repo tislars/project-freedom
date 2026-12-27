@@ -178,6 +178,7 @@ Your units have no overwatch: waiting for the enemy to walk into a shot is what 
 | **Rifleman** | *When* is he alone and looking away? |
 | **Machine gunner**, can suppress | His front is closed. Go round, or pin it first |
 | **Officer** (at the ferry, the farm and Brannock) | Is he *worth* the detour? Without him nobody sends the reserve |
+| **Dog handler** (one, at Keldrow) | *From which side* can I come by? No bush hides you from the dog |
 | **Tank** (one, at Brannock) | *Where* will it be? Go past behind it, or blow it up |
 
 **The officer.** A peaked cap, a short coat and a pistol, so you know him from afar. He is as strong as a rifleman, shoots up to 6 hexes, and walks a round where a friend sees him most of the time.
@@ -195,6 +196,15 @@ Your units have no overwatch: waiting for the enemy to walk into a shot is what 
 - **It sees and shoots only to its front,** as a machine gunner, but only as far as a rifle: 12 hexes. Turning takes its whole turn.
 - **Bullets, knives and lanes do nothing to it** (*Armoured*). A charge up to 2 hexes from its middle destroys it, a tripwire it drives over, or a grenade by someone right beside or behind it. So a team without an engineer has a way too.
 - At **?** it drives on. In the alarm it goes to its post. A tank that is gone is a missed report.
+
+**The handler and his dog.** A rifleman with a dog on a lead. A proposal, not yet judged by **Lars** (ADR-100).
+
+- **It smells everyone within 3 hexes,** all round, also who lies still in cover. Only walls stop it. Smelling isn't seeing: you stay hidden, but the handler gets a **?** and comes to look.
+- **Only where you end your move counts.** So you can get away from it. In its own turn it smells at every step.
+- **It follows who walked.** A walk leaves a trail until the enemy's next turn is over. When the dog comes within 3 hexes of it, he gets a **?** and goes to where the walk ended. A sneak leaves none.
+- **A stone or a knock holds its attention** until your next turn. Then it smells nobody, and you can come up behind him. Without one you can't.
+- **You always hear it,** so you always see where it is, how far it smells, and where it will be next.
+- Together they are one soldier: he falls as a rifleman does, and the dog then does nothing more. It has no turn and no strength of its own.
 
 ## 7. Stealth and alarm
 
@@ -245,7 +255,7 @@ Noise counts from the hex where the unit stands after its action, or where the s
 
 ### ? and !
 
-- **?** *Something is there.* From light red, from moving in cover in dark red, or from noise 1 or 2. The group turns to it at once, walks there in its own turn, looks around, and goes back. The second time it notices something, in a later round, it becomes a **!**.
+- **?** *Something is there.* From light red, from moving in cover in dark red, from noise 1 or 2, or from a dog. The group turns to it at once, walks there in its own turn, looks around, and goes back. The second time it notices something, in a later round, it becomes a **!**.
 - **He keeps looking when he saw something.** If he finds nobody there, he searches 2 turns longer. In each he goes to the nearest place where someone could hide and that he hasn't looked at yet: crops, bushes or a house, within 6 hexes of where he saw it, and as far as he gets in one turn. There he looks all round, and who is right next to him is found, in cover or not. Then he goes back.
   - He only knows the place, never where you are. When there is nowhere to hide near by, he goes back at once.
   - Not after a noise or a body: then he looks once. Old hands and tanks don't search, and the reserve doesn't when it is sent to look.
@@ -374,7 +384,7 @@ Won: you choose between the two ways. Failed: you take the lower one. Ten missio
 | **3B The gap** (Sorrel) | Break out with three units. More patrols, because they are looking for you. Lena, a gunner, hides there |
 | **4 The ferry** (Orrin) | Free a tank crew. They take the hill path home, without the tank |
 | **5A The depot** ([Corvane](missions/corvane.md)) | At night, blow up the shells in a ring of wire, and get out. The engineer's short way is through the wire; without him there are the gate and the store shed |
-| **5B The brickworks** (Keldrow) | Free the crew you left at the ferry, or two other prisoners when you won there, from the kiln or the south shed. Observe the man with the bread to learn which. Ivo, a rifleman, hides there |
+| **5B The brickworks** (Keldrow) | Free the crew you left at the ferry, or two other prisoners when you won there, from the kiln or the south shed. Observe the man with the bread to learn which. Ivo, a rifleman, hides there. On one of the two sets of routes a dog walks by the clay pit |
 | **6A The farm** (Wendrel) | Take the maps from a walled farm. The reserve comes back through one gate |
 | **6B The halt** (Kestrane) | Blow up a train of ammunition. Dark lanes between long rows of wagons, and lit ones beside them. Edda, an engineer, hides in one of them |
 | **7 The road home** ([Brannock](missions/brannock.md)) | Blow up the guns that close the road. On one of the two sets of routes a tank guards them |
