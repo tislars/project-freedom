@@ -180,6 +180,20 @@ func test_quick_hands() -> void:
 # The campaign
 
 
+## Petra stands where Harker could have struck, and can't knock anyone out.
+func test_together_asks_what_she_can_do() -> void:
+	for quirk: String in ["", "sapper"]:
+		var m := Mission.on(Level.from_data({"name": "Test", "cols": 30, "rows": 14}), 1)
+		m.add(Squad.OURS, "scout", m.level.at(11, 5), 0, "Corin")
+		m.add(Squad.OURS, "engineer", m.level.at(21, 5), 3, "Petra")
+		m.add(Squad.THEIRS, "enemy_rifleman", m.level.at(12, 5), 0)
+		m.add(Squad.THEIRS, "enemy_rifleman", m.level.at(20, 5), 3)
+		m.soldiers[1].quirk = quirk
+		m.look_round()
+		var can := m.pairs(0, "takedown", 2).map(func(w: Dictionary) -> String: return w.action)
+		same(can.has("knock_out"), quirk == "", "only who can knock out is offered for it: '%s'" % quirk)
+
+
 func test_who_can_go() -> void:
 	var all := Campaign.candidates()
 	same([all.size(), all.filter(func(d: Dictionary) -> bool: return d.usual).size()], [12, 6], "six from twelve")
