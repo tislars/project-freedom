@@ -247,7 +247,7 @@ func _show_next() -> void:
 	var has_room: bool = more < (2 if is_large else 3) if fork.is_empty() else more < 3 if is_large else page.rest.is_empty()
 	if has_room:  # Not all of it fits then, and the mission tells it again.
 		_text(page.text)
-	if not is_full and (fork.is_empty() or (page.rest.is_empty() and page.held.is_empty())):  # Else its name has to do, above the title or at the fork. The mission says the sentence too.
+	if not (is_full and is_large) and (fork.is_empty() or (page.rest.is_empty() and page.held.is_empty())):  # Else its name has to do, above the title or at the fork. The mission says the sentence too.
 		_text_day(page.day)
 	_text_echo(page.echo, 24 if is_full else 27)
 	if fork.is_empty() or extra < 4:  # The fork says it too.
