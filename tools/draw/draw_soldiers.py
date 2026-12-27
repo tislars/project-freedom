@@ -14,11 +14,9 @@ from tank import TANK, tank
 
 ROOM = 20                    # pixels around a figure and its shadow, while drawing
 LONG, WIDE = 6000, 2048      # how much is measured in one go, and the width of a sheet
-NEVER = {('enemy', 'scout'), ('enemy', 'engineer'), ('ours', 'old_hand'), ('ours', 'tank'), ('ours', 'handler')}    # no mission has them, and each sheet adds to the app
+NEVER = {('enemy', 'scout'), ('enemy', 'engineer'), ('ours', 'old_hand'), ('ours', 'officer'), ('ours', 'tank'), ('ours', 'handler')}    # no mission has them, and each sheet adds to the app
+BY_DAY = {'officer', 'tank', 'handler'}    # all their missions are by day
 ORDER = ['stand', 'crouch', 'walk', 'sneak', 'aim', 'shoot', 'throw', 'hit', 'strike', 'work', 'pinned', 'down', 'fallen']
-
-
-DAYS = {'tank', 'handler'}      # their missions are all by day
 
 
 def frames(kind): return TANK if kind == 'tank' else {q: FRAMES[q] for q in TYPES[kind].get('poses', ORDER)}
@@ -55,7 +53,7 @@ def main():
         for side in o.sides.split(','):
             for kind in o.kinds.split(','):
                 if (side, kind) in NEVER: continue
-                jobs = {t: {} for t in (['day'] if kind in DAYS else times)}
+                jobs = {t: {} for t in (['day'] if kind in BY_DAY else times)}
                 of = frames(kind); poses = [q for q in ORDER if q in of]; cells = [(pose, d, k) for pose in poses for d in range(6) for k in range(len(of[pose]))]
                 figures = {(pose, d, k): (tank(of[pose][k]) if kind == 'tank' else leads(side, pose, k, of[pose][k]) if kind == 'handler' else coloured(side, soldier(side, kind, of[pose][k]))).place((0, 0, 0), math.radians(-90 - 60 * d)) for pose, d, k in cells}
                 room = {c: extent(m) for c, m in figures.items()}; todo = sorted(cells, key=lambda c: room[c][1] + room[c][3])

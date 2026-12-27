@@ -37,6 +37,7 @@ The level is larger than the screen.
 - ***Pull in*** shows the body, pale, on the hex where it will lie, and the line of text says so.
 - **A stone or a grenade goes to any hex in range** that he can throw to. Hexes are darker where a *known* enemy hears it or is hit. Elsewhere the bar says *"Nobody you know hears it"*. So the marks never give away an enemy you don't know. A stone on a hex next to him is a *Knock*.
 - **The old hand** has a long coat and a wide hat. A tap says *"The old hand won't leave his post, whatever he hears."*
+- **The officer** has a peaked cap and a short coat. A tap says *"The officer. Without him the reserve stays where it is."* When he falls the line adds *Nobody sends the reserve now*, and a tap on one of the reserve whose orders you know says so too.
 - **The tank** is always on the map, with its route's next place as a ghost. A tap on any part of it says what it does, and *Armoured* why a shot can't hurt it. It has no strength bar: it is whole, or it burns.
 - **The dog** has a dashed red line round all that it smells, always, with a paw on it, and thin dots round what it will smell on its way in its next turn. While something plays the line is a ring that goes along. The name *Dog* stands above its handler, and a tap says what it does. A place inside the line gets a full paw, one where it will smell him or find his trail an open one, and the line of text says which.
 - **Trying places is planning.** Tap five places and see where 45% becomes 75% or 100%. This replaces the forecast.
@@ -109,7 +110,7 @@ The level is larger than the screen.
 
 The red lies on the ground, under everything that stands on it. Colour never stands alone.
 
-**The lamp**, top left, is the only panel over the map: *Quiet, Men missed*, a round for each and an arrow to **!**, and *Report in 3 turns*. In the alarm: *Hidden*, a round for each turn and an arrow to **?**, and *Reinforcements in 2 turns, east and south*: the sides of the map they come from. *They search houses* while they finish that after the alarm. Once their telephone is dead it has a struck telephone, and in the alarm *No reinforcements*.
+**The lamp**, top left, is the only panel over the map: *Quiet, Men missed*, a round for each and an arrow to **!**, and *Report in 3 turns*. In the alarm: *Hidden*, a round for each turn and an arrow to **?**, and *Reinforcements in 2 turns, east and south*: the sides of the map they come from. *They search houses* while they finish that after the alarm. Once their telephone is dead it has a struck telephone, and in the alarm *No reinforcements*. *No officer, no reserve* once you know that nobody sends the reserve any more.
 
 **Symbols** (`Symbols`) mean one thing each, everywhere: the closed eye is hidden, the ear is heard, the struck ear is silent, the arrow on a line is pinned, the skull is out for good. They come beside a word or a number, or take the place of one that comes back all the time. *Menu > Symbols* explains them on one page, with the other signs that come without a word: both blues, both reds, the ring of noise, the dark tag, strength that goes, the flag, a round and the pale figures.
 

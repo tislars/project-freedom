@@ -74,7 +74,7 @@ func _next_pictures() -> Array[String]:
 	if level != "":
 		files = LevelView.pictures(level)
 		var time: String = LevelView.read_index(level).time
-		var rare := ["enemy_tank", "enemy_handler"]  # Few missions have these, and a sheet is large.
+		var rare := ["enemy_tank", "enemy_officer", "enemy_handler"]  # Few missions have these, and a sheet is large.
 		var text := FileAccess.get_file_as_string("res://data/missions/%s.json" % level) if FileAccess.file_exists("res://data/missions/%s.json" % level) else ""
 		for type: String in SquadType.all:
 			if type in rare and "\"%s\"" % type not in text:
