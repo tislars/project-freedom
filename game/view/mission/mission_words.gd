@@ -15,6 +15,9 @@ const BRINGS := {"knock_out": "wakes after your next turn", "suppress": "they ca
 ## Whether he slips away after the enemy's turn, from where he is. Never who is too near.
 const WAY_HOME := {"slip": ", and can slip away", "near": ", but too near them to slip away", "again": ", but someone is too near to slip away"}
 
+## Their officer, when he is tapped.
+const OFFICER := "%s. Without him the reserve stays where it is."
+
 ## Their tank, when it is tapped. What harms it, the rules say when you aim at it.
 const TANK := "A tank. You hear it everywhere, and near it nobody hears a small noise. It shoots only to its front, up to 12 hexes."
 
@@ -83,6 +86,8 @@ static func lamp(now: Dictionary) -> Array[String]:
 	var head: String = {"quiet": "Quiet", "suspicious": "Suspicious", "alarm": "Alarm"}[now.state]
 	var facts: PackedStringArray = []
 	if now.state == "alarm":
+		if now.get("stands", 0) == 1:
+			facts.append("No officer, no reserve")
 		facts.append("{hidden} Hidden %s{to}{wonder}" % _steps(now.unseen, now.unseen_most))
 		if now.wave >= 0:
 			facts.append("{men} Reinforcements %s" % ("come now" if now.wave == 0 else "in %d turn%s" % [now.wave, "" if now.wave == 1 else "s"]) + (", " + list(Array(now.from)) if not now.from.is_empty() else ""))
@@ -91,6 +96,8 @@ static func lamp(now: Dictionary) -> Array[String]:
 	else:
 		if now.get("searches", 0) == 1:
 			facts.append("They search houses")
+		if now.get("stands", 0) == 1:
+			facts.append("No officer, no reserve")
 		facts.append("Men missed %s{to}{alert}" % _steps(now.signs, now.signs_most))
 		if now.report >= 0:
 			facts.append("{fuse} Report %s" % ("after this turn" if now.report == 0 else "in %d turn%s" % [now.report, "" if now.report == 1 else "s"]))
@@ -104,15 +111,15 @@ static func _steps(done: int, most: int) -> String:
 	return "{on}".repeat(mini(done, most)) + "{off}".repeat(maxi(0, most - done))
 
 
-## The orders of an enemy that was observed.
-static func orders(o: Dictionary) -> String:
+## The orders of an enemy that was observed. `stands`: you know that the reserve has no officer any more.
+static func orders(o: Dictionary, stands: bool = false) -> String:
 	var text := "stays there"
 	if o.route.size() > 1:
 		text = "walks round in %d turns, a dot for each" % o.route.size()
 	elif not o.looks.is_empty():
 		text = "stands there and looks round"
 	if o.role == "reserve":
-		text += ". Comes looking when they are called"
+		text += ". Nobody sends him any more" if stands else ". Comes looking when they are called"
 	elif o.alarm_post >= 0:
 		text += ". The flag is his post in the alarm"
 	return text
@@ -227,10 +234,10 @@ static func telephone(m: Mission) -> String:
 
 
 ## What breaking their telephone with an action brings, on the large tag. Who was called before still comes.
-static func cut_brings(m: Mission, action: String) -> String:
+static func cut_brings(m: Mission, action: String, now: bool = false) -> String:
 	if m.lamp().get("wave", -1) >= 0:
 		return "{phone_cut} too late: they are on their way"
-	return "{phone_cut} no reinforcements" + (" from next turn" if action == "open" else "" if action in ["grenades", "set_off"] else " once it goes off")
+	return "{phone_cut} no reinforcements" + ("" if now or action in ["grenades", "set_off"] else " from next turn" if action == "open" else " once it goes off")
 
 
 ## And the line below it.

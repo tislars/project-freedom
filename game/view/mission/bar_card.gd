@@ -7,6 +7,8 @@ var heading: String
 var below: String  ## Can have symbols in it, as {name}.
 var symbol: String = ""  ## Of an action, above its name.
 var more: String  ## A third line, on a card that is high enough.
+var note: String = ""  ## A few lines below all that, on a card that is higher than `top`.
+var top: float = 0.0  ## How high the part above the note is. 0: there is none.
 var scars: int = 0  ## How often he came home wounded.
 var strength: int = 0
 var full: int = 0
@@ -71,7 +73,7 @@ func _sheet() -> Rect2:
 
 func _portrait() -> Rect2:
 	var rect := _sheet()
-	return Rect2(rect.position + Vector2(5, 6), Vector2(minf(56, rect.size.x * 0.36), rect.size.y - 12))
+	return Rect2(rect.position + Vector2(5, 6), Vector2(minf(56, rect.size.x * 0.36), (minf(rect.size.y, top) if top > 0.0 else rect.size.y) - 12))
 
 
 func _paper() -> Color:
@@ -118,6 +120,30 @@ func _write_soldier() -> void:
 	_fit(Vector2(left, y), below, 22, ink, Paper.bold if warn else Paper.plain, room - left + x)
 	if more != "":
 		_fit(Vector2(x, y + 32), more, 22, ink, Paper.bold, room)
+	if note != "":
+		_write_note(Rect2(rect.position + Vector2(12, top), rect.size - Vector2(22, top + 8)), ink)
+
+
+## As large as fits, a line for as many words as it holds.
+func _write_note(into: Rect2, ink: Color) -> void:
+	var high := Comfort.letters(26)
+	var lines := _lines(high, into.size.x)
+	while lines.size() * high * 1.25 > into.size.y and high > 14:
+		high -= 1
+		lines = _lines(high, into.size.x)
+	for i in lines.size():
+		Paper.write(pen, into.position + Vector2(0, high + i * high * 1.25), lines[i], high, ink, Paper.plain)
+
+
+func _lines(high: int, room: float) -> PackedStringArray:
+	var lines := PackedStringArray([""])
+	for word in note.split(" "):
+		var longer := (lines[-1] + " " + word).strip_edges()
+		if lines[-1] != "" and Paper.wide(longer, high, Paper.plain) > room:
+			lines.append(word)
+		else:
+			lines[-1] = longer
+	return lines
 
 
 ## Writes as large as fits.

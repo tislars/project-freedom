@@ -57,6 +57,7 @@ func find_out(m: Mission) -> void:
 static func _join(m: Mission, d: Dictionary) -> Squad:
 	var s := m.add(Squad.OURS, d.type, m.free_hex(m.level.at(int(d.hex[0]), int(d.hex[1]))), int(d.get("facing", 0)), d.name)
 	s.strength = int(d.get("strength", s.strength))
+	s.take(d.get("quirk", ""))
 	s.learn(d.get("skill", ""))
 	if d.has("held"):  # He was down before. They left him his gun, and nothing that runs out.
 		s.fallen = true

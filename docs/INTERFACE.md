@@ -37,6 +37,7 @@ The level is larger than the screen.
 - ***Pull in*** shows the body, pale, on the hex where it will lie, and the line of text says so.
 - **A stone or a grenade goes to any hex in range** that he can throw to. Hexes are darker where a *known* enemy hears it or is hit. Elsewhere the bar says *"Nobody you know hears it"*. So the marks never give away an enemy you don't know. A stone on a hex next to him is a *Knock*.
 - **The old hand** has a long coat and a wide hat. A tap says *"The old hand won't leave his post, whatever he hears."*
+- **The officer** has a peaked cap and a short coat. A tap says *"The officer. Without him the reserve stays where it is."* When he falls the line adds *Nobody sends the reserve now*, and a tap on one of the reserve whose orders you know says so too.
 - **The tank** is always on the map, with its route's next place as a ghost. A tap on any part of it says what it does, and *Armoured* why a shot can't hurt it. It has no strength bar: it is whole, or it burns.
 - **Trying places is planning.** Tap five places and see where 45% becomes 75% or 100%. This replaces the forecast.
 - **The distance sets the pace.** The near band sneaks, the far band walks. No buttons for it.
@@ -106,7 +107,7 @@ The level is larger than the screen.
 
 The red lies on the ground, under everything that stands on it. Colour never stands alone.
 
-**The lamp**, top left, is the only panel over the map: *Quiet, Men missed*, a round for each and an arrow to **!**, and *Report in 3 turns*. In the alarm: *Hidden*, a round for each turn and an arrow to **?**, and *Reinforcements in 2 turns, east and south*: the sides of the map they come from. *They search houses* while they finish that after the alarm. Once their telephone is dead it has a struck telephone, and in the alarm *No reinforcements*.
+**The lamp**, top left, is the only panel over the map: *Quiet, Men missed*, a round for each and an arrow to **!**, and *Report in 3 turns*. In the alarm: *Hidden*, a round for each turn and an arrow to **?**, and *Reinforcements in 2 turns, east and south*: the sides of the map they come from. *They search houses* while they finish that after the alarm. Once their telephone is dead it has a struck telephone, and in the alarm *No reinforcements*. *No officer, no reserve* once you know that nobody sends the reserve any more.
 
 **Symbols** (`Symbols`) mean one thing each, everywhere: the closed eye is hidden, the ear is heard, the struck ear is silent, the arrow on a line is pinned, the skull is out for good. They come beside a word or a number, or take the place of one that comes back all the time. *Menu > Symbols* explains them on one page, with the other signs that come without a word: both blues, both reds, the ring of noise, the dark tag, strength that goes, the flag, a round and the pale figures.
 
@@ -167,6 +168,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 ## 8. Around the mission
 
 - **Home:** *Continue*, *New campaign*, *Settings*. On the first start only *Begin*, straight into the first mission, with its job on one page and one button. Small, below that, *Trials*: two missions on their own that aren't saved, and the speed test.
+- **Another six:** once a campaign has ended, *New campaign* first asks who goes. Twelve cards: the six you know, already chosen, and below them six others, each with a gift and a price. *Start* has the reason beside it when these can't go: "At least one scout". Until *Start* the old campaign stays. The gift and the price are also on the page of a soldier between missions.
 - **Briefing:** one page. The map, the job in one sentence, where to start, your units, *Start*.
 - **The road forks:** both places are marked on the map, the chosen one filled. The page has a button for each, side by side, and under each its job and what it offers. A tap on a button or on the place chooses. The rest of the page is about the chosen one. When a page is full, the story goes first.
 - **Rest or march:** on the page before the briefing, only when someone is wounded. Two buttons side by side, and under each what it costs. The soldiers below show at once how strong they would be.

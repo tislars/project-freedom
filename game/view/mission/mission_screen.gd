@@ -635,14 +635,16 @@ func _show_overview() -> void:
 			bar.line = "%s is out cold. After your next turn he wakes. Finish him, or be gone." % called(studied, true) if mission.soldiers[studied].cold > mission.turn else "%s is out cold, but wakes after this turn. Finish him, or be gone." % called(studied, true)
 		elif mission.soldiers[studied].stays:
 			bar.line = "%s won't leave his post, whatever he hears. Strength %d, shoots up to %d hexes." % [called(studied, true), shown[studied].strength, mission.soldiers[studied].type.reach]
+		elif mission.soldiers[studied].type.is_officer:
+			bar.line = MissionWords.OFFICER % (called(studied, true) + ("" if orders.is_empty() else " " + MissionWords.orders(orders)))
 		elif mission.soldiers[studied].type.is_tank:
 			bar.line = MissionWords.TANK
 		elif orders.is_empty():
 			bar.line = "%s: strength %d, shoots up to %d hexes. Hatched: sees you. Dots: notices something." % [called(studied, true), shown[studied].strength, mission.soldiers[studied].type.reach]
 		else:
-			bar.line = "%s %s." % [called(studied, true), MissionWords.orders(orders)]
+			bar.line = "%s %s." % [called(studied, true), MissionWords.orders(orders, lamp_now.get("stands", 0) == 1)]
 		if mission.knows_something(studied) and not shown[studied].cold:
-			bar.line = "%s knows something. Observe him from within %d hexes to hear it." % [called(studied, true), SquadType.number("observe", "near")]
+			bar.line = (bar.line + " He knows something: observe him from within %d hexes." if mission.soldiers[studied].type.is_officer else called(studied, true) + " knows something. Observe him from within %d hexes to hear it.") % SquadType.number("observe", "near")
 	elif _able().is_empty():
 		bar.line = "Everyone is done. End the turn."
 	else:
@@ -955,9 +957,12 @@ func _show_target(s: Squad) -> void:
 	var noise := MissionWords.noise(plan)
 	if action in ["lane", "trap", "fuse"]:
 		noise = "{silent} Silent until it %s" % ("fires" if action == "lane" else "goes off")
+	var is_now: bool = action == "open" and plan.turns == 0
 	var brings: String = MissionWords.BRINGS.get(action, "")
 	if action == "work":
 		brings = "then he must hold there" if plan.turns <= 1 else "%d turns, then he must hold there" % plan.turns
+	elif is_now:
+		brings = "open at once"
 	elif action == "rescue":
 		brings = "back with %d, next turn" % SquadType.number("rescue", "strength")
 	elif action == "knock_out" and plan.max > 0:
@@ -967,7 +972,7 @@ func _show_target(s: Squad) -> void:
 	elif brings == "":
 		brings = "" if plan.why == "always" else ("{pin} " if plan.why.begins_with("pinned") else "") + plan.why
 	if plan.has("telephone"):
-		brings = MissionWords.cut_brings(mission, action)
+		brings = MissionWords.cut_brings(mission, action, is_now)
 	var letter := brings.find("} ") + 2 if brings.begins_with("{") else 0
 	brings = brings.left(letter) + brings.substr(letter, 1).to_upper() + brings.substr(letter + 1)
 	var left_behind: Array = mission.down().map(func(one_: Dictionary) -> String: return mission.soldiers[one_.id].name) if action == "leave" else []

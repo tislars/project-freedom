@@ -168,7 +168,17 @@ Your units have no overwatch: waiting for the enemy to walk into a shot is what 
 | --- | --- |
 | **Rifleman** | *When* is he alone and looking away? |
 | **Machine gunner**, can suppress | His front is closed. Go round, or pin it first |
+| **Officer** (at the ferry, the farm and Brannock) | Is he *worth* the detour? Without him nobody sends the reserve |
 | **Tank** (one, at Brannock) | *Where* will it be? Go past behind it, or blow it up |
+
+**The officer.** A peaked cap, a short coat and a pistol, so you know him from afar. He is as strong as a rifleman, shoots up to 6 hexes, and walks a round where a friend sees him most of the time.
+
+- **While he stands, he sends the reserve:** to a sign, to where you are in the alarm, and through the houses.
+- **Without him it stays at its post.** Who was on his way goes back, also in the alarm. The alarm still sounds, and the reinforcements still come. But the pair that would look for you only goes to its place.
+- They still are soldiers. Who of the reserve hears or sees something himself goes to look at that, calls, and shoots at who he sees.
+- **Out cold he sends nobody** either, until he wakes.
+- He is missed like anyone: one sign. So taking him is a trade, never the job. A mission without an officer is as always.
+- The lamp says *No officer, no reserve*, but only when you know it.
 
 **The tank.** You hear it, so you always see where it is and where it drives. Its engine drowns noise 1 and 2 within 5 hexes, for everyone.
 
@@ -365,7 +375,18 @@ Won: you choose between the two ways. Failed: you take the lower one. Ten missio
   - Each way shows its job and what it offers, and whether a missing friend is held there. You can change your mind until the mission begins.
   - The echo, the rest and the missing friend go by the way you choose.
   - A mission tells another story when you come to it after a victory. Then two other prisoners sit in the brickworks, because the tank crew is home already. The mission itself is the same.
-- **Your task force** starts with six and has at most nine: Corin (scout), Harker and Vale (riflemen), Brandt (machine gunner), Marek and Ansel (engineers). For each mission you choose who comes: at least three, and at most one scout. To the mill go Corin, Harker and Brandt.
+- **Your task force** starts with six and has at most nine: Corin (scout), Harker and Vale (riflemen), Brandt (machine gunner), Marek and Ansel (engineers). For each mission you choose who comes: at least three, and at most one scout. To the mill go one scout, one rifleman and the gunner: Corin, Harker and Brandt.
+- **Another six.** The first campaign always begins with those. Once one has ended, won or lost, each new one begins with a page: six from twelve, and the six above are proposed. One or two scouts, two riflemen or more, one or two gunners, and an engineer or more. The six others each have one gift and one price: something else to do, never a better chance or more strength. Who command sends, or who joins on the way, has neither.
+
+| Who | Gift | Price |
+| --- | --- | --- |
+| **Tove**, scout | Hears enemies up to 4 hexes away, also through walls: you know them as if they were in view, but a shot or *Observe* still needs a clear view | Can't throw stones, or knock |
+| **Joss**, rifleman | Sneaks 2 hexes further: 7 | Can't storm |
+| **Ilse**, rifleman | Throws 3 hexes further: stones 11, grenades 9 | One grenade |
+| **Rusk**, gunner | Can suppress right after a sneak | Can't lay a fire lane |
+| **Petra**, engineer | Three charges | Can't knock out |
+| **Quill**, engineer | Whatever is opened or cut is ready at once | One charge |
+
 - **The last mission** is played until it is won, each time against the other routes. So losses are what ends a campaign.
 - **Breaking off** a mission counts as failed. Who is down stays behind, whom they know of gets away wounded, and the others get home.
 - **Missing, not lost.** Once in a campaign: who was down and still alive when somebody else got away is not lost yet. With more than one, it is who went down last. Whose two turns ran out is lost, as ever.
