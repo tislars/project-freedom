@@ -298,6 +298,7 @@ Scores run from 1 to 5. For effort and risk, high is bad. They are estimates. **
 - **Touches:** a third skill for the rifleman that uses a grenade, because the bar is full. `Mission.sees()` can ask for smoke as it asks for the tank, but shots and previews must do the same.
 - **Fun 3 · Replay 2 · Fit 4 · Effort 3 · Risk 2**
 - **Prototype:** a flat grey circle. **Drop it if** open missions don't lose fewer men.
+- **Built and measured** (ADR-099): with the simple commander they don't.
 
 ### 14. The borrowed coat (a change to the core)
 

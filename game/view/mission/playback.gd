@@ -163,7 +163,7 @@ func _guess(step: Array) -> float:
 			return minf(MARCH, _walk_time(e))
 		"shot":
 			return 1.0 if int(e.chance) >= 100 else 1.45
-		"suppress", "grenade":
+		"suppress", "grenade", "smoke":
 			return 1.1
 		"storm", "takedown", "knock_out", "pull", "stone", "lane_fires":
 			return 0.7
@@ -175,7 +175,7 @@ func _guess(step: Array) -> float:
 			return 1.0
 		"work", "lamp", "lit", "charge", "trap", "fuse", "open", "observe", "knife", "job", "wave", "alarm", "blast":
 			return 0.7
-		"sign", "ready", "opened", "freed", "learned", "slipped", "call", "report", "home", "too_near", "go", "climb", "cut_down", "trap_fires":
+		"sign", "ready", "opened", "freed", "learned", "slipped", "call", "report", "home", "too_near", "go", "climb", "cut_down", "trap_fires", "smoke_lifts":
 			return 0.45
 		"hurt", "out", "end", "down", "dragged":
 			return 0.45
@@ -373,6 +373,16 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			await _dragged(e, who)
 		"grenade":
 			await _grenade(e, who)
+		"smoke":
+			await _smoke(e, who)
+		"smoke_lifts":
+			await _go_to([_at(e.at)])
+			said.emit("The smoke lifts")
+			screen.signs.clouds = []
+			screen.signs.queue_redraw()
+			if screen.clouds.has(e.at):
+				screen.clouds[e.at].fade(0.0, 0.4 / rate())
+			await pause(0.4)
 		"stone":
 			await _stone(e, who)
 		"lane":
@@ -866,6 +876,22 @@ func _grenade(e: Dictionary, who: SoldierView) -> void:
 	screen.marks.add(_at(e.at))
 	who.take(screen.rest_pose(e.id))
 	await pause(0.25)
+
+
+## It lands without a flash, and the cloud grows there.
+func _smoke(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.from), _at(e.at)])
+	said.emit("%s throws smoke" % screen.called(e.id, true))
+	who.turn(e.facing)
+	who.take("throw")
+	await pause(0.15)
+	effects.add("throw", _breast(e.from, 150.0), {"to": LevelProjection.to_picture(_at(e.at)), "life": 0.42})
+	await pause(0.45)
+	sound.make("paper", 0.6)
+	effects.add("puff", LevelProjection.to_picture(_at(e.at)))
+	screen.smoke_at(e.at).fade(1.0, 0.5 / rate())
+	who.take(screen.rest_pose(e.id))
+	await pause(0.5)
 
 
 func _stone(e: Dictionary, who: SoldierView) -> void:

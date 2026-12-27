@@ -1803,6 +1803,41 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 
 **Consequences:** a level with a church can have a `bell`. If ringing turns out to be the answer every time, take the move after it away first. If the lamps turn out to be never worth a turn, take them out again: they are one commit.
 
+## ADR-099: Smoke
+
+**Status:** Proposed
+
+**Context:** when a plan goes wrong in the open, nothing breaks their view of you but running. Idea 13 of `feature-discovery.md` was a third skill for the rifleman, with its own test: *drop it if open missions don't lose fewer men.*
+
+**Decision:**
+- A skill for veterans that takes one of his grenades. It covers a hex and the six around it, for this turn and the next of both sides.
+- It is a wall for sight and nothing else. `Mission.sees()` asks `Smoke`, so shots, chances, watching, the red, hiding, spotting, fire lanes, rooms and the tank agree without a rule of their own. No chance is lowered: he sees you or he doesn't. Two callers that asked the level instead of `sees()` now ask it (*Go!* and *Cut down*).
+- Nobody is exempt, so it blinds you too. Only who is right next to someone sees him. A tank is a hex wider.
+- What is thrown, heard or blown up goes through. Guards hear it land and come to look.
+- It lifts before the enemy looks for the last time in his turn, so who still stands there is found, but has a turn before anybody shoots.
+- The preview asks the same rules with one cloud more. It counts only enemies you know (ADR-006).
+- It hangs still, so a still screen stays still (ADR-086). It is drawn as rows among the soldiers, so yours in it can be seen.
+- With three skills, the page of a rifleman only has the words of the one you tapped. Those of three ran under the *Home* button in larger text.
+
+**Measured,** the simple commander, both riflemen with smoke, all 20 sets of routes, the same seeds with and without. Men lost per mission:
+
+| | Seeds | Open, without | Open, smoke | Fight, without | Fight, smoke |
+| --- | --- | --- | --- | --- | --- |
+| Whenever it stops more than it costs in shots | 1-40 | 0.73 | 0.77 | 1.11 | 1.34 |
+| Only for who is down or going home | 1-40 | 0.73 | 0.75 | 1.11 | 1.15 |
+| Also counting what the grenade is worth | 1-40 | 0.73 | 0.73 | 1.11 | 1.28 |
+| The last one again, on new seeds | 41-100 | 0.73 | 0.76 | 1.08 | 1.28 |
+
+On the new seeds open missions were won 97.5% without and 96.5% with smoke, fights 94.9% and 92.2%. The differences in open missions are within chance (standard error 0.03 between the sets). In the fights most of it comes from Orrin 1 (0.97 to 3.42 men), where he throws fewer grenades. No fault was found there, but it wasn't looked into further.
+
+**So by its own test it should be dropped: with this commander open missions don't lose fewer men.** What speaks for playing it once first: the commander looks one action ahead and for one man at a time. He never throws smoke so that another can reach a man who is down, which was the idea. That a person does better with it is a guess.
+
+**Not tested:** smoke in a quiet way, where it may be too strong: a takedown in it is seen by nobody but who stands right next to it. Not played on a tablet. The numbers are from before the officer (ADR-093).
+
+**Drop it if** Lars doesn't miss it after a campaign in which a rifleman had it.
+
+**Consequences:** a mission saves `smokes`, and older saves have none. Turns don't run by themselves while smoke hangs. Whatever looks must ask `Mission.sees()`, never `level.clear()`.
+
 ## ADR-100: The handler and his dog
 
 **Status:** Proposed

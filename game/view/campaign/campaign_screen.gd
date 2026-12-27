@@ -418,7 +418,10 @@ func _show_soldier() -> void:
 		_text("A veteran. Choose one skill, for good.", 27, Paper.bold)
 		for one: Dictionary in s.learns:
 			_add(one.name, _pick.bind(one.id), one.id == _picked, Paper.TOUCH)
-			_text(one.text, 24)
+			if s.learns.size() < 3 or one.id == _picked:  # There is no room for the words of three.
+				_text(one.text, 24)
+		if s.learns.size() > 2 and _picked == "":
+			_text("Tap one to read what it does.", 24)
 	_push_down()
 	for one: Dictionary in s.learns:
 		if one.id == _picked:

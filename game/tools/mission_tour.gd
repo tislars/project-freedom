@@ -143,6 +143,7 @@ func play_skills() -> void:
 	await _open_and_blow()
 	await _skills_one()
 	await _skills_two()
+	await _smoke()
 	_limits()
 
 
@@ -1258,6 +1259,48 @@ func _skills_two() -> void:
 	await confirm()
 	check(s.signs.gaps.size() == 1, "a hole in the hedge")
 	await picture("hole")
+
+
+## Harker throws smoke: they lose sight of Brandt, it hangs still, and after two turns it is gone. By day, and then by night.
+func _smoke() -> void:
+	await bridge([["Harker", "rifleman", 12, 11, 0, "smoke"], ["Brandt", "gunner", 14, 11, 0]], [["enemy_rifleman", 20, 11, 3], ["enemy_rifleman", 21, 9, 3]], {"kind": "all_out"}, {}, func(m: Mission) -> void:
+		for who in m.soldiers:
+			who.exposed = who.side == Squad.OURS
+		for g: Group in m.groups.values():
+			g.mark = "!"
+			g.knows = {0: m.soldiers[0].hex, 1: m.soldiers[1].hex})
+	await choose(0)
+	await f.press(s.bar.actions["smoke"])
+	await picture("smoke-places")
+	var hex := -1
+	for one in s._places:
+		if hex < 0 or s.mission.preview(0, "smoke", one).saves.size() > s.mission.preview(0, "smoke", hex).saves.size():
+			hex = one
+	await aim_here(hex)
+	check(s.target == hex and "can shoot at" in s.bar.line, "it says whom it saves: " + s.bar.line)
+	await f.wait(0.35)
+	await picture("smoke-preview")
+	var red := s.mission.red(2, hex)
+	await confirm()
+	check(s.mission.smokes.size() == 1 and s.clouds.has(hex) and s.signs.clouds.size() == 1, "a cloud hangs there, with how long it stays")
+	check(s.mission.red(2) == red, "the red is what the preview showed")
+	await picture("smoke")
+	check(await f.drawn_in(2.0) == 0, "it hangs still: nothing is drawn")
+	await choose(1)
+	await picture("smoke-chosen")
+	await end_turn()
+	check(s.playback.shots.is_empty() and "1 turn" in s.signs.clouds[0].text, "nobody shot, and it says that one turn is left")
+	await picture("smoke-thin")
+	await end_turn()
+	check(s.clouds.is_empty() and s.signs.clouds.is_empty(), "it is gone")
+	await picture("smoke-gone")
+	var m := Mission.start("sorrel", 1)
+	var who := m.soldiers[0]
+	Smoke.put(m, m.level.line(who.hex, 0, 3)[-1])
+	await _open(m)
+	await f.show(who.hex)
+	await picture("smoke-night")
+	check(s.clouds.size() == 1, "and by night, from a mission that was going on")
 
 
 ## Plays a written way (tests/routes) with fingers, up to but not including this turn. 0: to the end.
