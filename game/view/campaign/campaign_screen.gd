@@ -71,7 +71,7 @@ func _next_pictures() -> Array[String]:
 		for type: String in SquadType.all:
 			files.append(SoldierView.sheet("enemy" if type.begins_with("enemy_") else "ours", type.trim_prefix("enemy_"), time))
 		files.append(SoldierView.sheet("enemy", "old_hand", time))
-	return files
+	return files.filter(func(path: String) -> bool: return FileAccess.file_exists(path))  # There is no tank by night.
 
 
 func _process(_delta: float) -> void:
