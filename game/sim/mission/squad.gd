@@ -50,6 +50,7 @@ var again: int = 0  ## A friend had him go a second time: how many steps the fir
 var moved: bool = false  ## Its move is over.
 var acted: bool = false
 var attacked: bool = false
+var rang: bool = false  ## His action was the church bell. After that he may still go, see Use.
 
 
 ## Whether this is one of the actions he has: of his type, or what he learnt.
@@ -108,6 +109,7 @@ func start_turn() -> void:
 	moved = false
 	acted = false
 	attacked = false
+	rang = false
 	spared = false
 	watching = false
 	lane = PackedInt32Array()
@@ -121,7 +123,7 @@ func to_dict() -> Dictionary:
 			"spared": spared, "exposed": exposed, "gave_away": gave_away, "fallen": fallen, "down_till": down_till, "fate": fate, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn, "told": told,
 			"group": group.name if group else "", "cold": cold, "post": post, "post_facing": post_facing, "stays": stays, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand, "search": search,
 			"route": route.map(func(stop: Vector2i) -> Array: return [stop.x, stop.y]),
-			"pace": pace, "steps": steps, "again": again, "moved": moved, "acted": acted, "attacked": attacked}
+			"pace": pace, "steps": steps, "again": again, "moved": moved, "acted": acted, "attacked": attacked, "rang": rang}
 
 
 static func from_dict(d: Dictionary) -> Squad:
@@ -167,4 +169,5 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.moved = d.moved
 	s.acted = d.acted
 	s.attacked = d.attacked
+	s.rang = d.get("rang", false)
 	return s

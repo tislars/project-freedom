@@ -89,6 +89,8 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			m.job.do_work(m, s)
 		"leave":
 			Job.leave(m, s, "edge")
+		"use":
+			Use.do(m, s, target)
 		"distract":
 			m._aim(s, target)
 			m._say({"kind": "stone", "id": s.id, "from": s.hex, "at": target, "facing": s.facing, "knock": 1 if Plans.is_knock(m, action, target, s.hex) else 0})

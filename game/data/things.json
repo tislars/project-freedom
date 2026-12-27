@@ -32,6 +32,6 @@
     "wagon": {"stand": false, "cover": "heavy", "words": "behind a wagon"},
     "tower": {"stand": false, "cover": "heavy", "words": "behind the water tower"},
     "telephone": {"stand": false, "cover": "light", "words": "behind the telephone"},
-    "lamp": {}, "sign": {}, "bench": {}, "wheel": {}, "ferry": {}
+    "lamp": {}, "bell": {}, "sign": {}, "bench": {}, "wheel": {}, "ferry": {}
   }
 }

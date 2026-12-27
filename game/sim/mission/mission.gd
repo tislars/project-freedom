@@ -603,7 +603,7 @@ func act_now(s: Squad, action: String, target: int) -> void:
 	# Whether it may is decided by what its side knows, what it does by what is true.
 	Deeds.do(self, s, action, target, Plans.of(self, s, action, target, s.hex, false))
 	if s.side == Squad.OURS and noise.x > 0:
-		Notice.noise(self, noise.x, noise.y, s, action == "distract")
+		Notice.noise(self, noise.x, noise.y, s, Plans.is_lure(self, action, target), Plans.carries(self, action, target))
 	Notice.settle(self)
 
 
