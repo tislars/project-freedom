@@ -27,6 +27,7 @@ var charges: Array[Dictionary] = []  ## That lie somewhere, see Works.
 var traps: Array[Dictionary] = []  ## Tripwires, see Skills: {"hex", "id"}, who laid it.
 var opening: Array[Dictionary] = []  ## What is being opened: {"hexes", "turn"}, the two hexes it lies between and when it is open.
 var changes: Array[Dictionary] = []  ## What was opened or broken, see Level.changed(). `level` is the place as it is now.
+var did: Dictionary = {}  ## How often yours did what, by action, and "lane_fires", "trap_fires" and "blast" for what went off. See Habits.
 var over: String = ""  ## "won" or "lost" once it has ended.
 var turn: int = 1
 var side: int = Squad.OURS  ## Whose turn it is.
@@ -501,7 +502,7 @@ func give_up() -> Array[Dictionary]:
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
 	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn,
-			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true),
+			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
 
@@ -527,6 +528,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.charges.assign(whole(d.charges))
 	m.traps.assign(whole(d.traps))
 	m.opening.assign(whole(d.opening))
+	m.did = whole(d.get("did", {}))  # Older saves have none.
 	for one: Dictionary in whole(d.changes):
 		m.changes.append(one)
 		m.level = m.level.changed(one)
@@ -646,6 +648,12 @@ func _say(event: Dictionary) -> void:
 			event.merge({"id": -1, "from": -1}, true)  # A bullet from nowhere.
 			break
 	_events.append(event)
+
+
+## Counts what one of yours does, for how the enemy prepares for it in the next mission.
+func _did(s: Squad, what: String) -> void:
+	if s.side == Squad.OURS:
+		did[what] = did.get(what, 0) + 1
 
 
 ## Whether someone of a group can still call or report.

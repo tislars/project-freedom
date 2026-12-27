@@ -1,0 +1,25 @@
+# You took their men in silence, so the clerk walks the round with the man from the garden, back to back at the corner. Corin lets both go by, and the inn is empty.
+mission ostrel
+seed 1
+set 0
+habit pairs
+turn 1
+  Corin sneak 15,14 ; observe Runner
+turn 2
+  Corin creep 18,14 ; observe Gun
+turn 3
+  Corin move 27,14
+turn 4
+  Corin sneak 28,15 ; observe Garden
+turn 5
+  expect Corin hidden
+turn 6
+  Corin sneak 30,19
+turn 7
+  Corin sneak 28,20
+turn 8
+expect job done
+turn 9
+expect won
+expect marks 0
+expect losses 0

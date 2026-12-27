@@ -32,6 +32,7 @@ static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_
 	var choice := {}
 	var held := {}
 	var learnt := {}
+	var habit := ""
 	for line in text.split("\n"):
 		var words := line.get_slice("#", 0).split(" ", false)
 		if words.size() == 2 and words[0] == "mission":
@@ -40,11 +41,18 @@ static func play(file: String, with_seed: int = -1, with_maps: bool = false, as_
 			number = words[1].to_int()
 		elif words.size() == 2 and words[0] in ["start", "set"]:
 			choice[words[0]] = words[1] if words[0] == "start" else words[1].to_int()
+		elif words.size() == 2 and words[0] == "habit":
+			habit = words[1]
 		elif words.size() == 3 and words[0] == "held":
 			held = {"name": words[1], "type": words[2], "strength": Soldier.hurt(words[2])}
 		elif words.size() == 3 and words[0] == "skill":
 			learnt[words[1]] = words[2]
-	var m_ := Mission.start(mission, maxi(number, 0), choice, held)
+	var data := Setup.fill(Setup.read(mission), maxi(number, 0), choice)
+	if not held.is_empty():
+		Setup.hold(data, held)
+	Habits.adapt(data, habit)
+	var m_ := Mission.from_data(data, maxi(number, 0))
+	m_.id = mission
 	for s in m_.soldiers:
 		if s.side == Squad.OURS and learnt.has(s.name):
 			s.learn(learnt[s.name])
@@ -113,7 +121,7 @@ func _wrong(what: String) -> void:
 
 func _read(line: String) -> void:
 	var words := line.split(" ", false)
-	if words.is_empty() or words[0] in ["mission", "seed", "start", "set", "skill", "held"]:
+	if words.is_empty() or words[0] in ["mission", "seed", "start", "set", "skill", "held", "habit"]:
 		return
 	match words[0]:
 		"turn":
