@@ -24,6 +24,19 @@ static func hexes(m: Mission, s: Squad) -> PackedInt32Array:
 	return list
 
 
+## Every hex that it will smell on its way in its next turn, as far as its ghost tells.
+static func next(m: Mission, s: Squad) -> PackedInt32Array:
+	var list := PackedInt32Array()
+	if s.type.nose == 0 or s.is_out() or s.is_cold() or s.lured >= m.turn or m.is_open:
+		return list
+	for one in m.ghosts():
+		if one.id == s.id:
+			for hex in m.level.count:
+				if m.level.can_stand(hex) and Array(one.path).any(func(from: int) -> bool: return m.level.distance(from, hex) <= s.type.nose and m.level.clear(from, hex)):
+					list.append(hex)
+	return list
+
+
 ## The dogs you know that would smell him if he ended his move there.
 static func at(m: Mission, s: Squad, hex: int) -> PackedInt32Array:
 	return PackedInt32Array(m.foes(s).filter(func(other: Squad) -> bool: return smells(m, other, hex)).map(func(other: Squad) -> int: return other.id))
@@ -49,7 +62,7 @@ static func sniff(m: Mission, s: Squad) -> void:
 		if s.group.name not in one.found and one.hexes.any(func(hex: int) -> bool: return smells(m, s, hex)):
 			one.found.append(s.group.name)
 			m._noticed[s.group] = int(one.hexes[-1])
-			m._scents[s.group] = {"kind": "trail", "id": s.id, "at": int(one.hexes[-1])}
+			m._scents[s.group] = {"kind": "trail", "id": s.id, "of": int(one.id), "at": int(one.hexes[-1])}
 			return
 
 

@@ -179,6 +179,8 @@ func _guess(step: Array) -> float:
 			return 0.45
 		"mark":
 			return 0.5
+		"smelled", "trail":
+			return 0.8
 		"noise", "spotted", "lane":
 			return 0.3
 	return 0.08
@@ -517,6 +519,13 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			effects.add("word", _breast(e.at, 190.0), {"text": "Calls!" if e.kind == "call" else "Reports", "colour": "theirs", "size": 34})
 			sound.make("drum" if e.kind == "call" else "pencil", 1.4)
 			await pause(0.45)
+		"smelled", "trail":
+			await _go_to([_at(e.at)] + ([who.ground] if who else []))
+			said.emit(("The dog smells %s" if e.kind == "smelled" else "The dog finds where %s walked") % screen.called(e.of))
+			if who:
+				effects.add("word", who.position - Vector2(0, 110), {"text": "Smells you" if e.kind == "smelled" else "A trail", "colour": "theirs", "size": 34})
+			sound.make("bark")
+			await pause(0.8)
 		"flag":
 			screen.lamp_now.flag = e.at
 			changed.emit()

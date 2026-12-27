@@ -1,23 +1,27 @@
-# Round through the crops while the old hand looks the other way, and up behind him when the patrol at the pit has gone.
+# Round through the crops, on the heels of the dog: wait beside it until it leaves them, and up behind the old hand while it looks out over the pit.
 mission keldrow
 seed 1
 set 0
 turn 1
   Corin creep 6,22
 turn 2
-  Corin creep 8,23 ; observe Door
+  Corin creep 8,23 ; observe Pit
 turn 3
-  Corin creep 13,24
+  Corin observe Door
 turn 4
-  Corin creep 16,22 ; observe Pit
+  Corin sneak 13,24
 turn 5
-  Corin sneak 15,20 ; takedown Door
+  Corin sneak 16,22 ; observe Bread
+  expect Pit unaware
 turn 6
-  Corin sneak 14,19
+  Corin sneak 15,20 ; takedown Door
 turn 7
+  Corin sneak 14,19
+turn 8
   Corin sneak 15,20
   Merrick sneak 14,20
   Tess sneak 13,20
-turn 8
+turn 9
 expect won
 expect losses 0
+expect Pit unaware

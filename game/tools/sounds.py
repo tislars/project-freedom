@@ -96,6 +96,19 @@ def ricochet(rng):
     return fade(mix((0, knock(rng, 700, 7000, 80), 1), (0.012, whine, 0.42), (0.012, air, 0.12)), 0.001, 0.12)
 
 
+
+def bark(rng):
+    """A large dog, twice: a throat that falls in pitch, through a mouth, with breath."""
+    def once(high, seconds):
+        t = np.arange(int(seconds * SR)) / SR
+        phase = 2 * np.pi * np.cumsum(high * (0.55 + 0.75 * np.exp(-((t - 0.03) / 0.055) ** 2)) * (1 + 0.03 * rng.normal(size=len(t)).cumsum() / 40)) / SR
+        throat = np.tanh(sum(np.sin(k * phase) / k for k in range(1, 14)) * 2.2) + rng.normal(size=len(t)) * 0.55
+        mouth = band(throat, 350, 1100) + 0.7 * band(throat, 1100, 2400) + 0.15 * band(throat, 2400, 5000)
+        return fade(mouth * np.minimum(1, t / 0.012) * np.exp(-np.maximum(0, t - 0.05) * 17), 0.002, 0.05)
+    high = rng.uniform(310, 350)
+    return mix((0, once(high, 0.24), 1), (rng.uniform(0.27, 0.31), once(high * 0.94, 0.27), 0.85))
+
+
 def fight():
     """What you hear of a shot besides the gun, and of a walk."""
     click = [fade(load(f, *cut), 0.001, 0.03) for f, *cut in [("clipload1.wav", 0.05), ("singlebullet1.wav", 0.12), ("clipload2.wav", 0.02), ("gun_reload_lock_or_click_sound.mp3", 0, 0.16)]]
@@ -107,6 +120,8 @@ def fight():
         save(f"step_{i + 1}", fade(band(load(f), 100, 4000), 0.003, 0.08), -18)
     for i in range(3):  # Nobody gives this one away for free, so it is made up as well.
         save(f"ricochet_{i + 1}", ricochet(np.random.default_rng(10 + i)), -17)
+    for i in range(2):  # And so is the dog of a handler.
+        save(f"bark_{i + 1}", bark(np.random.default_rng(20 + i)), -16)
 
 
 def main():

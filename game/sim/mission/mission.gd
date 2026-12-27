@@ -233,6 +233,12 @@ func nose(soldier: int) -> PackedInt32Array:
 	return Nose.hexes(self, s) if s.side == Squad.THEIRS and s in known(Squad.OURS) else PackedInt32Array()
 
 
+## The same for its way in the enemy's next turn, as far as its ghost tells.
+func nose_next(soldier: int) -> PackedInt32Array:
+	var s := soldiers[soldier]
+	return Nose.next(self, s) if s.side == Squad.THEIRS and s in known(Squad.OURS) else PackedInt32Array()
+
+
 ## Where yours walked and a dog can still pick it up: {"id", "hexes"}. Only while you know of a dog.
 func trail_marks() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []

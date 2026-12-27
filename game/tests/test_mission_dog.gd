@@ -234,3 +234,18 @@ func test_a_climb_ends_somewhere_too() -> void:
 		same(him.group.mark, "?", "and it smells him")
 	else:
 		yes(false, "the hedge isn't in between")
+
+
+## So the screen can draw it before it is too late, and gives nothing away: only from the ghost of a dog you know.
+func test_you_see_where_it_will_smell() -> void:
+	var m := fresh()
+	ours(m, 2, 6)
+	var him := dog(m, 16, 8, 3, [[16, 8], [12, 8]])
+	var ghost: Dictionary = m.ghosts().filter(func(one: Dictionary) -> bool: return one.id == him.id)[0]
+	var next := m.nose_next(him.id)
+	yes(ghost.path.size() > 1, "it goes somewhere")
+	yes(m.level.at(9, 8) in next and m.level.at(9, 8) not in m.nose(him.id), "three hexes before the place where it goes")
+	yes(m.level.at(8, 8) not in next, "and no further")
+	him.lured = m.turn
+	same(m.nose_next(him.id).size(), 0, "not while it minds a stone")
+	same(m.nose_next(m.soldiers[0].id).size(), 0, "yours have no nose")
