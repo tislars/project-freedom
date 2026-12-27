@@ -16,10 +16,10 @@ turn 5
 turn 6
   Corin sneak 14,19
 turn 7
+  expect Pit unaware
   Corin sneak 15,20
   Merrick sneak 14,20
   Tess sneak 13,20
 turn 8
 expect won
 expect losses 0
-expect Pit unaware

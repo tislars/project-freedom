@@ -1,20 +1,23 @@
-# The way for who wants the dog gone: a stone holds it for a turn, and Harker comes up behind its handler.
+# The way for who wants the dog gone: a stone holds it for a turn, and Corin takes its handler from behind. At their next report he is missed.
 mission keldrow
 seed 1
 set 0
 turn 1
   Corin creep 6,22
-  Harker creep 6,20
 turn 2
   Corin creep 8,23 ; observe Pit
-  Harker creep 7,22
+  Harker creep 5,18
 turn 3
+  Harker creep 6,20
 turn 4
+  Harker creep 5,23
 turn 5
+  Harker creep 7,24
 turn 6
 turn 7
 turn 8
-  ask Harker
-  ask Corin distract 14,24
-  Corin distract 14,24
-  ask Harker
+  expect Corin hidden
+  expect Harker hidden
+  ask Harker distract 15,24
+  Harker distract 15,24
+  ask Corin

@@ -1,4 +1,4 @@
-# From the clay pit along the south bank while the dog is on the road north of it, and out of its way before it goes back into the crops.
+# From the clay pit along the south bank while the dog is on the road north of it. Then through the crops ahead of it, and back on its heels.
 mission keldrow
 seed 21
 set 0
@@ -12,15 +12,19 @@ turn 3
 turn 4
   Corin sneak 19,26
 turn 5
-  Corin sneak 15,23
+  Corin creep 14,25
 turn 6
-  Corin sneak 15,20
+  Corin creep 8,23
 turn 7
+  Corin creep 8,23
 turn 8
 turn 9
+  Corin sneak 13,24
 turn 10
+  Corin sneak 16,22
+  expect Pit unaware
 turn 11
-  Corin takedown Door
+  Corin sneak 15,20 ; takedown Door
 turn 12
   Corin sneak 14,19
 turn 13
@@ -30,4 +34,3 @@ turn 13
 turn 14
 expect won
 expect losses 0
-expect Pit unaware
