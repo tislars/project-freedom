@@ -45,7 +45,7 @@ static func wake(m: Mission) -> void:
 # Before it knows that you are there.
 
 
-## What it does next if nothing disturbs it: {"path", "facing", "step", "errand"}. It goes round friends that stand in the way now. With `known_only` just round those you know, so that a ghost gives nobody away. `gone` is where friends will be who go first: id -> hex.
+## What it does next if nothing disturbs it: {"path", "facing", "step", "errand"}, and "about" 1 when it searches. It goes round friends that stand in the way now. With `known_only` just round those you know, so that a ghost gives nobody away. `gone` is where friends will be who go first: id -> hex.
 static func next_step(m: Mission, s: Squad, known_only: bool = false, gone: Dictionary = {}) -> Dictionary:
 	var friends := {}
 	for other in m.soldiers:
@@ -61,6 +61,10 @@ static func next_step(m: Mission, s: Squad, known_only: bool = false, gone: Dict
 		return stay
 	if s.errand == "go":
 		return _way(m, s, friends, s.group.place, -1, s.step, "go")
+	if s.errand == "search":
+		way = Search.path(m, s, friends, gone)
+		if not way.is_empty():
+			return stay.merged({"path": way, "facing": m.level.direction(way[-2], way[-1]), "errand": "search" if s.search > 1 else "back", "about": 1}, true)
 	var step := s.step
 	if s.errand == "" and not (s.route.is_empty() and s.looks.is_empty()):
 		step = (s.step + 1) % maxi(s.route.size(), s.looks.size())
@@ -107,11 +111,11 @@ static func _path(m: Mission, s: Squad, friends: Dictionary, goal: int, errand: 
 	return reach.path(near) if near != s.hex else PackedInt32Array([s.hex])
 
 
-## Its round, or a look at what it noticed.
+## Its round, or a look at what it noticed. Who saw it searches there for a while.
 static func _live(m: Mission, s: Squad) -> void:
-	if Sweep.go(m, s):
+	if Sweep.go(m, s) or Search.go(m, s):
 		return
-	if s.errand != "go":
+	if s.errand != "go" and not Search.is_on(m, s.group, true):
 		m.calm(s.group)
 	var searches := s.errand == "go"
 	var plan := next_step(m, s)
@@ -129,6 +133,7 @@ static func _live(m: Mission, s: Squad) -> void:
 			else:
 				return
 	if searches and s.errand == "back":
+		Search.begin(m, s)
 		m.look_about(s)
 	elif not searches:
 		m.face_now(s, plan.facing)

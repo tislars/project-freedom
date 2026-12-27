@@ -150,7 +150,9 @@ static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
 		var stops: Array = [[next.hex, next.facing]]
 		for i in range(1, next.path.size()):
 			stops.append([next.path[i], m.level.direction(next.path[i - 1], next.path[i])])
-		if next.path.size() > 1 and Array(next.path).any(func(hex: int) -> bool: return m.level.distance(hex, path[-1]) <= Tank.wide(other) and other.type.is_tank) or stops.any(func(stop: Array) -> bool: return Senses.perceives(m, other, path[-1], still, low, stop[1], stop[0]) != Senses.NOTHING):
+		for d in 6 if next.about == 1 else 0:
+			stops.append([next.hex, d])
+		if next.path.size() > 1 and Array(next.path).any(func(hex: int) -> bool: return m.level.distance(hex, path[-1]) <= Tank.wide(other) and other.type.is_tank) or (next.about == 1 and path[-1] in next.path) or stops.any(func(stop: Array) -> bool: return Senses.perceives(m, other, path[-1], still, low, stop[1], stop[0]) != Senses.NOTHING):
 			found.later.append(next.id)
 	return found
 

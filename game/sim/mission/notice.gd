@@ -58,6 +58,7 @@ static func _find_bodies(m: Mission, watcher: Squad) -> void:
 			watcher.group.body = s.group.name
 			watcher.group.body_at = s.hex
 			m._noticed[watcher.group] = s.hex
+			m._saw.erase(watcher.group)
 			return
 
 
@@ -68,6 +69,7 @@ static func _find_cold(m: Mission, watcher: Squad) -> void:
 	for s in m._enemies():
 		if s.is_cold() and s.group != watcher.group and m.level.distance(watcher.hex, s.hex) <= Senses.sight(m, s.hex) and m.level.in_front(watcher.hex, watcher.facing, s.hex) and m.sees(watcher.hex, s.hex, true):
 			m._noticed[watcher.group] = s.hex
+			m._saw.erase(watcher.group)
 			return
 
 
@@ -86,6 +88,7 @@ static func perceive(m: Mission, watcher: Squad, s: Squad) -> void:
 		know(m, watcher.group, s.hex, s)
 	elif what == Senses.NOTICED:
 		m._noticed[watcher.group] = s.hex
+		m._saw[watcher.group] = true
 
 
 ## A group knows that you are there, and with `s` also who and where. `by_itself` is false when it only sees friends fight.
@@ -104,18 +107,22 @@ static func know(m: Mission, g: Group, place: int, s: Squad = null, by_itself: b
 		say_mark(m, g)
 
 
-## Something is there. The second time, in a later round, it knows.
-static func suspect(m: Mission, g: Group, place: int) -> void:
+## Something is there. The second time, in a later round, it knows. With `saw` it didn't just hear it. Who searches follows a stone (`lures`) and gives up the search, but that doesn't count as a new first time.
+static func suspect(m: Mission, g: Group, place: int, saw: bool = false, lures: bool = false) -> void:
 	if m.is_open or not m._is_alive(g):
 		return
-	if g.mark != "!" and g.noticed > 0 and g.noticed < m.turn:
+	var is_lured := lures and g.mark == "?" and Search.is_on(m, g)
+	if g.mark != "!" and g.noticed > 0 and g.noticed < m.turn and not is_lured:
 		know(m, g, place)
 		return
 	g.place = place
 	if g.mark == "!":
 		g.news = true
 		return
-	g.noticed = m.turn
+	g.saw = saw
+	g.searched.clear()
+	if not is_lured:
+		g.noticed = m.turn
 	for s in m.soldiers:
 		if s.group == g and not s.type.is_tank:  # That drives on.
 			s.errand = "" if s.stays else "go"
@@ -134,8 +141,9 @@ static func say_mark(m: Mission, g: Group) -> void:
 ## After an action: who noticed something reacts, and turns to it. A tank turns in its own turn.
 static func settle(m: Mission) -> void:
 	for g: Group in m._noticed:
-		suspect(m, g, m._noticed[g])
+		suspect(m, g, m._noticed[g], m._saw.has(g))
 	m._noticed = {}
+	m._saw = {}
 	for g: Group in m._turning:
 		for s in m.soldiers:
 			if s.group == g and not s.is_out() and not s.type.is_tank:
@@ -179,6 +187,6 @@ static func noise(m: Mission, noise: int, at: int, by: Squad, lures: bool = fals
 		elif lures and Senses.is_busy(m, other):
 			continue
 		else:
-			suspect(m, other.group, at)
+			suspect(m, other.group, at, false, lures)
 			if lures:
 				m._turning[other.group] = true

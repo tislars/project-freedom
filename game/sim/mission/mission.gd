@@ -4,7 +4,7 @@ extends RefCounted
 ## Each action returns what happened, as events that a screen plays one after another (docs/MISSION-API.md). An action that isn't allowed returns none and changes nothing.
 ## What an action would do is worked out in Plans, and what the enemy does in Guards.
 
-const VERSION := 6  ## One more when a saved mission can no longer be read as it is.
+const VERSION := 7  ## One more when a saved mission can no longer be read as it is.
 
 var id: String  ## Its file in data/missions/.
 var name: String
@@ -36,6 +36,7 @@ var drawn: int = 0  ## How many numbers of the seed are used.
 var round_key: Array = []  ## See Plans._round(), which keeps its last answer here. Not saved.
 var round_way: Reach = null
 var _noticed: Dictionary = {}  ## Groups that noticed something in this action, and where. They react when it is over.
+var _saw: Dictionary = {}  ## Those of them that saw it.
 var _turning: Dictionary = {}  ## Groups that turn to something when the action is over.
 var _in_red: Dictionary = {}  ## Who of yours was in someone's red during this turn of the enemy.
 var _stops: bool = false  ## Whether the last step brought an enemy into view that you never saw before.
@@ -237,7 +238,7 @@ func _group_sees(g: Group, s: Squad) -> bool:
 	return soldiers.any(func(o: Squad) -> bool: return o.group == g and not o.is_out() and sees(o.hex, s.hex, s.is_low()))
 
 
-## Where each enemy you know will be after its next turn, if nothing disturbs it: {"id", "path", "hex", "facing"}.
+## Where each enemy you know will be after its next turn, if nothing disturbs it: {"id", "path", "hex", "facing", "about"}, 1 when it searches there and looks all round.
 func ghosts() -> Array[Dictionary]:
 	var now := hash(to_dict())
 	if _ghosts_when != now:
@@ -253,7 +254,7 @@ func _next_places() -> Array[Dictionary]:
 		if s in known(Squad.OURS):
 			var plan := Guards.next_step(self, s, true, gone)
 			gone[s.id] = plan.path[-1]
-			list.append({"id": s.id, "path": plan.path, "hex": plan.path[-1], "facing": plan.facing})
+			list.append({"id": s.id, "path": plan.path, "hex": plan.path[-1], "facing": plan.facing, "about": plan.get("about", 0)})
 	return list
 
 
