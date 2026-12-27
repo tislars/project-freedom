@@ -176,6 +176,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - **Settings:** how loud, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).
 - **At most 30 frames a second,** and a screen on which nothing moves isn't drawn again (ADR-086). The tablet may turn its screen off, but not during the enemy's turn. *Menu* says in small letters how steady that turn was.
 - **The lost:** a button on the road map once somebody is, with a name, what he was, and where he stayed. Who was down and lived keeps a scar on his card, and his page says from where.
+- **The diary:** a button on the road map beside *The lost*, once something was played, and on the last page of a campaign. It opens at the last mission, at the end at the first. *Earlier* and *Later* turn the page, and so does a tap on the left or right half of the drawing. A ring is where somebody went down, a cross who is lost, a cross in a ring who is missing, each with his name. A dot is where a way began, an arrow where it ended.
 - **Teaching:** at most one hint at a time, at most 10 words, at a place on the map, gone by doing it. No page to read. First how to choose, move and act. Then, in any mission, once ever, what to do about a **?**, a **!**, a report and someone who is down. A tap puts those away after a second. The last one stays until nobody is down. A hint never covers a soldier or a mark: without a place for it, it waits.
 
 ## 9. Tests in the tour

@@ -23,11 +23,12 @@ var choosing: bool = false
 var _which: int = -1  ## The one of the history that is played another way.
 var _about: String = ""  ## What the panel is about: "" is what comes next, else the id of a mission, the name of a soldier, or CALL.
 var _picked: String = ""  ## A skill or a type that was tapped once.
-var _sheet: MissionPage
+var _sheet: Control  ## The result, or the diary.
 var _panel := PanelContainer.new()
 var _box: VBoxContainer
 var _bottom := HBoxContainer.new()
 var _roll := PaperBox.paint(Button.new(), 26)  ## On the map, once somebody is lost or missing.
+var _diary := PaperBox.paint(Button.new(), 26)  ## Beside it, once something was played. On the last page it is in the panel.
 
 const CALL := "+"
 const ROLL := "-"
@@ -44,8 +45,13 @@ func _ready() -> void:
 	_bottom.add_theme_constant_override("separation", 6)
 	for it: Control in [map, _panel, _bottom]:
 		add_child(it)
+	_bottom.draw.connect(func() -> void: BarCard.draw_all(_bottom.get_children().filter(func(it: Control) -> bool: return it is BarCard and it.visible), _bottom))
+	_bottom.sort_children.connect(_bottom.queue_redraw)
 	_roll.pressed.connect(_look_at.bind(ROLL))
 	add_child(_roll)
+	_diary.text = "Diary"
+	_diary.pressed.connect(_open_diary)
+	add_child(_diary)
 	map.picked.connect(_on_place)
 	var faces: Array[String] = []
 	for type: String in KINDS:
@@ -89,6 +95,8 @@ func _place() -> void:
 	_bottom.size = Vector2(size.x - EDGE * 2, CARD.y * Comfort.size()) / Comfort.size()
 	_roll.size = Vector2(150 * Comfort.size(), Paper.TOUCH)
 	_roll.position = map.position + Vector2(14, map.size.y - _roll.size.y - 14)
+	_diary.size = _roll.size
+	_diary.position = _roll.position + Vector2(_roll.size.x + 12, 0)
 
 
 func refresh() -> void:
@@ -144,6 +152,7 @@ func _show_cards() -> void:
 			cards[campaign.missing.name] = gone
 	_roll.visible = not campaign.lost.is_empty() and not choosing
 	_roll.text = "Lost: %d" % campaign.lost.size()
+	_diary.visible = not campaign.history.is_empty() and not choosing and campaign.over == ""
 	call_card = null
 	if not campaign.can_call().is_empty() and not choosing:
 		call_card = _button(120, "Call", "%d left" % campaign.replacements, _on_card.bind(CALL))
@@ -160,6 +169,7 @@ func _card(type: String, wide: float) -> BarCard:
 	it.custom_minimum_size = Vector2(wide, CARD.y)
 	it.face = SoldierView.new("ours", type)
 	it.tree_exiting.connect(it.face.queue_free)
+	it.by = _bottom  # All cards are drawn together, which saves draw calls.
 	_bottom.add_child(it)
 	return it
 
@@ -169,6 +179,7 @@ func _button(wide: float, heading: String, below: String, does: Callable) -> Bar
 	it.custom_minimum_size = Vector2(wide, CARD.y)
 	it.fill({"heading": heading, "below": below})
 	it.pressed.connect(does)
+	it.by = _bottom  # All cards are drawn together, which saves draw calls.
 	_bottom.add_child(it)
 	return it
 
@@ -421,6 +432,8 @@ func _show_end() -> void:
 		_text("Lost on the way", 27, Paper.bold)
 		_text_roll()
 	_push_down()
+	if not campaign.history.is_empty():
+		_add("Diary", _open_diary)
 	_add("Home", closed.emit, true)
 
 
@@ -493,6 +506,15 @@ func _call() -> void:
 	if name_ != "":
 		CampaignSave.write(campaign)
 	_look_at(name_)
+
+
+## On the road it opens at the last mission, and at the end it is read from the first.
+func _open_diary() -> void:
+	var pages := campaign.diary()
+	_close_sheet()
+	_sheet = DiaryPage.make(pages, 0 if campaign.over != "" else pages.size() - 1, _close_sheet)
+	add_child(_sheet)
+	_sheet.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 
 func _close_sheet() -> void:
