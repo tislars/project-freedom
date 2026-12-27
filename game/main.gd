@@ -3,6 +3,7 @@ extends Control
 
 var _screen: Control
 var _campaign: Campaign
+var _awake: float = 0.0  ## Seconds that the screen is drawn again, also when nothing moves.
 
 
 func _ready() -> void:
@@ -19,6 +20,15 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		back()
+	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
+		_awake = 1.0
+
+
+## A still screen isn't drawn (ADR-086). After the tablet was away it may have lost its picture, so then it is.
+func _process(delta: float) -> void:
+	if _awake > 0.0:
+		_awake -= delta
+		queue_redraw()
 
 
 ## The Android back button: one step back, and out of the game only from the first page.

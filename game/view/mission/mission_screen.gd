@@ -19,6 +19,7 @@ var campaign: Campaign  ## The campaign it belongs to. null for a mission on its
 var data: Dictionary
 var view := LevelView.new()
 var map: GroundMap
+var marks := GroundMarks.new()
 var ink := GroundInk.new()
 var signs := Signs.new()
 var effects := EffectsInk.new()
@@ -47,9 +48,8 @@ var plan: Dictionary = {}  ## What the rules say about what is shown now.
 var _clock: float = 0.0
 var _news: String = ""  ## The last thing the playback told.
 var _stopped: bool = false  ## A tap while turns run.
-var _slowest: float = 0.0  ## Of the last enemy turn, in ms, and the most draw calls: to read out from the tablet (#158).
-var _most_calls: int = 0
-var _drawn_at: int = 0
+var _steady := Steadiness.new()  ## To read out from the tablet, in the menu.
+var _tapped_at: int = 0  ## When a finger came up, until its work is done.
 var _shown_at: float = 0.0  ## When the preview came that a second tap would carry out.
 var _ghost_view: SoldierView
 var _before: Dictionary = {}  ## hex -> the houses that hide it
@@ -95,6 +95,7 @@ func _ready() -> void:
 	view.show_level(mission.level_id, sheets(mission))
 	map = GroundMap.new(mission.level, view, _level_data)
 	view.on_ground.add_child(map)
+	view.on_ground.add_child(marks)
 	view.on_ground.add_child(ink)
 	var over := CanvasLayer.new()
 	over.layer = 1
@@ -146,10 +147,25 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if _drawn_at > 0:  # The first frame of it only starts the clock.
-		_slowest = maxf(_slowest, (Time.get_ticks_usec() - _drawn_at) / 1000.0)
-		_most_calls = maxi(_most_calls, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
-		_drawn_at = Time.get_ticks_usec()
+	_steady.frame(Time.get_ticks_usec())
+	if _tapped_at > 0:
+		_measure_tap.call_deferred(_tapped_at)  # After everything that the tap made draw itself again.
+		_tapped_at = 0
+
+
+func _input(event: InputEvent) -> void:
+	if (event is InputEventScreenTouch or event is InputEventMouseButton) and not event.is_pressed() and not busy and _tapped_at == 0:
+		_tapped_at = Time.get_ticks_usec()
+
+
+## Not the tap that ends the turn: that wait belongs to the enemy.
+func _measure_tap(since: int) -> void:
+	if not _steady.runs():
+		_steady.tap(Time.get_ticks_usec() - since)
+
+
+func _exit_tree() -> void:
+	DisplayServer.screen_set_keep_on(false)  # Also for who leaves during the enemy's turn.
 
 
 func _place() -> void:
@@ -1148,13 +1164,14 @@ func _on_ahead() -> void:
 		return
 	running = true
 	_stopped = false
+	_steady.clear()
 	playback.least = 2.0
 	var why := ""
 	while why == "":
 		bar.line = "Turn %d. Tap anywhere to stop." % mission.turn
 		selected = NONE
 		_news = ""
-		var events := mission.end_turn()
+		var events := _their_turn()
 		await _play(events, true)
 		_after()
 		if mission.over != "" or not _is_kept:
@@ -1384,8 +1401,17 @@ func _best_lane(hex: int) -> int:
 # --- Doing it ---
 
 
+## The rules work out the enemy's turn. The clock runs from before that until it has been played.
+func _their_turn() -> Array[Dictionary]:
+	_steady.begin(Time.get_ticks_usec())
+	var events := mission.end_turn()
+	_steady.thought(Time.get_ticks_usec())
+	return events
+
+
 func _play(events: Array[Dictionary], theirs: bool = false) -> void:
 	busy = true
+	DisplayServer.screen_set_keep_on(theirs)  # You only watch now, so the tablet must not go to sleep.
 	_keep()
 	effects.lines.clear()
 	for s in mission.soldiers:  # Who came during this: the events show them.
@@ -1398,11 +1424,9 @@ func _play(events: Array[Dictionary], theirs: bool = false) -> void:
 	_refresh()
 	if theirs:
 		_reporters = PackedInt32Array(events.filter(func(e: Dictionary) -> bool: return e.kind == "report").map(func(e: Dictionary) -> int: return e.id))
-		_slowest = 0.0
-		_most_calls = 0
-		_drawn_at = Time.get_ticks_usec()
 	await playback.play(events, theirs)
-	_drawn_at = 0
+	_steady.stop()
+	DisplayServer.screen_set_keep_on(false)
 	busy = false
 	_sync()
 	selected = who
@@ -1468,7 +1492,8 @@ func _after() -> void:
 
 func _end_turn() -> void:
 	selected = NONE
-	await _play(mission.end_turn(), true)
+	_steady.clear()
+	await _play(_their_turn(), true)
 	_after()
 	if mission.over != "":
 		return
@@ -1588,8 +1613,8 @@ func _open_menu() -> void:
 		_place()
 		_refresh()
 		_open_menu())
-	if _slowest > 0.0:
-		lines.append(Paper.label("Last enemy turn: slowest frame %d ms, at most %d draw calls." % [roundi(_slowest), _most_calls], 21, Paper.plain, "faint"))
+	if _steady.words() != "":
+		lines.append(Paper.label(_steady.words(), 21, Paper.plain, "faint"))
 	if campaign:
 		open_sheet(MissionPage.make("Menu", lines + ["Everything you do is saved at once."], [["Continue", _close_sheet], ["Symbols", _open_key], ["Leave", closed.emit], ["Break off", _ask_to_break_off]], 860.0))
 	else:

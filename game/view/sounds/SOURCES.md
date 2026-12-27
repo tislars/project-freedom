@@ -1,6 +1,6 @@
 # Sources
 
-Every sound but `engine_1`, which the script makes by itself, is cut, layered and levelled by `game/tools/sounds.py` from recordings under CC0 1.0 (public domain, checked on each page on 24 December 2026). All pages are at `https://opengameart.org/content/`.
+Every sound but `engine_1` and `ricochet_*`, which the script makes by itself, is cut, layered and levelled by `game/tools/sounds.py` from recordings under CC0 1.0 (public domain, checked on each page on 24 December 2026, those of the last four rows on 26 December 2026). All pages are at `https://opengameart.org/content/`.
 
 | File | Made from | Page | Author |
 | --- | --- | --- | --- |
@@ -12,3 +12,7 @@ Every sound but `engine_1`, which the script makes by itself, is cut, layered an
 | `paper_*` | `snd_use_map`, `snd_close_map` | opening-and-closing-a-map-sounds | Spring Spring |
 | `pencil_*` | `pencil_write`, recorded by NachtmahrTV | pencil-sounds | AntumDeluge |
 | `wind_1` | `wind1` | wind1 | Luke.RUSTLTD |
+| `bolt_*` | `clipload1`, `clipload2`, `singlebullet1` | gun-reload-sound-effects | BMacZero |
+| `bolt_*` | `gun_reload_lock_or_click_sound` | gun-reload-lock-or-click-sound | pauliuw |
+| `thud_*` | `hit02`, `hit26`, recorded by Independent.nu | 37-hitspunches | qubodup |
+| `step_*` | `SandL1`, `SandL2`, `SandR3`, recorded by Fantozzi | fantozzis-footsteps-grasssand-stone | qubodup |

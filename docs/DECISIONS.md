@@ -198,7 +198,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-021: 30 frames per second
 
-**Status:** Accepted. Replaces the 60 frames per second of ADR-009. Still applies. The numbers in the battle menu are gone, the speed test has its own (#158)
+**Status:** Accepted. Replaces the 60 frames per second of ADR-009. Still applies, and ADR-086 goes further: a still screen isn't drawn at all. The numbers are in the menu of a mission and in the speed test
 
 **Context:** v0.5 ran at 90 frames per second on the tablet. Lars found that a waste of battery for a game that waits for you most of the time.
 
@@ -248,7 +248,7 @@ Architecture decision records, newest last. A record is not rewritten when we ch
 
 ## ADR-027: Recorded sounds, and only what the player may hear
 
-**Status:** Proposed, to be judged by Lars by ear on the tablet. Still applies: the recordings, their sources, and the script that cuts them. `Sound.heard` and the sounds that nothing plays are gone
+**Status:** Proposed, to be judged by Lars by ear on the tablet. Still applies: the recordings, their sources, and the script that cuts them. `Sound.heard` and the sounds that nothing plays are gone. Added for #229: a bolt, a thud, a ricochet and footsteps
 
 **Context:** the game was silent. An enemy sound can give away what the map hides, and guns that sound all the time become annoying.
 
@@ -1505,6 +1505,24 @@ Less damage at 16 hexes hardly helped (68% and 51%). A full, fresh team now has 
 **Left out:** a wreck that lights the place (Brannock is by day), pictures by night, a tank of yours, and a gun that breaks walls.
 
 **Consequences:** the level had to be made wider in places, so its pictures were drawn again. A mission saved halfway at Brannock is gone, the campaign stays. A tank in a night mission first needs its pictures: a test says so.
+
+## ADR-086: A still screen isn't drawn
+
+**Status:** Proposed. The battery is not measured on the tablet yet
+
+**Context:** the game waits for you most of the time, but drew the whole screen 30 times a second. Lars wants it stable at 30 frames per second at most, and light on the battery (#224, #225).
+
+**Decision:**
+- Godot's low-processor mode is on: the screen is only drawn when something on it changed. The limit of 30 stays, for everyone. A choice of 20, 30 or 60 was planned (#226), and Lars dropped it.
+- What moves by itself asks for a new picture only when it has one. A burning tank does so 6 times a second.
+- The tablet may turn its screen off, because everything is saved at once. It stays on during the enemy's turn, also with *Ahead*, and in the speed test.
+- After the game comes back to the front it draws for a second, in case the tablet lost its picture.
+- The clock for steadiness starts before the enemy thinks. A frame is late over 1.5 times its share, 50 ms. The slowest tap is measured from the finger to the end of its work.
+- The speed test draws what a mission draws, and draws all the time, because that is what it measures. It starts at 30. *Free* is only a button there.
+
+**Measured** on a computer: 0 pictures in 3 seconds on the home page, the briefing, a waiting mission and a chosen soldier. The tour checks it. The scripts still run 30 times a second.
+
+**Consequences:** whatever changes on the screen must tell Godot so, or it stays frozen until the next change. Code that waits for a drawn picture on a still screen waits for ever, so the tour turns the mode off for its pictures.
 
 ## ADR-087: He keeps looking
 
