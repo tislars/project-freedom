@@ -976,8 +976,9 @@ func _show_target(s: Squad) -> void:
 		brings = "{hidden} " + ("If nobody sees him" if plan.if_unseen == 1 else "From hiding")
 	elif brings == "":
 		brings = "" if plan.why == "always" else ("{pin} " if plan.why.begins_with("pinned") else "") + plan.why
-	var used: Array[String] = MissionWords.use(Use.what(mission, target), plan, ghost == NONE and not s.moved) if action == "use" else [] as Array[String]
+	var used: Array[String] = []
 	if action == "use":
+		used = MissionWords.use(Use.what(mission, target), plan, ghost == NONE and not s.moved)
 		brings = used[1]
 		if used[0] == "Put out":
 			noise = used[3]
