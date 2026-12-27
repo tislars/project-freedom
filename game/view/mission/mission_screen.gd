@@ -23,6 +23,7 @@ var marks := GroundMarks.new()
 var ink := GroundInk.new()
 var signs := Signs.new()
 var effects := EffectsInk.new()
+var tracks := TrackInk.new()
 var weather: Weather  ## Rain or fog, on the map. null on an ordinary day.
 var bar := MissionBar.new()
 var big := BigTag.new()
@@ -99,6 +100,7 @@ func _ready() -> void:
 	view.on_ground.add_child(map)
 	view.on_ground.add_child(marks)
 	view.on_ground.add_child(ink)
+	view.add_tracks(tracks)
 	if mission.day.id != "":
 		weather = Weather.new(mission.day, view)
 		view.add_weather(weather)
@@ -626,11 +628,12 @@ func _refresh() -> void:
 	_show_hint()
 
 
-## Where yours went through the crops in the rain, and where he would go now.
+## Where yours went through the crops in the rain.
 func _show_tracks() -> void:
-	ink.tracks = []
+	var all: Array[Array] = []
 	for one in mission.tracks if not busy else []:
-		ink.tracks.append(one.hexes.map(func(hex: int) -> Vector2: return Vector2(mission.level.centre(hex))))
+		all.append(one.hexes.map(func(hex: int) -> Vector2: return Vector2(mission.level.centre(hex))))
+	tracks.tracks = all
 
 
 ## Nobody is chosen: all the red, and where they will be.

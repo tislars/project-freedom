@@ -115,6 +115,12 @@ func add_weather(weather: Weather) -> void:
 	_world.move_child(weather, on_ground.get_index())
 
 
+## Over the crops, and under everyone.
+func add_tracks(tracks: TrackInk) -> void:
+	_world.add_child(tracks)
+	_world.move_child(tracks, people.get_index())
+
+
 func add_soldier(soldier: SoldierView) -> void:
 	people.add_child(soldier)
 	soldier.behind(_heights_texture, _frame)

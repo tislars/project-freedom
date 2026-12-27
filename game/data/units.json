@@ -51,7 +51,7 @@
   ],
   "days": [
     {"id": "rain", "name": "Rain", "tracks": true, "hushes": true, "words": "It rains. Nobody hears us walk, but crops keep our tracks.", "help": "Rain. Nobody hears who walks. Who goes through crops leaves a track until their turn is over, and who sees it comes to look."},
-    {"id": "fog", "name": "Fog", "sight": 6, "words": "Fog. Nobody sees further than 6 hexes, and nor do we.", "help": "Fog. Nobody sees further than 6 hexes, yours nor theirs. Noise goes as far as ever."}
+    {"id": "fog", "name": "Fog", "sight": 6, "words": "Fog. They see no further than 6 hexes, and neither do we.", "help": "Fog. Nobody sees further than 6 hexes, yours nor theirs. Noise goes as far as ever."}
   ],
   "senses": {"dark": 4, "light": 8, "noise": [0, 4, 7, 999], "engine": 5, "search": {"turns": 2, "near": 6}},
   "alarm": {"report": 4, "signs": 2, "calm": 3, "wave": 5, "wave_least": 2, "apart": 4, "sweep": 8, "sweep_turns": 5},

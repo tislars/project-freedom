@@ -1,5 +1,5 @@
 extends SceneTree
-## Plays one part of the real game with real touches, and saves pictures to out/. The parts are in mission_tour.gd, campaign_tour.gd, feel_tour.gd and home_tour.gd.
+## Plays one part of the real game with real touches, and saves pictures to out/. The parts are in mission_tour.gd, campaign_tour.gd, feel_tour.gd, day_tour.gd and home_tour.gd.
 
 var start: Control  ## The game.
 
@@ -29,6 +29,8 @@ func _tour(part: String) -> void:
 			await CampaignTour.new(self, start).play()
 		"ending":
 			await CampaignTour.new(self, start).play_ending()
+		"day":
+			await DayTour.new(self, start).play()
 		"comfort":
 			await CampaignTour.new(self, start).play_comfort()
 		"mission":

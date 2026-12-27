@@ -224,7 +224,7 @@ func _add(text: String, does: Callable, main_one: bool = false, high: float = 76
 
 func _show_next() -> void:
 	var page := campaign.briefing()
-	_title(page.name, "Next, at %s%s" % [page.place, _of_the_day(page)])
+	_title(page.name, "Next, at %s.%s" % [page.place, _of_the_day(page)] if not page.day.is_empty() else "Next, at %s" % page.place)
 	var extra := [page.echo, page.held, page.rest, page.day].filter(func(what: Variant) -> bool: return not what.is_empty()).size()
 	var is_large := Comfort.is_on("larger_text")
 	var is_full := extra > (2 if is_large else 3)
@@ -234,7 +234,7 @@ func _show_next() -> void:
 		_text(page.job, 30, Paper.bold)
 	if extra < (2 if is_large else 3):  # Not all of it fits then, and the mission tells it again.
 		_text(page.text)
-	if not is_full:  # Else its name above the title has to do. The mission says the sentence too.
+	if not is_full or not is_large:  # Else its name above the title has to do. The mission says the sentence too.
 		_text_day(page.day)
 	_text_echo(page.echo, 24 if is_full else 27)
 	_text_held(page.held)
@@ -250,7 +250,7 @@ func _show_next() -> void:
 
 
 static func _of_the_day(page: Dictionary) -> String:
-	return "" if page.day.is_empty() else ". %s" % page.day.name
+	return "" if page.day.is_empty() else " " + page.day.name
 
 
 ## What kind of day it is there.
@@ -301,7 +301,7 @@ func _show_choice() -> void:
 	var is_full: bool = (not page.echo.is_empty() or not page.held.is_empty()) if is_large else (not page.echo.is_empty() and not page.held.is_empty())
 	if is_full:  # Every line counts.
 		_box.add_theme_constant_override("separation", 8)
-	_title(page.name, ("Another way" if _which >= 0 else "Who goes?") + _of_the_day(page))
+	_title(page.name, ("Another way." if _which >= 0 and not page.day.is_empty() else "Another way" if _which >= 0 else "Who goes?") + _of_the_day(page))
 	_text(page.job, 30, Paper.bold)
 	_text_echo(page.echo, 24 if is_full else 27)
 	_text_held(page.held)
