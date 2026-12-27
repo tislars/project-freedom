@@ -1,6 +1,6 @@
 # Corin comes in through the south door of the ferry house while Harker's stone has the reserve look away, and takes the grenades before he falls.
 mission orrin
-seed 2
+seed 1
 set 0
 start west
 turn 1

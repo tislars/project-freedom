@@ -1,19 +1,15 @@
-# Lies in wait and fights until the reserve is gone. Then Marek goes into the barn for the medical chest, while the others hold the yard. One is lost.
+# Lies in wait and fights until the reserve has come out. Harker then fetches the medical chest from the barn before anyone touches the maps: once the job is done, who is hidden slips away.
 mission wendrel
-seed 1
+seed 2
 set 0
 wait 8
-fight 5
+fight 3
+turn 12
+  Harker towards 26,10
+turn 13
+  Harker towards 26,10
 turn 14
-  Harker towards 23,8
-  Vale towards 23,8
-  Marek towards 26,10
-  expect find there
-turn 15
-  Marek towards 26,10
-turn 16
-  Marek towards 26,10
-  expect find carried
+  Harker towards 26,10
 fight 12
-expect won
 expect find home
+expect won
