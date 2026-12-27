@@ -984,9 +984,12 @@ func _show_target(s: Squad) -> void:
 	var noise := MissionWords.noise(plan)
 	if action in ["lane", "trap", "fuse"]:
 		noise = "{silent} Silent until it %s" % ("fires" if action == "lane" else "goes off")
+	var is_now: bool = action == "open" and plan.turns == 0
 	var brings: String = MissionWords.BRINGS.get(action, "")
 	if action == "work":
 		brings = "then he must hold there" if plan.turns <= 1 else "%d turns, then he must hold there" % plan.turns
+	elif is_now:
+		brings = "open at once"
 	elif action == "rescue":
 		brings = "back with %d, next turn" % SquadType.number("rescue", "strength")
 	elif action == "knock_out" and plan.max > 0:
@@ -996,7 +999,7 @@ func _show_target(s: Squad) -> void:
 	elif brings == "":
 		brings = "" if plan.why == "always" else ("{pin} " if plan.why.begins_with("pinned") else "") + plan.why
 	if plan.has("telephone"):
-		brings = MissionWords.cut_brings(mission, action)
+		brings = MissionWords.cut_brings(mission, action, is_now)
 	var letter := brings.find("} ") + 2 if brings.begins_with("{") else 0
 	brings = brings.left(letter) + brings.substr(letter, 1).to_upper() + brings.substr(letter + 1)
 	var left_behind: Array = mission.down().map(func(one_: Dictionary) -> String: return mission.soldiers[one_.id].name) if action == "leave" else []
