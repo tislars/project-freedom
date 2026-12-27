@@ -20,15 +20,16 @@ if c.mission.over != "": var page := c.close()   # then write again
 | Call | Gives |
 | --- | --- |
 | `road()` | The route map: `id, name, place, at` (percent of the map), `won` and `failed` (the ids those roads lead to, "" is home), `state`: "now", "won", "failed", "ahead" or "passed" (no road leads there any more) |
-| `briefing(which = -1)` | `id, name, place, job, text, least, most, fixed` (true: no choice), `team` (as `roster`), `proposed` (names), `starts` (`id, name, text, hexes`; empty: nothing to choose), `rest`, `held` (as `held_there`), `problem` ("" when it can be played) |
-| `rest_choice()` | Also `briefing().rest`. Rest or march: `who` is wounded (`name, strength, full`), `rests` (chosen now), `signs` of `signs_most` and `early` (turns) that resting costs. Empty: nothing to choose |
+| `briefing(which = -1)` | `id, name, place, job, text, least, most, fixed` (true: no choice), `team` (as `roster`), `proposed` (names), `starts` (`id, name, text, hexes`; empty: nothing to choose), `rest`, `held` (as `held_there`), `echo` (what the last mission changes here: 0 to 2 sentences to show as they are), `problem` ("" when it can be played) |
+| `rest_choice()` | Also `briefing().rest`. Rest or march: `who` is wounded (`name, strength, full`), `rests` (chosen now), `signs` they start with after a rest and `now` without one, of `signs_most`, and `early`: how many turns sooner their reinforcements come than without a rest. Empty: nothing to choose |
 | `held_there(which = -1)` | Who of yours is held in that mission: `name, type, where` ("in the stable"). Empty when nobody is |
 | `missing` | Who was left behind alive: a soldier with `name, type, mission`. Empty when nobody is. He is not in `roster()` or `lost`. `taken` counts how many there have been |
+| `echo` | What the last mission does to the one that comes next: `from, won, habit`. For the rules: show `briefing().echo`. Empty before the first, and in older saves |
 | `problem(names, which = -1)` | Why these can't go, to show beside *Start*: "At least 3", "One scout at most". "" when they can |
 | `roster(which = -1)` | Each soldier: `name, type, strength` he starts with, `full, wounded, missions, skill, learns`: the two skills he can choose from now (`id, name, text`), empty when he can't |
 | `can_call()` | The types command can send now, empty when none. `replacements` is how many are left |
 | `lost` | Who is gone: `name, type, mission` |
-| `history` | What was played: `id, won, soldiers` (`name, fate`), `joined`, `held` (who was missing before it) and `found` (as in `close()`). Older saves lack the last two. Don't show `setup.set`: that would tell which routes the enemy walks |
+| `history` | What was played: `id, won, soldiers` (`name, fate`), `joined`, `held` (who was missing before it) and `found` (as in `close()`). `echo` is the one it was played under. Older saves lack the last three. Don't show `setup.set`: that would tell which routes the enemy walks |
 | `scars(name)` | The ids of the missions this soldier was down in and lived |
 
 `which` is a place in `history`, for *Play another way*.
@@ -46,3 +47,5 @@ if c.mission.over != "": var page := c.close()   # then write again
 | `CampaignSave.erase()` | Only for a new campaign, after asking |
 
 A wounded soldier can be chosen: show "4 of 8". Staying behind for one mission makes him well, and so does `rest(true)`. What resting costs is `rest` in `campaign.json`: it is added to the `alarm` of the mission.
+
+**Echoes** are in `campaign.json`, on the mission that causes them: `"echo": {"won": {...}, "failed": {...}}`, each with one effect and its `text`. `Setup.change()` puts it in the next mission: `late` and `early` (turns), `signs`, `"told": "reserve"`, `"instead": {"enemy_gunner": "enemy_rifleman"}` (who comes with the reinforcements in the place of whom) and `"old_hand": true` (that mission names him in each set). What the enemy learnt is in `Habits`. It only counts, and is only said, when every set of the next mission has something for it.

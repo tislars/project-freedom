@@ -83,6 +83,8 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 	if data.has("alarm"):
 		m.alarm = Alarm.from_data(data.alarm, m.level)
 	m.look_round()
+	if data.has("told"):
+		Talk.know(m, data.told)
 	return m
 
 

@@ -369,7 +369,25 @@ This is the first version: ten missions made, seven played.
   - To free him, bring somebody next to him. He can act at once, with half his strength. He has his gun, but nothing that runs out, and going down again is the end. He must get home like everyone, and is wounded after it. He keeps his name and skill.
   - Not freed there: lost for good. Also when the campaign ends before that. Command can send someone in his place, and then you may have one more.
 - **Strength is full again** before each mission. A unit that was down is wounded: it rests one mission, or comes along at half strength (rounded up). After that one mission it is well again, unless it went down once more.
-- **Rest or march.** Only when someone is wounded, and only before a mission with an alarm. *March:* as above, and they know nothing. *Rest:* all are well, but the mission starts *suspicious* with one of the two signs, and reinforcements come one turn sooner. You see both sides before you choose, and can change your mind until the mission begins. It holds for one mission: at Brannock you choose again each time.
+- **Rest or march.** Only when someone is wounded, and only before a mission with an alarm. *March:* as above, and they know nothing. *Rest:* all are well, but the mission starts *suspicious* with one of the two signs, and reinforcements come one turn sooner. You see both sides before you choose, and can change your mind until the mission begins. It holds for one mission: at Brannock you choose again each time. It comes on top of an echo (below), but never with more than that one sign: is it there already, resting only costs the turn.
+- **Every result echoes.** What became of a mission changes the next one, and only that one. *Won:* one opening. *Failed:* no opening, and at most one complication. The page before the mission says it in one sentence. After a win the enemy also adapts to how you did it, see *They learn*.
+
+| Mission | Won | Failed |
+| --- | --- | --- |
+| Halden bridge | Ostrel: reinforcements a turn later | Sorrel: nothing extra, it is harder already |
+| Two villages | Orrin: you know where the reserve waits | Orrin: one sign at the start |
+| The gap | Orrin: reinforcements a turn later | Orrin: one sign at the start |
+| The ferry | Corvane: you know where the reserve waits | Keldrow: nothing extra |
+| The depot | Wendrel: a rifleman comes in the place of their machine gun | Kestrane: one guard is an old hand |
+| The brickworks | Wendrel: you know where the reserve waits | Kestrane: one guard is an old hand |
+| The farm | Brannock: you know where the reserve waits | Brannock: reinforcements a turn sooner |
+| The halt | Brannock: a rifleman comes in the place of their machine gun | Brannock: reinforcements a turn sooner |
+
+  - The mill and Brannock have none, so Brannock played again is as it always was.
+  - *You know where the reserve waits:* as if somebody had let it slip (section 7), until it goes looking. Who could only have told that has nothing left to say.
+  - It all adds up, but no mission starts in the alarm, and reinforcements never come sooner than 2 turns after the call.
+  - *Play another way* has the echo of then.
+
 - **Veterans.** After it came home from two missions, won or failed, a unit chooses one of two skills, for good. A skill is something new to do, never a better chance. Kills count for nothing.
 
 | Type | Skill | Rule | Noise |
