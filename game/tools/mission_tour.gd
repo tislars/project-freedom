@@ -131,6 +131,13 @@ func _by_file(file: String) -> void:
 	await picture(file + "-won")
 
 
+## What stands in a village and works for you.
+func play_village() -> void:
+	await _bell()
+	await _lamp()
+	_limits()
+
+
 ## Engineer's work and the eight skills.
 func play_skills() -> void:
 	await _open_and_blow()
@@ -1106,6 +1113,79 @@ func _telephone() -> void:
 			await end_turn()
 			check("No reinforcements" in s.lamp.facts, "the alarm without lorries: " + s.lamp.facts)
 		await picture("telephone-dead-" + way)
+
+
+# --- What stands in a village ---
+
+
+## The bell of Halden, from the hex behind the door: what it is, what it would do, the ringing, and he still gets out.
+func _bell() -> void:
+	var data := Setup.fill(Setup.read("halden"), 0, {"start": "north", "set": 0})
+	data.soldiers[0].merge({"hex": [24, 11], "facing": 0}, true)
+	data.soldiers[1].merge({"hex": [15, 9], "facing": 1}, true)
+	data.enemies = data.enemies.filter(func(d: Dictionary) -> bool: return d.name in ["Bridge", "Path"])
+	var m := Mission.from_data(data, 5)
+	m.id = "halden"
+	await _open(m)
+	var rope := m.level.bell
+	await f.show(rope)
+	await f.wait(0.4)
+	await f.tap(s.view.to_screen(s.signs.uses[0].at))
+	check("church bell" in s.bar.line and "15 hexes" in s.bar.line, "a tap says what it is: " + s.bar.line)
+	await picture("bell")
+	await choose(0)
+	check(not s.bar.actions.has("use"), "nothing in the bar of who is far away")
+	await choose(1)
+	await f.show(rope)
+	await picture("bell-chosen")
+	await aim(1, "use", rope)
+	check("still go" in s.bar.line, "and it says that he can still go: " + s.bar.line)
+	check(s.mission.preview(1, "use", rope).hears.size() == 1 and "Nobody" not in s.bar.line and apart(), "who hears it is told, and the large tag covers nobody")
+	await picture("bell-tag")
+	await confirm()
+	check(s.sound.made.has("bell") and s.mission.level.is_rung and s.signs.uses.is_empty(), "it rang, and its sign is gone")
+	check(s.selected == 1 and not s.mission.reach(1).hexes.is_empty(), "he stays chosen, with the ground where he can go: " + s.bar.line)
+	await picture("bell-rung")
+	await go(1, 17, 5)
+	check(m.soldiers[1].hex == spot(17, 5) and s.selected != 1, "and he goes, once")
+	await end_turn()
+	await picture("bell-after")
+
+
+## A lamp of Sorrel: out, missed by a guard who looks that way later, and lit again.
+func _lamp() -> void:
+	var data := Setup.fill(Setup.read("sorrel"), 0, {"set": 0})
+	data.soldiers[0].merge({"hex": [18, 0], "facing": 1}, true)
+	data.enemies = data.enemies.filter(func(d: Dictionary) -> bool: return d.name == "North")
+	data.enemies[0].merge({"hex": [18, 7], "facing": 1, "looks": [1, 5, 5, 5]}, true)
+	data.enemies[0].erase("route")
+	var m := Mission.from_data(data, 5)
+	m.id = "sorrel"
+	await _open(m)
+	var lamp := spot(18, 1)
+	await f.show(spot(18, 3))
+	await f.wait(0.4)
+	await f.tap(s.view.to_screen(s.signs.uses.filter(func(one: Dictionary) -> bool: return one.hex == lamp)[0].at))
+	check("put it out" in s.bar.line, "a tap on a lamp says what it is: " + s.bar.line)
+	await choose(0)
+	await f.show(spot(18, 3))
+	await picture("lamp-lit")
+	await aim(0, "use", lamp)
+	check("Nobody you know" in s.bar.line and apart(), "the preview says who looks at it: " + s.bar.line)
+	await picture("lamp-tag")
+	await confirm()
+	check(s.mission.level.is_dark(spot(18, 3)) and not s.map.shown(2).unlit.is_empty(), "it is dark there, also on the screen")
+	await picture("lamp-dark")
+	await go(1, 30, 13)
+	await end_turn()
+	check(m.soldiers[-1].group.mark == "?", "he looks that way now, and misses it")
+	await picture("lamp-missed")
+	await go(0, 24, 1)  # Out of his way.
+	for i in 3:
+		if not s.mission.level.lamps.has(lamp):
+			await end_turn()
+	check(s.mission.level.lamps.has(lamp) and s.map.shown(2).is_empty(), "he lit it again: " + s.bar.line)
+	await picture("lamp-again")
 
 
 # --- Work and skills ---

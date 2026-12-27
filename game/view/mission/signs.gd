@@ -20,6 +20,7 @@ var big := Rect2()  ## Where the large tag is, that no other may cover.
 var buttons: Array[Dictionary] = []  ## Actions that have no place in the bar: {"at": place in the picture, "text", "action"}
 var gaps: Array[Dictionary] = []  ## What was opened: {"at": place in the picture, "kind": "cut" or "unlock"}
 var phone: Dictionary = {}  ## The telephone that calls the reinforcements: {"at": place in the picture, "cut"}
+var uses: Array[Dictionary] = []  ## What stands there and can be used: {"at": place in the picture, "kind": a symbol, "hex"}
 var seen: Array[Dictionary] = []  ## The parts of a path in their view, in the picture: {"way", "sees"}. Above everything, so that no wall hides them.
 var orders: Array[Dictionary] = []  ## Rounds of observed enemies, in the picture: {"way", "stops", "noses", "clear"}. A dot for each turn.
 var flags: Array[Dictionary] = []  ## {"at": place in the picture, "post"}: where they think you are, or someone's post in the alarm.
@@ -155,6 +156,8 @@ func obstacles() -> Array:
 		list.append([one.get("rect", Rect2()), 6.0])
 	if not phone.is_empty():
 		list.append([Rect2(view.to_screen(phone.at), Vector2.ZERO).grow(22 * scale_now()), 2.0])
+	for one in uses:
+		list.append([Rect2(view.to_screen(one.at), Vector2.ZERO).grow(18 * scale_now()), 2.0])
 	for step in steps:
 		var at := view.to_screen(step.at)
 		list.append([Rect2(at - Vector2(16, 16), Vector2(32, 32)), 1.0])
@@ -181,6 +184,11 @@ func _draw() -> void:
 		pen.draw_circle(at, 21 * s, Paper.of("sheet"))
 		pen.draw_circle(at, 21 * s, Paper.of("ink" if phone.cut else "theirs"), false, 2.5)
 		Symbols.draw(pen, "phone_cut" if phone.cut else "phone", at, 27 * s, Paper.of("ink" if phone.cut else "theirs"))
+	for one in uses:
+		var at := view.to_screen(one.at)
+		pen.draw_circle(at, 17 * s, Paper.of("sheet"))
+		pen.draw_circle(at, 17 * s, Paper.of("ink"), false, 2.0)
+		Symbols.draw(pen, one.kind, at, 22 * s, Paper.of("ink"))
 	for flag in flags:
 		_draw_flag(view.to_screen(flag.at), flag.post, s)
 	_place_notes()
@@ -266,6 +274,14 @@ func button_at(screen: Vector2) -> String:
 ## Whether the stamp above the telephone was tapped.
 func is_phone_at(screen: Vector2) -> bool:
 	return not phone.is_empty() and view.to_screen(phone.at).distance_to(screen) < 34 * scale_now()
+
+
+## The hex of the thing whose stamp was tapped, or -1.
+func use_at(screen: Vector2) -> int:
+	for one in uses:
+		if view.to_screen(one.at).distance_to(screen) < 30 * scale_now():
+			return one.hex
+	return -1
 
 
 ## A hole in a hedge or a wall, or a door that is open now: a small stamp with a way through.
