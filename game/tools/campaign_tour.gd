@@ -45,6 +45,7 @@ func play_ending() -> void:
 
 ## The part `finds`: grenades that Corin takes along at Orrin and what they do, and the medical chest of Wendrel, also with larger text.
 func play_finds() -> void:
+	await _in_the_barn()
 	await _grenades()
 	await _chest()
 	for what: String in SettingsPage.CHOICES:
@@ -111,6 +112,23 @@ func _grenades() -> void:
 	check(hand.s.mission.soldiers[f.called("Vale")].left("grenades") == 3, "a third grenade for Vale")
 	hand.s.closed.emit()
 	await f.wait(0.3)
+
+
+## The chest itself, with Corin already in the barn and the reserve out of the fight.
+func _in_the_barn() -> void:
+	var m := Mission.start("wendrel", 1, {"set": 1})
+	for s in m.soldiers:
+		if s.group and s.group.role == "reserve":
+			s.strength = 0
+	m.soldiers[0].hex = m.level.at(27, 13)
+	m.look_round()
+	hand._open(m)
+	await f.wait(0.5)
+	await f.show(Finds.hex(m))
+	await hand.choose(0)
+	await f.tap(await hand.clear_of(Finds.hex(m)))
+	check("He takes the medical chest along" in hand.s.bar.line, "the preview says that he takes it: %s" % hand.s.bar.line)
+	await hand.picture("finds-barn")
 
 
 ## As if the chest had come home from Wendrel, and two are wounded.
