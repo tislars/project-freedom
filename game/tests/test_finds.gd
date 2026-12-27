@@ -33,9 +33,9 @@ static func after(kind: String, id: String = "wendrel", won: bool = true) -> Cam
 
 
 ## The real mission that comes after one, with something from it.
-static func really(id: String, kind: String, won: bool = true) -> Campaign:
-	var c := Campaign.fresh(7)
-	c.at = c.node(id).won if won else c.node(id).failed
+static func really(id: String, kind: String, won: bool = true, way: int = 0, names: Array = []) -> Campaign:
+	var c := Campaign.fresh(7, Campaign.story, names)
+	c.at = c.ways(id)[way] if won else c.node(id).failed
 	c.finds.assign([kind])
 	return c
 
@@ -196,8 +196,8 @@ func test_the_map_and_the_grenades() -> void:
 		var find: Dictionary = Setup.read(d.id).get("find", {})
 		if find.is_empty() or Finds.all[find.kind].get("keeps", false):
 			continue
-		for won: bool in [true, false]:
-			var c := really(d.id, find.kind, won)
+		for way in Campaign.story.missions.filter(func(one: Dictionary) -> bool: return one.id == d.id)[0].won.size() + 1:  # Every way of the fork, and the one after a failure.
+			var c := really(d.id, find.kind, way > 0, maxi(way - 1, 0))
 			yes(Finds.all[find.kind].text in c.briefing().echo, "%s: the briefing says it" % d.id)
 			for i in Setup.sets(c.at):
 				var data := Setup.fill(Setup.read(c.at), 1, {"set": i})
@@ -210,6 +210,33 @@ func test_the_map_and_the_grenades() -> void:
 					for s in m.soldiers:
 						if s.side == Squad.OURS:
 							same(s.left("grenades"), 3 if s.type.id == "rifleman" else -1, "%s: %s" % [what, s.name])
+
+
+## Who can carry less gets one more as well, and who has none gets none. The card of a quirk stays true about the rest.
+func test_the_grenades_and_a_quirk() -> void:
+	var c := really("orrin", "grenades", true, 0, ["Corin", "Ilse", "Joss", "Brandt", "Petra", "Quill"])
+	var data := Setup.fill(Setup.read(c.at), 1, {})
+	data.soldiers = c.team.map(func(s: Soldier) -> Dictionary: return {"name": s.name, "type": s.type, "strength": 10, "skill": "", "quirk": s.quirk, "hex": data.soldiers[0].hex, "facing": 0})
+	c._prepare(data, -1, false)
+	var m := Mission.from_data(data, 1)
+	var left := {}
+	for s in m.soldiers:
+		if s.side == Squad.OURS:
+			left[s.name] = [s.left("grenades"), s.left("charge")]
+	same([left.Ilse[0], left.Joss[0], left.Petra, left.Quill], [2, 3, [-1, 3], [-1, 1]], "one more grenade, and as many charges as before")
+
+
+## At the fork you still choose, and what you found counts on both roads.
+func test_a_find_and_the_fork() -> void:
+	var c := really("orrin", "grenades")
+	c.finds.append("chest")
+	c.history.append({"id": "orrin", "won": true, "setup": {}, "team": []})
+	c._named("Vale", c.team).is_wounded = true
+	c.treat("Vale")
+	for one in c.choices():
+		c.choose(one.id)
+		same([c.treats, Array(c.finds), Finds.all.grenades.text in c.briefing().echo], ["Vale", ["grenades", "chest"], true], one.id)
+		same(back(c).treats, "Vale", "saved at " + one.id)
 
 
 func test_it_holds_for_one_mission() -> void:

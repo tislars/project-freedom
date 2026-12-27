@@ -27,6 +27,7 @@ var _sheet: Control  ## The result, or the diary.
 var _panel := PanelContainer.new()
 var _box: VBoxContainer
 var _bottom := HBoxContainer.new()
+var _faces: Array[String] = []  ## The pictures of the cards.
 var _roll := PaperBox.paint(Button.new(), 26)  ## On the map, once somebody is lost or missing.
 var _diary := PaperBox.paint(Button.new(), 26)  ## Beside it, once something was played. On the last page it is in the panel.
 
@@ -53,11 +54,10 @@ func _ready() -> void:
 	_diary.pressed.connect(_open_diary)
 	add_child(_diary)
 	map.picked.connect(_on_place)
-	var faces: Array[String] = []
 	for type: String in KINDS:
-		faces.append(SoldierView.sheet("ours", type, "day"))
-	Pictures.need(faces)
-	Pictures.begin(faces + _next_pictures())
+		_faces.append(SoldierView.sheet("ours", type, "day"))
+	Pictures.need(_faces)
+	Pictures.begin(_faces + _next_pictures())
 	resized.connect(_place)
 	_place()
 	if campaign.mission and campaign.mission.over != "":  # It was closed before the result could be shown.
@@ -77,7 +77,7 @@ func _next_pictures() -> Array[String]:
 		for type: String in SquadType.all:
 			files.append(SoldierView.sheet("enemy" if type.begins_with("enemy_") else "ours", type.trim_prefix("enemy_"), time))
 		files.append(SoldierView.sheet("enemy", "old_hand", time))
-	return files
+	return files.filter(func(path: String) -> bool: return FileAccess.file_exists(path))  # There is no tank by night.
 
 
 func _process(_delta: float) -> void:
@@ -224,27 +224,56 @@ func _add(text: String, does: Callable, main_one: bool = false, high: float = 76
 
 func _show_next() -> void:
 	var page := campaign.briefing()
-	_title(page.name, "Next, at %s" % page.place)
-	var extra := [page.echo, page.held, page.rest].filter(func(what: Variant) -> bool: return not what.is_empty()).size()
+	var fork := campaign.choices()
+	var extra := [page.echo, page.held, page.rest, fork].filter(func(what: Variant) -> bool: return not what.is_empty()).size()
 	var is_large := Comfort.is_on("larger_text")
-	var is_full := is_large and extra == 3
-	if is_full:  # Every line counts. The job is on the page to choose too.
+	var is_full := is_large and extra >= 3
+	var is_fullest := is_full and not fork.is_empty()
+	if is_full or (is_large and not fork.is_empty()):  # Every line counts. The job is on the page to choose too.
 		_box.add_theme_constant_override("separation", 8)
+	if not fork.is_empty():
+		_show_fork(fork, 21 if is_full else 23)
 	else:
-		_text(page.job, 30, Paper.bold)
-	if extra < (2 if is_large else 3):  # Not all of it fits then, and the mission tells it again.
+		_title(page.name, "Next, at %s" % page.place)
+		if not is_full:
+			_text(page.job, 30, Paper.bold)
+	var has_room: bool = extra < (2 if is_large else 3) if fork.is_empty() else extra < 3 if is_large else page.rest.is_empty()
+	if has_room:  # Not all of it fits then, and the mission tells it again.
 		_text(page.text)
 	_text_echo(page.echo, 24 if is_full else 27)
-	_text_held(page.held)
+	if fork.is_empty() or extra < 4:  # The fork says it too.
+		_text_held(page.held)
 	if page.problem != "":
 		_text(page.problem + ".", 27, Paper.bold)
 	elif page.fixed:
 		_text("%s go." % MissionWords.list(page.proposed))
 	_push_down()
 	if not page.rest.is_empty():
-		_show_rest(page.rest)
+		_show_rest(page.rest, is_fullest)
 	if page.problem == "":
-		_add("Start" if page.fixed else "Choose who goes", _choose.bind(-1), true)
+		_add("Start" if page.fixed else "Choose who goes", _choose.bind(-1), true, Paper.TOUCH if is_fullest else 76.0)
+
+
+## Two ways on, side by side: the job, and what it offers. The dark one is chosen, and the rest of the page is about that one.
+func _show_fork(fork: Array[Dictionary], high: int) -> void:
+	_text("The road forks. Which way?", 30, Paper.bold)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	_box.add_child(row)
+	for one in fork:
+		var side := VBoxContainer.new()
+		side.size_flags_horizontal = SIZE_EXPAND_FILL
+		side.custom_minimum_size.x = 1  # Both as wide.
+		row.add_child(side)
+		var b := PaperBox.paint(Button.new(), 24, one.chosen)
+		b.text = one.name
+		b.pressed.connect(_go.bind(one.id))
+		side.add_child(b)
+		buttons[one.name] = b
+		for line: Array in [[one.job, Paper.bold], [one.offer, Paper.plain]] + ([] if one.held.is_empty() else [["They hold %s there." % one.held.name, Paper.bold]]):
+			var words := Paper.label(line[0], high, line[1])
+			words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			side.add_child(words)
 
 
 ## What the last mission changes in this one.
@@ -260,8 +289,9 @@ func _text_held(held: Dictionary) -> void:
 
 
 ## Rest or march, side by side with what each costs.
-func _show_rest(rest: Dictionary) -> void:
-	_text("%s wounded. March, or rest first?" % ("One is" if rest.who.size() == 1 else "%d are" % rest.who.size()), 27, Paper.bold)
+func _show_rest(rest: Dictionary, is_full: bool = false) -> void:
+	if not is_full:
+		_text("%s wounded. March, or rest first?" % ("One is" if rest.who.size() == 1 else "%d are" % rest.who.size()), 27, Paper.bold)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	_box.add_child(row)
@@ -278,7 +308,7 @@ func _show_rest(rest: Dictionary) -> void:
 		b.pressed.connect(_rest.bind(one[2]))
 		side.add_child(b)
 		buttons[one[0]] = b
-		var words := Paper.label(one[1], 23)
+		var words := Paper.label(one[1], 21 if is_full else 23)
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		side.add_child(words)
 
@@ -335,7 +365,7 @@ func _show_choice() -> void:
 
 
 func _show_other_place() -> void:
-	var it := campaign.node(_about)
+	var it := campaign.told(_about)
 	var i := campaign.history.rfind_custom(func(one: Dictionary) -> bool: return one.id == _about)
 	if i < 0:
 		var is_ahead: bool = campaign.road().any(func(one: Dictionary) -> bool: return one.id == _about and one.state == "ahead")
@@ -367,6 +397,8 @@ func _show_soldier() -> void:
 	var s: Dictionary = campaign.roster().filter(func(one: Dictionary) -> bool: return one.name == _about)[0]
 	_title(s.name, SquadType.all[s.type].name)
 	_text("Came home from %d mission%s." % [s.missions, "" if s.missions == 1 else "s"] if s.missions > 0 else "Has not been on a mission yet.")
+	if s.about != "":
+		_text(s.about)
 	if s.wounded:
 		_text("Wounded: can rest one mission, or come along with %d of %d." % [s.strength, s.full], 27, Paper.bold)
 	var scars := campaign.scars(s.name).map(func(id: String) -> String: return campaign.node(id).place)
@@ -393,9 +425,10 @@ func _show_soldier() -> void:
 ## Who was left behind alive.
 func _show_missing() -> void:
 	var held: Dictionary = campaign.briefing().held
+	var other := campaign.choices().filter(func(one: Dictionary) -> bool: return not one.chosen and not one.held.is_empty())
 	_title(campaign.missing.name, "Missing")
 	_text("Was down at %s when the others left, and still alive." % campaign.node(campaign.missing.mission).place)
-	_text("They hold him %s, in the mission that comes next." % held.where if not held.is_empty() else "They have taken him along. We don't know where to yet.")
+	_text("They hold him %s, in the mission that comes next." % held.where if not held.is_empty() else "They hold him %s, at %s. The road you chose doesn't go there." % [other[0].held.where, other[0].place] if not other.is_empty() else "They have taken him along. We don't know where to yet.")
 	_text("To free him, bring somebody next to him. He has half his strength, and must get home like everyone. There is one chance: after that he is lost for good.")
 	_push_down()
 	_add("Back", back)
@@ -443,6 +476,9 @@ func _show_end() -> void:
 func _on_place(id: String) -> void:
 	if choosing:
 		return
+	if campaign.choices().any(func(one: Dictionary) -> bool: return one.id == id):
+		_go(id)
+		return
 	_look_at("" if id == campaign.at else id)
 
 
@@ -455,6 +491,14 @@ func _on_card(name_: String) -> void:
 	else:
 		chosen.append(name_)
 	refresh()
+
+
+## The other way, where the road forks.
+func _go(id: String) -> void:
+	if id != campaign.at and campaign.choose(id):
+		CampaignSave.write(campaign)
+		Pictures.begin(_faces + _next_pictures())
+	_look_at("")
 
 
 func _look_at(what: String) -> void:

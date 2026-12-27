@@ -15,18 +15,24 @@ if c.mission.over != "": var page := c.close()   # then write again
 
 **On loading:** `c.over != ""`: the campaign has ended. `c.mission == null`: the route map. `c.mission.over != ""`: it was killed before the result page, so `close()` and show that. Otherwise go on with the mission.
 
+**Another six.** When `CampaignSave.has_ended()`, ask who goes before a new campaign begins, and only then erase: `Campaign.fresh(randi(), Campaign.story, names)`. Without names it is the usual six.
+
 ## Ask
 
 | Call | Gives |
 | --- | --- |
-| `road()` | The route map: `id, name, place, at` (percent of the map), `won` and `failed` (the ids those roads lead to, "" is home), `state`: "now", "won", "failed", "ahead" or "passed" (no road leads there any more) |
+| `road()` | The route map: `id, name, place, at` (percent of the map), `won` (a list, more than one where the road forks) and `failed` (the ids those roads lead to, "" is home), `state`: "now", "choice" (you can go there instead), "won", "failed", "ahead" or "passed" (no road leads there any more) |
 | `briefing(which = -1)` | `id, name, place, job, text, least, most, fixed` (true: no choice), `team` (as `roster`), `proposed` (names), `starts` (`id, name, text, hexes`; empty: nothing to choose), `rest`, `held` (as `held_there`), `echo` (what the last mission changes here: 0 to 2 sentences to show as they are), `problem` ("" when it can be played) |
 | `rest_choice()` | Also `briefing().rest`. Rest or march: `who` is wounded (`name, strength, full`), `rests` (chosen now), `signs` they start with after a rest and `now` without one, of `signs_most`, and `early`: how many turns sooner their reinforcements come than without a rest. Empty: nothing to choose |
+| `choices()` | Where the road forks after a victory, until the mission begins: for each way `id, name, place, job, offer` (one line), `held` (as `held_there`) and `chosen`. The first is proposed. Empty: nothing to choose |
+| `told(id)` | A mission as in `campaign.json`, with the words that fit how you came to it |
 | `held_there(which = -1)` | Who of yours is held in that mission: `name, type, where` ("in the stable"). Empty when nobody is |
+| `Campaign.candidates()` | The twelve: `name, type, quirk, text` (the gift and the price, "" for the usual six), `usual` |
+| `Campaign.problem_of_six(names)` | Why a campaign can't begin with these: "Choose 2 more", "At least one scout". "" when it can |
 | `missing` | Who was left behind alive: a soldier with `name, type, mission`. Empty when nobody is. He is not in `roster()` or `lost`. `taken` counts how many there have been |
 | `echo` | What the last mission does to the one that comes next: `from, won, habit`. For the rules: show `briefing().echo`. Empty before the first, and in older saves |
 | `problem(names, which = -1)` | Why these can't go, to show beside *Start*: "At least 3", "One scout at most". "" when they can |
-| `roster(which = -1)` | Each soldier: `name, type, strength` he starts with, `full, wounded, missions, skill, learns`: the two skills he can choose from now (`id, name, text`), empty when he can't |
+| `roster(which = -1)` | Each soldier: `name, type, strength` he starts with, `full, wounded, missions, skill, about` (his gift and price, or ""), `learns`: the two skills he can choose from now (`id, name, text`), empty when he can't |
 | `can_call()` | The types command can send now, empty when none. `replacements` is how many are left |
 | `lost` | Who is gone: `name, type, mission` |
 | `history` | What was played: `id, won, soldiers` (`name, fate`), `joined`, `held` (who was missing before it) and `found` (as in `close()`). `echo` is the one it was played under, and `diary` is for `diary()`. Older saves lack the last four. Don't show `setup.set`: that would tell which routes the enemy walks |
@@ -39,14 +45,17 @@ if c.mission.over != "": var page := c.close()   # then write again
 
 | Call | Does |
 | --- | --- |
+| `choose(id)` | Takes the other way of `choices()`, until the mission begins. `briefing()`, `rest_choice()`, `held_there()` and `next_level()` are then about that one. False when you can't go there |
 | `rest(yes)` | Rest or march, until the mission begins. `roster()` and `proposed` then show them well. False when there is no choice |
 | `begin(names, start = "", which = -1)` | Begins the mission in `c.mission`. The soldiers of `came` are the first in `mission.soldiers`. With `which` it is played another way: against the other routes, and it changes nothing |
 | `mission.give_up()` | *Break off*. Ask first: who is down stays behind, and whom they know of comes home wounded. Then `close()` |
 | `close()` | After the mission is over. The result page: `id, won, again` (another way: nothing has changed), `soldiers` (`name, fate`: "home", "wounded", "missing", "lost"), `joined` (someone new, or ""), `found` (what became of who was held there: `name, fate`, also "held": nobody freed him, so he is lost. Empty when nobody was held), `next` (the id of the next mission), `over` ("", "won" or "lost") |
 | `learn(name, skill)` | For good, so ask twice. Not while a mission is going on. He can also choose later |
 | `call_in(type)` | Someone green comes, returns his name |
-| `CampaignSave.erase()` | Only for a new campaign, after asking |
+| `CampaignSave.erase()` | Only for a new campaign, after asking. That one has ended is remembered, in `campaign.json.ended` |
 
 A wounded soldier can be chosen: show "4 of 8". Staying behind for one mission makes him well, and so does `rest(true)`. What resting costs is `rest` in `campaign.json`: it is added to the `alarm` of the mission.
 
-**Echoes** are in `campaign.json`, on the mission that causes them: `"echo": {"won": {...}, "failed": {...}}`, each with one effect and its `text`. `Setup.change()` puts it in the next mission: `late` and `early` (turns), `signs`, `"told": "reserve"`, `"instead": {"enemy_gunner": "enemy_rifleman"}` (who comes with the reinforcements in the place of whom) and `"old_hand": true` (that mission names him in each set). What the enemy learnt is in `Habits`. It only counts, and is only said, when every set of the next mission has something for it.
+**A fork** is a list in `won` of `campaign.json`. Each way needs an `offer`. `after_win` of a mission has the words that differ when you come there after a victory: here `job` and `text`, in the mission file `briefing`, `goal`, `won`, `lost`, and `names` for who you free. Nothing is saved for it: `history` says whether the last one was won.
+
+**Echoes** are in `campaign.json`, on the mission that causes them: `"echo": {"won": {...}, "failed": {...}}`, each with one effect and its `text`. Where the road forks, a way can have its own instead of `won`, under the id of where it leads. `Setup.change()` puts it in the next mission: `late` and `early` (turns), `signs`, `"told": "reserve"`, `"instead": {"enemy_gunner": "enemy_rifleman"}` (who comes with the reinforcements in the place of whom) and `"old_hand": true` (that mission names him in each set). What the enemy learnt is in `Habits`. It only counts, and is only said, when every set of the next mission has something for it.

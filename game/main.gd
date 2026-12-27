@@ -104,10 +104,21 @@ func trial(id: String, with_seed: int = randi() % 100000 + 1, choice: Dictionary
 # --- The campaign ---
 
 
-## A new one, straight into its first mission. What was saved is gone.
+## A new one. Once one has ended, you first choose who goes. Until then what was saved stays.
 func begin() -> void:
+	if not CampaignSave.has_ended():
+		begin_with([])
+		return
+	var it := SixPage.new()
+	_swap(it)
+	it.chosen.connect(begin_with)
+	it.closed.connect(home)
+
+
+## Straight into its first mission. What was saved is gone. Nobody chosen: the usual six.
+func begin_with(names: Array) -> void:
 	CampaignSave.erase()
-	_campaign = Campaign.fresh(randi())
+	_campaign = Campaign.fresh(randi(), Campaign.story, names)
 	_campaign.begin(_campaign.briefing().proposed)
 	CampaignSave.write(_campaign)
 	mission()

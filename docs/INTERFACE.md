@@ -167,7 +167,9 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 ## 8. Around the mission
 
 - **Home:** *Continue*, *New campaign*, *Settings*. On the first start only *Begin*, straight into the first mission, with its job on one page and one button. Small, below that, *Trials*: two missions on their own that aren't saved, and the speed test.
+- **Another six:** once a campaign has ended, *New campaign* first asks who goes. Twelve cards: the six you know, already chosen, and below them six others, each with a gift and a price. *Start* has the reason beside it when these can't go: "At least one scout". Until *Start* the old campaign stays. The gift and the price are also on the page of a soldier between missions.
 - **Briefing:** one page. The map, the job in one sentence, where to start, your units, *Start*.
+- **The road forks:** both places are marked on the map, the chosen one filled. The page has a button for each, side by side, and under each its job and what it offers. A tap on a button or on the place chooses. The rest of the page is about the chosen one. When a page is full, the story goes first.
 - **Rest or march:** on the page before the briefing, only when someone is wounded. Two buttons side by side, and under each what it costs. The soldiers below show at once how strong they would be.
 - **Missing:** a pale card beside the soldiers, *missing*. A tap tells where he was left and where they hold him. The page before the mission and the one to choose say it in bold, and in the mission a note stands there: *Ansel, held here*. With larger text and somebody wounded, that page leaves out the story of the mission, which the mission itself tells again.
 - **What the last mission changes:** one or two sentences, on the page before the mission and the one to choose. When a page is full, the story goes first. In larger text also the job. *Start* and *Back* then stand side by side.
