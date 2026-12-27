@@ -1732,6 +1732,7 @@ None of these goes after him on purpose. With the same man but the reserve alway
 - Whether anyone notices him, and goes for him. **Drop it if** Lars always takes him, or never.
 
 **Consequences:** Brannock's first set became half a man easier for who only fights, and it is the last mission. If that is too easy, give him a rifle's range or one man more. An officer by night needs a second sheet. Saves can still be read: a group has one field more, `sent`. But a mission that was going on keeps the men it began with.
+
 ## ADR-094: Another six
 
 **Status:** Proposed
@@ -1761,3 +1762,108 @@ Ten are too few to tell them apart. Nothing broke, and that is all it says.
 **Drop it if** Lars always picks the same six.
 
 **Consequences:** a soldier saves his `quirk`. Older saves go on without. An action of one of yours has to be asked of the soldier, not of his type.
+
+## ADR-095: The village works for you
+
+**Status:** Proposed
+
+**Context:** a map is walls, cover and enemies. Nothing in it works for you, so each village plays by the same few tools. The first of these things is a church bell, because Halden has a church and nothing has to be drawn again but a rope.
+
+**Decision:**
+- One action for everything, *Use*, for anyone on foot who stands next to such a thing. It is only in the bar there. `Use` in `game/sim/` knows what stands where, and `Level` holds what became of it, as with the telephone (ADR-077).
+- **The bell** is a stone for half the village: noise 2, but 15 hexes far. 14 doesn't reach the guard on the bridge. What a stone does it does too: a **?** each, an old hand only turns, and it ends a search. Once per mission, and not once they all fight.
+- **Who rang may still move,** if he hasn't yet. They all come to his hex, so otherwise ringing would be giving him up. It is the only action with a move after it.
+- The preview tells who of those you know hears it, and no more (ADR-006).
+- **A lamp** at night can be put out, which overturns *lamps can't be put out*. It is silent. Whoever looks at it from within 8 hexes, now or later, gets a **?**, comes, and lights it again in a turn of his own. An old hand only turns. The light of a window stays on.
+- That a lamp burns again is told even when nobody sees who lit it: the light on the ground is always drawn, and it can be seen from afar.
+
+**Measured** at Halden, both sets, on turns 4, 6, 7 and 9, with none of yours in the way:
+
+| | The bell | The best stone, 7 hexes |
+| --- | --- | --- |
+| Who comes to look | 6 or 7 men of 8 | 3 or 4, once 6, and it must be thrown among them |
+| Turns, of the next 5, in which someone could stand at the bridge unseen | 1 or 2 in the first set, 3 or 4 in the second | 2 or 3, mostly the last of the five |
+| Without either | 0 | 0 |
+
+- It isn't free. Of 250 places to go after ringing, 2 left him hidden after their turn.
+- One written way, `halden_bell`: won 40 of 40, 1 of those with two men lost, in 12 turns and with the alarm. The quiet way there takes 7 turns and loses nobody. The same way without ringing was not won in any of 5 seeds, and with a stone from the same church in 1 of 5, with two men lost.
+- So it is stronger than a stone, but it makes no way shorter that we know. It didn't simply replace the stone: that one works from 8 hexes away and any time, and brings one or two.
+
+**Measured** for the lamps, the 13 of Sorrel, Corvane and Kestrane, in both sets:
+
+- It is a small thing. One lamp less takes 0 to 11% off the red of all enemies together.
+- Someone alone who stays unseen can already reach nearly the whole map in 8 turns. With a lamp out from the start that is 0 to 21 hexes more, of about 850, and never the objective sooner or for the first time.
+- Mostly 0 to 3 men look at a lamp in a turn. Some are never missed.
+- One written way, `sorrel_lamp`: won 40 of 40 in 8 turns, nobody lost or seen. But the same way with the lamp left on was won as well, 5 of 5. A stone thrown instead lost 5 of 5, because it turns the guard round.
+- So no way that we know needs a lamp. What it gives is a way to do it: a silent lure, and a dark place where you want one.
+
+**Not done: fuel drums** that a shot sets off, the third thing of the idea. As the barrels stand now, in the ten missions with both sets, 15 of 60 times a barrel has an enemy within the blast of a charge in at least half of the first ten turns, and 6 times close to it. So most would be a bang for nothing. To be worth a shot they need places of their own on each map, their own picture whole and blown up, and a shot at the ground, which no soldier has now. That is a feature by itself.
+
+**Not measured:** the simple commander doesn't use either, so nothing says how a campaign changes. Nobody has played it.
+
+**Consequences:** a level with a church can have a `bell`. If ringing turns out to be the answer every time, take the move after it away first. If the lamps turn out to be never worth a turn, take them out again: they are one commit.
+
+## ADR-099: Smoke
+
+**Status:** Proposed
+
+**Context:** when a plan goes wrong in the open, nothing breaks their view of you but running. Idea 13 of `feature-discovery.md` was a third skill for the rifleman, with its own test: *drop it if open missions don't lose fewer men.*
+
+**Decision:**
+- A skill for veterans that takes one of his grenades. It covers a hex and the six around it, for this turn and the next of both sides.
+- It is a wall for sight and nothing else. `Mission.sees()` asks `Smoke`, so shots, chances, watching, the red, hiding, spotting, fire lanes, rooms and the tank agree without a rule of their own. No chance is lowered: he sees you or he doesn't. Two callers that asked the level instead of `sees()` now ask it (*Go!* and *Cut down*).
+- Nobody is exempt, so it blinds you too. Only who is right next to someone sees him. A tank is a hex wider.
+- What is thrown, heard or blown up goes through. Guards hear it land and come to look.
+- It lifts before the enemy looks for the last time in his turn, so who still stands there is found, but has a turn before anybody shoots.
+- The preview asks the same rules with one cloud more. It counts only enemies you know (ADR-006).
+- It hangs still, so a still screen stays still (ADR-086). It is drawn as rows among the soldiers, so yours in it can be seen.
+- With three skills, the page of a rifleman only has the words of the one you tapped. Those of three ran under the *Home* button in larger text.
+
+**Measured,** the simple commander, both riflemen with smoke, all 20 sets of routes, the same seeds with and without. Men lost per mission:
+
+| | Seeds | Open, without | Open, smoke | Fight, without | Fight, smoke |
+| --- | --- | --- | --- | --- | --- |
+| Whenever it stops more than it costs in shots | 1-40 | 0.73 | 0.77 | 1.11 | 1.34 |
+| Only for who is down or going home | 1-40 | 0.73 | 0.75 | 1.11 | 1.15 |
+| Also counting what the grenade is worth | 1-40 | 0.73 | 0.73 | 1.11 | 1.28 |
+| The last one again, on new seeds | 41-100 | 0.73 | 0.76 | 1.08 | 1.28 |
+
+On the new seeds open missions were won 97.5% without and 96.5% with smoke, fights 94.9% and 92.2%. The differences in open missions are within chance (standard error 0.03 between the sets). In the fights most of it comes from Orrin 1 (0.97 to 3.42 men), where he throws fewer grenades. No fault was found there, but it wasn't looked into further.
+
+**So by its own test it should be dropped: with this commander open missions don't lose fewer men.** What speaks for playing it once first: the commander looks one action ahead and for one man at a time. He never throws smoke so that another can reach a man who is down, which was the idea. That a person does better with it is a guess.
+
+**Not tested:** smoke in a quiet way, where it may be too strong: a takedown in it is seen by nobody but who stands right next to it. Not played on a tablet. The numbers are from before the officer (ADR-093).
+
+**Drop it if** Lars doesn't miss it after a campaign in which a rifleman had it.
+
+**Consequences:** a mission saves `smokes`, and older saves have none. Turns don't run by themselves while smoke hangs. Whatever looks must ask `Mission.sees()`, never `level.clear()`.
+
+## ADR-100: The handler and his dog
+
+**Status:** Proposed
+
+**Context:** a bush was a safe place for ever. Idea 12: a dog that knows who lies there. The idea says to drop it if it only feels like bad luck.
+
+**Decision:**
+- **One soldier, not two.** The type `enemy_handler` is a rifleman with a `nose` of 3 hexes. The dog has no turn, no body and no strength of its own, so nothing about moving, falling or being missed needed a second rule. Nobody has to shoot a dog.
+- **Smelling isn't seeing.** Who is smelled stays hidden, and the handler gets a **?**. So it costs you the place, not the mission. The second time he knows, as always.
+- Your own move counts only where it ends. Otherwise nobody could get out of its reach again. Its own walk counts at every step.
+- A walk leaves a trail until the enemy's next turn is over, a sneak none. Each dog finds a trail once.
+- A stone or a knock holds its attention for a turn. That is the only way to come up behind him.
+- **Against bad luck:** you always hear it, like the tank. So its reach is always on the ground, also what it will smell on its way next turn, and the preview says it before you go (`smelled_by`, `smells`, `trail`). All of it comes from what you know and from its ghost (ADR-006).
+- On the first set of Keldrow only. Its round has the rhythm of the man with the bread, so there is a moment when both are away.
+- By day only, one sheet (0.5 MB). The bark is made up by `sounds.py`.
+
+**Measured:**
+- Is it foreseeable? 400 aimless games of up to 20 turns, in which three soldiers go to places near the dog. It smelled somebody 40 times and found a trail once. Of these 41 the screen had said 40 before. The other time the handler was alarmed already. In 168 more turns the screen warned of it and its handler noticed somebody in another way first, by eye or by a call. A warning for nothing never happened.
+- The quiet way from the west wins 40 of 40, in 7 turns, as it did without a dog. The one from the clay pit takes 13. In neither does the dog notice anything before the job is done.
+- 40 games each for the other ways, with and without its nose: ambush 36 and 35, open 37 and 33, only fighting 36 and 36, lying in wait 10 and 10. All within luck. Lying in wait won 21 with the patrol that walked there before, so the new round costs that, not the nose.
+- The tour: 83 draw calls, 136 MB of pictures.
+
+**So:** it isn't bad luck by the numbers, but they don't say that it is fun. The simple commander doesn't see its line, and the written ways are made by who knew the round.
+
+**Not tested:** a person who sees it for the first time, the bark by ear, and the thin dots for the next turn on a tablet. Ivo hides beside its track, so he is harder to reach: no written way goes to him.
+
+**Drop it if** Lars waits for it to pass and nothing else, or is caught without knowing why.
+
+**Consequences:** a mission saves `trails`, a soldier `lured`. Older saves go on without. Two more signs on the page of symbols, which is now full in larger text.

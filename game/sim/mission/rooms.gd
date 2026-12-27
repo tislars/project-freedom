@@ -20,11 +20,11 @@ static func looked_into(m: Mission, who: Squad = null, hex: int = -1) -> Array[D
 	var list: Array[Dictionary] = []
 	for house: int in insides:
 		var inside: PackedInt32Array = insides[house]
-		if Array(from).any(func(at: int) -> bool: return _looks_in(m.level, at, house, inside)):
+		if Array(from).any(func(at: int) -> bool: return _looks_in(m, at, house, inside)):
 			list.append({"house": house, "unseen": PackedInt32Array(Array(inside).filter(func(h: int) -> bool:
-				return not Array(from).any(func(at: int) -> bool: return at == h or m.level.clear(at, h))))})
+				return not Array(from).any(func(at: int) -> bool: return at == h or m.sees(at, h, false))))})
 	return list
 
 
-static func _looks_in(level: Level, at: int, house: int, inside: PackedInt32Array) -> bool:
-	return level.house[at] == house or Array(inside).any(func(h: int) -> bool: return level.distance(at, h) <= NEAR and level.clear(at, h))
+static func _looks_in(m: Mission, at: int, house: int, inside: PackedInt32Array) -> bool:
+	return m.level.house[at] == house or Array(inside).any(func(h: int) -> bool: return m.level.distance(at, h) <= NEAR and m.sees(at, h, false))

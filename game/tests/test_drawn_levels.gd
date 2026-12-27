@@ -61,10 +61,10 @@ func test_the_village_is_drawn() -> void:
 
 func test_every_soldier_has_every_frame() -> void:
 	var data := SoldierView.data()
-	var fewer := {"old_hand": ["stand", "aim", "shoot", "hit", "pinned", "down", "fallen"], "officer": ["stand", "walk", "aim", "shoot", "hit", "pinned", "down", "fallen"]}
+	var fewer := {"old_hand": ["stand", "aim", "shoot", "hit", "pinned", "down", "fallen"], "officer": ["stand", "walk", "aim", "shoot", "hit", "pinned", "down", "fallen"], "handler": ["stand", "walk", "aim", "shoot", "hit", "pinned", "down", "fallen"]}
 	for side: String in ["ours", "enemy"]:
-		for kind: String in ["rifleman", "gunner", "scout", "engineer"] if side == "ours" else ["rifleman", "gunner", "old_hand", "officer"]:
-			for time: String in ["day"] if kind == "officer" else ["day", "night"]:
+		for kind: String in ["rifleman", "gunner", "scout", "engineer"] if side == "ours" else ["rifleman", "gunner", "old_hand", "officer", "handler"]:
+			for time: String in ["day"] if kind in ["officer", "handler"] else ["day", "night"]:
 				var id := "%s-%s-%s" % [side, kind, time]
 				var sheet := Pictures.one(SoldierView.sheet(side, kind, time)).get_size()
 				yes(sheet.x <= 4096 and sheet.y <= 4096, id + " fits on a tablet")
@@ -82,17 +82,17 @@ func test_every_soldier_has_every_frame() -> void:
 func test_every_type_in_the_rules_has_a_sheet() -> void:
 	for type: String in SquadType.all:
 		var side := "enemy" if type.begins_with("enemy_") else "ours"
-		for time: String in ["day"] if SquadType.all[type].is_tank or SquadType.all[type].is_officer else ["day", "night"]:
+		for time: String in ["day"] if SquadType.all[type].is_tank or SquadType.all[type].is_officer or SquadType.all[type].nose > 0 else ["day", "night"]:
 			yes(FileAccess.file_exists(SoldierView.sheet(side, type.trim_prefix("enemy_"), time)), "%s by %s is drawn" % [type, time])
 
 
-## A tank and an officer have pictures by day alone.
-func test_no_tank_or_officer_by_night() -> void:
+## A tank, an officer and a dog have pictures by day alone.
+func test_no_tank_officer_or_dog_by_night() -> void:
 	for file in DirAccess.get_files_at("res://data/missions"):
 		var id := file.get_basename()
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/" + file))
 		var text := JSON.stringify(data)
-		yes("enemy_tank" not in text and "enemy_officer" not in text or not Level.named(data.level).is_night, id)
+		yes("enemy_tank" not in text and "enemy_officer" not in text and "enemy_handler" not in text or not Level.named(data.level).is_night, id)
 
 
 ## A block of ASTC is 4 x 4 pixels.

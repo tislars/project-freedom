@@ -62,7 +62,7 @@ func test_the_road_is_whole() -> void:
 		if d.has("joins"):
 			all.append(d.joins.name)
 	for d: Dictionary in story.team:
-		same(Skills.of_type(d.type).size(), 2, "%s can learn something" % d.name)
+		yes(Skills.of_type(d.type).size() >= 2, "%s can learn something" % d.name)
 	for name: String in all:
 		same(all.count(name), 1, "one " + name)
 

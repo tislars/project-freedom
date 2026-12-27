@@ -25,6 +25,8 @@ var is_open: bool = false  ## Everyone knows everyone from the start: "open" in 
 var alarm: Alarm = null  ## What the enemy does together. Without it each group is on its own.
 var charges: Array[Dictionary] = []  ## That lie somewhere, see Works.
 var traps: Array[Dictionary] = []  ## Tripwires, see Skills: {"hex", "id"}, who laid it.
+var trails: Array[Dictionary] = []  ## Where yours walked, for the nose of a dog, see Nose.
+var smokes: Array[Dictionary] = []  ## Clouds, see Smoke: {"hex", "hexes", "till"}, all it covers, and the turn at whose end it is gone.
 var opening: Array[Dictionary] = []  ## What is being opened: {"hexes", "turn"}, the two hexes it lies between and when it is open.
 var changes: Array[Dictionary] = []  ## What was opened or broken, see Level.changed(). `level` is the place as it is now.
 var did: Dictionary = {}  ## How often yours did what, by action, and "lane_fires", "trap_fires" and "blast" for what went off. See Habits.
@@ -39,6 +41,7 @@ var round_key: Array = []  ## See Plans._round(), which keeps its last answer he
 var round_way: Reach = null
 var _noticed: Dictionary = {}  ## Groups that noticed something in this action, and where. They react when it is over.
 var _saw: Dictionary = {}  ## Those of them that saw it.
+var _scents: Dictionary = {}  ## Those of them whose dog smelled it, and the event that tells of it.
 var _turning: Dictionary = {}  ## Groups that turn to something when the action is over.
 var _witnesses: Array[Dictionary] = []  ## Who just saw a friend fall and where, {"who", "at"}, until Notice.tell_witnesses().
 var _waits: bool = false  ## Two strike in the same moment: the witnesses wait until both have, see Together.
@@ -218,12 +221,35 @@ func too_near() -> PackedInt32Array:
 	return Job.near_known(self) if job.state == "done" and Job.gets_out(self) and over == "" else PackedInt32Array()
 
 
-## The red of an enemy you know: {"dark", "light"}, lists of hexes. Empty for one you don't know.
-func red(soldier: int) -> Dictionary:
+## The red of an enemy you know: {"dark", "light"}, lists of hexes. Empty for one you don't know. With `smoke` as it would be with a cloud on that hex.
+func red(soldier: int, smoke: int = -1) -> Dictionary:
 	var s := soldiers[soldier]
 	if s.side != Squad.THEIRS or s not in known(Squad.OURS):
 		return {"dark": PackedInt32Array(), "light": PackedInt32Array()}
+	if smoke >= 0:
+		return Smoke.with_one(self, smoke, Senses.red.bind(self, s))
 	return Senses.red(self, s)
+
+
+## The hexes where the dog of an enemy you know smells you. Empty for one without a dog, and while a stone holds its attention.
+func nose(soldier: int) -> PackedInt32Array:
+	var s := soldiers[soldier]
+	return Nose.hexes(self, s) if s.side == Squad.THEIRS and s in known(Squad.OURS) else PackedInt32Array()
+
+
+## The same for its way in the enemy's next turn, as far as its ghost tells.
+func nose_next(soldier: int) -> PackedInt32Array:
+	var s := soldiers[soldier]
+	return Nose.next(self, s) if s.side == Squad.THEIRS and s in known(Squad.OURS) else PackedInt32Array()
+
+
+## Where yours walked and a dog can still pick it up: {"id", "hexes"}. Only while you know of a dog.
+func trail_marks() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	if known(Squad.OURS).any(func(s: Squad) -> bool: return s.type.nose > 0 and s.side == Squad.THEIRS):
+		for one in trails:
+			list.append({"id": one.id, "hexes": PackedInt32Array(one.hexes)})
+	return list
 
 
 ## The houses your side looks into, and the hexes in them that nobody sees: {"house", "unseen"}. With a soldier and a hex as if he stood there.
@@ -303,6 +329,8 @@ func ahead(events: Array[Dictionary] = []) -> String:
 		return "Not now"
 	if alarm and alarm.is_on():
 		return "Alarm"
+	if not smokes.is_empty():
+		return "Your smoke won't last"
 	for e in events:
 		if e.kind not in ["side", "move", "turn", "lost", "report"]:
 			return "Something changed"
@@ -318,12 +346,16 @@ func ahead(events: Array[Dictionary] = []) -> String:
 		for s: Squad in mine:
 			if level.distance(ghost.hex, s.hex) <= Senses.sight(self, s.hex) and level.in_front(ghost.hex, ghost.facing, s.hex) and sees(ghost.hex, s.hex, true):
 				return "Someone comes near"
+	for s: Squad in mine:
+		var dogs := Nose.coming(self, s, PackedInt32Array([s.hex]), false, [])
+		if not dogs.him.is_empty() or not dogs.trail.is_empty():
+			return "The dog comes near"
 	return ""
 
 
 ## Whether one soldier has another in view, from where they would stand. `but` is a tank that looks from where it doesn't stand yet.
 func sees(a: int, b: int, b_is_low: bool, but: Squad = null) -> bool:
-	return level.clear(a, b) and not Tank.blocks(self, a, b, but) and not (b_is_low and level.hides(b) and level.distance(a, b) > 1)
+	return level.clear(a, b) and not Tank.blocks(self, a, b, but) and not Smoke.blocks(self, a, b) and not (b_is_low and level.hides(b) and level.distance(a, b) > 1)
 
 
 ## Where a soldier can move to. Nobody can pass a hex where someone stands.
@@ -485,6 +517,7 @@ func end_turn() -> Array[Dictionary]:
 	if over == "":
 		Works.burn_down(self)
 		_check_end()
+		Smoke.lift(self)  # Before they look for the last time, as after any turn.
 	if over == "":
 		for s in _enemies():
 			Notice.follow(self, s)
@@ -499,6 +532,7 @@ func end_turn() -> Array[Dictionary]:
 		_end_side()
 		job.after_enemy(self, stood)
 		_check_end()
+	trails.clear()
 	if over == "":
 		turn += 1
 		_start_side(Squad.OURS)
@@ -528,7 +562,7 @@ func give_up() -> Array[Dictionary]:
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
 	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(),
-			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
+			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "trails": trails.duplicate(true), "smokes": smokes.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
 
@@ -554,6 +588,8 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.diary = Diary.from_dict(whole(d.get("diary", {})))
 	m.charges.assign(whole(d.charges))
 	m.traps.assign(whole(d.traps))
+	m.trails.assign(whole(d.get("trails", [])))  # Older saves have none.
+	m.smokes.assign(whole(d.get("smokes", [])))  # Older saves have none.
 	m.opening.assign(whole(d.opening))
 	m.did = whole(d.get("did", {}))  # Older saves have none.
 	for one: Dictionary in whole(d.changes):
@@ -591,6 +627,7 @@ static func whole(value: Variant) -> Variant:
 func move_now(s: Squad, hex: int) -> void:
 	var plan := Plans.move(self, s, hex)
 	Deeds.walk(self, s, plan.path, plan.pace)
+	Nose.arrive(self, s)
 	Notice.settle(self)
 	if s.side == Squad.OURS and not s.is_out():
 		Notice.noise(self, int(SquadType.data.moving[s.pace].noise), s.hex, s)
@@ -608,7 +645,7 @@ func act_now(s: Squad, action: String, target: int) -> void:
 	# Whether it may is decided by what its side knows, what it does by what is true.
 	Deeds.do(self, s, action, target, Plans.of(self, s, action, target, s.hex, false))
 	if s.side == Squad.OURS and noise.x > 0:
-		Notice.noise(self, noise.x, noise.y, s, action == "distract")
+		Notice.noise(self, noise.x, noise.y, s, Plans.is_lure(self, action, target), Plans.carries(self, action, target))
 	Notice.settle(self)
 
 

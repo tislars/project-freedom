@@ -286,6 +286,7 @@ Scores run from 1 to 5. For effort and risk, high is bad. They are estimates. **
 - **Touches:** a new sense in `senses.gd`, a trail in `mission.gd`, and a full new sheet of pictures.
 - **Fun 4 · Replay 3 · Fit 4 · Effort 4 · Risk 3**
 - **Prototype:** a rifleman with that sense, without a dog. **Drop it if** it only feels like bad luck.
+- **Built** on the first set of Keldrow, for Lars to judge (ADR-100).
 
 ### 13. Smoke
 
@@ -297,6 +298,7 @@ Scores run from 1 to 5. For effort and risk, high is bad. They are estimates. **
 - **Touches:** a third skill for the rifleman that uses a grenade, because the bar is full. `Mission.sees()` can ask for smoke as it asks for the tank, but shots and previews must do the same.
 - **Fun 3 · Replay 2 · Fit 4 · Effort 3 · Risk 2**
 - **Prototype:** a flat grey circle. **Drop it if** open missions don't lose fewer men.
+- **Built and measured** (ADR-099): with the simple commander they don't.
 
 ### 14. The borrowed coat (a change to the core)
 

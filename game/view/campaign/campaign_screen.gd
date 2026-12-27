@@ -74,7 +74,11 @@ func _next_pictures() -> Array[String]:
 	if level != "":
 		files = LevelView.pictures(level)
 		var time: String = LevelView.read_index(level).time
+		var rare := ["enemy_tank", "enemy_officer", "enemy_handler"]  # Few missions have these, and a sheet is large.
+		var text := FileAccess.get_file_as_string("res://data/missions/%s.json" % level) if FileAccess.file_exists("res://data/missions/%s.json" % level) else ""
 		for type: String in SquadType.all:
+			if type in rare and "\"%s\"" % type not in text:
+				continue
 			files.append(SoldierView.sheet("enemy" if type.begins_with("enemy_") else "ours", type.trim_prefix("enemy_"), time))
 		files.append(SoldierView.sheet("enemy", "old_hand", time))
 	return files.filter(func(path: String) -> bool: return FileAccess.file_exists(path))  # There is no tank by night.
@@ -414,7 +418,10 @@ func _show_soldier() -> void:
 		_text("A veteran. Choose one skill, for good.", 27, Paper.bold)
 		for one: Dictionary in s.learns:
 			_add(one.name, _pick.bind(one.id), one.id == _picked, Paper.TOUCH)
-			_text(one.text, 24)
+			if s.learns.size() < 3 or one.id == _picked:  # There is no room for the words of three.
+				_text(one.text, 24)
+		if s.learns.size() > 2 and _picked == "":
+			_text("Tap one to read what it does.", 24)
 	_push_down()
 	for one: Dictionary in s.learns:
 		if one.id == _picked:
