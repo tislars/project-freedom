@@ -10,8 +10,8 @@ const HIGH := 172.0
 const LINE := 48.0  ## The line of text above the cards.
 const CARD := 112.0
 const ACTIONS := 6
-const PLACES := {"shoot": 0, "distract": 1, "rescue": 2, "knife": 2, "pull": 2, "climb": 2, "trap": 2, "cut_down": 2, "go": 2, "fuse": 2, "patch": 2, "knock_out": 5, "work": 5, "set_off": 5, "leave": 5}  ## The two that only his type can do come at 3 and 4.
-const YIELDS: Array[String] = ["rescue", "knock_out", "leave", "set_off", "work"]  ## When two want one place and both can be done, the first of these goes to the map: a friend who is down, an enemy, the edge and the charge can be tapped there. One that can't be done now always gives way.
+const PLACES := {"shoot": 0, "distract": 1, "rescue": 2, "knife": 2, "pull": 2, "climb": 2, "trap": 2, "cut_down": 2, "go": 2, "fuse": 2, "patch": 2, "knock_out": 5, "work": 5, "set_off": 5, "leave": 5, "use": 5}  ## The two that only his type can do come at 3 and 4.
+const YIELDS: Array[String] = ["rescue", "knock_out", "use", "leave", "set_off", "work"]  ## When two want one place and both can be done, the first of these goes to the map: a friend who is down, an enemy, a bell, the edge and the charge can be tapped there. One that can't be done now always gives way.
 
 var line: String = "":
 	set(value):

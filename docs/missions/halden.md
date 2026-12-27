@@ -21,6 +21,7 @@ The first full mission. Level `game/data/levels/halden.json` (40 × 30 hexes), m
 | Inn | In by the east door, out over the square. Its window looks at the bridge |
 | Reeds along the bank | Hiding places on both sides of the bridge |
 | Road | The shortest way, and everybody looks at it. Reinforcements come along it from both ends |
+| Church, with a bell rope at (15,10) | In by the south or the east door. Ring it, and everyone within 15 hexes comes to look: also the guard on the bridge |
 | Telephone, (20,12) | On the square, between the church and the inn. It calls the lorries |
 
 ## The enemy: 8 groups, two sets
@@ -52,6 +53,7 @@ They report every 4 turns. A missing group draws the reserve to where it last re
 | **Open,** from the south | 39 of 40 | 9.6 | 0.5 |
 | **Telephone,** from the north, with a grenade | 59 of 60 | 12.3 | 1.1 |
 | The same, but a shot instead of the grenade | 60 of 60 | 11.2 | 0.6 |
+| **Bell,** second set, from the north, without the commander | 40 of 40 | 12 | 0.05 |
 | *Only fighting* | 38 of 40 | 7.7 | 1.0 |
 | *Lying in wait* | 40 of 40 | 17.8 | 0.9 |
 | *Lying still* | 31 of 40 | 19.5 | 2.0 |
@@ -80,3 +82,5 @@ So cutting it in silence pays. The grenade doesn't in the first set: the lorries
 **Telephone, first set.** T3: Corin takes the patrol in the orchard. T5: Marek and Vale shoot the reserve that comes to look, and Harker throws a grenade at the telephone from beside the church. The alarm sounds, and no lorry comes.
 
 **Telephone, second set.** T2: Corin takes the guard in the orchard. T4: Marek sneaks past the church and cuts the telephone, while the reserve looks for the guard. T5: shoot them.
+
+**Bell, second set.** T5: Corin takes the guard in the orchard. T7: Harker rings the bell in the church and gets out to the bushes beside it. Five come to look, also the guard on the bridge. T8: Marek places the charge while nobody is there. T9: Corin takes the guard who comes back, and Vale sets it off. The alarm sounds. It is slower than the quiet way, and Marek is often shot at on the way out (ADR-095).

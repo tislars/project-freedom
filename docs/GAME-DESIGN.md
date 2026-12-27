@@ -129,6 +129,15 @@ Everyone on foot can:
 | **Rescue** | A friend who is down next to you. Nobody shoots at him until your next turn | 0 |
 | **Knock out**, all but the scout | An enemy next to you, only if you are hidden. He is out cold through the enemy's next turn and your own after it, then he wakes. Do it again to someone who is out cold, and he is finished. Doesn't give you away | 0 |
 
+**Use.** Some things in a village work for whoever stands next to them. The action only shows there, and anyone on foot can do it.
+
+| Thing | What it does | Noise |
+| --- | --- | --- |
+| **Church bell**, at Halden | A stone for half the village, once per mission. Everyone within 15 hexes turns to the church and comes to look, also through walls. An old hand only turns. In the alarm nobody cares, so it can't be used then | 2, but 15 hexes far |
+| **Lamp**, at night | Puts it out: its light is gone, and there is dark. Who looks at it from within 8 hexes gets a **?** and comes to light it again, which takes his turn. An old hand only turns. Someone with a **!** leaves it dark | 0 |
+
+They come to the rope, so **who rang may still move afterwards**, if he hasn't moved yet. It is the only action with a move after it. It doesn't give him away.
+
 And what only they can do:
 
 | Unit | Speed | Range | Action | Rule | Noise |
@@ -212,7 +221,7 @@ A group looks to its front: 60° to either side. Walls of houses block the view,
 - Lamps shine 5.2 metres far (3 hexes). A house with a lit window is light inside, and light falls about 3 metres out of that window. Light stops at walls.
 - Who stands in the light is seen as by day. **In the dark, dark red and light red reach half as far, rounded up:** 1-2 hexes and 3-4. A body in the dark is found from as near.
 - What counts is where *you* stand, not the guard. The light changes nothing for a shot, for what they hear, or for what you see.
-- Lamps can't be put out.
+- **A lamp can be put out** by whoever stands next to it, see *Use* in section 6. A window can't. Who saw it burn sees that it doesn't, also later when he turns that way. Nobody is alarmed by it, but he will look around where it stood.
 
 ### What they hear
 

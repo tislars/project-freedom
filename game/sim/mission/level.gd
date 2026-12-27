@@ -18,6 +18,7 @@ const CUT := 70  ## How far from its middle a hole in wire or a hedge goes.
 const BLOWN := 160  ## How far from its middle a charge breaks walls.
 const LAMP := 520  ## How far a lamp shines, as in tools/draw/ink.py.
 const WINDOW := 290  ## How far the light of a window falls outside.
+const OPENS_NOTHING: Array[String] = ["telephone", "bell", "lamp_out", "lamp_lit"]  ## Changes that touch no wall and no line.
 const CAN_OPEN: Array[String] = ["wire", "hedge", "locked_door"]
 
 static var kinds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/things.json"))
@@ -36,6 +37,10 @@ var places: Dictionary = {}  ## id -> PackedInt32Array of hexes
 var edges: Dictionary = {}  ## id -> PackedInt32Array of hexes
 var telephone: int = -1  ## The hex where the telephone stands that calls the reinforcements, or -1.
 var is_cut_off: bool = false  ## It is broken.
+var bell: int = -1  ## The hex where the rope of the church bell hangs, or -1.
+var is_rung: bool = false  ## Someone rang it. Once is enough.
+var lamps: Dictionary = {}  ## The lamps that burn on a night: hex -> where it stands, in cm.
+var dark_lamps: Dictionary = {}  ## The same of those that were put out.
 var next: PackedInt32Array = []  ## Six for each hex: where a step in that direction ends, or -1.
 
 var _from: Level = null  ## The level this one was changed from.
@@ -95,21 +100,40 @@ static func from_data(data: Dictionary) -> Level:
 
 
 ## This level after something in it was opened or broken. A change is {"kind", "x", "y"}: "cut" makes a hole in wire and hedges, "unlock" opens a locked door there, "blast" breaks every wall and line around it.
-## {"kind": "gone", "hexes"} takes away a bridge, and "telephone" is the end of that. It uses again what was worked out before, so this is fast.
+## {"kind": "gone", "hexes"} takes away a bridge, "telephone" is the end of that, "bell" has rung, and "lamp_out" and "lamp_lit" are of the lamp there. It uses again what was worked out before, so this is fast.
 func changed(change: Dictionary) -> Level:
 	var it := Level.new()
-	for field: String in ["name", "cols", "rows", "count", "centres", "house", "houses", "places", "edges", "_openings", "_has_door", "_polygons", "is_night", "_lights", "_warm", "telephone", "is_cut_off"]:
+	for field: String in ["name", "cols", "rows", "count", "centres", "house", "houses", "places", "edges", "_openings", "_has_door", "_polygons", "is_night", "_lights", "_warm", "telephone", "is_cut_off", "bell", "is_rung"]:
 		it.set(field, get(field))
+	it.lamps = lamps.duplicate()
+	it.dark_lamps = dark_lamps.duplicate()
 	it._from = self
 	it.barriers = barriers.duplicate()
 	it._near = _near.duplicate()
 	it.ground = ground.duplicate()
 	it.next = next.duplicate()
 	it._stand = _stand.duplicate()
-	it._seen.resize(count * count)
+	if change.kind in OPENS_NOTHING:  # What is seen from where stays the same.
+		it._seen = _seen
+		it._from = _from
+	else:
+		it._seen.resize(count * count)
 	var hexes := {}  # Where the steps may be different.
 	if change.kind == "telephone":
 		it.is_cut_off = true
+	elif change.kind == "bell":
+		it.is_rung = true
+	elif change.kind in ["lamp_out", "lamp_lit"]:
+		var at := Vector2i(int(change.x), int(change.y))
+		var from := it.lamps if change.kind == "lamp_out" else it.dark_lamps
+		var to := it.dark_lamps if change.kind == "lamp_out" else it.lamps
+		for hex: int in from.keys():
+			if from[hex] == at:
+				to[hex] = at
+				from.erase(hex)
+		it._lights = _lights.filter(func(light: Vector3i) -> bool: return light != Vector3i(at.x, at.y, LAMP))
+		if change.kind == "lamp_lit":
+			it._lights.append(Vector3i(at.x, at.y, LAMP))
 	elif change.kind == "gone":
 		for hex: int in change.hexes:
 			if ground[hex] == "bridge":
@@ -431,6 +455,8 @@ func _read_lights(data: Dictionary) -> void:
 	for d: Dictionary in data.get("things", []):
 		if d.kind == "lamp":
 			_lights.append(Vector3i(int(d.x), int(d.y), LAMP))
+			if is_night:
+				lamps[hex_at(Vector2i(int(d.x), int(d.y)))] = Vector2i(int(d.x), int(d.y))
 	var h := 0
 	for d: Dictionary in data.get("houses", []):
 		for window: Dictionary in d.get("windows", []):
@@ -475,9 +501,13 @@ func _read_hexes(data: Dictionary) -> void:
 			var p := centres[hex]
 			if p.x >= low.x and p.x <= high.x and p.y >= low.y and p.y <= high.y:
 				_near[hex].append(i)
-	for d: Dictionary in data.get("things", []):
-		if d.kind == "telephone":
-			telephone = hex_at(Vector2i(int(d.x), int(d.y)))
+	for d: Dictionary in _all_things(data):
+		var hex := hex_at(Vector2i(int(d.x), int(d.y)))
+		match d.kind:
+			"telephone":
+				telephone = hex
+			"bell":
+				bell = hex
 	house.resize(count)
 	house.fill(-1)
 	_stand.resize(count)
@@ -496,6 +526,11 @@ func _read_hexes(data: Dictionary) -> void:
 			if barriers[i].post and Geometry.near(centres[hex], barriers[i].a, barriers[i].a, BLOCKS):
 				free = false
 		_stand[hex] = 1 if free else 0
+
+
+## Outside and in the houses.
+static func _all_things(data: Dictionary) -> Array:
+	return data.get("houses", []).reduce(func(all: Array, h: Dictionary) -> Array: return all + h.get("things", []), data.get("things", []))
 
 
 func _ground_at(point: Vector2i) -> String:
