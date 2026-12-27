@@ -15,6 +15,8 @@ if c.mission.over != "": var page := c.close()   # then write again
 
 **On loading:** `c.over != ""`: the campaign has ended. `c.mission == null`: the route map. `c.mission.over != ""`: it was killed before the result page, so `close()` and show that. Otherwise go on with the mission.
 
+**Another six.** When `CampaignSave.has_ended()`, ask who goes before a new campaign begins, and only then erase: `Campaign.fresh(randi(), Campaign.story, names)`. Without names it is the usual six.
+
 ## Ask
 
 | Call | Gives |
@@ -23,10 +25,12 @@ if c.mission.over != "": var page := c.close()   # then write again
 | `briefing(which = -1)` | `id, name, place, job, text, least, most, fixed` (true: no choice), `team` (as `roster`), `proposed` (names), `starts` (`id, name, text, hexes`; empty: nothing to choose), `rest`, `held` (as `held_there`), `echo` (what the last mission changes here: 0 to 2 sentences to show as they are), `problem` ("" when it can be played) |
 | `rest_choice()` | Also `briefing().rest`. Rest or march: `who` is wounded (`name, strength, full`), `rests` (chosen now), `signs` they start with after a rest and `now` without one, of `signs_most`, and `early`: how many turns sooner their reinforcements come than without a rest. Empty: nothing to choose |
 | `held_there(which = -1)` | Who of yours is held in that mission: `name, type, where` ("in the stable"). Empty when nobody is |
+| `Campaign.candidates()` | The twelve: `name, type, quirk, text` (the gift and the price, "" for the usual six), `usual` |
+| `Campaign.problem_of_six(names)` | Why a campaign can't begin with these: "Choose 2 more", "At least one scout". "" when it can |
 | `missing` | Who was left behind alive: a soldier with `name, type, mission`. Empty when nobody is. He is not in `roster()` or `lost`. `taken` counts how many there have been |
 | `echo` | What the last mission does to the one that comes next: `from, won, habit`. For the rules: show `briefing().echo`. Empty before the first, and in older saves |
 | `problem(names, which = -1)` | Why these can't go, to show beside *Start*: "At least 3", "One scout at most". "" when they can |
-| `roster(which = -1)` | Each soldier: `name, type, strength` he starts with, `full, wounded, missions, skill, learns`: the two skills he can choose from now (`id, name, text`), empty when he can't |
+| `roster(which = -1)` | Each soldier: `name, type, strength` he starts with, `full, wounded, missions, skill, about` (his gift and price, or ""), `learns`: the two skills he can choose from now (`id, name, text`), empty when he can't |
 | `can_call()` | The types command can send now, empty when none. `replacements` is how many are left |
 | `lost` | Who is gone: `name, type, mission` |
 | `history` | What was played: `id, won, soldiers` (`name, fate`), `joined`, `held` (who was missing before it) and `found` (as in `close()`). `echo` is the one it was played under. Older saves lack the last three. Don't show `setup.set`: that would tell which routes the enemy walks |
@@ -44,7 +48,7 @@ if c.mission.over != "": var page := c.close()   # then write again
 | `close()` | After the mission is over. The result page: `id, won, again` (another way: nothing has changed), `soldiers` (`name, fate`: "home", "wounded", "missing", "lost"), `joined` (someone new, or ""), `found` (what became of who was held there: `name, fate`, also "held": nobody freed him, so he is lost. Empty when nobody was held), `next` (the id of the next mission), `over` ("", "won" or "lost") |
 | `learn(name, skill)` | For good, so ask twice. Not while a mission is going on. He can also choose later |
 | `call_in(type)` | Someone green comes, returns his name |
-| `CampaignSave.erase()` | Only for a new campaign, after asking |
+| `CampaignSave.erase()` | Only for a new campaign, after asking. That one has ended is remembered, in `campaign.json.ended` |
 
 A wounded soldier can be chosen: show "4 of 8". Staying behind for one mission makes him well, and so does `rest(true)`. What resting costs is `rest` in `campaign.json`: it is added to the `alarm` of the mission.
 

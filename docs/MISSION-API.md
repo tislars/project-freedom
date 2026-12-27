@@ -66,6 +66,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 - `noise`: up to two of `level, at, reach`, one for the move and one for the action. `hears`: the known enemies that hear it.
 - `seen_by`: the known enemies who will see their friend fall, for `takedown`, `knock_out`, `storm`, `knife` and `pull`. They get a **!**. Not those who have one.
 
+**Quirks:** some of yours have a `quirk` (`Quirks`, and `quirks` in `units.json`): `without` some actions of their type, other `numbers` for an action, and `hears`, `sneak` or `guns_on`. So ask `s.can(action)`, `s.actions()`, `s.sneak()` and `s.number(action, what)`, not his type. In a mission file it is `"quirk"` of a soldier. The plan of `"open"` has `turns`: 0 when it is open at once, and its event then has `now` 1.
+
 ## Do: returns a list of events
 
 `move(id, hex)`, `act(id, action, target)`, `act_together(id, action, target, with)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm`, `takedown`, `knock_out`, `rescue` and `observe` is a soldier, of `grenades`, `distract`, `charge` and `set_off` a hex, of `open` the hex behind what is closed, of `work` and `leave` anything, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
