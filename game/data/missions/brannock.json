@@ -34,7 +34,7 @@
       "pairs": [{"name": "Track", "group": "wire", "hex": [28, 19], "facing": 0, "route": [[28, 19, 0], [28, 19, 3], [21, 19], [19, 20, 3], [19, 20, 0], [19, 20, 0], [19, 20, 3], [20, 20]], "looks": null},
         {"name": "Wire", "group": "wire"}],
       "old_hand": [{"name": "Crew", "stays": true}],
-      "looks": [{"name": "Nest", "looks": [2, 2, 5]}]
+      "looks": [{"name": "Nest", "looks": [2, 2, 2, 5]}]
     }},
     {"guard": {"name": "Guard", "type": "enemy_rifleman", "stays": true, "hex": [3, 4], "facing": 5, "looks": [5, 1, 5]},
       "enemies": [

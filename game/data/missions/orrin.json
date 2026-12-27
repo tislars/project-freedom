@@ -46,7 +46,7 @@
       "pairs": [{"name": "Nets", "group": "yard", "hex": [23, 12], "facing": 3, "route": [[23, 12, 3], [25, 13, 5], [25, 13, 2], [23, 12, 3], [19, 7, 4], [19, 7, 1], [23, 12, 3]], "looks": null},
         {"name": "Yard", "group": "yard"}],
       "old_hand": [{"name": "Nets", "stays": true}],
-      "looks": [{"name": "Nets", "looks": [0, 1, 3]}]
+      "looks": [{"name": "Nets", "looks": [0, 1, 0, 3]}]
     }}
   ],
   "alarm": {"wave_in": 6, "wave": [

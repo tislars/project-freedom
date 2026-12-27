@@ -6,17 +6,16 @@ const PLACED: Array[String] = [Habits.PAIRS, Habits.OLD_HAND, Habits.LOOKS]  ## 
 
 ## A way for one man who sneaks to the job, one hex for each turn, and is never noticed. He touches nobody. For what the written ways don't show.
 const UNSEEN := {
-	"ostrel 1 pairs wood": "15,14 18,13 21,9 27,8 26,7 26,7",
-	"orrin 1 pairs east": "33,14 31,10 28,10 26,15 24,15 24,14",
-	"corvane 0 pairs south": "26,23 29,19 28,15 24,13 24,13",
-	"corvane 1 pairs south": "18,24 14,21 11,19 15,17 15,17 19,15 20,15 24,13 24,13",
-	"wendrel 0 pairs east": "32,8 26,8 24,7 24,7 21,6 22,6",
-	"brannock 0 pairs west": "2,16 0,11 4,8 9,8 13,7 18,6 19,7 18,11 19,11 19,11",
-	"brannock 1 pairs west": "10,19 14,17 14,17 18,14 19,11 19,11",
-	"orrin 1 looks east": "36,15 32,13 31,12 27,14 24,14 24,14 24,14 24,14 24,14 25,16 25,16",
-	"corvane 1 looks south": "18,24 14,21 11,21 11,17 15,15 19,13 24,13 24,13",
-	"wendrel 1 looks west": "3,15 2,21 6,23 12,23 14,23 16,22 15,19 15,19 19,18 18,13 21,7 21,7",
-	"brannock 0 looks south": "26,23 29,20 25,17 23,13 23,13",
+	"ostrel 1 pairs wood": "9,14 9,14 9,9 13,4 17,1 23,2 28,3 27,6 27,6",
+	"orrin 1 pairs east": "36,18 35,17 33,14 30,13 27,13 27,17 27,17 26,17 25,16 25,16",
+	"corvane 0 pairs south": "22,25 19,25 15,26 11,23 12,18 14,15 18,13 23,13 23,13",
+	"corvane 1 pairs south": "22,25 21,24 16,24 11,23 12,19 13,17 18,18 22,19 27,19 27,15 24,13 24,13",
+	"wendrel 0 pairs west": "2,11 3,16 4,18 6,22 12,22 18,22 20,17 21,11 21,11 20,7 20,7",
+	"wendrel 0 pairs east": "35,3 34,4 31,8 27,5 23,6 19,7 19,8 19,8 19,8 20,7 20,7",
+	"brannock 0 pairs west": "2,17 0,13 2,8 7,8 12,8 16,6 19,7 18,11 19,11 19,11",
+	"brannock 1 pairs west": "6,18 5,19 10,20 13,16 17,15 19,11 19,11",
+	"corvane 1 looks south": "22,24 17,23 13,21 11,18 14,17 17,13 22,13 24,13 24,13",
+	"wendrel 1 looks west": "2,9 2,9 2,11 3,12 4,18 4,21 10,22 16,22 19,21 18,17 19,11 21,7 21,7",
 }
 
 
@@ -85,7 +84,8 @@ func test_a_man_is_taken_once() -> void:
 
 
 func test_what_goes_off_counts_when_it_does() -> void:
-	var m := done(3, "charge")
+	var m := field()
+	m.act(3, "charge", m.level._neighbour(m.soldiers[3].hex, 0))
 	same(Habits._times(m, Habits._about(Habits.SOONER).deeds), 0, "a charge that lies there is silent")
 	m.end_turn()
 	m.act(3, "set_off", m.charges[0].hex)
@@ -307,6 +307,19 @@ func test_there_is_still_a_way_in() -> void:
 			m.end_turn()
 			same(m.groups.values().filter(func(g: Group) -> bool: return g.mark != "").size(), 0, "%s: nobody notices him at %s" % [key, word])
 		yes(m.job.state == "done" or m.charges.any(func(c: Dictionary) -> bool: return c.job == 1), key + ": the job is done, or only has to go off")
+
+
+## The written quiet way still works as it is, also when they learnt something else. But for the two sets where a man looks round at the wrong moment: they have a way above.
+func test_the_quiet_ways_still_work() -> void:
+	for id in MISSIONS:
+		for i in 2:
+			for habit: String in [Habits.OLD_HAND, Habits.SOONER, Habits.LOOKS]:
+				if UNSEEN.keys().any(func(key: String) -> bool: return key.begins_with("%s %d %s" % [id, i, habit])):
+					continue
+				var text := FileAccess.get_file_as_string("res://tests/routes/%s%s_quiet.txt" % [id, "_b" if i == 1 else ""])
+				var start := "" if "\nstart " not in text else text.get_slice("\nstart ", 1).get_slice("\n", 0)
+				var route := Route.on(Mission.from_data(filled(id, i, habit, start), 1), text)
+				same([route.problems.size(), route.won(), route.losses()], [0, true, 0], "%s %d %s: %s" % [id, i, habit, route.summary()])
 
 
 func test_the_same_seed_gives_the_same_game() -> void:
