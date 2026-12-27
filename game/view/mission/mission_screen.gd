@@ -58,6 +58,7 @@ var _level_data: Dictionary
 var _place_names: Dictionary = {}  ## Id of a place -> its name
 var _looked: Dictionary = {}  ## The houses that one of yours looks into, or would from the place in the preview.
 var _close: Dictionary = {}  ## For each action of close combat, who can be reached and from where: action -> {id: hex}.
+var _pair := PairOffer.new()  ## Who could strike in the same moment.
 var _places: PackedInt32Array = []  ## Where the chosen action can aim, when that is at the ground.
 var _sheet: MissionPage  ## The menu, or a page over the map.
 var _held: Dictionary = {}  ## Name -> SoldierView of who can be freed.
@@ -575,6 +576,7 @@ func _refresh() -> void:
 	signs.big = Rect2()
 	signs.wedges = {}
 	effects.aim = PackedVector2Array()
+	effects.aim_too = PackedVector2Array()
 	ink.path = PackedVector2Array()
 	signs.buttons = []
 	ink.noises = []
@@ -774,6 +776,8 @@ func _show_chosen() -> void:
 		big.close()
 		if not aims:
 			show_lanes()
+	if target == NONE:  # Also when it turned out that it can't be done.
+		_pair.clear()
 	_show_tags(from)
 	if bar.line == "":
 		if aims:
@@ -893,7 +897,7 @@ func _show_tags(from: int) -> void:
 		for id: int in offers:
 			if id != target or not big.visible:
 				tags.append({"id": id, "view": views[id], "text": "{%s} %s" % [action, Plans.NAMES[action]], "more": "", "sure": false, "back": ""})
-	signs.tags = tags
+	signs.tags = _pair.add_tags(tags, views)
 
 
 func _show_places() -> void:
@@ -917,6 +921,7 @@ func _show_target(s: Squad) -> void:
 		bar.line = one.tip
 		return
 	plan = one
+	_pair.look(mission, selected, action, target, ghost == NONE)
 	_show_senses()
 	var from := Vector2(mission.level.centre(plan.from))
 	if plan.has("lies"):  # The body comes along.
@@ -971,7 +976,7 @@ func _show_target(s: Squad) -> void:
 	var plain: bool = plan.max == 0 and action not in ["suppress", "knock_out"]  # Nobody would ask how sure it is.
 	big.open({"chance": name_ if plain else "%d%%" % plan.chance, "damage": MissionWords.damage(plan, _puts_out(plan)) if action not in ["lane", "knock_out"] or plan.max > 0 and action != "lane" else "", "action": "FINISH HIM" if action == "knock_out" and plan.max > 0 else "" if plain else name_.to_upper(),
 			"why": brings, "noise": noise + (", if nobody sees him" if action == "knock_out" and plan.if_unseen == 1 else ""), "sure": plan.chance == 100 and not plain, "friends": friends if left_behind.is_empty() else left_behind, "hold": "%s stays behind: press and hold" % MissionWords.list(left_behind) if not left_behind.is_empty() else "Hits %s too: press and hold" % MissionWords.list(friends),
-			"first": "{walk} Goes there first" if ghost != NONE else ""})
+			"first": "{walk} Goes there first" if ghost != NONE else _pair.also()})
 	bar.line = "%s is down and would be left behind. Hold the tag to do it anyway." % MissionWords.list(left_behind) if not left_behind.is_empty() else "This hits %s too. Hold the tag to do it anyway." % MissionWords.list(friends) if not friends.is_empty() else "Tap again to %s." % ("finish him" if action == "knock_out" and plan.max > 0 else MissionWords.DOES[action])
 	if action == "distract":
 		bar.line = "%sTap again to %s." % ["Nobody you know hears it. " if plan.hears.is_empty() else "", "knock" if knocks else "throw the stone"]
@@ -987,6 +992,19 @@ func _show_target(s: Squad) -> void:
 		bar.line = "His body will lie where %s is. Tap again to pull him in." % s.name
 	if action == "rescue":
 		bar.line = "Nobody shoots at %s until your next turn, but a second time down he is lost. Tap again to rescue him." % mission.soldiers[target].name
+	_show_pair(s)
+
+
+## The friend who strikes at the same moment, or who could.
+func _show_pair(s: Squad) -> void:
+	bar.line = _pair.words(bar.line, plan.seen_by, s.name, called)
+	if _pair.chosen.is_empty():
+		return
+	var friend := mission.soldiers[_pair.chosen.id]
+	var other := mission.soldiers[_pair.chosen.target]
+	effects.aim_too = PackedVector2Array([LevelProjection.to_picture(Vector2(mission.level.centre(friend.hex)), 95), LevelProjection.to_picture(Vector2(mission.level.centre(other.hex)), 95)])
+	if _pair.plan.second.has("lies"):
+		_pale_soldier(other, friend.hex, other.facing, 0.6).pose = "fallen"
 
 
 ## Whether a hit is the end of the one enemy it is for.
@@ -1286,7 +1304,12 @@ func _tap_enemy(id: int) -> void:
 	if action in GROUND:
 		_tap_ground(_hex_for(id))
 		return
-	if target == id:
+	if target != NONE and _pair.has(id) and _pair.chosen.get("target", NONE) != id:
+		_pair.choose(id)
+		_show_both(Vector2(mission.level.centre(mission.soldiers[target].hex)), (views[id] as SoldierView).ground)
+		_preview()
+		return
+	if target == id or target != NONE and _pair.has(id):
 		if _is_again() and big.ask.get("friends", []).is_empty():
 			_act()
 		return
@@ -1453,6 +1476,7 @@ func _act() -> void:
 	var at := target
 	var from := ghost
 	var promised := plan
+	var with := _pair.chosen
 	if from != NONE:
 		await _play(mission.move(selected, from))
 		var now := mission.preview(selected, what, at)
@@ -1462,7 +1486,7 @@ func _act() -> void:
 				bar.line = "Something changed on the way. %s waits for you." % mission.soldiers[selected].name
 			return
 	_learnt(3)
-	var events := mission.act(selected, what, at)
+	var events := mission.act(selected, what, at) if with.is_empty() else mission.act_together(selected, what, at, with)
 	await _play(events)
 	_after()
 	if what == "observe" and mission.over == "":  # That is what he did it for.

@@ -1579,3 +1579,72 @@ A test plays every written quiet way under each echo that can come before it: al
 **Not tested:** whether anyone plays differently because of it. The simple commander doesn't use what you know of the reserve, and few of his missions fail, so these numbers only say that nothing broke. 15 campaigns are too few to see a small change. Not yet played on a tablet.
 
 **Consequences:** the campaign saves one thing more, `echo`, and an older save goes on without it. If a soldier of yours is held at Kestrane after a failure, there are three old hands in the second set: the two of the set and his guard.
+
+## ADR-089: They learn, one thing at a time
+
+**Status:** Proposed
+
+**Context:** the enemy should prepare for the way you work, so that you don't play every mission the same. *His file on you* (ADR-057) tried that in the old game and failed: it needed several battles to learn, and had hardly any effect that you could see. The idea comes from Metal Gear Solid V.
+
+**Decision:**
+- One mission is enough to learn from, and what they learn holds for one mission. ADR-057 needed marks from five battles.
+- One change, that you are told before you go and can find on the map. ADR-057 changed the guesses of the AI, and nobody sees those.
+- Only after a victory. Who failed has it hard enough, and is on another road.
+- The changes are placed by hand in the mission data, for both sets of the five missions you reach by winning: Ostrel, Orrin, Corvane, Wendrel and Brannock. No rule of the enemy is new: a pair, an old hand, looking round and early reinforcements existed already.
+- **Pairs are a trade.** No man is added. A guard leaves his post, so one place is watched better and another is open. In a pair one looks back at times, otherwise the knife just takes the one behind and then the other.
+- `Mission` only counts what was done. `Habits` makes a habit of it. Two men, two stones and five attacks weigh the same, because a fight always has more shots than a quiet way has knives.
+
+| | Pairs | Old hand | Looks round |
+| --- | --- | --- | --- |
+| Ostrel 1 | The clerk leaves the inn and joins the garden patrol | The clerk | The machine gunner |
+| Ostrel 2 | The clerk leaves the school and joins the garden patrol | The clerk | The machine gunner |
+| Orrin 1 | The jailer leaves the boathouse and joins the bank patrol | The jailer | The gunner at the landing |
+| Orrin 2 | The man at the net shed joins the yard patrol | The man at the net shed | The same |
+| Corvane 1 | The man in the store shed joins the patrol at the wire | The man at the shells | The man in the corner |
+| Corvane 2 | The man in the store shed joins the yard patrol | The man in the store shed | The same |
+| Wendrel 1 and 2 | The man in the garden joins the orchard patrol | The man in the garden | The gunner in the stable, or in the yard |
+| Brannock 1 | The man on the track joins the patrol at the wire | A man of the crew | The gunner in the nest |
+| Brannock 2 | The man at the post joins the terrace patrol | The man at the post | A man of the crew |
+
+**Measured,** the simple commander alone, all ten sets, 10 games each (Orrin 1 with pairs: 20):
+
+| | Won | Men lost | Most extra in one set |
+| --- | --- | --- | --- |
+| No habit | 100% | 0.98 | |
+| Pairs | 98% | 0.81 | +0.7 (Ostrel 1) |
+| Sooner | 97% | 1.33 | +0.8 (Wendrel 1) |
+| Old hand | 100% | 0.98 | 0 |
+| Looks round | 100% | 0.98 | 0 |
+
+Again with 30 games where it cost most: pairs +0.3 at Ostrel 1 and +0.3 at Orrin 1, sooner +0.8 at Wendrel 1 and +0.5 at Wendrel 2. At Orrin 1 the man at the net shed first joined a patrol. That cost two men more and only 30% was won, so now it is the jailer.
+
+What the written ways and that commander leave behind as a habit, 8 sets: quiet gives *pairs* or nothing, open and fighting nearly always *sooner*, ambush either.
+
+**A way is left.** For each set and each habit a test plays a quiet way that nobody notices, or the written one.
+
+**Not tested:**
+- An old hand and a guard who looks round cost the commander nothing, because he starts the alarm in turn 1 and throws no stones. What they cost a quiet player isn't measured.
+- With pairs the written ambushes at Ostrel 1, Orrin 2 and Wendrel 1 fall apart, because they count on a lone man: 60% won at Orrin 2, none at Wendrel 1, and two men more lost at Ostrel 1 (10 games each). A script can't change its plan. A person can, but no new ambush was written to prove it.
+- With pairs some places are easier for who touches nobody, such as the inn at Ostrel.
+- The guard of a missing soldier is an old hand of his own. With him there can be three at Corvane 2 and Wendrel 2.
+- Whether people notice, and play differently because of it. That is the question for Lars. **Drop it if** they repeat their approach and don't see a difference.
+
+**Consequences:** a new set for one of these missions needs its own `learned`, a test says so. The count is saved with the mission (`Mission.VERSION` 7), so one from before begins again from its briefing.
+
+## ADR-090: Together
+
+**Status:** Proposed
+
+**Context:** two guards who see each other can't be taken in silence: the second sees the first fall and gets a **!**. The maps are full of such pairs.
+
+**Decision:**
+- Two of yours strike in the same moment, each another enemy. Each does exactly what he could do alone from where he stands, and spends his action. No move is part of it, so you see the result at once (pillar 1).
+- Only what is silent and from hiding: *Takedown*, *Knock out*, *Pull in* and *Knife*.
+- Nobody is exempt from seeing. While the two strike, `Notice` only writes down who sees it, and tells them once both have fallen. Who is out or cold by then can't know anything. So a third guard sees it as always, and two men of one group need no rule of their own.
+- Whether it may be done and the preview go by what you know, what happens by what is true. A guard you don't know can still see it (ADR-006).
+- No new button. The other enemy gets a tag. `PairOffer` holds that part of the screen. When a friend has more ways, the screen offers the one that costs least: a knife last.
+- An enemy with the tag *Together* can't be chosen as the first target instead. Take the preview back first.
+
+**Not measured:** the simple commander and the written ways don't use it, so no numbers say how much easier the quiet way becomes. The tour plays it once in the village. Nobody has played it in a real mission yet.
+
+**Consequences:** in the open each of yours must stand behind his man and out of sight of the other, so the two guards are about 8 hexes apart, or something is in between. Closer pairs in the open stay a puzzle. If it makes the quiet way easier without making it more interesting, limit it to once per mission. Nothing new is saved.

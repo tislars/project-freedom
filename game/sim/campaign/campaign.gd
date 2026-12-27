@@ -462,7 +462,7 @@ func _effect(which: int) -> Dictionary:
 func _habit(which: int) -> String:
 	var habit: String = _echo(which).get("habit", "")
 	var id: String = history[which].id if which >= 0 else at
-	if habit == "" or not is_made(id):
+	if habit == "" or not is_made(id) or (habit == Habits.SOONER and _effect(which).has("late")):  # Sooner and later would cancel out: then the opening counts.
 		return ""
 	var with := Setup.read(_file(node(id)))
 	for i in maxi(with.get("sets", []).size(), 1):

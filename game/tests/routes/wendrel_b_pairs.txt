@@ -1,0 +1,21 @@
+# You took their men in silence, so the man from the garden walks with the one in the orchard. That closes the west, and nobody looks at the kitchen garden any more.
+mission wendrel
+seed 1
+set 1
+habit pairs
+start east
+turn 1
+  Corin sneak 32,8
+turn 2
+  Corin sneak 30,6
+turn 3
+  Corin sneak 27,5 ; observe Clerk
+turn 4
+  Corin sneak 25,5
+turn 5
+  Corin sneak 23,6 ; takedown Clerk
+turn 6
+  Corin sneak 20,7 ; observe Yard
+turn 7
+turn 8
+expect won
