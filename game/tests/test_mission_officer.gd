@@ -213,3 +213,31 @@ func test_it_goes_through_json() -> void:
 	for g: Dictionary in old.groups:
 		g.erase("sent")
 	same(Mission.from_dict(JSON.parse_string(JSON.stringify(old)), m.level).soldiers[a.id].group.sent, false, "an older save has none")
+
+
+## In the missions: one at most, with a reserve to send, and seen by a friend for most of his round.
+func test_where_he_stands() -> void:
+	var found := []
+	for file in DirAccess.get_files_at("res://data/missions"):
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/" + file))
+		for i in data.get("sets", []).size():
+			var all: Array = data.sets[i].enemies
+			var officers := all.filter(func(d: Dictionary) -> bool: return d.type == "enemy_officer")
+			if officers.is_empty():
+				continue
+			var what := "%s %d" % [file.get_basename(), i]
+			found.append(what)
+			same(officers.size(), 1, what + ": one officer")
+			yes(not officers[0].has("role") and not officers[0].has("stays"), what + ": he is no reserve, and he walks")
+			yes(all.any(func(d: Dictionary) -> bool: return d.get("role", "") == "reserve"), what + ": he has someone to send")
+			var m := Mission.from_data(Setup.fill(data, 1, {"set": i}), 1)
+			var him := m.soldiers.filter(func(s: Squad) -> bool: return s.type.is_officer)[0] as Squad
+			m.soldiers = m.soldiers.filter(func(s: Squad) -> bool: return s.side == Squad.THEIRS)  # Nobody disturbs them.
+			var seen := 0
+			for t in 24:
+				seen += 1 if m._enemies().any(func(s: Squad) -> bool: return s != him and Notice.sees_fall(m, s, him)) else 0
+				for s in m._enemies():
+					Guards.act(m, s)
+				m.turn += 1
+			yes(seen >= 16 and seen < 24, "%s: a friend sees him in %d of 24 turns" % [what, seen])
+	same(found, ["brannock 0", "orrin 0", "wendrel 0"], "in three missions, in the first set")
