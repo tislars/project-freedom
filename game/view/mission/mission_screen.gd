@@ -61,6 +61,7 @@ var _close: Dictionary = {}  ## For each action of close combat, who can be reac
 var _pair := PairOffer.new()  ## Who could strike in the same moment.
 var _places: PackedInt32Array = []  ## Where the chosen action can aim, when that is at the ground.
 var _sheet: MissionPage  ## The menu, or a page over the map.
+var clouds: Dictionary = {}  ## Hex -> SmokeView
 var _held: Dictionary = {}  ## Name -> SoldierView of who can be freed.
 var _ways: Dictionary = {}  ## Soldier id -> the line of his round, in the picture.
 var _is_kept: bool = true  ## Whether the last save worked.
@@ -337,6 +338,7 @@ func _sync() -> void:
 	open_roofs()
 	lamp_now = mission.lamp()
 	show_things()
+	_show_smoke()
 	_show_held()
 
 
@@ -360,6 +362,31 @@ func show_things() -> void:
 		ink.things.append({"kind": "trap", "at": Vector2(mission.level.centre(one.hex))})
 	ink.queue_redraw()
 	signs.queue_redraw()
+
+
+## The clouds that hang there now, each with how long it stays.
+func _show_smoke() -> void:
+	var there := {}
+	signs.clouds = []
+	for one: Dictionary in mission.smokes:
+		var left := int(one.till) - mission.turn + 1
+		there[one.hex] = true
+		smoke_at(one.hex).thin = left <= 1
+		signs.clouds.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(one.hex)), SmokeView.HIGH + 60.0), "text": MissionWords.smoke_left(left)})
+	for hex: int in clouds.keys():
+		if not there.has(hex):
+			clouds[hex].queue_free()
+			clouds.erase(hex)
+
+
+## The cloud on a hex. It is made when there is none yet.
+func smoke_at(hex: int) -> SmokeView:
+	if not clouds.has(hex):
+		var points := PackedVector2Array()
+		for one in Smoke.hexes(mission.level, hex):
+			points.append(Vector2(mission.level.centre(one)))
+		clouds[hex] = SmokeView.new(view, points)
+	return clouds[hex]
 
 
 ## From a hex at the edge straight off the map.
@@ -686,8 +713,8 @@ func _way_of(id: int, stops: Array) -> PackedVector2Array:
 	return _ways[id]
 
 
-func _add_red(id: int, dark: Dictionary, light: Dictionary, near: Dictionary = {}) -> void:
-	var red := mission.red(id)
+func _add_red(id: int, dark: Dictionary, light: Dictionary, near: Dictionary = {}, smoke: int = -1) -> void:
+	var red := mission.red(id, smoke)
 	for part: Array in [[red.dark, dark], [red.light, light]]:
 		for hex: int in part[0]:
 			if near.is_empty() or near.has(hex):
@@ -754,7 +781,7 @@ func _show_chosen() -> void:
 	var light := {}
 	for foe in _foes():
 		if studied == NONE or foe.id == studied:
-			_add_red(foe.id, dark, light, {} if foe.id == studied else close)
+			_add_red(foe.id, dark, light, {} if foe.id == studied else close, target if action == "smoke" and target != NONE else -1)
 	var aims := action in GROUND
 	map.show_danger({"dark": PackedInt32Array(dark.keys()), "light": PackedInt32Array(light.keys()), "near": PackedInt32Array() if aims else near, "far": PackedInt32Array() if aims else far})
 
@@ -943,6 +970,8 @@ func _show_target(s: Squad) -> void:
 			for hex in mission.level.count:
 				if Array(from_).any(func(centre: int) -> bool: return mission.level.distance(hex, centre) <= SquadType.number(kind, BLAST[action])):
 					hexes.append(hex)
+		elif action == "smoke":
+			hexes = Smoke.hexes(mission.level, target)
 		elif action not in ["work", "leave"]:  # Those are where he stands.
 			hexes = PackedInt32Array([target])
 		var marks: Dictionary = map.shown(1).duplicate()
@@ -982,6 +1011,8 @@ func _show_target(s: Squad) -> void:
 		bar.line = "%sTap again to %s." % ["Nobody you know hears it. " if plan.hears.is_empty() else "", "knock" if knocks else "throw the stone"]
 	elif action == "grenades" and plan.hits.is_empty():
 		bar.line = MissionWords.cut_line(mission, action) if plan.has("telephone") else "It hits nobody you know. Tap again to throw."
+	elif action == "smoke":
+		bar.line = MissionWords.smoke(plan.saves.map(func(id: int) -> String: return mission.soldiers[id].name))
 	elif action == "open" and plan.has("telephone"):
 		bar.line = MissionWords.cut_line(mission, action)
 	elif not plan.seen_by.is_empty() and friends.is_empty():
