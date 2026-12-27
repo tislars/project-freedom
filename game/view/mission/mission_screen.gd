@@ -633,14 +633,16 @@ func _show_overview() -> void:
 			bar.line = "%s is out cold. After your next turn he wakes. Finish him, or be gone." % called(studied, true) if mission.soldiers[studied].cold > mission.turn else "%s is out cold, but wakes after this turn. Finish him, or be gone." % called(studied, true)
 		elif mission.soldiers[studied].stays:
 			bar.line = "%s won't leave his post, whatever he hears. Strength %d, shoots up to %d hexes." % [called(studied, true), shown[studied].strength, mission.soldiers[studied].type.reach]
+		elif mission.soldiers[studied].type.is_officer:
+			bar.line = MissionWords.OFFICER % (called(studied, true) + ("" if orders.is_empty() else " " + MissionWords.orders(orders)))
 		elif mission.soldiers[studied].type.is_tank:
 			bar.line = MissionWords.TANK
 		elif orders.is_empty():
 			bar.line = "%s: strength %d, shoots up to %d hexes. Hatched: sees you. Dots: notices something." % [called(studied, true), shown[studied].strength, mission.soldiers[studied].type.reach]
 		else:
-			bar.line = "%s %s." % [called(studied, true), MissionWords.orders(orders)]
+			bar.line = "%s %s." % [called(studied, true), MissionWords.orders(orders, lamp_now.get("stands", 0) == 1)]
 		if mission.knows_something(studied) and not shown[studied].cold:
-			bar.line = "%s knows something. Observe him from within %d hexes to hear it." % [called(studied, true), SquadType.number("observe", "near")]
+			bar.line = (bar.line + " He knows something: observe him from within %d hexes." if mission.soldiers[studied].type.is_officer else called(studied, true) + " knows something. Observe him from within %d hexes to hear it.") % SquadType.number("observe", "near")
 	elif _able().is_empty():
 		bar.line = "Everyone is done. End the turn."
 	else:

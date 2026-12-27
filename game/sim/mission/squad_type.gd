@@ -14,6 +14,7 @@ var damage_min: int
 var damage_max: int
 var actions: PackedStringArray
 var is_tank: bool  ## See Tank.
+var is_officer: bool  ## He sends the reserve, see Alarm.is_led().
 
 
 static func _load() -> Dictionary:
@@ -29,6 +30,7 @@ static func _load() -> Dictionary:
 		t.damage_max = int(d.damage[1])
 		t.actions = PackedStringArray(d.actions)
 		t.is_tank = d.get("tank", false)
+		t.is_officer = d.get("officer", false)
 		types[t.id] = t
 	return types
 
