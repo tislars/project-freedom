@@ -45,6 +45,8 @@ func _ready() -> void:
 	_bottom.add_theme_constant_override("separation", 6)
 	for it: Control in [map, _panel, _bottom]:
 		add_child(it)
+	_bottom.draw.connect(func() -> void: BarCard.draw_all(_bottom.get_children().filter(func(it: Control) -> bool: return it is BarCard and it.visible), _bottom))
+	_bottom.sort_children.connect(_bottom.queue_redraw)
 	_roll.pressed.connect(_look_at.bind(ROLL))
 	add_child(_roll)
 	_diary.text = "Diary"
@@ -167,6 +169,7 @@ func _card(type: String, wide: float) -> BarCard:
 	it.custom_minimum_size = Vector2(wide, CARD.y)
 	it.face = SoldierView.new("ours", type)
 	it.tree_exiting.connect(it.face.queue_free)
+	it.by = _bottom  # All cards are drawn together, which saves draw calls.
 	_bottom.add_child(it)
 	return it
 
@@ -176,6 +179,7 @@ func _button(wide: float, heading: String, below: String, does: Callable) -> Bar
 	it.custom_minimum_size = Vector2(wide, CARD.y)
 	it.fill({"heading": heading, "below": below})
 	it.pressed.connect(does)
+	it.by = _bottom  # All cards are drawn together, which saves draw calls.
 	_bottom.add_child(it)
 	return it
 
