@@ -23,7 +23,7 @@
       {"name": "Jailer", "type": "enemy_rifleman", "hex": [22, 15], "facing": 3, "looks": [0, 3, 3, 0, 3, 3, 3]},
       {"name": "Landing", "type": "enemy_gunner", "hex": [18, 19], "facing": 4},
       {"name": "Bank", "type": "enemy_rifleman", "hex": [22, 18], "facing": 3, "route": [[22, 18, 3], [26, 18, 3], [22, 18, 3], [22, 18, 3], [22, 18, 3], [22, 18, 3]]},
-      {"name": "Road", "slips": "Reserve", "type": "enemy_rifleman", "hex": [18, 11], "facing": 4, "route": [[18, 11], [18, 4], [18, 4], [18, 11]]},
+      {"name": "Officer", "slips": "Reserve", "type": "enemy_officer", "hex": [18, 11], "facing": 4, "route": [[18, 11, 4], [18, 11, 4], [18, 6], [18, 11, 2]]},
       {"name": "Yard", "type": "enemy_rifleman", "hex": [27, 12], "facing": 5, "route": [[27, 12, 5], [27, 12, 5], [24, 10], [21, 10, 3], [21, 10, 3], [21, 10, 3], [21, 10, 3], [24, 10]]},
       {"name": "Nets", "type": "enemy_rifleman", "hex": [30, 17], "facing": 0, "looks": [0, 3, 0, 0, 0, 0]},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [11, 14], "facing": 0, "role": "reserve"},

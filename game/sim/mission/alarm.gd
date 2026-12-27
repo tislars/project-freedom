@@ -52,6 +52,36 @@ func is_on() -> bool:
 	return state == ALARM
 
 
+## Whether someone sends the reserve. A mission without an officer does without him. Who is out cold sends nobody until he wakes.
+static func is_led(m: Mission) -> bool:
+	var officers := m.soldiers.filter(func(s: Squad) -> bool: return s.type.is_officer)
+	return officers.is_empty() or officers.any(func(s: Squad) -> bool: return not s.is_out() and not s.is_cold())
+
+
+## Whether an enemy goes where he is sent: to a sign, in the alarm, and through the houses.
+static func sends(m: Mission, s: Squad) -> bool:
+	return s.group.role == "reserve" and is_led(m)
+
+
+## Whether your side knows that nobody sends the reserve. Not when he fell where none of yours saw it.
+static func is_seen_lost(m: Mission) -> bool:
+	return not is_led(m) and m.soldiers.all(func(s: Squad) -> bool: return not s.type.is_officer or s.spotted or s.is_cold())
+
+
+## Someone falls or is knocked out. Without an officer everyone he sent goes back to his post. Who noticed something himself still looks at that.
+static func lose(m: Mission, fallen: Squad) -> void:
+	if m.alarm == null or not fallen.type.is_officer or is_led(m):
+		return
+	for s in m._enemies():
+		if s.group.role != "reserve" or not (m.alarm.is_on() or s.group.sent and s.errand == "go"):
+			continue
+		s.errand = "" if s.hex == s.post else "back"
+		if s.group.sent and s.group.mark == "?":
+			s.group.mark = ""
+			Notice.say_mark(m, s.group)
+		s.group.sent = false
+
+
 ## How many of your turns are left before they all report, with this one.
 static func report_in(turn: int) -> int:
 	return posmod(-turn, int(numbers.report))
@@ -60,7 +90,7 @@ static func report_in(turn: int) -> int:
 ## What your side may know of it.
 func lamp(m: Mission) -> Dictionary:
 	return {"state": state, "signs": signs, "signs_most": int(numbers.signs), "report": report_in(m.turn) if reports_known else -1,
-			"wave": maxi(due - m.turn, 0) if due > 0 and not wave.is_empty() else -1, "unseen": maxi(m.turn - 1 - heard, 0) if is_on() else -1, "unseen_most": int(numbers.calm), "flag": flag, "searches": 1 if not is_on() and is_searching and not Sweep.is_done(m) else 0,
+			"wave": maxi(due - m.turn, 0) if due > 0 and not wave.is_empty() else -1, "unseen": maxi(m.turn - 1 - heard, 0) if is_on() else -1, "unseen_most": int(numbers.calm), "flag": flag, "searches": 1 if not is_on() and is_searching and not Sweep.is_done(m) and not is_seen_lost(m) else 0, "stands": 1 if is_seen_lost(m) else 0,
 			"cut": 1 if m.level.is_cut_off and due == 0 and not wave.is_empty() else 0, "from": sides(m.level) if due > 0 else PackedStringArray()}
 
 
@@ -173,10 +203,12 @@ func _set_state(m: Mission, to: String) -> void:
 		m._say({"kind": "alarm", "state": state, "flag": flag})
 
 
-## The reserve goes to look, not all on one spot.
+## The reserve goes to look, not all on one spot. Without an officer nobody sends it.
 func _search(m: Mission, place: int) -> void:
 	waits = false
 	Sweep.plan(m, -1)  # This comes first.
+	if not is_led(m):
+		return
 	var goals := PackedInt32Array()
 	for s in m._enemies():
 		if s.group.role != "reserve" or s.group.mark == "!":
@@ -192,6 +224,7 @@ func _search(m: Mission, place: int) -> void:
 		goals.append(goal)
 		s.group.place = goal
 		s.group.saw = false
+		s.group.sent = true
 		s.errand = "go"
 		if s.group.mark == "":
 			s.group.mark = "?"
@@ -230,7 +263,7 @@ func _calm_down(m: Mission) -> void:
 		g.knows.clear()
 		g.place = -1
 		if m._is_alive(g):
-			g.mark = "?" if goes_on and g.role == "reserve" else ""
+			g.mark = "?" if goes_on and g.role == "reserve" and is_led(m) else ""
 			Notice.say_mark(m, g)
 	for s in m._enemies():
 		s.errand = "back"
