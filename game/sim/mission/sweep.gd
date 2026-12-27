@@ -24,7 +24,7 @@ static func is_done(m: Mission) -> bool:
 
 ## Whether a hex is in a house that they search, as your side knows: near the flag, or where that was. Not whether they have been there.
 static func is_due(m: Mission, hex: int) -> bool:
-	return m.alarm != null and m.alarm.sought >= 0 and not is_done(m) and m.level.house[hex] in _houses(m, m.alarm.sought)
+	return m.alarm != null and m.alarm.sought >= 0 and not is_done(m) and not Alarm.is_seen_lost(m) and m.level.house[hex] in _houses(m, m.alarm.sought)
 
 
 ## Every hex of the houses near a place that someone can walk to from there.
@@ -47,7 +47,7 @@ static func _houses(m: Mission, place: int) -> PackedInt32Array:
 
 ## Whether an enemy is searching: one of the reserve who knows of nobody, and has nothing better to look at.
 static func is_on(m: Mission, s: Squad) -> bool:
-	if m.alarm == null or not m.alarm.is_searching or m.alarm.unsearched.is_empty() or s.group.role != "reserve" or s.stays or s.type.is_tank or s.pinned:
+	if m.alarm == null or not m.alarm.is_searching or m.alarm.unsearched.is_empty() or not Alarm.sends(m, s) or s.stays or s.type.is_tank or s.pinned:
 		return false
 	if not m.alarm.is_on():
 		return s.group.mark != "!" and s.errand != "go"

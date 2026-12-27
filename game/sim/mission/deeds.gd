@@ -57,6 +57,7 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 				m._pin(other)
 				m._say({"kind": "cold", "id": other.id, "at": other.hex})
 				Notice.miss(m, other)
+				Alarm.lose(m, other)
 		"rescue":
 			var other := m.soldiers[target]
 			m._aim(s, other.hex)

@@ -174,7 +174,56 @@ func play_tank() -> void:
 	await end_turn()
 	check(not s.mission.lamp().is_empty() and s.mission.over == "", "and it goes on")
 	await picture("tank-6-after")
+	await _officer()
 	_limits()
+
+
+## Their officer: what a tap on him says, also with all there is to say, and what the lamp says once he is gone.
+func _officer() -> void:
+	Comfort.turn("larger_text", true)
+	var data := Setup.fill(Setup.read("orrin"), 0, {"set": 0})
+	data.soldiers[0].merge({"hex": [18, 3], "facing": 2}, true)
+	var m := Mission.from_data(data, 5)
+	m.id = "orrin"
+	await _open(m)
+	var man := f.called("Officer")
+	await f.show(m.soldiers[man].hex)
+	await strike(0, "observe", man)
+	check(s.studied == man and "4 turns" in s.bar.line and "Without him" in s.bar.line and "knows something" in s.bar.line, "all there is to say of him: " + s.bar.line)
+	await picture("officer-1-orders-large")
+	Comfort.turn("larger_text", false)
+	trial("wendrel", 1, {"start": "west", "set": 0})
+	await f.wait(0.4)
+	await f.press(s._sheet.buttons["Start"])
+	await follow("wendrel_officer", 6)
+	man = f.called("Officer")
+	await f.show(s.mission.soldiers[man].hex)
+	await f.tap(f.body(man))
+	check(s.studied == man and "Without him the reserve stays" in s.bar.line, "a tap on him says what he is for: " + s.bar.line)
+	check("officer" not in s.lamp.facts, "the lamp doesn't speak of him yet: " + s.lamp.facts)
+	await picture("officer-2-tap")
+	var told: Array[String] = []
+	s.playback.said.connect(func(text: String) -> void: told.append(text))
+	await go(0, 15, 20)
+	await strike(0, "takedown", man)
+	check(s.mission.soldiers[man].is_out() and "The officer is out. Nobody sends the reserve now" in told, "the line says what it brings: %s" % [told])
+	check("No officer, no reserve" in s.lamp.facts, "and so does the lamp: " + s.lamp.facts)
+	await picture("officer-3-gone")
+	Comfort.turn("larger_text", true)
+	await bridge([["Harker", "rifleman", 22, 13, 5], ["Corin", "scout", 14, 23, 0]], [["enemy_officer", 28, 11, 3], ["enemy_rifleman", 25, 9, 2, {"role": "reserve"}]], {"kind": "take", "place": "bridge"},
+			{"alarm": {"wave": [{"type": "enemy_rifleman", "hex": [11, 10], "facing": 0, "goal": [19, 11, 0], "group": "a"}, {"type": "enemy_rifleman", "hex": [39, 18], "facing": 3, "goal": [20, 12, 0], "group": "b"}]}}, func(m_: Mission) -> void:
+				m_.soldiers[2].spotted = true
+				m_._hurt(m_.soldiers[2], 99)
+				m_.alarm.flag = m_.level.at(20, 17)
+				m_.alarm.heard = 1
+				m_.alarm._raise(m_))
+	await f.wait(0.4)
+	check("No officer, no reserve" in s.lamp.facts and "Reinforcements" in s.lamp.facts and s.lamp.get_global_rect().end.x < s.menu.get_global_rect().position.x, "all of it fits in larger text: " + s.lamp.facts)
+	await f.show(s.mission.soldiers[3].hex)
+	await f.tap(f.body(3))
+	check(s.studied == 3, "a tap on the reserve: " + s.bar.line)
+	await picture("officer-4-alarm-large")
+	Comfort.turn("larger_text", false)
 
 
 ## What docs/INTERFACE.md and ADR-064 promise about speed.

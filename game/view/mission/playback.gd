@@ -254,6 +254,15 @@ func _together(step: Array, theirs: bool) -> void:
 	_stays = false
 
 
+## Their last officer is gone: the lamp says so at once.
+func _nobody_sends(id: int) -> String:
+	if not screen.mission.soldiers[id].type.is_officer or screen.mission.lamp().get("stands", 0) == 0:
+		return ""
+	screen.lamp_now.stands = 1
+	screen.lamp.pop()
+	return ". Nobody sends the reserve now"
+
+
 ## Two blows in the same moment, and what comes of each.
 func _pair(step: Array) -> void:
 	var rows := _rows_of(step)
@@ -393,7 +402,7 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			screen.shown[e.id].pinned = e.kind == "cold"
 			if who:
 				who.take(screen.rest_pose(e.id))
-			said.emit("%s %s" % [screen.called(e.id, true), "is out cold" if e.kind == "cold" else "wakes up"])
+			said.emit("%s %s" % [screen.called(e.id, true), "is out cold" if e.kind == "cold" else "wakes up"] + _nobody_sends(e.id))
 			changed.emit()
 			await pause(0.35)
 		"out":
@@ -401,7 +410,7 @@ func _one(e: Dictionary, theirs: bool) -> void:
 				who.take("fallen")
 				sound.make("drum")
 				effects.add("word", who.position - Vector2(0, 90), {"text": "Out", "colour": "ours" if who.side == "ours" else "theirs"})
-			said.emit("%s is out" % screen.called(e.id, true))
+			said.emit("%s is out" % screen.called(e.id, true) + _nobody_sends(e.id))
 			screen.shown[e.id].strength = 0
 			screen.shown[e.id].down = 0
 			changed.emit()
