@@ -1,0 +1,28 @@
+# You took their men in silence, so the jailer walks the quay with the bank guard, and looks back every third turn. Nobody is left in the boathouse. The wire goes while both look at the ferry.
+mission orrin
+seed 1
+set 0
+habit pairs
+turn 1
+  Corin sneak 32,19 ; observe Nets
+  Marek sneak 33,19
+  Harker sneak 34,18
+turn 2
+  Corin sneak 28,19
+  Marek sneak 29,19
+turn 3
+  Corin observe Jailer
+turn 4
+  Marek towards 28,18 ; open 27,17
+  expect Marek hidden
+turn 5
+  Marek towards 24,17
+turn 6
+  expect job done
+  Tess sneak 26,14
+  Merrick sneak 26,15
+  Marek towards 26,16
+turn 7
+expect won
+expect marks 0
+expect losses 0
