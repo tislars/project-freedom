@@ -232,7 +232,7 @@ static func of(m: Mission, s: Squad, action: String, target: int, from: int, kno
 	var why := why_no_action(m, s)
 	if why == "" and ((not s.can(action) and (action not in ANYONE or s.side != Squad.OURS)) or action not in BUILT):
 		why = "Can't do"
-	if why == "" and action == "suppress" and (s.steps > 0 or from != s.hex):
+	if why == "" and action == "suppress" and not _gun_is_ready(m, s, from):
 		why = "Has moved"
 	if why == "" and s.left(action) == 0:
 		why = "None left"
@@ -279,6 +279,14 @@ static func of(m: Mission, s: Squad, action: String, target: int, from: int, kno
 				"knock_out":
 					return _knock_out(m, s, plan, other, from)
 	return _no(plan, 1, "No target", _tip(m, s, action, "No target"))
+
+
+## Whether his gun hasn't moved, or for who can do that only by sneaking.
+static func _gun_is_ready(m: Mission, s: Squad, from: int) -> bool:
+	if from != s.hex:
+		var way := m.reach(s.id) if s.guns_on() else null
+		return way != null and way.has(from) and way.pace(from) == "sneak"
+	return s.steps == 0 or (s.guns_on() and s.pace == "sneak")
 
 
 ## The soldiers an action could be for: your enemies, or friends who are down.
@@ -418,8 +426,8 @@ static func _observe(m: Mission, s: Squad, plan: Dictionary, other: Squad, from:
 static func _distract(m: Mission, s: Squad, plan: Dictionary, target: int, from: int) -> Dictionary:
 	if not m.level.can_stand(target) or target == from:
 		return _no(plan, 1, "No room", "A stone must land where someone can stand.")
-	if m.level.distance(from, target) > SquadType.number("distract", "range"):
-		return _no(plan, 2, "Too far", "%s throws a stone up to %d hexes." % [s.name, SquadType.number("distract", "range")])
+	if m.level.distance(from, target) > s.number("distract", "range"):
+		return _no(plan, 2, "Too far", "%s throws a stone up to %d hexes." % [s.name, s.number("distract", "range")])
 	if not is_knock(m, "distract", target, from) and not m.level.clear(from, target):
 		return _no(plan, 3, "No view", "A wall is in between. Throw through a window or a door, or knock on the wall from next to it.")
 	plan.chance = 100
@@ -428,8 +436,8 @@ static func _distract(m: Mission, s: Squad, plan: Dictionary, target: int, from:
 
 
 static func _grenades(m: Mission, s: Squad, plan: Dictionary, target: int, from: int) -> Dictionary:
-	if target < 0 or target >= m.level.count or m.level.distance(from, target) > SquadType.number("grenades", "range"):
-		return _no(plan, 2, "Too far", "%s throws up to %d hexes." % [s.name, SquadType.number("grenades", "range")])
+	if target < 0 or target >= m.level.count or m.level.distance(from, target) > s.number("grenades", "range"):
+		return _no(plan, 2, "Too far", "%s throws up to %d hexes." % [s.name, s.number("grenades", "range")])
 	if not m.level.clear(from, target):
 		return _no(plan, 3, "No view", "A wall is in between. Throw through a window or a door.")
 	plan.chance = 100
@@ -473,11 +481,11 @@ static func places(m: Mission, s: Squad, action: String, from: int, one: bool = 
 	var list := PackedInt32Array()
 	if action in ["grenades", "distract"]:
 		for hex in m.level.count:
-			if hex != from and m.level.distance(from, hex) <= SquadType.number(action, "range") and of(m, s, action, hex, from).problem == "":
+			if hex != from and m.level.distance(from, hex) <= s.number(action, "range") and of(m, s, action, hex, from).problem == "":
 				list.append(hex)
 				if one:
 					return list
-	elif action == "lane" and why_no_action(m, s) == "" and action in s.type.actions:
+	elif action == "lane" and why_no_action(m, s) == "" and s.can(action):
 		var good := PackedByteArray()
 		for hex in m.level.count:
 			good.append(1 if hex != from and m.level.distance(from, hex) <= s.type.reach and m.sees(from, hex, false) else 0)
@@ -536,7 +544,7 @@ static func _is_off(m: Mission, s: Squad, action: String, from: int) -> bool:
 
 static func bar(m: Mission, s: Squad, from: int) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
-	for action: String in Array(s.type.actions) + ([s.skill] if s.skill != "" else []) + ANYONE:
+	for action: String in s.actions() + ([s.skill] if s.skill != "" else []) + ANYONE:
 		if _is_off(m, s, action, from):
 			continue
 		var best := {"problem": "No target", "tip": _tip(m, s, action, "No target"), "stage": -1}
@@ -635,10 +643,12 @@ static func _tip(m: Mission, s: Squad, action: String, problem: String) -> Strin
 		"Has acted":
 			return "%s can act again next turn." % s.name
 		"Can't do":
-			return "%s hasn't learnt that." % s.name
+			return ("%s can't do that." if action in s.type.actions else "%s hasn't learnt that.") % s.name
 		"None left":
 			return "%s has used them all." % s.name
 		"Has moved":
+			if action == "suppress" and s.guns_on():
+				return "%s can do it after a sneak, but not after a walk." % s.name
 			return "The gun must stand still first. Next turn, before %s moves." % s.name if action == "suppress" else "%s can move again next turn." % s.name
 		"Not hidden":
 			return "%s only works unseen. %s must get out of their sight first." % ["A knock-out" if action == "knock_out" else "A takedown", s.name]
@@ -665,9 +675,9 @@ static func _tip(m: Mission, s: Squad, action: String, problem: String) -> Strin
 static func _who_can_pin(m: Mission, s: Squad, foe: Squad) -> String:
 	var later := ""
 	for other in m.soldiers:
-		if other.side != s.side or other.is_out() or not "suppress" in other.type.actions or m.level.distance(other.hex, foe.hex) > other.type.reach or not m.sees(other.hex, foe.hex, foe.is_low()):
+		if other.side != s.side or other.is_out() or not other.can("suppress") or m.level.distance(other.hex, foe.hex) > other.type.reach or not m.sees(other.hex, foe.hex, foe.is_low()):
 			continue
-		if other.steps == 0 and not other.acted:
+		if _gun_is_ready(m, other, other.hex) and not other.acted:
 			return "%s can pin him." % other.name
 		later = "%s can pin him next turn." % other.name
 	return later if later != "" else "Nobody here can pin him now."

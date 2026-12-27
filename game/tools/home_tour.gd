@@ -34,6 +34,7 @@ func play() -> void:
 	await _after_an_update()
 	await _the_trials()
 	await _beside_a_campaign()
+	await _another_six()
 
 
 func check(ok: bool, what: String) -> void:
@@ -94,6 +95,60 @@ func _the_trials() -> void:
 	await press("Back")
 	check(start._screen is Home and not says("old battles"), "the message comes only once")
 	await f.picture("first")
+
+
+## Once a campaign has ended, a new one can begin with other people.
+func _another_six() -> void:
+	var c := Campaign.fresh(1)
+	c.over = "won"
+	CampaignSave.write(c)
+	start.home()
+	await f.wait(0.3)
+	await press("New campaign")
+	check(start._screen is SixPage and start._screen.names == Campaign.story.team.map(func(d: Dictionary) -> String: return d.name), "after an end the page asks who goes, and proposes the six you know")
+	check(CampaignSave.read() != null, "what was saved is still there")
+	await f.picture("six")
+	await press("Back")
+	check(start._screen is Home and start._screen.buttons.has("The road you took"), "back leaves all as it was")
+	await press("New campaign")
+	for name_: String in ["Corin", "Joss"]:
+		await f.press(start._screen.cards[name_])
+	check(start._screen.buttons["Start"].disabled and says("At least one scout."), "six without a scout can't go, and it says why")
+	await f.picture("six-why")
+	Comfort.turn("larger_text", true)
+	start.begin()
+	await f.wait(0.3)
+	var page: SixPage = start._screen
+	for name_: String in ["Corin", "Harker", "Vale", "Brandt", "Marek", "Ansel", "Tove", "Joss", "Ilse", "Rusk", "Petra", "Quill"]:
+		await f.press(page.cards[name_])
+	await f.picture("six-new")
+	check(page.names.size() == 6 and not page.buttons["Start"].disabled, "the six others can go")
+	var all := Rect2(Vector2.ZERO, page.size)
+	check((page.cards.values() + page.buttons.values()).all(func(one: Control) -> bool: return all.encloses(one.get_global_rect())), "all of it is on the screen, also with larger text")
+	Comfort.turn("larger_text", false)
+	await press("Start")
+	check(start._screen is MissionScreen and start._campaign.came == PackedStringArray(["Tove", "Joss", "Rusk"]), "one of each goes to the mill: %s" % [start._campaign.came])
+	check(CampaignSave.read().team.map(func(s: Soldier) -> String: return s.name) == ["Tove", "Joss", "Ilse", "Rusk", "Petra", "Quill"], "and the six are saved")
+	# As if she had come to the back wall of the mill.
+	var m: Mission = start._campaign.mission
+	var man: Squad = m._enemies().filter(func(s: Squad) -> bool: return m.level.house[s.hex] >= 0)[0]
+	for hex in m.level.count:
+		if m.level.can_stand(hex) and m.level.house[hex] < 0 and m.level.distance(hex, man.hex) <= 4 and not m.sees(hex, man.hex, false):
+			m.soldiers[0].hex = hex
+			break
+	m.look_round()
+	check(man.spotted and not m.sees(m.soldiers[0].hex, man.hex, false), "Tove hears the man in the mill")
+	start.mission()
+	await f.wait(0.5)
+	await f.unfolded(start)
+	await f.press(start._screen._sheet.buttons["Start"])
+	await f.press(start._screen.bar.soldiers[0])
+	await f.wait(0.8)
+	await f.picture("six-ears")
+	check(not start._screen.bar.actions.has("distract"), "and has no stone in her bar")
+	start.home()
+	await f.wait(0.3)
+	CampaignSave.erase(CampaignSave.PATH, true)
 
 
 ## A battle of the old game next to a campaign of the new one.

@@ -70,6 +70,7 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 	for d: Dictionary in data.soldiers:
 		var s := m.add(Squad.OURS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.name)
 		s.strength = int(d.get("strength", s.type.strength))
+		s.take(d.get("quirk", ""))
 		s.learn(d.get("skill", ""))
 	for d: Dictionary in data.enemies:
 		var s := m.add(Squad.THEIRS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.get("name", ""), d.get("group", ""))
@@ -344,7 +345,7 @@ func reach(soldier: int, shuns: PackedInt32Array = []) -> Reach:
 		taken[hex] = 1
 	var far := 0
 	var gone := s.steps - s.again
-	var quiet := s.type.sneak() - gone
+	var quiet := s.sneak() - gone
 	if Plans.why_no_move(self, s) == "":
 		far = (SquadType.crawl() if s.pinned else s.type.speed) - gone
 	return Reach.find(level, s.hex, far, 0 if s.pace == "walk" else quiet, taken)

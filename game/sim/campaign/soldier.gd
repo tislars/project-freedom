@@ -5,14 +5,16 @@ extends RefCounted
 var name: String
 var type: String  ## In data/units.json.
 var skill: String = ""  ## What he chose as a veteran, for good. See Skills.
+var quirk: String = ""  ## What sets him apart, from the start. See Quirks. Most have none.
 var missions: int = 0  ## How many he came home from.
 var is_wounded: bool = false  ## He was down in the last mission he was in: he rests one, or comes at half strength.
 
 
-static func make(called: String, of_type: String) -> Soldier:
+static func make(called: String, of_type: String, with_quirk: String = "") -> Soldier:
 	var s := Soldier.new()
 	s.name = called
 	s.type = of_type
+	s.quirk = with_quirk
 	return s
 
 
@@ -28,11 +30,11 @@ static func hurt(of_type: String) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"name": name, "type": type, "skill": skill, "missions": missions, "wounded": is_wounded}
+	return {"name": name, "type": type, "skill": skill, "quirk": quirk, "missions": missions, "wounded": is_wounded}
 
 
 static func from_dict(d: Dictionary) -> Soldier:
-	var s := make(d.name, d.type)
+	var s := make(d.name, d.type, d.get("quirk", ""))  # Older saves have none.
 	s.skill = Skills.WAS.get(d.skill, d.skill)
 	s.missions = int(d.missions)
 	s.is_wounded = d.wounded

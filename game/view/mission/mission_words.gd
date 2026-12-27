@@ -227,10 +227,10 @@ static func telephone(m: Mission) -> String:
 
 
 ## What breaking their telephone with an action brings, on the large tag. Who was called before still comes.
-static func cut_brings(m: Mission, action: String) -> String:
+static func cut_brings(m: Mission, action: String, now: bool = false) -> String:
 	if m.lamp().get("wave", -1) >= 0:
 		return "{phone_cut} too late: they are on their way"
-	return "{phone_cut} no reinforcements" + (" from next turn" if action == "open" else "" if action in ["grenades", "set_off"] else " once it goes off")
+	return "{phone_cut} no reinforcements" + ("" if now or action in ["grenades", "set_off"] else " from next turn" if action == "open" else " once it goes off")
 
 
 ## And the line below it.
