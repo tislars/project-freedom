@@ -9,6 +9,7 @@ var view: LevelView
 var rate: float = 1.0
 var lines: Array[Dictionary] = []  ## The shots at you in the last turn: {"from", "to", "hit"}. They stay until they are taken away.
 var aim: PackedVector2Array = []  ## From the shooter to his target in the preview.
+var aim_too: PackedVector2Array = []  ## The same of who strikes along.
 
 var _going: Array[Dictionary] = []
 
@@ -58,8 +59,9 @@ func _draw() -> void:
 		else:
 			for d: Vector2 in [Vector2(7, 7), Vector2(7, -7)]:
 				pen.draw_line(end - d, end + d, Paper.of("theirs", 0.9), 3.0)
-	if aim.size() == 2:
-		_dashes(view.to_screen(aim[0]), view.to_screen(aim[1]), Paper.of("ours"), 4.0, 20.0)
+	for one: PackedVector2Array in [aim, aim_too]:
+		if one.size() == 2:
+			_dashes(view.to_screen(one[0]), view.to_screen(one[1]), Paper.of("ours"), 4.0, 20.0)
 	for one in _going:
 		var t: float = one.age / one.life
 		var at := view.to_screen(one.at)

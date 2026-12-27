@@ -39,6 +39,8 @@ var round_way: Reach = null
 var _noticed: Dictionary = {}  ## Groups that noticed something in this action, and where. They react when it is over.
 var _saw: Dictionary = {}  ## Those of them that saw it.
 var _turning: Dictionary = {}  ## Groups that turn to something when the action is over.
+var _witnesses: Array[Dictionary] = []  ## Who just saw a friend fall and where, {"who", "at"}, until Notice.tell_witnesses().
+var _waits: bool = false  ## Two strike in the same moment: the witnesses wait until both have, see Together.
 var _in_red: Dictionary = {}  ## Who of yours was in someone's red during this turn of the enemy.
 var _stops: bool = false  ## Whether the last step brought an enemy into view that you never saw before.
 var _events: Array[Dictionary] = []  ## What has happened in the action that is going on.
@@ -353,6 +355,16 @@ func preview(soldier: int, action: String, target: int, from: int = -1) -> Dicti
 	return Plans.preview(self, soldiers[soldier], action, target, from)
 
 
+## Who of yours could strike another enemy in the same moment as he does this: {"id", "action", "target"} for each way. See Together.
+func pairs(soldier: int, action: String, target: int) -> Array[Dictionary]:
+	return Together.find(self, soldiers[soldier], action, target)
+
+
+## What the two would do, `with` one of pairs(): {"problem", "tip", "first", "second", "seen_by"}, with a preview of each. `seen_by` leaves out the two who fall.
+func preview_together(soldier: int, action: String, target: int, with: Dictionary) -> Dictionary:
+	return Together.preview(self, soldiers[soldier], action, target, with)
+
+
 ## What may go wrong in the enemy's turn although a preview calls him hidden, as far as you can know: {"lost", "later"}, lists of enemy ids.
 ## `lost` are those you lost sight of, who looked at his way when you saw them last. `later` are those whose ghost comes to see or notice him.
 ## With a preview he does that first, without it is about where he stands now.
@@ -431,6 +443,16 @@ func act(soldier: int, action: String, target: int) -> Array[Dictionary]:
 		return []
 	_events = []
 	act_now(s, action, target)
+	_check_end()
+	return _events
+
+
+## Two strike in the same moment, `with` one of pairs(). It takes the action of both.
+func act_together(soldier: int, action: String, target: int, with: Dictionary) -> Array[Dictionary]:
+	if with not in pairs(soldier, action, target):
+		return []
+	_events = []
+	Together.do(self, soldiers[soldier], action, target, with)
 	_check_end()
 	return _events
 

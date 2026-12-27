@@ -142,6 +142,8 @@ And what only they can do:
 | **Engineer** makes a way | 10 | 8 | **Charge**, 2 per mission | Place it next to you. In a later turn, set it off from anywhere: 8 on that hex and next to it, 4 one hex further, friends too. Breaks walls | 0, blast 3 |
 | | | | **Open the way** | Open wire, a hedge or a locked door next to you, or cut the telephone. Ready next turn | 0 or 2 |
 
+**Together.** Two of yours can strike in the same moment, each another enemy, with *Takedown*, *Knock out*, *Knife* or *Pull in*. Both must be able to do it right now from where they stand: hidden, and with an action left. It takes the action of both. **Neither of the two sees the other fall,** also when they belong to one group. Anyone else who looks still sees it. Nobody moves first: get into place, then strike.
+
 *Later.* A **mortar** has no place in a level this small, but **smoke** may come as a grenade. Its rules are written when it is built.
 
 **Close combat is for everyone.** **Lars** asked for it. A scout is done at once, the others need two actions: two of yours in one turn, or one who stays beside him. Leave him, and he wakes, knows that you are there, and calls a turn later. Out cold he sees and hears nothing and doesn't report, so a missed report counts. A shot wakes him. A friend who sees it happen knows, and the preview says so. One who finds him lying there goes to look, as after a stone.
