@@ -214,9 +214,16 @@ func _add(text: String, does: Callable, main_one: bool = false, high: float = 76
 func _show_next() -> void:
 	var page := campaign.briefing()
 	_title(page.name, "Next, at %s" % page.place)
-	_text(page.job, 30, Paper.bold)
-	if page.held.is_empty() or page.rest.is_empty() or not Comfort.is_on("larger_text"):  # Not all of it fits then, and the mission tells it again.
+	var extra := [page.echo, page.held, page.rest].filter(func(what: Variant) -> bool: return not what.is_empty()).size()
+	var is_large := Comfort.is_on("larger_text")
+	var is_full := is_large and extra == 3
+	if is_full:  # Every line counts. The job is on the page to choose too.
+		_box.add_theme_constant_override("separation", 8)
+	else:
+		_text(page.job, 30, Paper.bold)
+	if extra < (2 if is_large else 3):  # Not all of it fits then, and the mission tells it again.
 		_text(page.text)
+	_text_echo(page.echo, 24 if is_full else 27)
 	_text_held(page.held)
 	if page.problem != "":
 		_text(page.problem + ".", 27, Paper.bold)
@@ -227,6 +234,12 @@ func _show_next() -> void:
 		_show_rest(page.rest)
 	if page.problem == "":
 		_add("Start" if page.fixed else "Choose who goes", _choose.bind(-1), true)
+
+
+## What the last mission changes in this one.
+func _text_echo(echo: Array[String], high: int = 27) -> void:
+	for text in echo:
+		_text(text, high)
 
 
 ## Who of yours is held there, so that you can plan for him.
@@ -242,7 +255,8 @@ func _show_rest(rest: Dictionary) -> void:
 	row.add_theme_constant_override("separation", 14)
 	_box.add_child(row)
 	var hurt := "\n".join(PackedStringArray(rest.who.map(func(s: Dictionary) -> String: return "%s: %d of %d" % [s.name, s.strength, s.full]))) if rest.who.size() < 4 else "They have half their strength"
-	for one: Array in [["March", hurt + "\nThey know nothing", false], ["Rest", "All are well\n%d more man missed: alarm\nReinforcements %d turn sooner" % [rest.signs_most - rest.signs, rest.early], true]]:
+	var missed := func(signs: int) -> String: return "\n%d more man missed: alarm" % (rest.signs_most - signs) if signs > 0 else "\nThey know nothing"
+	for one: Array in [["March", hurt + missed.call(rest.now), false], ["Rest", "All are well" + missed.call(rest.signs) + "\nReinforcements %d turn sooner" % rest.early, true]]:
 		var side := VBoxContainer.new()
 		side.size_flags_horizontal = SIZE_EXPAND_FILL
 		side.custom_minimum_size.x = 1  # Both as wide.
@@ -260,17 +274,25 @@ func _show_rest(rest: Dictionary) -> void:
 
 func _show_choice() -> void:
 	var page := campaign.briefing(_which)
+	var is_large := Comfort.is_on("larger_text")
+	var is_full: bool = (not page.echo.is_empty() or not page.held.is_empty()) if is_large else (not page.echo.is_empty() and not page.held.is_empty())
+	if is_full:  # Every line counts.
+		_box.add_theme_constant_override("separation", 8)
 	_title(page.name, "Another way" if _which >= 0 else "Who goes?")
 	_text(page.job, 30, Paper.bold)
+	_text_echo(page.echo, 24 if is_full else 27)
 	_text_held(page.held)
 	if page.starts.size() > 1:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		_text("Where do they start?", 26)
+		if not is_full:
+			_text("Where do they start?", 26)
 		_box.add_child(row)
 		for one: Dictionary in page.starts:
 			var b := PaperBox.paint(Button.new(), 25, one.id == from)
 			b.text = one.name
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # Both as wide, and never wider than the panel.
+			b.custom_minimum_size.x = 1
 			b.size_flags_horizontal = SIZE_EXPAND_FILL
 			b.pressed.connect(func() -> void:
 				from = one.id
@@ -279,16 +301,26 @@ func _show_choice() -> void:
 			buttons[one.name] = b
 			if one.id == from:
 				_text(one.text)
-	_text("Tap your soldiers below. %d to %d can go." % [page.least, page.most] if page.least < page.most else "Tap your soldiers below. %d can go." % page.most)
+	var is_tight := is_full and is_large  # The page before this one said that they have rested, and the cards who goes.
+	var how_many := "%d to %d can go." % [page.least, page.most] if page.least < page.most else "%d can go." % page.most
+	if not is_tight:
+		_text("Tap your soldiers below. " + how_many)
 	_push_down()
-	if page.rest.get("rests", false):
+	if page.rest.get("rests", false) and not is_tight:
 		_text("They have rested. The enemy is suspicious.", 24)
 	var why := campaign.problem(chosen, _which)
-	_text(why + "." if why != "" else "%s go." % MissionWords.list(cards.keys().filter(func(one: String) -> bool: return one in chosen)), 27, Paper.bold)
+	_text(why + "." if why != "" else "Tap below: " + how_many if is_tight else "%s go." % MissionWords.list(cards.keys().filter(func(one: String) -> bool: return one in chosen)), 27, Paper.bold)
 	var go := _add("Start", _begin, why == "")
 	go.disabled = why != ""
 	go.modulate.a = 1.0 if why == "" else 0.45
-	_add("Back", back)
+	var other := _add("Back", back)
+	if is_full:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		_box.add_child(row)
+		for b: Button in [go, other]:
+			b.reparent(row)
+			b.size_flags_horizontal = SIZE_EXPAND_FILL
 
 
 func _show_other_place() -> void:

@@ -22,20 +22,32 @@ static func is_near(m: Mission, s: Squad, from: int) -> bool:
 static func hear(m: Mission, s: Squad) -> void:
 	var about := m._enemies().filter(func(other: Squad) -> bool: return other.name == s.group.slips and other.group != s.group and not (other.spotted and other.group.observed))
 	s.group.slips = ""
-	for other: Squad in about:
+	_learn(m, about)
+	m._say({"kind": "slipped", "id": s.id, "about": about.map(func(other: Squad) -> int: return other.id), "hexes": PackedInt32Array(about.map(func(other: Squad) -> int: return other.hex))})
+
+
+## Your side knows of everyone with a role before it begins, as if you had just heard it: "told" in the data of a mission. Who could only have told of them has nothing left to say.
+static func know(m: Mission, role: String) -> void:
+	_learn(m, m._enemies().filter(func(s: Squad) -> bool: return s.group.role == role))
+	for g: Group in m.groups.values():
+		if g.slips != "" and m._enemies().all(func(s: Squad) -> bool: return s.name != g.slips or s.group == g or s.group.role == role):
+			g.slips = ""
+
+
+static func _learn(m: Mission, about: Array[Squad]) -> void:
+	for other in about:
 		other.group.observed = true
 		if not other.spotted:
 			other.told = true
 			other.last_hex = other.hex
 			other.last_facing = other.facing
 			other.last_turn = m.turn
-	m._say({"kind": "slipped", "id": s.id, "about": about.map(func(other: Squad) -> int: return other.id), "hexes": PackedInt32Array(about.map(func(other: Squad) -> int: return other.hex))})
 
 
-## Whom you only know of because you heard it: {"id", "hex", "inside"}, the house he is in or -1. Not any more once you see him, nor of the reserve once it goes looking.
+## Whom you only know of because you heard it: {"id", "hex", "inside"}, the house he is in or -1. Not any more once you see him, nor of the reserve once it goes looking. In a mission that starts suspicious it still waits.
 static func told(m: Mission) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for s in m.soldiers:
-		if s.told and not s.is_out() and (s.group.role != "reserve" or m.alarm == null or m.alarm.state == Alarm.QUIET):
+		if s.told and not s.is_out() and (s.group.role != "reserve" or m.alarm == null or m.alarm.state == Alarm.QUIET or m.alarm.waits):
 			list.append({"id": s.id, "hex": s.last_hex, "inside": m.level.house[s.last_hex]})
 	return list
