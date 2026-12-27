@@ -28,7 +28,7 @@
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [11, 14], "facing": 0, "role": "reserve"},
       {"name": "Reserve", "type": "enemy_rifleman", "hex": [13, 14], "facing": 0, "role": "reserve"}
     ], "learned": {
-      "pairs": [{"name": "Nets", "group": "bank", "hex": [23, 18], "facing": 3, "route": [[23, 18, 3], [27, 18, 3], [23, 18, 0], [23, 18, 3], [23, 18, 3], [23, 18, 0]], "looks": null},
+      "pairs": [{"name": "Jailer", "group": "bank", "hex": [23, 18], "facing": 3, "route": [[23, 18, 3], [27, 18, 3], [23, 18, 0], [23, 18, 3], [23, 18, 3], [23, 18, 0]], "looks": null},
         {"name": "Bank", "group": "bank"}],
       "old_hand": [{"name": "Jailer", "stays": true}],
       "looks": [{"name": "Landing", "looks": [4, 4, 0, 4]}]
