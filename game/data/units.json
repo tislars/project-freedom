@@ -13,7 +13,7 @@
     {"id": "pull", "type": "scout", "name": "Pull in", "text": "A takedown that drags him to your hex, also through a window."},
     {"id": "climb", "type": "rifleman", "name": "Climb", "text": "Go over a low wall, a hedge or a fence, or through a window."},
     {"id": "trap", "type": "rifleman", "name": "Tripwire", "text": "Lay a grenade next to you. It goes off under the first enemy who comes there."},
-    {"id": "smoke", "type": "rifleman", "name": "Smoke", "text": "Throw smoke instead of a grenade, up to 6 hexes. For two turns nobody sees or shoots through it."},
+    {"id": "smoke", "type": "rifleman", "name": "Smoke", "text": "Throw a grenade as smoke. For two turns nobody sees or shoots through it."},
     {"id": "cut_down", "type": "gunner", "name": "Cut down", "text": "Shoot a hole in a hedge or wire, from afar."},
     {"id": "go", "type": "gunner", "name": "Go!", "text": "Wave on a friend who has moved: he may move once more."},
     {"id": "fuse", "type": "engineer", "name": "Time fuse", "text": "Lay a charge that goes off by itself. It blows at the end of the enemy's second turn."},

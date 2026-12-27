@@ -52,7 +52,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 
 **A plan:** (the one of `"work"` also has `turns`, how many he still has to work, before holding there for one turn of the enemy)
 - `problem`: "" when it can be done, otherwise at most two words: "Too far", "No view", "Not pinned", "Not hidden", "Not near", "Has moved", "Has acted", "None left", "No target". `tip` is a sentence that says what would help: "Storm needs a pinned enemy, or to sneak up on him. Brandt can pin him."
-- Skills of veterans are actions too, only in the bar of who learnt them. The target of `knife`, `pull`, `go` and `patch` is a soldier (`targets`), of `climb`, `trap`, `cut_down` and `fuse` a hex (`places`). `Skills.of_type(type)` gives the two to choose from: `id, name, text`. The preview of `climb` has the `eyes`, `watchers`, `threats` and `hidden` of the hex he ends up on.
+- Skills of veterans are actions too, only in the bar of who learnt them. The target of `knife`, `pull`, `go` and `patch` is a soldier (`targets`), of `climb`, `trap`, `smoke`, `cut_down` and `fuse` a hex (`places`). `Skills.of_type(type)` gives those to choose from: `id, name, text`. The preview of `smoke` has `saves`: ids of yours whom nobody you know can shoot at any more, and its `threats` and `hidden` are as with the smoke. `red(id, hex)` gives the red as it would be with smoke on that hex. `smokes` are the clouds that hang there: `hex, hexes, till` (the turn at whose end it is gone). The preview of `climb` has the `eyes`, `watchers`, `threats` and `hidden` of the hex he ends up on.
 - `chance`: 100 is certain. `why`: the one reason to show, "behind a low wall", "pinned, from the side", "hidden".
 - `lies`: only for `pull`, the hex where the body will lie.
 - `telephone`: 1, only when it breaks their telephone.
@@ -82,6 +82,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `together` | `ids`, `targets`, two of each. Two blows follow, one after the other, each with what comes of it: show them at the same time. Who saw it gets his `mark` after both |
 | `cold`, `woke` | `id`, `at`. He is out cold, and awake again |
 | `grenade` | `id`, `from`, `at` (hex), `facing`, `left` |
+| `smoke` | `id`, `from`, `at` (hex), `facing`, `left` |
+| `smoke_lifts` | `at` (hex) |
 | `stone` | `id`, `from`, `at`, `facing`, `knock` (1: on a hex next to him, and nothing flies) |
 | `charge` | `id`, `from`, `at`, `facing`, `left`. It lies there, see `m.charges` (`hex`, `turn`) |
 | `blast` | `id` who set it off, `at`, `hexes` where it goes off, `job` 1 for the big one. What it does follows |

@@ -144,7 +144,7 @@ And what only they can do:
 
 **Together.** Two of yours can strike in the same moment, each another enemy, with *Takedown*, *Knock out*, *Knife* or *Pull in*. Both must be able to do it right now from where they stand: hidden, and with an action left. It takes the action of both. **Neither of the two sees the other fall,** also when they belong to one group. Anyone else who looks still sees it. Nobody moves first: get into place, then strike.
 
-*Later.* A **mortar** has no place in a level this small, but **smoke** may come as a grenade. Its rules are written when it is built.
+*Later.* A **mortar** has no place in a level this small. **Smoke** is a skill of the rifleman, see section 9.
 
 **Close combat is for everyone.** **Lars** asked for it. A scout is done at once, the others need two actions: two of yours in one turn, or one who stays beside him. Leave him, and he wakes, knows that you are there, and calls a turn later. Out cold he sees and hears nothing and doesn't report, so a missed report counts. A shot wakes him. A friend who sees it happen knows, and the preview says so. One who finds him lying there goes to look, as after a stone.
 
@@ -412,7 +412,7 @@ Won: you choose between the two ways. Failed: you take the lower one. Ten missio
   | Touched nobody | no attack at all | A guard who always looked away also looks behind him, part of the time |
 
   The habit that reached its number the most times over counts. When two are equal, it is the first in this table. Below all of them, but with an attack, there is no habit. The big charge of the job doesn't count, and who was out cold already is no second man. There are never more men than before, and there is always a quiet way left. Halden comes too early for it. When your result makes the reinforcements come later, they never also come sooner: the opening counts.
-- **Veterans.** After it came home from two missions, won or failed, a unit chooses one of two skills, for good. A skill is something new to do, never a better chance. Kills count for nothing.
+- **Veterans.** After it came home from two missions, won or failed, a unit chooses one skill of its type, for good. The rifleman has three to choose from, the others two. A skill is something new to do, never a better chance. Kills count for nothing.
 
 | Type | Skill | Rule | Noise |
 | --- | --- | --- | --- |
@@ -420,10 +420,17 @@ Won: you choose between the two ways. Failed: you take the lower one. Ten missio
 | | **Pull in** | A takedown that drags him to your hex, also through a window. So the body lies with you, and not where he stood | 0 |
 | **Rifleman** | **Climb** | One hex over a low wall, sandbags, a hedge or a fence, or through a window. Not when pinned | 1 |
 | | **Tripwire** | Lay one of your grenades next to you. It goes off under the first enemy who comes there: 3 to everyone on that hex and next to it, friends too, and he stops | 0, then 3 |
+| | **Smoke** | Throw one of your grenades as smoke, up to 6 hexes. It hurts nobody and doesn't give you away. See below | 2, where it lands |
 | **Machine gunner** | **Cut down** | Shoot a hole in the hedge or wire right in front of a hex in range and in view. Gives you away, as an attack does | 3 |
 | | **Go!** | A friend in view, up to 6 hexes away, who has moved but not acted may move once more, as far and as quiet as the first time | 0 |
 | **Engineer** | **Time fuse** | Lay one of your charges next to you. It goes off by itself at the end of the enemy's next turn but one, and nobody can hurry or stop it | 0, then 3 |
 | | **Patch up**, 2 per mission | A friend next to you who still stands gets 3 strength back, never above full | 0 |
+
+**Smoke** is a wall for sight, for both sides, on a hex and the six around it. It doesn't go through the wall of a house.
+- Nobody sees or shoots into it, out of it or through it, except at who is right next to him. That goes for a watcher, a fire lane and a tank too.
+- Sounds, stones, grenades and blasts go through it. They hear where it lands, so guards come to look.
+- It hangs there for the rest of your turn, the enemy's turn, and both turns after that. Then it lifts, and they look before your turn begins: who still stands there in view is found, but nobody shoots at him before you can act. The preview warns for that in the last turn.
+- The preview says who of yours nobody you know can shoot at any more, and shows the red as it would be.
 
 - **Replacements.** Command can send six green units in the whole campaign. They fight as well as anyone, but have no skill and no history. You choose their type. They only come in the place of someone who is lost, so until there are six again.
 - **It ends badly** only with fewer than three units, also counting the replacements that are left.
@@ -480,4 +487,4 @@ All of this left with the old game in v0.9.0.
 
 **Not coming back without a new decision:** building bases, production, research, card decks, online play, faked reports, disguises, rewards for playing unseen.
 
-*Weather and smoke* return when missions need them. Night is back, with its own rules (section 7).
+*Weather* returns when missions need it. Night is back, with its own rules (section 7).

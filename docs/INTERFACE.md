@@ -128,6 +128,7 @@ The result is already known and saved. The picture tells it: **aim, shot, hit, m
 - **A silent takedown is the opposite:** close, one thud, and only wind. No ring. The silence is the reward.
 - **Two together** are one beat: both blows at the same time, and then the silence.
 - **A miss is honest.** The tag comes back for a second with the chance it had.
+- **Smoke** is drawn as a cloud in pen and wash that hangs still, with a sign that says how many turns it stays. In its last turn it is thinner. Yours who stand in it can still be seen. The preview draws the red as it would be with the smoke, and the bar says who of yours nobody you know can shoot at then.
 - **A grenade leaves soot** on the ground, a small star in pen, until you close the mission. A charge leaves a crater, larger and darker, and that one is saved.
 - **The drum is for bad news:** a call, the alarm, someone out. A hit is a thud.
 - **Who walks has footsteps, who sneaks has none.** One row of steps, also when many walk. Never for an enemy who isn't on the map.
