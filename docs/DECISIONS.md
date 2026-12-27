@@ -1447,7 +1447,6 @@ A second player, who hadn't built it, played Ostrel, Sorrel, Corvane, Wendrel an
 
 **Consequences:** a body is never hidden for good any more. An old save with *Hide body* has *Pull in* instead. The saved mission is version 6, so one that was halfway begins again from its briefing. The simple commander uses no skills, so its numbers stay. In 53 written ways with a takedown, *Pull in* instead of each one gave the same result in 51. In two it was worse: at Ostrel the body then lies where a patrol passes, and at Brannock one more man noticed something. So where he will lie still matters. The way `wendrel_b_pull` is made for it: the man in the garden sees the clerk's place through the kitchen door, but not the corner beside it. With a takedown on the same turn he finds the body in the next, and the alarm sounds.
 
-
 ## ADR-084: What he lets slip
 
 **Status:** Proposed
@@ -1733,3 +1732,32 @@ None of these goes after him on purpose. With the same man but the reserve alway
 - Whether anyone notices him, and goes for him. **Drop it if** Lars always takes him, or never.
 
 **Consequences:** Brannock's first set became half a man easier for who only fights, and it is the last mission. If that is too easy, give him a rifle's range or one man more. An officer by night needs a second sheet. Saves can still be read: a group has one field more, `sent`. But a mission that was going on keeps the men it began with.
+## ADR-094: Another six
+
+**Status:** Proposed
+
+**Context:** a second campaign had the same people, so the same plans. The idea comes from the squads of Into the Breach.
+
+**Decision:**
+- Once a campaign has ended, a new one begins with a page: six from twelve. The first campaign never shows it. The mark is an empty file beside the save, because `erase()` takes the save. A campaign that ended before there was a mark counts too.
+- Each new one has one gift and one price. Both change what you can do, never a chance, strength or damage (pillar 5, and the rule for skills).
+- They are data: actions left out, and other numbers for an action. Only three gifts needed a rule of their own: hearing, sneaking further, and suppressing after a sneak.
+- In the code it is a *quirk*, because a habit is what the enemy learns (ADR-089).
+- Tove hears as everyone hears a tank: whom she hears is known, with the way he looks. A preview doesn't tell whom she would hear.
+- Joss can't storm. *No grenades* was the first idea, but then a veteran could not learn the tripwire.
+- `campaign.json` says of the mill which types go, not who. With the usual six they are the same three.
+
+**Measured,** 10 whole campaigns each, the same seeds, the simple commander, no skills:
+
+| | Won, usual six | Won, new six | Men lost, usual | Men lost, new |
+| --- | --- | --- | --- | --- |
+| Mixed | 70% | 70% | 7.4 | 5.4 |
+| Open | 50% | 40% | 9.7 | 9.4 |
+
+Ten are too few to tell them apart. Nothing broke, and that is all it says.
+
+**Not tested:** the gifts themselves. The commander opens no doors, lays no charges of his own and doesn't use what Tove hears, and the written ways were made for the usual six. Teams that mix old and new were not measured. Not played on a tablet.
+
+**Drop it if** Lars always picks the same six.
+
+**Consequences:** a soldier saves his `quirk`. Older saves go on without. An action of one of yours has to be asked of the soldier, not of his type.

@@ -7,6 +7,7 @@ const VERSION := 1  ## One more when a saved campaign can no longer be read as i
 const PATH := "user://campaign.json"
 const NEW := ".new"
 const OLD := ".old"
+const ENDED := ".ended"  ## A file beside it, empty, that stays when the campaign goes: one has ended, won or lost.
 
 
 ## Two lines: what it is, with a sum over the second, and the campaign.
@@ -27,7 +28,23 @@ static func write(c: Campaign, path: String = PATH) -> bool:
 		return false
 	if FileAccess.file_exists(path) and DirAccess.rename_absolute(path, path + OLD) != OK:
 		return false
+	if c.over != "":
+		_mark(path)
 	return DirAccess.rename_absolute(path + NEW, path) == OK
+
+
+## Whether a campaign was ever played to its end on this device. Then a new one can begin with other people.
+static func has_ended(path: String = PATH, on_road: Dictionary = Campaign.story) -> bool:
+	if FileAccess.file_exists(path + ENDED):
+		return true
+	var c := read(path, on_road)  # It ended before there was a mark.
+	return c != null and c.over != ""
+
+
+static func _mark(path: String) -> void:
+	var file := FileAccess.open(path + ENDED, FileAccess.WRITE)
+	if file:
+		file.close()
 
 
 ## The campaign as it was saved last, or null when there is none that can be read, see why().
@@ -56,7 +73,12 @@ static func why(path: String = PATH, on_road: Dictionary = Campaign.story) -> St
 	return worst
 
 
-static func erase(path: String = PATH) -> void:
+## The campaign goes. That one has ended is remembered, unless `also_ended`, for tests.
+static func erase(path: String = PATH, also_ended: bool = false) -> void:
+	if also_ended:
+		DirAccess.remove_absolute(path + ENDED)
+	elif has_ended(path):
+		_mark(path)
 	for end: String in ["", NEW, OLD]:
 		if FileAccess.file_exists(path + end):
 			DirAccess.remove_absolute(path + end)

@@ -29,6 +29,7 @@ static func plan_open(m: Mission, s: Squad, plan: Dictionary, target: int, from:
 		return Plans._no(plan, 1, "Nothing there", tip_open(s))
 	if m.opening.any(func(o: Dictionary) -> bool: return o.hexes == [from, target] or o.hexes == [target, from]):
 		return Plans._no(plan, 1, "Nearly done", "It is ready next turn.")
+	plan.turns = s.number("open", "turns")
 	return _sure(plan)
 
 
@@ -132,11 +133,13 @@ static func place_charge(m: Mission, s: Squad, target: int) -> void:
 	m._say({"kind": "charge", "id": s.id, "from": s.hex, "at": target, "facing": s.facing, "left": s.uses.charge})
 
 
-## Opens it for the start of your next turn.
+## Opens it for the start of your next turn, or at once for who is quick.
 static func start_opening(m: Mission, s: Squad, target: int) -> void:
 	m._aim(s, target)
-	m.opening.append({"hexes": [s.hex, target], "turn": m.turn + SquadType.number("open", "turns")})
-	m._say({"kind": "open", "id": s.id, "from": s.hex, "at": target, "facing": s.facing, "what": "telephone" if target == m.level.telephone else m.level.between(s.hex, target)[0].kind})
+	m.opening.append({"hexes": [s.hex, target], "turn": m.turn + s.number("open", "turns")})
+	m._say({"kind": "open", "id": s.id, "from": s.hex, "at": target, "facing": s.facing, "what": "telephone" if target == m.level.telephone else m.level.between(s.hex, target)[0].kind, "now": 1 if s.number("open", "turns") == 0 else 0})
+	if s.number("open", "turns") == 0:
+		finish_openings(m)
 
 
 static func finish_openings(m: Mission) -> void:
