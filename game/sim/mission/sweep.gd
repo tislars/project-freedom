@@ -116,19 +116,24 @@ static func _is_crowded(m: Mission, hex: int, others: PackedInt32Array) -> bool:
 	return Array(others).any(func(at: int) -> bool: return m.level.distance(at, hex) < int(Alarm.numbers.apart))
 
 
-## He looks all round from where he stands, and finds who is right next to him, in cover or not.
+## He looks all round from where he stands, and what he saw is done.
 static func _look(m: Mission, s: Squad) -> void:
-	for other in m.soldiers:
-		if other.side == Squad.OURS and not other.is_out() and m.level.distance(s.hex, other.hex) == 1 and m.sees(s.hex, other.hex, true):
-			Notice.expose(m, other)
-			Notice.know(m, s.group, other.hex, other)
+	find_beside(m, s)
 	m.look_about(s)
 	var found := _found_from(m, s.hex)
 	m.alarm.unsearched = PackedInt32Array(Array(m.alarm.unsearched).filter(func(hex: int) -> bool: return hex not in found))
 
 
+## Who is right next to him doesn't stay hidden, in cover or not.
+static func find_beside(m: Mission, s: Squad) -> void:
+	for other in m.soldiers:
+		if other.side == Squad.OURS and not other.is_out() and m.level.distance(s.hex, other.hex) == 1 and m.sees(s.hex, other.hex, true):
+			Notice.expose(m, other)
+			Notice.know(m, s.group, other.hex, other)
+
+
 ## Whether he would find someone who lies still on a hex.
-static func _finds(m: Mission, at: int, hex: int) -> bool:
+static func finds(m: Mission, at: int, hex: int) -> bool:
 	var far := m.level.distance(at, hex)
 	return far == 0 or (far <= Senses.sight(m, hex) and m.sees(at, hex, true) and (far == 1 or m.level.cover(hex, at).cover == ""))
 
@@ -136,7 +141,7 @@ static func _finds(m: Mission, at: int, hex: int) -> bool:
 ## The first unsearched hex on which he would, or -1.
 static func _first_from(m: Mission, at: int) -> int:
 	for hex in m.alarm.unsearched:
-		if _finds(m, at, hex):
+		if finds(m, at, hex):
 			return hex
 	return -1
 
@@ -150,7 +155,7 @@ static func _found_from(m: Mission, at: int, house: int = -1) -> PackedInt32Arra
 		it._seen_from = {}
 	var key := Vector2i(at, house)
 	if not it._seen_from.has(key):
-		it._seen_from[key] = PackedInt32Array(Array(it.unsearched).filter(func(hex: int) -> bool: return (house < 0 or m.level.house[hex] == house) and _finds(m, at, hex)))
+		it._seen_from[key] = PackedInt32Array(Array(it.unsearched).filter(func(hex: int) -> bool: return (house < 0 or m.level.house[hex] == house) and finds(m, at, hex)))
 	return it._seen_from[key]
 
 

@@ -225,12 +225,17 @@ Noise counts from the hex where the unit stands after its action, or where the s
 ### ? and !
 
 - **?** *Something is there.* From light red, from moving in cover in dark red, or from noise 1 or 2. The group turns to it at once, walks there in its own turn, looks around, and goes back. The second time it notices something, in a later round, it becomes a **!**.
+- **He keeps looking when he saw something.** If he finds nobody there, he searches 2 turns longer. In each he goes to the nearest place where someone could hide and that he hasn't looked at yet: crops, bushes or a house, within 6 hexes of where he saw it, and as far as he gets in one turn. There he looks all round, and who is right next to him is found, in cover or not. Then he goes back.
+  - He only knows the place, never where you are. When there is nowhere to hide near by, he goes back at once.
+  - Not after a noise or a body: then he looks once. Old hands and tanks don't search, and the reserve doesn't when it is sent to look.
+  - **A stone or a knock ends the search**, and doesn't make him know. He goes there, looks once and goes back. Anything else he notices is the second time: a **!**.
+  - His ghost shows where he looks next, and the preview warns when he would find him there. Who finds you that way shoots a turn later.
 - **!** *He knows.* From seeing you, from noise 3, from being attacked, or from seeing a friend fall. **He calls at the start of the enemy's turn.** Until then you can still take him out.
 - **A stone also turns who has a !**, unless he has one of yours in view. He has something better to look at then. It never calms him: he keeps the !.
 - **An old hand never leaves his post.** He wears a long coat and a wide hat, so you know him before you tap him. He hears, sees and calls like anyone. But at a ? he only turns, and in his own turn he looks back to where he was. The second time he knows. Also in the alarm and under fire he takes no step, so what lures the others doesn't work on him. At most two in a mission.
 - A group that finds you in its own turn doesn't shoot until its next one. During the alarm that grace is gone.
 - Groups don't know what another one noticed until somebody calls.
-- A group reacts when your action is over, not halfway a move. A **?** walks there at full speed, looks all round, and goes back the turn after. A guard goes no further than 15 hexes from its post.
+- A group reacts when your action is over, not halfway a move. A **?** walks there at full speed, looks all round, and goes back the turn after, unless he saw something. A guard goes no further than 15 hexes from its post.
 - Who hears an attack and has the attacker in view knows who it was. The others only know where it was. A group forgets you when you are hidden again.
 
 ### Missing men

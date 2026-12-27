@@ -1523,3 +1523,30 @@ Less damage at 16 hexes hardly helped (68% and 51%). A full, fresh team now has 
 **Measured** on a computer: 0 pictures in 3 seconds on the home page, the briefing, a waiting mission and a chosen soldier. The tour checks it. The scripts still run 30 times a second.
 
 **Consequences:** whatever changes on the screen must tell Godot so, or it stays frozen until the next change. Code that waits for a drawn picture on a still screen waits for ever, so the tour turns the mode off for its pictures.
+
+## ADR-087: He keeps looking
+
+**Status:** Proposed
+
+**Context:** Lars played, and sneaking felt safe: you can mostly walk away before they get close. A guard with a **?** walked to the hex where he noticed something, looked round once and gave up the turn after. So being noticed cost nothing but a pause.
+
+**Decision:**
+- Who *saw* something and finds nobody searches 2 turns longer, in the nearest crops, bushes or house within 6 hexes that he can reach that turn. 6 is as far as a scout sneaks in a turn. The numbers are in `units.json`, `senses.search`.
+- A place is done once he stood where he would have found someone lying still there. So he doesn't look at the same corn twice, and two men of one group divide it.
+- What he does depends on the level, the place and his friends, never on yours (ADR-006). A test plays the same turns with someone hidden in four places.
+- Not after a noise. Otherwise one stone would keep a guard away for three turns, and sneaking would become easier.
+- A stone during the search draws him away and ends it. Before, a stone in a later round made him know. This is the one exception, so that luring stays a way out. It works once: his next notice is a **!**. While he is still on his way to the place, a stone makes him know as before.
+- `Guards.next_step` is the one source of what he does and of his ghost. `Search` holds the rule. The preview warns when the ghost looks round next to where he would hide, or comes to that very hex.
+
+**Measured:** the written ways and the simple commander say nothing about this. No written way ever makes a guard search, so none had to be played again. Halden, both sets, and Wendrel, 10 games for quiet, ambush and open, are the same before and after to the last number.
+
+So a script put one soldier near a place where a guard had just seen something, on all ten missions and both sets, and let him lie there for 6 turns, doing nothing. He had not been where he was seen, but in the nearest crops or house, or as far as he could get in 9 steps, out of their sight:
+
+| A guard knows (**!**) within 6 turns | Before | After |
+| --- | --- | --- |
+| In the nearest place to hide (308 cases) | 59% | 98% |
+| Up to 9 steps away, hidden (336 cases) | 56% | 63% |
+
+With 4 hexes instead of 6 that is 92 and 61%, with 8 it is 97 and 63%.
+
+**Consequences:** the nearest corn is no longer safe if you stay in it. Getting further away is hardly more dangerous than it was. Whether that is a chase or only waiting longer, nobody has played yet. If it is only waiting, try the other idea: he fetches a friend. The script's soldier did nothing, so it doesn't tell how often a player gets away. A man you don't see can still find you without a warning.

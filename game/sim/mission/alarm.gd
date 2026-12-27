@@ -182,6 +182,7 @@ func _search(m: Mission, place: int) -> void:
 					break
 		goals.append(goal)
 		s.group.place = goal
+		s.group.saw = false
 		s.errand = "go"
 		if s.group.mark == "":
 			s.group.mark = "?"
