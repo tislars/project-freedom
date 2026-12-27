@@ -3,6 +3,8 @@ extends RefCounted
 ## Plays your side by itself, for trials and tests. Simple on purpose: one soldier after the other, looking one action ahead, with only what your side knows.
 ## It doesn't plan for two, so a person may do better.
 
+static var fetches: bool = false  ## Whether he also goes for what lies off his way (Finds). The others go on with the job.
+
 const LIES := 3  ## How far who lies still goes from his place, in hexes.
 
 
@@ -116,6 +118,8 @@ static func _rescue(m: Mission, s: Squad, events: Array[Dictionary]) -> bool:
 ## Where he should go for the job: the nearest hex of the place, or a way out. -1 when there is nothing to go to.
 static func _goal(m: Mission, s: Squad) -> int:
 	var job := m.objective()
+	if _fetches(m, s):
+		return Finds.hex(m)
 	var hexes: PackedInt32Array = job.hexes
 	if job.state == "failed" or (job.state == "done" and job.get_out == 1) or job.get("ready", 0) == 1:
 		hexes = job.exits
@@ -128,6 +132,14 @@ static func _goal(m: Mission, s: Squad) -> int:
 		if m.level.can_stand(hex) and (goal < 0 or m.level.distance(s.hex, hex) < m.level.distance(s.hex, goal)):
 			goal = hex
 	return goal
+
+
+## The nearest of yours goes for it, and only he.
+static func _fetches(m: Mission, s: Squad) -> bool:
+	if not fetches or Finds.state(m) != Finds.THERE:
+		return false
+	var at := Finds.hex(m)
+	return m.soldiers.all(func(o: Squad) -> bool: return o.side != Squad.OURS or o.is_out() or o == s or [m.level.distance(o.hex, at), o.id] > [m.level.distance(s.hex, at), s.id])
 
 
 ## Where to look for who is left: where one was seen last, or else somewhere else every four turns.
@@ -165,6 +177,9 @@ static func _get_clear(m: Mission, s: Squad, events: Array[Dictionary]) -> bool:
 
 ## Does what the job asks when he can do it now.
 static func _do_job(m: Mission, s: Squad, events: Array[Dictionary]) -> bool:
+	if _fetches(m, s) and m.reach(s.id).has(Finds.hex(m)):
+		events.append_array(m.move(s.id, Finds.hex(m)))
+		return s.hex == Finds.hex(m)
 	var job := m.objective()
 	var home := m.way_home(s.id)
 	if home == "slip" or (home == "friend" and m.is_hidden(s.id)):

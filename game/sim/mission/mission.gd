@@ -19,6 +19,7 @@ var groups: Dictionary = {}  ## Of the enemy: name -> Group
 var win: Dictionary = {}  ## What has to be done, from its data, see Job. Empty: nothing, and it never ends.
 var job := Job.new()  ## How far that is.
 var stray: Array = []  ## Who can join you on the way, from its data: {"name", "type", "hex", "facing"}. See Job. With "held" the enemy has him, see Setup.hold().
+var find: Dictionary = {}  ## What lies off your way, from its data: {"kind", "hex", "where"}, and "by", who took it. See Finds.
 var left: PackedInt32Array = []  ## Yours who were down but alive when the others got away, who went down last first.
 var exits: PackedStringArray = []  ## The edges where yours can leave. Empty: all of the level.
 var is_open: bool = false  ## Everyone knows everyone from the start: "open" in its data. Nobody can hide.
@@ -65,12 +66,16 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 	m.setup = whole(data.get("setup", {}))
 	m.win = whole(data.get("win", {}))
 	m.stray = whole(data.get("stray", []))
+	m.find = whole(data.get("find", {}))
 	m.is_open = data.get("open", false)
 	m.exits = PackedStringArray(data.get("exits", []))
 	for d: Dictionary in data.soldiers:
 		var s := m.add(Squad.OURS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.name)
 		s.strength = int(d.get("strength", s.type.strength))
 		s.learn(d.get("skill", ""))
+		for action: String in d.get("more", {}):
+			if s.uses.has(action):
+				s.uses[action] += int(d.more[action])
 	for d: Dictionary in data.enemies:
 		var s := m.add(Squad.THEIRS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.get("name", ""), d.get("group", ""))
 		for stop: Array in d.get("route", []):
@@ -186,6 +191,11 @@ func _who_waits(d: Dictionary) -> Dictionary:
 	if d.has("held"):
 		who.held = 1
 	return who
+
+
+## What lies off your way: {"kind", "name", "hex", "state" ("there", "carried", "home" or "lost"), "by", who has it or -1}. Empty when the mission has none.
+func loose_end() -> Dictionary:
+	return {"kind": find.kind, "name": Finds.all[find.kind].name, "hex": Finds.hex(self), "state": Finds.state(self), "by": int(find.get("by", -1))} if not find.is_empty() else {}
 
 
 ## What became of each of yours: {"id", "fate"}, "home", "wounded" (home, but was down), "lost", or "" for who is still in it.
@@ -526,7 +536,7 @@ func give_up() -> Array[Dictionary]:
 
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
-	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(),
+	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "find": find.duplicate(true), "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(),
 			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
@@ -541,6 +551,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.level_id = d.level
 	m.win = whole(d.win)
 	m.stray = whole(d.get("stray", []))
+	m.find = whole(d.get("find", {}))  # Older saves have none, and get none halfway.
 	m.left = PackedInt32Array(d.get("left", []))  # Older saves have none.
 	m.job = Job.from_dict(d.job)
 	m.exits = PackedStringArray(d.exits)
@@ -789,6 +800,7 @@ func _end_side() -> void:
 func _check_end() -> void:
 	if over == "":
 		job.find_out(self)
+		Finds.take(self)
 		over = job.check(self)
 		if over != "":
 			_finish()

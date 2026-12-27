@@ -12,6 +12,7 @@
     {"name": "Brandt", "type": "gunner"},
     {"name": "Marek", "type": "engineer"}
   ],
+  "find": {"kind": "grenades", "hex": [10, 13], "where": "in the ferry house"},
   "starts": [
     {"id": "east", "name": "The reeds in the east", "text": "Three of you along the river, two by the tree above the road, to the back of the boathouse.", "hexes": [[35, 18, 3], [38, 18, 3], [39, 14, 3], [39, 12, 3], [36, 18, 3]]},
     {"id": "west", "name": "The bushes in the west", "text": "Past the ferry house, where they sleep, and over the road.", "hexes": [[3, 13, 0], [2, 13, 0], [2, 14, 0], [3, 15, 0], [1, 14, 0]]}

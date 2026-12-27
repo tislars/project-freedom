@@ -77,6 +77,9 @@ static func _tell(one: Dictionary) -> Array[Dictionary]:
 		list.append({"say": "alarm" if why == "" else "alarm_" + why, "who": [by_what.alarm[0].who] if by_what.alarm[0].who != "" else []})
 	if one.won:
 		list.append({"say": "job", "who": job[0].who if not job.is_empty() else []})
+	for n: Dictionary in by_what.get("took", []):
+		if n.who not in gone:
+			list.append({"say": "took_" + n.find, "who": [n.who]})
 	if kept.get("whole", false) and kept.unseen:
 		list.append({"say": "unseen"})
 	var hurt := _with_fate(one, "wounded").filter(func(name: String) -> bool: return not by_what.get("down", []).any(func(n: Dictionary) -> bool: return n.who == name))

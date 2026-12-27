@@ -7,7 +7,7 @@ const ATTACKS: Array[String] = ["shot", "suppress", "storm", "grenade", "lane_fi
 const NEAR := 2  ## So many hexes from a house is still beside it.
 
 ## In the order in which they happened: {"what", "who"} and what belongs to it.
-## "down", "lost": "hex", "where". "rescued": "by". "joined", "found" (he had been missing). "job": who did it, a list. "alarm": "why", "seen", "attack", "blast", "missed", "phone" or "" when you can't know. "home": "how", "turn". "broke_off".
+## "down", "lost": "hex", "where". "rescued": "by". "joined", "found" (he had been missing). "took": "find", see Finds. "job": who did it, a list. "alarm": "why", "seen", "attack", "blast", "missed", "phone" or "" when you can't know. "home": "how", "turn". "broke_off".
 var notes: Array[Dictionary] = []
 var ways: Dictionary = {}  ## Id of yours -> {"name", "hexes"}: where he began, and stood after each turn. Without the turns in which he stayed.
 var size: Array = [0, 0]  ## Columns and rows of the level, to know later whether the hexes still mean the same.
@@ -43,6 +43,8 @@ func note(m: Mission, e: Dictionary) -> void:
 			_stand(m, s)
 			if not m.win.get("soldiers", []).any(func(d: Dictionary) -> bool: return d.name == s.name):  # They are the job.
 				notes.append({"what": "found" if s.fallen else "joined", "who": s.name})
+		"took":
+			notes.append({"what": "took", "who": s.name, "find": e.find})
 		"home":
 			_stand(m, s)
 			notes.append({"what": "home", "who": s.name, "how": e.how, "turn": m.turn})

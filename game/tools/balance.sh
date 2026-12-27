@@ -5,6 +5,7 @@
 # WAYS="quiet fight": quiet, ambush, open, wait, fight for the commander alone, camp to lie in wait until found, or lie to go on lying there. For a campaign also mixed.
 # RESTED=1 starts every mission as after a rest, HURT=2 with two of yours at half strength. In a campaign REST=2 rests when two or more are wounded.
 # HABIT=pairs starts every mission as after that habit: pairs, old_hand, sooner or looks.
+# FIND=1 has the commander fetch what lies off his way first, on the maps that have something: halden, orrin and wendrel.
 # TUNE="senses.noise.2=6" tries other numbers of units.json, only for this run.
 # The games are kept in out/balance/, or in OUT. "balance.sh sum FILE..." adds up files, also of several shards.
 cd "$(dirname "$0")/.." || exit 1
