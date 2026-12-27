@@ -24,7 +24,7 @@ static func some_mission(i: int) -> Mission:
 			"win": [{"kind": "blow_up", "place": place}, {"kind": "take", "place": place, "get_out": true}, {"kind": "free", "place": place, "soldiers": [{"name": "Lena", "type": "rifleman", "hex": spot.call()}]},
 					{"kind": "break_out", "edge": level.edges.keys()[0], "count": 2}, {"kind": "all_out"}][i % 5]}
 	for name: String in TEAM:
-		data.soldiers.append({"name": name, "type": TEAM[name], "hex": spot.call(), "facing": 0, "skill": Skills.of_type(TEAM[name])[i / 2 % 2].id})
+		data.soldiers.append({"name": name, "type": TEAM[name], "hex": spot.call(), "facing": 0, "skill": Skills.of_type(TEAM[name])[i / 2 % Skills.of_type(TEAM[name]).size()].id})
 	for e in 6:
 		var it := {"type": "enemy_gunner" if e == 0 else "enemy_rifleman", "hex": spot.call(), "facing": facing.call()}
 		if e in [1, 2]:

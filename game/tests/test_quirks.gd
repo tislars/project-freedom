@@ -29,7 +29,7 @@ func test_the_data_is_whole() -> void:
 		var d := Quirks.of(id)
 		yes(SquadType.all.has(d.type) and d.text.length() < 80 and d.text.count(".") == 2, id + ": a gift and a price, in two short sentences")
 		for action: String in d.get("without", []) + d.get("numbers", {}).keys():
-			yes(action in SquadType.all[d.type].actions, "%s: %s is of his type" % [id, action])
+			yes(action in SquadType.all[d.type].actions or Skills.of_type(d.type).any(func(one: Dictionary) -> bool: return one.id == action), "%s: %s is of his type" % [id, action])
 			for what: String in d.get("numbers", {}).get(action, {}):
 				yes(types[action].has(what), "%s: %s has a number %s" % [id, action, what])
 		for key: String in d:

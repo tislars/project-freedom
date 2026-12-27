@@ -416,7 +416,9 @@ func _show_soldier() -> void:
 	_title(s.name, SquadType.all[s.type].name)
 	var has_chest: bool = s.treated or s.name in campaign.can_treat()
 	var is_full: bool = (s.wounded or has_chest) and not s.learns.is_empty() and Comfort.is_on("larger_text")  # Every line counts.
-	if not is_full:
+	if is_full:
+		_box.add_theme_constant_override("separation", 8)
+	else:
 		_text("Came home from %d mission%s." % [s.missions, "" if s.missions == 1 else "s"] if s.missions > 0 else "Has not been on a mission yet.")
 	if s.about != "":
 		_text(s.about)
@@ -437,8 +439,10 @@ func _show_soldier() -> void:
 		_text("A veteran. Choose one skill, for good.", 27, Paper.bold)
 		for one: Dictionary in s.learns:
 			_add(one.name, _pick.bind(one.id), one.id == _picked, Paper.TOUCH)
-			if not is_full or one.id == _picked:
+			if s.learns.size() < 3 and not is_full or one.id == _picked:  # There is no room for the words of three.
 				_text(one.text, 24)
+		if s.learns.size() > 2 and _picked == "":
+			_text("Tap one to read what it does.", 24)
 	_push_down()
 	for one: Dictionary in s.learns:
 		if one.id == _picked:

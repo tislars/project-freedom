@@ -32,7 +32,7 @@ if c.mission.over != "": var page := c.close()   # then write again
 | `missing` | Who was left behind alive: a soldier with `name, type, mission`. Empty when nobody is. He is not in `roster()` or `lost`. `taken` counts how many there have been |
 | `echo` | What the last mission does to the one that comes next: `from, won, habit`. For the rules: show `briefing().echo`. Empty before the first, and in older saves |
 | `problem(names, which = -1)` | Why these can't go, to show beside *Start*: "At least 3", "One scout at most". "" when they can |
-| `roster(which = -1)` | Each soldier: `name, type, strength` he starts with, `full, wounded, treated` (the medical chest is for him), `missions, skill, about` (his gift and price, or ""), `learns`: the two skills he can choose from now (`id, name, text`), empty when he can't |
+| `roster(which = -1)` | Each soldier: `name, type, strength` he starts with, `full, wounded, treated` (the medical chest is for him), `missions, skill, about` (his gift and price, or ""), `learns`: the skills he can choose from now (`id, name, text`), empty when he can't |
 | `can_treat()` | The names of who can have the medical chest: the wounded, while you have one and don't rest. `treats` is who gets it, or "" |
 | `finds` | What was brought home and not used yet: "chest", "grenades" |
 | `can_call()` | The types command can send now, empty when none. `replacements` is how many are left |

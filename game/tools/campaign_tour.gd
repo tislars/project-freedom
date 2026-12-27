@@ -189,6 +189,12 @@ func _chest_fits(name_: String) -> void:
 		await press("Knife")
 		_page_is_whole("%s: a veteran who is wounded" % name_)
 		await hand.picture("%s-%s-him" % [name_, id])
+		await press("Back")
+		await f.press((start._screen as CampaignScreen).cards["Vale"])
+		_page_is_whole("%s: a rifleman, with three skills to choose from" % name_)
+		await press("Smoke")
+		_page_is_whole("%s: and with one chosen" % name_)
+		await hand.picture("%s-%s-rifleman" % [name_, id])
 
 
 func _open(c: Campaign) -> void:
@@ -673,6 +679,17 @@ func _skill_and_call() -> void:
 	await press("Corin learns this")
 	check(CampaignSave.read().roster()[0].skill == "knife", "the second gives it, for good")
 	await press("Back")
+	Comfort.turn("larger_text", true)
+	it.refresh()
+	await f.press(it.cards["Harker"])
+	await hand.picture("skill-three-none")
+	await press("Smoke")
+	var learn: Button = start.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Harker learns this" and b.is_visible_in_tree()).back()
+	check(learn.get_global_rect().end.y + 90 < (it._bottom.get_child(-1) as Control).get_global_rect().position.y, "three skills fit on the page of a rifleman, also with larger text: %s" % learn.get_global_rect())
+	await hand.picture("skill-three")
+	await press("Back")
+	Comfort.turn("larger_text", false)
+	it.refresh()
 	it.campaign.lost.append({"name": "Vale", "type": "rifleman", "mission": "halden"})  # As if he had stayed behind.
 	it.campaign.team = it.campaign.team.filter(func(one: Soldier) -> bool: return one.name != "Vale")
 	it.refresh()
