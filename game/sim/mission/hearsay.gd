@@ -18,6 +18,7 @@ var alarm: Dictionary = {}  ## The note that brought the first alarm.
 var _last: Dictionary = {}  ## Group -> the number of its last note.
 var _turned: Dictionary = {}  ## Group -> the number of the note that made it know.
 var _sound: String = ""  ## What the last thing was that can be heard. Not saved: it is only for within an action.
+var _own: String = ""  ## The same without the geese: they are heard first, and then what he did himself.
 
 
 ## Every event of the mission goes through here once, to know what is heard next.
@@ -25,12 +26,19 @@ func follow(m: Mission, e: Dictionary) -> void:
 	if not SOUNDS.has(e.kind) or e.has("id") and (e.id < 0 or m.soldiers[e.id].side != Squad.OURS):
 		return
 	_sound = "job" if e.get("job", 0) == 1 else "knock" if e.get("knock", 0) == 1 else SOUNDS[e.kind]
+	if _sound != "geese":
+		_own = _sound
+
+
+## The next noise is that of geese, whatever happened after they cackled.
+func geese() -> void:
+	_sound = "geese"
 
 
 ## A noise of yours: what it is to who hears it.
 func sound(m: Mission, level: int, at: int) -> String:
 	var it := _sound
-	_sound = ""
+	_sound = _own if it == "geese" else ""
 	if level >= 3 and it != "job" and loud.all(func(one: Array) -> bool: return m.level.distance(one[1], at) >= APART):
 		loud.append([it, at])
 	return it

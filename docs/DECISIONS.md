@@ -2184,3 +2184,41 @@ On the new seeds open missions were won 97.5% without and 96.5% with smoke, figh
 **Drop it if** Lars never uses it after the first mission.
 
 **Consequences:** `LevelView` asks its owner through `on_hold` whether it does something with a held finger. The tour has a part `watch`. In a crowded place the lines cross, the notes don't.
+## ADR-104: Geese that cackle
+
+**Status:** Proposed
+
+**Context:** the bell and the lamps are things a village does for you. Nothing in it is in anybody's way. Geese guard a yard better than a dog, and they don't care whose side you are on.
+
+**Decision:**
+- A flock is mission data, `geese`, the same in every set. The level gets it as a hex where nobody can stand, so the drawn levels stay as they are. `Geese` in `game/sim/` has the rules, the numbers are `geese` in `units.json`.
+- Who walks sets it off from 2 hexes, who sneaks from 1. What lands does from 1. A wall of a house keeps it out, as with the nose of a dog.
+- **The enemy hears a stone of 9 hexes** from where the flock is: the same **?**, the same look, the same old hand who only turns. So it never gives away who came by, and what the game knows of stones needed no second rule. In the alarm nobody cares, as with the bell.
+- Then it is quiet for 2 turns of both sides. Without that a flock would be a bell that never stops.
+- **Theirs set it off too.** Their friends don't mind, and you are told that the geese cackled, but not who did it, also when you see nobody. After that the flock is quiet for you as well, so waiting for a patrol is a way past it.
+- A stone or smoke among them makes one noise, that of the flock, and not two: a second one would make a man who already searches *know*. That is why the reach has to stay over that of a stone by at least 1. A grenade sets them off as well, but nobody hears geese above a bang.
+- Rain and fog change nothing, because geese have eyes. An engine near by drowns them, as it does any noise of 2.
+- Who saw or heard the man himself goes to him, not to the geese.
+- A way goes round a flock that is awake, but only at the same pace, and never through red it would not have gone through.
+- One picture of the whole flock for each of its poses, by day only, 26 KB. It moves only while it cackles.
+
+**Where:** the yard of Wendrel, before the south door of the hall, and the grass beside the lane at Ostrel. Every hex of both places was tried against all written ways, also those for a habit. The first choice at Wendrel, one hex further north, closed the way of an unseen man in the second set.
+
+**Measured,** the noise alone, on turns 2, 4, 6 and 8 in both sets, with none of yours near:
+
+| | The geese | A stone on the same hex | The best stone within 12 hexes of the job |
+| --- | --- | --- | --- |
+| Wendrel, who comes to look | 4 to 6 men | 1 to 4 | 4 to 6 |
+| Wendrel, for how many turns somebody looks | 3 or 4 | At most 1 | 3 to 5 |
+| Ostrel, who comes to look | 4, 3 or 4 in the second set | 2, 3 or 4 in the second set | 4 |
+| Ostrel, for how many turns | 2, 1 in the second set | 1 | 1 to 4 |
+
+- **It opens no way in.** Someone alone who only sneaks and stays unseen gets to the maps in 8 turns from the west in the first set, and never within 9 turns from the east or in the second. With geese on any of turns 1 to 8 that was never sooner, and with geese on turns 5 to 7 not within 9 turns. At Ostrel it was 5 and 6 turns, and geese made it up to 4 turns later. At Wendrel they come to look right before the door you want.
+- **It brings them out.** One written way uses it, `ostrel_geese`: a stone among the geese on turn 3, and four men in the crops shoot who comes. Won 40 of 40 in 7.7 turns, with 0.2 men lost. The same way without geese, with that stone or without it, was won 40 of 40 in 9.0 turns with 0.7 lost.
+- **The balance doesn't move,** but this could hardly show it. Both missions and sets, 20 games each, the written quiet way and only fighting, with and without anyone who minds: every number the same. The quiet ways go past them, and who only fights has the alarm on turn 1, when nobody listens to geese. The other written ways of Wendrel lose what they lost, but `wendrel_b_find` three men instead of two, with one seed.
+
+**Not tested:** whether anyone plans with them, or only walks into them. The written ways walk round them or were there first, and the simple commander doesn't know them. Not played on a tablet.
+
+**Drop it if** Lars only ever loads a save because of them, or never notices them.
+
+**Consequences:** a save has one field more, `geese`. A mission that was going on has none. `noise` in a preview can have three entries. A mission by night needs a second picture. `measure.py` has two kinds of paint more, for beaks and for grey wings.

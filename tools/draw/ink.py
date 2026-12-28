@@ -12,11 +12,11 @@ S = WORK / 80    # the sketch was tuned at 80 pixels per metre
 hx = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], 'f') / 255
 DAY = dict(ink='#33291f', hatch=(14, 1.9), hatched=.5, line=(2.2, 4.4), strong=.94, col=dict(
     none='#C9C79C', paper='#C9C79C', road='#E6D6B0', path='#D8CA9E', yard='#D6C294', field='#BBA377', water='#93ABA9', wall='#EBDFC4', roof='#B0966F', roof2='#8E8878', wood='#B4925F', stone='#C5BDA8',
-    leaf='#8E9A62', corn='#D3B565', floor='#C8A878', dark='#2A2724', canvas='#99997A', bank='#C7B78F', white='#EFE4CC', ink='#2A2724', door='#93663A', window='#39424A', flash='#F6D27A', lamp='#2A2724', brick='#BE8A68',
+    leaf='#8E9A62', corn='#D3B565', floor='#C8A878', dark='#2A2724', canvas='#99997A', bank='#C7B78F', white='#EFE4CC', ink='#2A2724', door='#93663A', window='#39424A', flash='#F6D27A', lamp='#2A2724', brick='#BE8A68', beak='#D9812F', grey='#A39B8B',
     blue='#24528F', blue_dark='#183B69', red='#D64A36', red_dark='#A93122'))
 NIGHT = dict(ink='#D8CDB4', hatch=(13, 2.2), hatched=.42, line=(2.4, 4.8), strong=.88, col=dict(
     none='#35322d', paper='#35322d', road='#4a453d', path='#443f37', yard='#433d34', field='#3a352b', water='#2a3336', wall='#5b5549', roof='#403b34', roof2='#38342e', wood='#4a443a', stone='#524c41',
-    leaf='#3a3a2f', corn='#4d4634', floor='#5a5344', dark='#171512', canvas='#443f36', bank='#48433a', white='#d8cdb4', ink='#171512', door='#7a5a38', window='#1c1f22', flash='#F6D27A', lamp='#F6D27A', brick='#54402f',
+    leaf='#3a3a2f', corn='#4d4634', floor='#5a5344', dark='#171512', canvas='#443f36', bank='#48433a', white='#d8cdb4', ink='#171512', door='#7a5a38', window='#1c1f22', flash='#F6D27A', lamp='#F6D27A', brick='#54402f', beak='#7a5a38', grey='#5b5549',
     blue='#74B3EF', blue_dark='#4A8CCB', red='#D0402F', red_dark='#9C2A1E'))
 STYLES = dict(day=DAY, night=NIGHT)
 

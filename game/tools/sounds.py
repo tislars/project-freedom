@@ -108,6 +108,23 @@ def bark(rng):
     return mix((0, once(high, 0.24), 1), (rng.uniform(0.27, 0.31), once(high * 0.94, 0.27), 0.85))
 
 
+def cackle(rng):
+    """A few geese at once: each a throat that breaks upwards and falls back, through the nose, again and again."""
+    def honk(high, seconds):
+        t = np.arange(int(seconds * SR)) / SR; part = t / seconds
+        tone = high * (0.72 + 0.42 * np.sin(np.pi * np.minimum(1, part * 1.15)) ** 0.6) * (1 + 0.02 * np.sin(2 * np.pi * 38 * t))
+        phase = 2 * np.pi * np.cumsum(tone) / SR
+        throat = np.tanh(sum(np.sin(k * phase) / k ** 0.7 for k in range(1, 16)) * 1.6) + rng.normal(size=len(t)) * 0.25
+        nose = band(throat, 500, 1500) + 0.9 * band(throat, 1700, 3400) + 0.12 * band(throat, 3400, 6000)
+        return fade(nose * np.minimum(1, t / 0.015) * (1 - 0.5 * part), 0.004, 0.06)
+    parts = []
+    for high, loud, begin in ((rng.uniform(400, 440), 1, 0), (rng.uniform(500, 540), 0.7, 0.09), (rng.uniform(330, 360), 0.8, 0.2)):
+        while begin < 0.95:
+            parts.append((begin, honk(high * rng.uniform(0.94, 1.06), rng.uniform(0.12, 0.2)), loud * rng.uniform(0.7, 1)))
+            begin += rng.uniform(0.24, 0.34)
+    return mix(*parts)
+
+
 def bell():
     """A church bell, made up here: the tones of a cast bell, each with its own fall, and the clapper."""
     t = np.arange(int(2.4 * SR)) / SR
@@ -155,6 +172,8 @@ def main():
     for i, a in enumerate([0.05, 0.45, 0.85]):
         save(f"pencil_{i + 1}", fade(load("pencil_write.flac", a, a + 0.42), 0.03, 0.15))
     save("bell_1", bell(), -16)
+    for i in range(2):
+        save(f"cackle_{i + 1}", cackle(np.random.default_rng(30 + i)), -16)
     save("engine_1", engine(np.random.default_rng(5)), -17)
     fight()
     save("wind_1", loop(load("wind1.wav", 3, 25), 18), -20)

@@ -358,6 +358,8 @@ func _ask(words: PackedStringArray) -> void:
 		story.append("  ? %s: %s. %s" % [" ".join(words.slice(1)), shown.problem, shown.tip])
 		return
 	var lines := PackedStringArray(["  ? %s: %s, hidden there %s, %d%% %s%s" % [" ".join(words.slice(1)), shown.pace, shown.hidden, shown.get("chance", 100), shown.get("why", ""), ", if unseen" if shown.get("if_unseen", 0) == 1 else ""]])
+	for one: Dictionary in shown.cackles:
+		lines.append("    sets off the geese at %s" % _at(one.at))
 	for eye: Dictionary in shown.eyes:
 		lines.append("    %s at %s by %s" % ["seen" if eye.sees == 1 else "noticed", _at(eye.at), _who(eye.id)])
 	for threat: Dictionary in shown.watchers + shown.threats:
@@ -408,6 +410,8 @@ func _note(events: Array[Dictionary]) -> void:
 			"suppress", "storm", "takedown", "pull", "dragged", "knock_out", "cold", "woke", "grenade", "smoke", "stone", "lane_fires", "blast", "work", "lane", "bell":
 				if e.get("id", -1) < 0 or m.soldiers[e.id].side == Squad.THEIRS or story.is_empty() or not story[-1].begins_with("  " + m.soldiers[e.id].name):
 					story.append("     %s: %s %s" % [_who(e.id), e.kind, _at(e.get("at", -1))])
+			"cackle":
+				story.append("     The geese at %s cackle" % _at(e.at))
 			"track":
 				story.append("     %s sees a track at %s" % [_who(e.id), _at(e.at)])
 			"slipped":
@@ -466,7 +470,7 @@ func _at(hex: int) -> String:
 
 
 ## A map in letters, four wide for each hex. Yours with three letters, small when hidden. Theirs with their number, and an arrow where they look.
-## : and ' are where one sees and notices you. | and - are what you can't walk through. @ is a thing, * where the job is, $ a charge.
+## : and ' are where one sees and notices you. | and - are what you can't walk through. @ is a thing, G a flock of geese, g a quiet one, * where the job is, $ a charge.
 ## With only_known just the enemies your side sees now, and with a number and a dot where it saw one before.
 static func draw(m: Mission, only_known: bool = false) -> String:
 	var level := m.level
@@ -500,6 +504,8 @@ static func draw(m: Mission, only_known: bool = false) -> String:
 		for c in level.cols:
 			var hex := level.at(c, r)
 			var ground: String = "@" if not level.can_stand(hex) and level.ground[hex] != "water" else GROUND.get(level.ground[hex], ".")
+			if Geese.is_flock(m, hex):
+				ground = "G" if hex in Geese.ready(m) else "g"
 			if hex in goal and level.can_stand(hex):
 				ground = "*"
 			if m.charges.any(func(charge: Dictionary) -> bool: return charge.hex == hex):

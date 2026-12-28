@@ -72,7 +72,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 
 - `hidden`: 1 when he is hidden on that hex, before he acts. `eyes`: each step in red, `at, id, sees` (1 sees him, 0 notices something).
 - `hears_it`, for `observe`: 1 when he is near enough to hear what the man knows, else 0.
-- `noise`: up to two of `level, at, reach`, one for the move and one for the action. `hears`: the known enemies that hear it.
+- `cackles`: the flocks it sets off, `at` (hex) and `step` of the path, or the length of the path for what the action sets off.
+- `noise`: up to three of `level, at, reach`, one for the move, one for each flock it sets off and one for the action. A stone among geese has only that of the geese. `hears`: the known enemies that hear it.
 - `smelled_by`: the known enemies whose dog smells him where he ends his move.
 - `seen_by`: the known enemies who will see their friend fall, for `takedown`, `knock_out`, `storm`, `knife` and `pull`. They get a **!**. Not those who have one.
 
@@ -139,6 +140,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `track` | `id`, `at`: an enemy sees a track in the crops, of which this is the last hex. His `mark` follows |
 | `flag` | `at`. In the alarm they think you are somewhere else now |
 | `wave` | The reinforcements are there. Those in view follow as `spotted` |
+| `cackle` | `at` (hex of the flock). Always told, whoever set it off, and never who. For yours the `noise` and the marks follow |
 | `smelled` | `id` of the handler, `of`: who of yours, `at` where. His `mark` follows |
 | `trail` | `id` of the handler, `of`: who walked, `at` where that ended. His `mark` follows |
 | `mark` | `id`, `mark`, `at`. One for each soldier of the group. "" when it gives up looking |
@@ -173,6 +175,7 @@ For the screen it also has `briefing` (the job in one sentence), `goal` (the sam
 
 - `"among": ["upper", "lower"]` in `win`: `place` is one of these, and the player doesn't know which. He learns it when one of his observes an enemy with `"tells": true`, or stands on one of the places. A set of routes can have its own `win`, so each set has it somewhere else.
 - `"stray": [{"name", "type", "hex", "facing"}]`: soldiers on the way who join as soon as one of yours stands next to them, and can move and act at once. They count for `break_out`. `"strength"` if that isn't full.
+- `"geese": [[column, row]]`: flocks, the same in every set of routes. Each fills its hex, so put none on a way that is needed. They have pictures by day only. `m.flocks` has them, `Geese.ready(m)` those that mind somebody now, and `Geese.hexes(m, flock, "walk")` where. The numbers are `geese` in `units.json`; `reach` must be more than that of a stone by `lands`.
 - `"find": {"kind", "hex", "where"}`: something to take along, the same in every set of routes, because the briefing tells it. `kind` is one of `finds` in `units.json`. Put it near an enemy, and not on the way to the job. `"more": {"grenades": 1}` of a soldier gives him more of what he has already. The campaign adds that.
 - `"held": {"hex", "facing", "where"}`, and in each set of routes a `"guard"`, an enemy: the place for a soldier who is missing (design, section 9). `Mission.start(id, seed, choice, held)` puts him there with that guard, as a `stray`. Without somebody missing it changes nothing. The place is the same in every set, because the briefing tells it. A mission without it is skipped. The guard may not see the place all the time, or nobody can get there.
 - `"get_out": true`: after the job everyone still has to get out, by an edge or by slipping away. That is so for the last three unless it says `false`, and not for the first two unless it says `true`.

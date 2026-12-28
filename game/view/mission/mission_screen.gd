@@ -65,6 +65,7 @@ var _pair := PairOffer.new()  ## Who could strike in the same moment.
 var _places: PackedInt32Array = []  ## Where the chosen action can aim, when that is at the ground.
 var _sheet: MissionPage  ## The menu, or a page over the map.
 var clouds: Dictionary = {}  ## Hex -> SmokeView
+var flocks: Dictionary = {}  ## Hex -> GeeseView
 var _held: Dictionary = {}  ## Name -> SoldierView of who can be freed.
 var _ways: Dictionary = {}  ## Soldier id -> the line of his round, in the picture.
 var _is_kept: bool = true  ## Whether the last save worked.
@@ -249,6 +250,8 @@ static func sheets(m: Mission) -> Array[String]:
 	var about := m.objective()
 	for one: Dictionary in m.win.get("soldiers", []) + about.get("stray", []):
 		files.append(SoldierView.sheet("ours", one.type, time))
+	if not m.flocks.is_empty():
+		files.append(GeeseView.SHEET)
 	return files
 
 
@@ -353,6 +356,7 @@ func _sync() -> void:
 	lamp_now = mission.lamp()
 	show_things()
 	_show_smoke()
+	GeeseView.show_all(mission, view, flocks)
 	_show_held()
 
 
@@ -666,6 +670,7 @@ func _show_all() -> void:
 	ink.noises = []
 	ink.routes = []
 	ink.rings = []
+	_show_flocks([])
 	_show_tracks()
 	_clear_pale()
 	_show_orders()
@@ -979,10 +984,19 @@ func _show_senses() -> void:
 		steps.append({"at": LevelProjection.to_picture(Vector2(mission.level.centre(end))) + Vector2(0, 34), "sees": 0, "paw": 0 if plan.get("smelled_by", PackedInt32Array()).is_empty() else 1})
 	signs.steps = steps
 	signs.seen = _seen_parts(Array(plan.path), at)
+	_show_flocks(plan.get("cackles", []))
 	ink.noises = []
 	for one: Dictionary in plan.noise:
 		if one.level < 3:
 			ink.noises.append({"at": Vector2(mission.level.centre(one.at)), "far": float(one.reach) * Level.WIDE})
+
+
+## How near he can come to these flocks, and their wings up.
+func _show_flocks(cackles: Array) -> void:
+	GeeseView.warn(flocks, cackles)
+	ink.flocks = []
+	for one: Dictionary in cackles:
+		ink.flocks.append(_edge_of(Geese.hexes(mission, one.at, "walk")))
 
 
 func _show_tags(from: int) -> void:
@@ -1135,6 +1149,8 @@ func _show_target(s: Squad) -> void:
 		bar.line = words[2]
 	if action == "rescue":
 		bar.line = "Nobody shoots at %s until your next turn, but a second time down he is lost. Tap again to rescue him." % mission.soldiers[target].name
+	if not plan.get("cackles", []).is_empty():
+		bar.line = MissionWords.geese_too(bar.line, plan)
 	_show_pair(s)
 
 
@@ -1417,6 +1433,8 @@ func _on_tap(ground: Vector2, picture: Vector2) -> void:
 		_refresh()
 		bar.line = MissionWords.thing("lamp_out" if mission.level.dark_lamps.has(thing) else Use.what(mission, thing))
 		return
+	if who == NONE and _tap_flock(picture, hex):
+		return
 	if who == NONE:
 		_tap_ground(hex, was_held)
 	elif mission.soldiers[who].is_down():
@@ -1429,6 +1447,19 @@ func _on_tap(ground: Vector2, picture: Vector2) -> void:
 		_tap_enemy(who)
 	else:
 		select(who)
+
+
+## The line says what a flock does, and the ground how near you can come. False when the finger is on a place where something can be done.
+func _tap_flock(picture: Vector2, hex: int) -> bool:
+	var flock := hex if flocks.has(hex) else GeeseView.touched(flocks, picture)
+	if flock < 0 or selected != NONE and (hex in _places if action in GROUND else hex == ghost or mission.reach(selected).has(hex)):
+		return false
+	_refresh()
+	bar.line = MissionWords.geese(mission, flock)
+	if flock in Geese.ready(mission):
+		ink.flocks = [_edge_of(Geese.hexes(mission, flock, "walk"))]
+		ink.queue_redraw()
+	return true
 
 
 ## Who was tapped: by his tag, by his body, or by the hex he is on. Not when the finger is on a free hex next to him.

@@ -15,6 +15,7 @@ var clear: PackedVector2Array = []  ## Round the hexes too near an enemy to slip
 var things: Array[Dictionary] = []  ## What lies there: {"kind": "charge", "big", "trap", "crater", "gone", or a find: "chest" or "grenades", "at"}
 var routes: Array[PackedVector2Array] = []  ## Where enemies walk next, in centimetres.
 
+var flocks: Array[PackedVector2Array] = []  ## How near you can come to geese, as `clear`.
 var noses: Array[Dictionary] = []  ## How far a dog smells: {"line", as `clear`, "later": it does on its way in the enemy's next turn}
 var sniffs: Array[Dictionary] = []  ## The same while its handler walks: {"view": SoldierView, "far": centimetres}
 var prints: Array[PackedVector2Array] = []  ## Where yours walked and a dog can follow, in centimetres.
@@ -51,6 +52,8 @@ func _draw() -> void:
 		if is_instance_valid(one.view) and (one.view as SoldierView).visible:
 			_ring((one.view as SoldierView).ground, one.far, Paper.of("sheet", 0.7), 9.0, true)
 			_ring((one.view as SoldierView).ground, one.far, Paper.of("theirs", 0.9), 5.0, true)
+	for line in flocks:
+		_flock(line)
 	for way in prints:
 		_prints(way)
 	for one in things:
@@ -144,6 +147,18 @@ func _nose(line: PackedVector2Array, later: bool) -> void:
 		pen.draw_circle(low, 27.0, Paper.of("sheet"))
 		pen.draw_circle(low, 27.0, Paper.of("theirs"), false, 3.0)
 		Symbols.draw(pen, "paw", low, 36.0, Paper.of("theirs"))
+
+
+## How near you can come to geese: a row of short strokes.
+func _flock(line: PackedVector2Array) -> void:
+	var points := PackedVector2Array()
+	for i in range(0, line.size() - 1, 2):
+		var a := LevelProjection.to_picture(line[i])
+		var b := LevelProjection.to_picture(line[i + 1])
+		points.append_array([a.lerp(b, 0.05), a.lerp(b, 0.35), a.lerp(b, 0.65), a.lerp(b, 0.95)])
+	if not points.is_empty():
+		pen.draw_multiline(points, Paper.of("sheet", 0.85), 11.0)
+		pen.draw_multiline(points, Paper.of("ink", 0.9), 5.0)
 
 
 ## Footprints, left and right in turn.

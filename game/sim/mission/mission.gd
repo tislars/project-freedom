@@ -32,6 +32,7 @@ var charges: Array[Dictionary] = []  ## That lie somewhere, see Works.
 var traps: Array[Dictionary] = []  ## Tripwires, see Skills: {"hex", "id"}, who laid it.
 var trails: Array[Dictionary] = []  ## Where yours walked, for the nose of a dog, see Nose.
 var smokes: Array[Dictionary] = []  ## Clouds, see Smoke: {"hex", "hexes", "till"}, all it covers, and the turn at whose end it is gone.
+var flocks: Array[Dictionary] = []  ## Geese, see Geese: {"hex", "till"}, the turn at whose end they mind somebody again.
 var opening: Array[Dictionary] = []  ## What is being opened: {"hexes", "turn"}, the two hexes it lies between and when it is open.
 var changes: Array[Dictionary] = []  ## What was opened or broken, see Level.changed(). `level` is the place as it is now.
 var did: Dictionary = {}  ## How often yours did what, by action, and "lane_fires", "trap_fires" and "blast" for what went off. See Habits.
@@ -51,6 +52,7 @@ var _keeps: int = 0  ## Above 0 while kept() asks.
 var _noticed: Dictionary = {}  ## Groups that noticed something in this action, and where. They react when it is over.
 var _saw: Dictionary = {}  ## Those of them that saw it.
 var _scents: Dictionary = {}  ## Those of them whose dog smelled it, and the event that tells of it.
+var _cackles: PackedInt32Array = []  ## The geese that yours set off in this action. They are heard when it is over.
 var _turning: Dictionary = {}  ## Groups that turn to something when the action is over.
 var _witnesses: Array[Dictionary] = []  ## Who just saw a friend fall and where, {"who", "at"}, until Notice.tell_witnesses().
 var _waits: bool = false  ## Two strike in the same moment: the witnesses wait until both have, see Together.
@@ -82,6 +84,7 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 	m.is_open = data.get("open", false)
 	m.day = Day.named(data.get("day", ""))
 	m.exits = PackedStringArray(data.get("exits", []))
+	Geese.from_data(m, data.get("geese", []))
 	for d: Dictionary in data.soldiers:
 		var s := m.add(Squad.OURS, d.type, m.level.at(int(d.hex[0]), int(d.hex[1])), int(d.facing), d.name)
 		s.strength = int(d.get("strength", s.type.strength))
@@ -394,7 +397,7 @@ func ahead(events: Array[Dictionary] = []) -> String:
 	if not smokes.is_empty():
 		return "Your smoke won't last"
 	for e in events:
-		if e.kind not in ["side", "move", "turn", "lost", "report"]:
+		if e.kind not in ["side", "move", "turn", "lost", "report", "cackle"]:
 			return "Something changed"
 	if _enemies().any(func(s: Squad) -> bool: return s.is_cold() and s.spotted):
 		return "He won't stay out"
@@ -633,7 +636,7 @@ func give_up() -> Array[Dictionary]:
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
 	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "find": find.duplicate(true), "coat": coat, "left": Array(left), "holder": holder, "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "day": day.id, "tracks": tracks.duplicate(true), "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(), "hearsay": hearsay.to_dict(),
-			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "trails": trails.duplicate(true), "smokes": smokes.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
+			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "trails": trails.duplicate(true), "smokes": smokes.duplicate(true), "geese": flocks.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
 
@@ -668,6 +671,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.trails.assign(whole(d.get("trails", [])))  # Older saves have none.
 	m.smokes.assign(whole(d.get("smokes", [])))  # Older saves have none.
 	m.opening.assign(whole(d.opening))
+	Geese.settle(m, whole(d.get("geese", [])))  # Older saves have none, and get none halfway.
 	m.did = whole(d.get("did", {}))  # Older saves have none.
 	for one: Dictionary in whole(d.changes):
 		m.changes.append(one)
@@ -704,6 +708,7 @@ static func whole(value: Variant) -> Variant:
 func move_now(s: Squad, hex: int) -> void:
 	var plan := Plans.move(self, s, hex)
 	Deeds.walk(self, s, plan.path, plan.pace)
+	Geese.be_heard(self, s)  # First, so whoever saw or heard himself goes there instead.
 	Nose.arrive(self, s)
 	Notice.settle(self)
 	if s.side == Squad.OURS and not s.is_out():
@@ -719,10 +724,14 @@ func walk_now(s: Squad, path: PackedInt32Array) -> void:
 
 func act_now(s: Squad, action: String, target: int) -> void:
 	var noise := Plans.noise_of(self, action, target, s.hex)
+	var lures := Plans.is_lure(self, action, target)
+	var far := Plans.carries(self, action, target)
 	# Whether it may is decided by what its side knows, what it does by what is true.
 	Deeds.do(self, s, action, target, Plans.of(self, s, action, target, s.hex, false))
+	Geese.land(self, action, target)
+	Geese.be_heard(self, s)
 	if s.side == Squad.OURS and noise.x > 0:
-		Notice.noise(self, noise.x, noise.y, s, Plans.is_lure(self, action, target), Plans.carries(self, action, target))
+		Notice.noise(self, noise.x, noise.y, s, lures, far)
 	Notice.settle(self)
 
 

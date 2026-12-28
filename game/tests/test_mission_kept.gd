@@ -174,7 +174,7 @@ func test_sight_after_a_blast() -> void:
 func test_the_mission_is_in_the_save() -> void:
 	var m := Mission.start("corvane", 1)
 	var saved := m.to_dict()
-	var other := {"level_id": "level", "is_open": "open", "seed_number": "seed"}
+	var other := {"level_id": "level", "is_open": "open", "seed_number": "seed", "flocks": "geese"}
 	var missing := PackedStringArray()
 	for field: Dictionary in m.get_property_list():
 		if field.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not field.name.begins_with("_") and field.name not in ["level", "tanks", "round_key", "round_way"] and not saved.has(other.get(field.name, field.name)):

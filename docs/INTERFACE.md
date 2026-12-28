@@ -42,6 +42,7 @@ The level is larger than the screen.
 - **The coat** (only at Corvane and Kestrane, ADR-101): next to a fallen enemy your scout has *Take his coat* in the bar. Its first tap says what ends it. Then a coat in a blue ring hangs above his head, and he stays blue. While he is chosen, the red is what they would see of *him*: smaller, and never dark, except of an old hand or an officer. The line says *"From 5 hexes he is one of them, nearer they look twice. He walks, never sneaks."* *Coat off* is in the same place in the bar.
 - **The officer** has a peaked cap and a short coat. A tap says *"The officer. Without him the reserve stays where it is."* When he falls the line adds *Nobody sends the reserve now*, and a tap on one of the reserve whose orders you know says so too.
 - **The tank** is always on the map, with its route's next place as a ghost. A tap on any part of it says what it does, and *Armoured* why a shot can't hurt it. It has no strength bar: it is whole, or it burns.
+- **The geese** (ADR-104): a tap says what they do and shows the line round them, or until which turn they sleep. The preview of a way that sets them off says *sets off the geese*, with the ring of how far they are heard. A stone among them shows that ring instead of its own.
 - **The dog** has a dashed red line round all that it smells, always, with a paw on it, and thin dots round what it will smell on its way in its next turn. While something plays the line is a ring that goes along. The name *Dog* stands above its handler, and a tap says what it does. A place inside the line gets a full paw, one where it will smell him or find his trail an open one, and the line of text says which.
 - **Trying places is planning.** Tap five places and see where 45% becomes 75% or 100%. This replaces the forecast.
 - **The distance sets the pace.** The near band sneaks, the far band walks. No buttons for it.
@@ -122,6 +123,7 @@ The level is larger than the screen.
 | A track in the crops | Trodden stalks with blue steps on them, until the enemy's turn is over |
 | Too near them to slip away | Inside one red line, only when the job is done and it is an alarm |
 | Something to take along | A drawing of it on the ground, and its name on a board. The line of the preview says that he takes it. After that its name is above who carries it, or his own name while he is chosen |
+| Geese | A small flock on its hex. Heads down on the ground when it sleeps, wings up when what you preview would set it off, with a broken ink line round where it minds who walks |
 | Who slips away, and who doesn't | The sign of *Leave* beside his strength, struck through when someone is too near |
 
 The red lies on the ground, under everything that stands on it. Colour never stands alone.
@@ -153,6 +155,7 @@ The result is already known and saved. The picture tells it: **aim, shot, hit, m
 - **A dog barks** when it smells you or finds a trail, and only then.
 - **Hold them:** he turns to the nearest enemy you know, the wind drops, one shot, the drum, and the others leave. He is the only one left in the picture. Before it, the tag names who gets home and what becomes of him, *Harker stays, and is missing* or *and is lost for good*, and has to be held for half a second.
 - **The music follows the lamp, and nothing else.** *Quiet*: a few long low notes, and mostly nothing. *Suspicious*: a slow pulse comes with it, and two notes that don't fit. *Alarm*: low short notes that keep turning, and a soft drum. A layer comes or goes in 3 seconds, and in 1.5 when the alarm sounds, after the lamp has changed on the screen. A mission without an alarm keeps the first. It is softer than a footstep. After the mission it fades out.
+- **Geese cackle** with their wings up and *Honk!* above them, for whoever sets them off. The line only says *The geese cackle*. Then they lie down, and stand up again when they mind somebody. In between they stand still, so nothing is drawn.
 - **The drum is for bad news:** a call, the alarm, someone out. A hit is a thud.
 - **Who walks has footsteps, who sneaks has none.** One row of steps, also when many walk. Never for an enemy who isn't on the map.
 - No screen shake, no slow motion, no blood.

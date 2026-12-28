@@ -83,11 +83,12 @@ static func once_lifted(m: Mission, ask: Callable) -> bool:
 ## What a preview says of throwing it: whether he is hidden then, who could still shoot at him, and `saves`, who of yours nobody can shoot at any more. As far as his side can know.
 static func foretell(m: Mission, s: Squad, target: int, from: int, result: Dictionary) -> void:
 	var low: bool = result.pace != "walk" and not s.attacked
+	var heard := Plans.noise_of(m, "smoke", target, from).y
 	var turned := {}  # Who hears it looks there.
 	for id: int in result.hears:
 		var other := m.soldiers[id]
-		if other.group.mark != "!" and not other.pinned and other.hex != target and not other.type.is_tank:
-			turned[id] = m.level.direction(other.hex, target)
+		if other.group.mark != "!" and not other.pinned and other.hex != heard and not other.type.is_tank:
+			turned[id] = m.level.direction(other.hex, heard)
 	var at_risk := func() -> Array:
 		return m.soldiers.filter(func(o: Squad) -> bool: return o.side == s.side and not o.is_out() and not Plans.threats(m, o, from if o == s else o.hex, low if o == s else o.is_low()).is_empty()).map(func(o: Squad) -> int: return o.id)
 	var after: Array = with_one(m, target, at_risk)

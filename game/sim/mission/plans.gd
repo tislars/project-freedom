@@ -44,38 +44,50 @@ static func move(m: Mission, s: Squad, hex: int) -> Dictionary:
 	return {"problem": "", "tip": "", "pace": way.pace(hex), "path": _path(m, s, way, hex)}
 
 
-## The way he takes: the straightest of the shortest, or when a known enemy would see or notice him on that, one round their red, if there is one at the same pace.
+## The way he takes: the straightest of the shortest, or when a known enemy would see or notice him on that, one round their red, if there is one at the same pace. The same for geese, but never through red.
 static func _path(m: Mission, s: Squad, way: Reach, hex: int) -> PackedInt32Array:
 	var path := way.path(hex)
 	var pace := way.pace(hex)
 	if not _eyes(m, s, path.slice(0, -1), pace).is_empty():
-		var round_ := _round(m, s, way, pace)
-		var best := hex if round_.has(hex) else -1
-		if best < 0:  # He ends up in red, so just until there.
-			for from: int in m.level.next.slice(hex * 6, hex * 6 + 6):
-				if from >= 0 and round_.steps[from] >= 0 and round_.steps[from] < round_.speed and (best < 0 or round_.steps[from] < round_.steps[best]):
-					best = from
-		if best >= 0:
-			var longer := round_.path(best) if best != s.hex else PackedInt32Array([s.hex])
-			if best != hex:
-				longer.append(hex)
-			if (longer.size() - 1 <= way.sneaks) == (pace == "sneak"):
-				return longer
+		var longer := _go_round(m, s, way, hex, PackedInt32Array())
+		path = longer if not longer.is_empty() else path
+	if s.side == Squad.OURS and not m.flocks.is_empty():
+		var flocks := Geese.avoidable(m, hex, pace)
+		if Geese.on_way(m, path, pace).any(func(one: Dictionary) -> bool: return one.at in flocks):
+			var longer := _go_round(m, s, way, hex, flocks)
+			path = longer if not longer.is_empty() else path
 	return path
 
 
-## Where he can go without a step in the red of an enemy you know. Kept until something changes, because every hex of a preview asks for it.
-static func _round(m: Mission, s: Squad, way: Reach, pace: String) -> Reach:
-	return m.recall(["round", s.id, pace], _find_round.bind(m, s, way, pace))
+## A way at the same pace round the red of the enemies you know and round these geese. Empty when there is none.
+static func _go_round(m: Mission, s: Squad, way: Reach, hex: int, flocks: PackedInt32Array) -> PackedInt32Array:
+	var pace := way.pace(hex)
+	var round_ := _round(m, s, way, pace, flocks)
+	var best := hex if round_.has(hex) else -1
+	if best < 0:  # He ends up in red, so just until there.
+		for from: int in m.level.next.slice(hex * 6, hex * 6 + 6):
+			if from >= 0 and round_.steps[from] >= 0 and round_.steps[from] < round_.speed and (best < 0 or round_.steps[from] < round_.steps[best]):
+				best = from
+	if best < 0:
+		return PackedInt32Array()
+	var longer := round_.path(best) if best != s.hex else PackedInt32Array([s.hex])
+	if best != hex:
+		longer.append(hex)
+	return longer if (longer.size() - 1 <= way.sneaks) == (pace == "sneak") else PackedInt32Array()
 
 
-static func _find_round(m: Mission, s: Squad, way: Reach, pace: String) -> Reach:
-	var key: Array = [s.id, pace, s.steps, s.again, s.moved, s.acted, s.attacked, m.changes.size(), m.smokes.hash(), m.is_open]
+## Where he can go without a step in the red of an enemy you know, and without setting off these geese. Kept until something changes, because every hex of a preview asks for it.
+static func _round(m: Mission, s: Squad, way: Reach, pace: String, flocks: PackedInt32Array) -> Reach:
+	return m.recall(["round", s.id, pace, flocks], _find_round.bind(m, s, way, pace, flocks))
+
+
+static func _find_round(m: Mission, s: Squad, way: Reach, pace: String, flocks: PackedInt32Array) -> Reach:
+	var key: Array = [s.id, pace, s.steps, s.again, s.moved, s.acted, s.attacked, m.changes.size(), m.smokes.hash(), m.is_open, flocks]
 	for other in m.soldiers:
 		key.append_array([other.hex, other.facing, other.pinned, other.is_out(), other.is_down(), other.spotted, other.is_cold(), other.group.mark if other.group else ""])
 	if m.round_key != key:
 		m.round_key = key
-		var shuns := PackedInt32Array(Array(way.hexes).filter(func(hex: int) -> bool: return not _eyes(m, s, PackedInt32Array([s.hex, hex]), pace).is_empty()))
+		var shuns := PackedInt32Array(Array(way.hexes).filter(func(hex: int) -> bool: return not _eyes(m, s, PackedInt32Array([s.hex, hex]), pace).is_empty() or Array(flocks).any(func(flock: int) -> bool: return Geese.minds(m, flock, hex, pace))))
 		m.round_way = m.reach(s.id, shuns)
 	return m.round_way
 
@@ -86,7 +98,7 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 	elif from < 0:
 		from = s.hex
 	var result := {"problem": "", "tip": "", "from": from, "pace": s.pace, "path": PackedInt32Array([s.hex]),
-			"hidden": 0, "if_unseen": 0, "noise": [], "track": PackedInt32Array(), "hears": [], "seen_by": [], "smelled_by": PackedInt32Array(), "notices": [], "eyes": [], "watchers": [], "threats": []}
+			"hidden": 0, "if_unseen": 0, "noise": [], "track": PackedInt32Array(), "hears": [], "seen_by": [], "smelled_by": PackedInt32Array(), "notices": [], "cackles": [], "eyes": [], "watchers": [], "threats": []}
 	if action == "move" or from != s.hex:
 		result.merge(move(m, s, from), true)
 		if result.problem != "":
@@ -115,6 +127,7 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 	result.threats = threats(m, s, from, result.pace != "walk" and not s.attacked and not attacks)
 	for one: Dictionary in result.threats:
 		one.knows = 1 if _would_know(m, s, m.soldiers[one.id], action if attacks else "", target, from, result.eyes) else 0
+	Geese.foretell(m, action, target, result)
 	_noises(m, s, action, target, result)
 	if result.problem == "" and action == "use":
 		result.notices = Use.notices(m, s, target)
@@ -142,10 +155,11 @@ static func _would_hide(m: Mission, s: Squad, hex: int, known_only: bool, bare: 
 	var low := pace == "sneak" and not s.attacked
 	if _is_caught_there(m, s, hex, pace, low, bare):
 		return false
-	var eyes := _eyes(m, s, _path(m, s, way, hex), pace)
+	var path := _path(m, s, way, hex)
+	var eyes := _eyes(m, s, path, pace)
 	if eyes.any(func(eye: Dictionary) -> bool: return eye.sees == 1):
 		return false
-	return Senses.is_hidden(m, s, hex, false, low, known_only, _turned(m, s, hex, pace, eyes), bare)
+	return Senses.is_hidden(m, s, hex, false, low, known_only, _turned(m, s, hex, pace, eyes, path), bare)
 
 
 ## Whether he isn't hidden there whichever way he comes: someone sees him on that hex, or hears or smells him there and then notices him. Much quicker than to find his way first.
@@ -172,7 +186,7 @@ static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
 			elif m.level.distance(last.hex, path[-1]) <= int(Senses.numbers.dark):
 				found.near.append(last.id)  # He may have turned since.
 	if m.day.keeps_tracks:
-		found.tracked = Tracks.seen_by(m, s, path, _turned(m, s, path[-1], plan.pace, plan.eyes) if path.size() > 1 else {})
+		found.tracked = Tracks.seen_by(m, s, path, _turned(m, s, path[-1], plan.pace, plan.eyes, path) if path.size() > 1 else {})
 	if plan.get("hidden", 1 if m.is_hidden(s.id) else 0) == 0:
 		return found  # Then that is what you are told.
 	var warned: Array = Array(plan.get("smelled_by", PackedInt32Array())) + plan.get("hears", []) + plan.get("notices", []) + plan.get("eyes", []).map(func(eye: Dictionary) -> int: return eye.id)
@@ -196,8 +210,8 @@ static func risks(m: Mission, s: Squad, plan: Dictionary) -> Dictionary:
 	return found
 
 
-## Who would look another way after a move, because it noticed or heard something: id -> facing.
-static func _turned(m: Mission, s: Squad, hex: int, pace: String, eyes: Array[Dictionary]) -> Dictionary:
+## Who would look another way after a move, because it noticed or heard something: id -> facing. With the `path` also the geese on it.
+static func _turned(m: Mission, s: Squad, hex: int, pace: String, eyes: Array[Dictionary], path: PackedInt32Array = []) -> Dictionary:
 	var places := {}
 	for eye in eyes:
 		places[m.soldiers[eye.id].group] = eye.at
@@ -210,6 +224,7 @@ static func _turned(m: Mission, s: Squad, hex: int, pace: String, eyes: Array[Di
 	for other in m.foes(s):
 		if places.has(other.group) and other.group.mark != "!" and not other.pinned and places[other.group] != other.hex:
 			turned[other.id] = m.level.direction(other.hex, places[other.group])
+	Geese.turn(m, s, path, pace, places, turned)
 	return turned
 
 
@@ -241,9 +256,13 @@ static func _noises(m: Mission, s: Squad, action: String, target: int, result: D
 		return
 	if result.path.size() > 1:
 		_noise(m, s, m.day.noise_of(result.pace), result.from, result)
+	for one: Dictionary in result.cackles if Geese.is_heeded(m) else []:
+		if Geese.hit(m, action, target) != one.at or one.step < result.path.size():  # What lands among them is below.
+			_noise(m, s, int(Geese.numbers.noise), one.at, result, true, int(Geese.numbers.reach))
 	if action != "move" and result.problem == "":
-		var made := noise_of(m, action, target, result.from)
-		_noise(m, s, made.x, made.y, result, is_lure(m, action, target), carries(m, action, target))
+		var quiet: Array = result.cackles.filter(func(one: Dictionary) -> bool: return one.step < result.path.size()).map(func(one: Dictionary) -> int: return one.at)
+		var made: Array = Geese.once_quiet(m, quiet, func() -> Array: return [noise_of(m, action, target, result.from), is_lure(m, action, target), carries(m, action, target)])
+		_noise(m, s, made[0].x, made[0].y, result, made[1], made[2])
 
 
 ## A stone for the hex next to him isn't thrown: he knocks there, softer, and also on the other side of a wall.
@@ -253,16 +272,21 @@ static func is_knock(m: Mission, action: String, target: int, from: int) -> bool
 
 ## Whether an action makes them come to look, as a stone does.
 static func is_lure(m: Mission, action: String, target: int) -> bool:
-	return action == "distract" or (action == "use" and Use.is_bell(m, target))
+	return action == "distract" or (action == "use" and Use.is_bell(m, target)) or Geese.louder(m, action, target) >= 0
 
 
 ## How far an action is heard when that isn't what its noise says, otherwise -1.
 static func carries(m: Mission, action: String, target: int) -> int:
+	if Geese.louder(m, action, target) >= 0:
+		return int(Geese.numbers.reach)
 	return SquadType.number("use", "reach_bell") if action == "use" and Use.is_bell(m, target) else -1
 
 
 ## How much noise an action makes, and on which hex.
 static func noise_of(m: Mission, action: String, target: int, from: int) -> Vector2i:
+	var flock := Geese.louder(m, action, target)
+	if flock >= 0:
+		return Vector2i(int(Geese.numbers.noise), flock)
 	if action == "open" and Works.is_door(m, from, target):
 		return Vector2i(SquadType.number("open", "noise_door"), from)
 	if is_knock(m, action, target, from):
@@ -491,7 +515,7 @@ static func _observe(m: Mission, s: Squad, plan: Dictionary, other: Squad, from:
 
 
 static func _distract(m: Mission, s: Squad, plan: Dictionary, target: int, from: int) -> Dictionary:
-	if not m.level.can_stand(target) or target == from:
+	if not (m.level.can_stand(target) or Geese.is_flock(m, target)) or target == from:
 		return _no(plan, 1, "No room", "A stone must land where someone can stand.")
 	if m.level.distance(from, target) > s.number("distract", "range"):
 		return _no(plan, 2, "Too far", "%s throws a stone up to %d hexes." % [s.name, s.number("distract", "range")])
@@ -598,9 +622,10 @@ static func touching(m: Mission, s: Squad, action: String, from: int) -> PackedI
 		if action == "grenades" and Works.breaks_telephone(m, hex):
 			list.append(hex)
 			continue
-		var noise := noise_of(m, action, hex, from).x
+		var noise := noise_of(m, action, hex, from)
+		var far := carries(m, action, hex)
 		for other in foes:
-			if Senses.hears(m, other, noise, hex) if action == "distract" else m.level.distance(hex, other.hex) <= SquadType.number(action, "blast") and m.level.clear(hex, other.hex) and (not other.type.is_tank or Tank.is_open_to(m, other, from)):
+			if Senses.hears(m, other, noise.x, noise.y, far) if action == "distract" else m.level.distance(hex, other.hex) <= SquadType.number(action, "blast") and m.level.clear(hex, other.hex) and (not other.type.is_tank or Tank.is_open_to(m, other, from)):
 				list.append(hex)
 				break
 	return list
