@@ -333,6 +333,7 @@ This is what stops you from waiting in a wood and taking them one by one.
 - You see a faint ghost of where each seen group will be after its next turn, if nothing disturbs it. *Observe* shows the whole route.
 - Some men know something. You see a small sign beside them once they are in view, not what it is. A scout who observes such a man within 6 hexes hears where another is: who is in a house, where the reserve waits, or the round of a patrol. It stays on the map, with that man's orders. In five missions there is one such man, and another in each set of routes. It is never needed.
 - A preview only knows the groups you know. It then says "if unseen". That is the one case in which *sure* can turn out not to be.
+- **Any place can be asked about,** also one that nobody can reach this turn: which enemies you know of see, notice, hear or smell somebody who walks there, and who can shoot at him, with the chance. As they stand and look now, not where they go next. It is about who is chosen, otherwise about an ordinary rifleman. Where one of yours stands it is about him, as he is now. It costs nothing and says nothing of enemies you don't know (ADR-109).
 - *Hidden* in a preview is about now. So it also warns when the ghost of an enemy comes to see him there, and when his way goes through what an enemy you lost sight of was looking at, also for who is seen already. And when he ends within 4 hexes of where you lost one: that one may have turned.
 - A move goes round the red of enemies you know, when there is such a way at the same pace.
 

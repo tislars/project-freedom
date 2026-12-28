@@ -29,7 +29,7 @@ const DOG := "The dog smells you within {far} hexes, hidden or not, and follows 
 const TANK := "A tank. You hear it everywhere, and near it nobody hears a small noise. It shoots only to its front, up to 12 hexes."
 
 ## What to know when something happens for the first time, the most urgent first. At most 10 words.
-const FIRST_TIMES := {"down": "Bring a friend next to him, to rescue him.", "knows": "He knows. Stop him, or get out of his sight.", "wonder": "He noticed something and comes to look. Stay hidden.", "report": "They report every %d turns. A missing man is noticed.", "talks": "He knows something. Observe him from near by."}
+const FIRST_TIMES := {"down": "Bring a friend next to him, to rescue him.", "knows": "He knows. Stop him, or get out of his sight.", "wonder": "He noticed something and comes to look. Stay hidden.", "report": "They report every %d turns. A missing man is noticed.", "talks": "He knows something. Observe him from near by.", "hold": "Hold any place to see who watches it."}
 
 
 ## `lamp` is that of the mission: someone who knows can still call the others while there is no alarm.
@@ -263,6 +263,43 @@ static func noise(plan: Dictionary) -> String:
 	if most == 0:
 		return "{silent} Silent"
 	return "{ear} Heard by %s" % ("everyone" if most == 3 else "nobody you know" if plan.hears.is_empty() else str(plan.hears.size()))
+
+
+const COUNTS: Array[String] = ["nobody", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+
+
+static func _many(n: int, one: String, more: String) -> String:
+	return "%s %s" % [COUNTS[n] if n < COUNTS.size() else str(n), one if n == 1 else more]
+
+
+## A place that a finger was held on, from Mission.danger(). `called` gives the name of an enemy.
+static func danger(m: Mission, it: Dictionary, called: Callable) -> String:
+	if it.problem == "Taken":
+		return "%s stands there." % called.call(it.by, true)
+	if it.problem != "":
+		return "Nobody can stand there."
+	var who: String = m.soldiers[it.id].name if it.id >= 0 else "a soldier"
+	var parts: PackedStringArray = []
+	var see: int = it.eyes.filter(func(eye: Dictionary) -> bool: return eye.sees == 1).size()
+	if see > 0:
+		parts.append(_many(see, "sees", "see"))
+	if it.eyes.size() > see:
+		parts.append(_many(it.eyes.size() - see, "notices", "notice"))
+	if not it.hears.is_empty():
+		parts.append(_many(it.hears.size(), "hears", "hear"))
+	if not it.smelled_by.is_empty():
+		parts.append("the dog smells")
+	var text := "Nobody you know %s %s here" % ["can shoot at" if m.is_open else "sees or hears", who]
+	for i in parts.size():
+		parts[i] += " " + (who if i == 0 else "him") + (" walk" if " hear" in parts[i] else "") + (" here" if i == 0 else "")
+	if not parts.is_empty():
+		text = ", ".join(parts)
+		text = text.left(1).to_upper() + text.substr(1)
+	if it.threats.is_empty():
+		return text + "."
+	var best: int = it.threats[0].chance
+	var shoots := "%s can shoot: %d%%." % [called.call(it.threats[0].id, true), best] if it.threats.size() == 1 else "%s can shoot, at most %d%%." % [_many(it.threats.size(), "", "").strip_edges().capitalize(), best]
+	return shoots if m.is_open else "%s. %s" % [text, shoots]
 
 
 ## What smoke would bring yours. `names` are those nobody can shoot at any more then.
