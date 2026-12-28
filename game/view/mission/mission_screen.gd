@@ -65,6 +65,7 @@ var _pair := PairOffer.new()  ## Who could strike in the same moment.
 var _places: PackedInt32Array = []  ## Where the chosen action can aim, when that is at the ground.
 var _sheet: MissionPage  ## The menu, or a page over the map.
 var clouds: Dictionary = {}  ## Hex -> SmokeView
+var loads: Dictionary = {}  ## Hex -> LoadInk
 var flocks: Dictionary = {}  ## Hex -> GeeseView
 var _held: Dictionary = {}  ## Name -> SoldierView of who can be freed.
 var _ways: Dictionary = {}  ## Soldier id -> the line of his round, in the picture.
@@ -377,7 +378,7 @@ func show_things() -> void:
 	signs.uses = []
 	for hex in Use.things(mission):
 		var what := Use.what(mission, hex)
-		signs.uses.append({"at": LevelProjection.to_picture(Vector2(mission.level.lamps.get(hex, mission.level.centre(hex))), 400.0 if what == "lamp" else 230.0), "kind": what, "hex": hex})
+		signs.uses.append({"at": LevelProjection.to_picture(Vector2(mission.level.lamps.get(hex, mission.level.centre(hex))), {"lamp": 400.0, "bell": 230.0}.get(what, 55.0)), "kind": what, "hex": hex})
 	for hex: int in mission.level.dark_lamps:
 		signs.uses.append({"at": LevelProjection.to_picture(Vector2(mission.level.dark_lamps[hex]), 400.0), "kind": "lamp_out", "hex": hex})
 	map.show_light(mission.level.lit)
@@ -388,6 +389,7 @@ func show_things() -> void:
 	var find := mission.loose_end()
 	if find.get("state", "") == Finds.THERE:
 		ink.things.append({"kind": find.kind, "at": Vector2(mission.level.centre(find.hex))})
+	LoadInk.show_all(view, mission, loads)
 	ink.queue_redraw()
 	signs.queue_redraw()
 
@@ -919,7 +921,7 @@ func _show_actions(offers: Array[Dictionary], from: int) -> void:
 		var goes: bool = not _close.get(one.action, {}).is_empty()  # He can, if he goes there first.
 		if goes:
 			below = "goes there"
-		cards.append({"action": one.action, "symbol": Use.what(mission, mission.places(selected, "use", from)[0]) if one.action == "use" and one.problem == "" else one.action, "heading": one.name, "below": below, "pale": one.problem != "" and not goes, "sure": best == 100, "chosen": one.action == action})
+		cards.append({"action": one.action, "symbol": Use.what(mission, mission.places(selected, "use", from)[0]) if one.action == "use" and one.problem == "" else one.action, "heading": MissionWords.uses(Use.what(mission, mission.places(selected, "use", from)[0]), one.name) if one.action == "use" and one.problem == "" else one.name, "below": below, "pale": one.problem != "" and not goes, "sure": best == 100, "chosen": one.action == action})
 	bar.show_actions(cards)
 	for one in offers:
 		if one.action in bar.on_map and (one.problem == "" or not _close.get(one.action, {}).is_empty()) and action != one.action:
@@ -1078,6 +1080,8 @@ func _show_target(s: Squad) -> void:
 					hexes.append(hex)
 		elif action == "smoke":
 			hexes = Smoke.hexes(mission.level, target)
+		elif plan.has("hexes"):
+			hexes = plan.hexes
 		elif action not in ["work", "leave", "hold"]:  # Those are where he stands.
 			hexes = PackedInt32Array([target])
 		var marks: Dictionary = map.shown(1).duplicate()
@@ -1126,7 +1130,7 @@ func _show_target(s: Squad) -> void:
 	bar.line = "%s is down and would be left behind. Hold the tag to do it anyway." % MissionWords.list(left_behind) if not left_behind.is_empty() else "This hits %s too. Hold the tag to do it anyway." % MissionWords.list(friends) if not friends.is_empty() else "Tap again to %s." % ("finish him" if action == "knock_out" and plan.max > 0 else MissionWords.DOES[action])
 	if action == "distract":
 		bar.line = "%sTap again to %s." % ["Nobody you know hears it. " if plan.hears.is_empty() else "", "knock" if knocks else "throw the stone"]
-	elif action == "use":
+	elif action == "use" and friends.is_empty():
 		bar.line = used[2]
 	elif action == "grenades" and plan.hits.is_empty():
 		bar.line = MissionWords.cut_line(mission, action) if plan.has("telephone") else "It hits nobody you know. Tap again to throw."
@@ -1191,7 +1195,7 @@ func _foes() -> Array[Squad]:
 	return mission.known(Squad.OURS).filter(func(s: Squad) -> bool: return s.side == Squad.THEIRS)
 
 
-## Who rang the bell may still leave.
+## Who rang the bell or let something fall may still leave.
 func _can_still_go(s: Squad) -> bool:
 	return s.rang and not mission.reach(s.id).hexes.is_empty()
 
@@ -1431,7 +1435,7 @@ func _on_tap(ground: Vector2, picture: Vector2) -> void:
 			_tap_ground(thing)
 			return
 		_refresh()
-		bar.line = MissionWords.thing("lamp_out" if mission.level.dark_lamps.has(thing) else Use.what(mission, thing))
+		bar.line = MissionWords.thing("lamp_out" if mission.level.dark_lamps.has(thing) else Use.what(mission, thing), mission.level.loads[thing].hits.size() if mission.level.loads.has(thing) else 0)
 		return
 	if who == NONE and _tap_flock(picture, hex):
 		return

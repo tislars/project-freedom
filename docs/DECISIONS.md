@@ -2222,3 +2222,48 @@ On the new seeds open missions were won 97.5% without and 96.5% with smoke, figh
 **Drop it if** Lars only ever loads a save because of them, or never notices them.
 
 **Consequences:** a save has one field more, `geese`. A mission that was going on has none. `noise` in a preview can have three entries. A mission by night needs a second picture. `measure.py` has two kinds of paint more, for beaks and for grey wings.
+## ADR-105: A load that falls
+
+**Status:** Proposed
+
+**Context:** the environment never kills anybody in this game. ADR-095 left out fuel drums because in most missions nobody comes near a barrel. So this is the other way round: a place of its own on two maps, chosen because somebody does come by ([#254](https://github.com/tislars/project-freedom/issues/254)).
+
+**Decision:**
+- A third kind of thing for *Use*: a load with a hex where someone lets it go, and the hexes it hits. The level file says which, so logs that roll over 4 hexes and bricks that drop on 1 are one rule, in `Loads`.
+- 6 damage to everyone on foot there, yours too. As much as a storm, so a healthy man falls. It is certain, so what it asks of you is the moment.
+- **It looks like an accident.** A **?** for who hears or sees it, never a **!**, and it is no attack. Without that it would be a grenade that you can't take along.
+- **The body still gives its sign** when it is found, and he is missed at the report. But who came to look at the noise and finds him there is no wiser. Else every accident would be a **!** one turn later, by the rule that the second thing they notice is one.
+- **Who let it go may still move,** as at the bell. They come to the place, and it is near.
+- It counts for no habit: neither men taken in silence nor shots. So a mission in which nothing else happened still counts as one where you touched nobody.
+- Nothing is opened, and nothing new blocks (ADR-065). What lies there is only to look at, and drawn by the game, so the level has one picture.
+- **The logs** are behind the ferry house at Orrin and roll down the lane where the officer walks in the first set, and a patrol in the second. A tree had to move for them. **The hoist** is behind the kiln at Keldrow. In the first set the man with the bread now stops under it, three hexes from where he stopped before.
+
+**Measured:** who is on its hexes when nothing disturbs them, in the first ten turns, and what a scout can do who stands beside it. He was put there, he didn't have to come:
+
+| | Somebody under it | Uses it and stays: unseen 4 turns later | Uses it and goes: turns on which that works |
+| --- | --- | --- | --- |
+| Orrin, first set | 8 turns, the officer | never | 8 of 8 |
+| Orrin, second set | 3 turns | never | 3 of 3 |
+| Keldrow, first set | 3 turns | never | 3 of 3 |
+| Keldrow, second set | 4 turns | never | **0 of 4** |
+
+One written way for each, 40 seeds, and the same way without it:
+
+| | With | Without |
+| --- | --- | --- |
+| `orrin_logs`: the officer falls, two turns of waiting, then the fight | 39 won, 1.4 lost | 18 won, 5 lost |
+| `keldrow_hoist`: the man with the bread falls, two turns of waiting, then the fight | 33 won, 2.5 lost | 22 won, 4 lost |
+| The same at Keldrow, but fighting at once | 36 won, 1.9 lost | 38 won, 1.6 lost |
+
+- **It isn't the only plan, nor the best.** The quiet way of each mission wins 40 of 40 with nobody lost, and doesn't use it.
+- **Waiting beside it doesn't pay.** Who stays is found every time. A second man is never under it, as it falls once.
+- **At Orrin it is strong,** because it is the officer: without him nobody sends the reserve (ADR-093). With him there on 8 of 10 turns, what it asks is to get there unseen, on a turn when he looks the other way, more than to wait for him.
+- **At Keldrow it is worth little by itself.** It takes one man, and one of the reserve leaves the north shed to look. In the second set an automatic search found no way at all to use it and stay unknown.
+
+**What it costs:** Bread's new stop changes the written ways of Keldrow's first set a little. 40 seeds before and after: quiet 40 and 40, ambush 36 and 34, open 37 and 37, lying in wait 10 and 10. The ambush now loses on the seed that its test played, so the test plays another one.
+
+**Not tested:** the simple commander never uses it, so the numbers of the other ways say nothing about it. The search was for one scout alone, on one seed. Nobody has played it.
+
+**Drop it if** players at Orrin always do this and nothing else. Then first give the officer another round, or drop the move after it. If nobody uses the hoist, take it out: it is one line in the level, and the stop of Bread.
+
+**Consequences:** a level can have `logs` and `hoist`, and `problems()` checks that someone can get at them and that people can stand where they fall. A new one asks for a drawing of the level and somebody who comes by in every set, and a test checks that. A soldier saves `crushed`, and older saves can still be read.

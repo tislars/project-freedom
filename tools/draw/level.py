@@ -23,6 +23,9 @@ def file_hash(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def centre(c, r): return 80 + WIDE * c + 80 * (r % 2), 80 + DOWN * r    # of a hex
+
+
 def size(level): return WIDE * level['cols'] + 80, 80 + DOWN * (level['rows'] - 1) + 80
 
 

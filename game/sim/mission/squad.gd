@@ -35,6 +35,7 @@ var last_hex: int = -1  ## Where you saw it last, -1 for never.
 var last_facing: int = 0
 var last_turn: int = 0
 var told: bool = false  ## You heard where it is, and haven't seen it since, see Talk.
+var crushed: bool = false  ## A load came down on him, see Loads.
 var group: Group = null  ## Only for theirs, like the rest.
 var cold: int = 0  ## Knocked out: it lies there, pinned, and notices nothing, until the enemy's turn with this number. 0 when it is awake.
 var post: int  ## Where it belongs.
@@ -54,7 +55,7 @@ var again: int = 0  ## A friend had him go a second time: how many steps the fir
 var moved: bool = false  ## Its move is over.
 var acted: bool = false
 var attacked: bool = false
-var rang: bool = false  ## His action was the church bell. After that he may still go, see Use.
+var rang: bool = false  ## His action was the church bell, or a load that fell. After that he may still go, see Use.
 
 
 ## Whether this is one of the actions he has: of his type, or what he learnt.
@@ -157,7 +158,7 @@ func to_dict() -> Dictionary:
 	return {"side": side, "type": type.id, "name": name, "skill": skill, "quirk": quirk, "hex": hex, "facing": facing, "strength": strength,
 			"pinned": pinned, "uses": uses.duplicate(), "lane": Array(lane), "watching": watching, "attacked_by": Array(attacked_by),
 			"spared": spared, "exposed": exposed, "gave_away": gave_away, "fallen": fallen, "down_till": down_till, "fate": fate, "coat": coat, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn, "told": told,
-			"group": group.name if group else "", "cold": cold, "lured": lured, "post": post, "post_facing": post_facing, "stays": stays, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand, "search": search,
+			"group": group.name if group else "", "cold": cold, "crushed": crushed, "lured": lured, "post": post, "post_facing": post_facing, "stays": stays, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand, "search": search,
 			"route": route.map(func(stop: Vector2i) -> Array: return [stop.x, stop.y]),
 			"pace": pace, "steps": steps, "again": again, "moved": moved, "acted": acted, "attacked": attacked, "rang": rang}
 
@@ -192,6 +193,7 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.last_turn = int(d.last_turn)
 	s.told = d.get("told", false)
 	s.cold = int(d.get("cold", 0))
+	s.crushed = d.get("crushed", false)
 	s.lured = int(d.get("lured", 0))
 	s.post = int(d.post)
 	s.post_facing = int(d.post_facing)

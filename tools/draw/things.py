@@ -4,6 +4,7 @@ import math, random
 import bpy  # brings mathutils along
 from mathutils import Vector as V, Matrix
 import level as L
+import shapes
 from shapes import Mesh, ico
 
 THICK = .30
@@ -19,7 +20,7 @@ def build(level):
     rng = random.Random(level['name']); rest = Mesh('rest'); ground(rest, level)
     for l in level.get('lines', []): line(rest, l)
     for t in level.get('things', []): thing(rest, t)
-    trucks(rest, level)
+    trucks(rest, level); loads(rest, level)
     houses = {}
     for h in level.get('houses', []):
         rng = random.Random(level['name'] + h['id']); r = rng.random()
@@ -173,6 +174,25 @@ def trucks(m, level):
         if not load:
             tarp = [V((q, y + u, v)) for q in (x0 + .05, x1 - .05) for u, v in ((-.86, 1.36), (-.45, 1.72), (.45, 1.76), (.86, 1.36))]
             m.add(tarp, [(0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (0, 1, 2, 3), (7, 6, 5, 4)], 'canvas', .4)
+
+
+def loads(m, level):
+    """What holds up a load that can fall, and stays when it has. The load itself, before and after, is drawn by the game: game/view/mission/load_ink.gd. Draws no random numbers from the others, so a load changes nothing else in the picture."""
+    was = shapes.rng.getstate()
+    for t in level.get('things', []):
+        if t['kind'] not in ('logs', 'hoist') or not t.get('hits'): continue
+        p = P((t['x'], t['y'])); up = V((0, 0, 1)); way = P(L.centre(*t['hits'][0])) - p; far = way.length; way = way / far; side = up.cross(way)
+        if t['kind'] == 'logs':    # a slope of two beams, and two stakes that hold what lies on it
+            for s in (-1, 1):
+                q = p + side * .52 * s; m.beam(q - way * .62 + up * .42, q + way * .66 + up * .08, .16, .16, 'wood', r=.35); m.box(q - way * .55 + up * .2, (.18, .18, .4), 'wood', r=.5)
+                m.tube(q - way * .74, q - way * .80 + up * 1.25, .075, .065, 'wood', 6, r=.2)
+        else:    # a mast with a jib, stays, and the winch at its foot
+            top = p + up * 4.6; end = p + way * far + up * 4.25; m.tube(p, top, .15, .11, 'wood', 8, r=.35); m.beam(p + up * 3.0, end, .15, .18, 'wood', r=.45); m.beam(top, end, .04, .04, 'ink', r=.5)
+            for q in (p - way * 1.05 + side * .75, p - way * 1.05 - side * .75): m.beam(top - up * .1, q, .035, .035, 'ink', r=.5); m.box(q + up * .08, (.16, .16, .2), 'wood', r=.6)
+            for s in (-1, 1): m.beam(p + way * .1 * s - side * .3 + up * .03, p + way * .1 * s - side * .3 + up * .85, .10, .10, 'wood', r=.4)
+            c = p - side * .34 + up * .78; m.tube(c - way * .34, c + way * .34, .16, .16, 'wood', 9, r=.7); m.tube(c - way * .12, c + way * .16, .20, .20, 'white', 9, r=.4); m.tube(c + way * .34, c + way * .46, .30, .30, 'ink', 10)
+            m.beam(c + way * .50, c + way * .50 - side * .05 + up * .34, .06, .06, 'ink'); m.beam(c + up * .15, p + up * 3.0 - side * .1, .03, .03, 'ink', r=.5); m.lathe(end - up * .12, [(.13, -.12), (.13, .08)], 'ink', 8)
+    shapes.rng.setstate(was)
 
 
 def crate(m, x, y, s, z=0, yaw=.0): m.box((x, y, z + s / 2), (s, s, s), 'wood', Matrix.Rotation(yaw, 3, 'Z'))

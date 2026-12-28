@@ -165,6 +165,8 @@ func _guess(step: Array) -> float:
 			return 1.0 if int(e.chance) >= 100 else 1.45
 		"suppress", "grenade", "smoke":
 			return 1.1
+		"load":
+			return 1.4
 		"storm", "takedown", "knock_out", "pull", "stone", "lane_fires":
 			return 0.7
 		"side":
@@ -458,6 +460,8 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			await _handwork(e, who)
 		"bell":
 			await _bell(e, who)
+		"load":
+			await _load(e, who)
 		"lamp", "lit":
 			await _lamp(e, who)
 		"climb":
@@ -656,6 +660,31 @@ func _cackle(e: Dictionary) -> void:
 	flock.is_awake = false
 
 
+## Logs that roll, or bricks that drop. Those it hits are told of after it.
+func _load(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.at), _at(e.hexes[-1])])
+	var rolls: bool = e.what == "logs"
+	said.emit("%s lets the %s" % [screen.called(e.id, true), "logs roll" if rolls else "bricks drop"])
+	who.turn(e.facing)
+	who.take("work")
+	sound.make("bolt", 0.8)
+	await pause(0.3)
+	screen.signs.uses = screen.signs.uses.filter(func(one: Dictionary) -> bool: return one.hex != e.at)
+	screen.signs.queue_redraw()
+	(screen.loads[e.at] as LoadInk).fall((0.9 if rolls else 0.32) / rate())
+	for i in 3 if rolls else 0:
+		sound.make("thud", 0.62 + 0.07 * i)
+		effects.add("puff", LevelProjection.to_picture(_at(e.hexes[mini(i, e.hexes.size() - 1)])))
+		await pause(0.27)
+	await pause(0.1 if rolls else 0.32)
+	sound.make("shells", 0.7)
+	sound.make("thud", 0.5)
+	for off: Vector2 in [Vector2(-50, 10), Vector2(45, -20), Vector2(0, 45)]:
+		effects.add("puff", LevelProjection.to_picture(_at(e.hexes[-1]) + off))
+	who.take(screen.rest_pose(e.id))
+	await pause(0.3)
+
+
 ## One of yours puts a lamp out, or one of theirs lights it again.
 func _lamp(e: Dictionary, who: SoldierView) -> void:
 	await _go_to([_at(e.from), _at(e.at)])
@@ -701,7 +730,7 @@ func _cut_down(e: Dictionary, who: SoldierView) -> void:
 
 func _opened(e: Dictionary) -> void:
 	screen.show_things()
-	if e.what.kind in ["blast", "gone", "bell", "lamp_out", "lamp_lit"]:
+	if e.what.kind in ["blast", "gone", "bell", "lamp_out", "lamp_lit", "load"]:
 		return
 	var at := Vector2(e.what.x, e.what.y)
 	await _go_to([at])

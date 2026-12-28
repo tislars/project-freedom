@@ -1,12 +1,12 @@
 class_name Use
 extends RefCounted
-## What stands in a village and works for whoever is next to it (design, section 6): the rope of the church bell, and at night the lamps. Plans asks here what it would do, and Deeds has it done.
+## What stands in a village and works for whoever is next to it (design, section 6): the rope of the church bell, at night the lamps, and a load that can fall, see Loads. Plans asks here what it would do, and Deeds has it done.
 
 
 ## The hexes of everything that can still be used.
 static func things(m: Mission) -> PackedInt32Array:
-	var list := PackedInt32Array()
-	if m.is_open:  # They know everything already.
+	var list := PackedInt32Array(m.level.loads.keys())
+	if m.is_open:  # They know everything already, but a load still hurts.
 		return list
 	if m.level.bell >= 0 and not m.level.is_rung:
 		list.append(m.level.bell)
@@ -14,9 +14,9 @@ static func things(m: Mission) -> PackedInt32Array:
 	return list
 
 
-## What stands on a hex: "bell", "lamp", or "".
+## What stands on a hex: "bell", "lamp", "logs", "hoist", or "".
 static func what(m: Mission, hex: int) -> String:
-	return "bell" if is_bell(m, hex) else "lamp" if m.level.lamps.has(hex) else ""
+	return m.level.loads[hex].kind if m.level.loads.has(hex) else "bell" if is_bell(m, hex) else "lamp" if m.level.lamps.has(hex) else ""
 
 
 ## What someone on a hex can use: the hexes of those things, on his own or on the next.
@@ -30,12 +30,16 @@ static func is_bell(m: Mission, hex: int) -> bool:
 
 static func plan(m: Mission, s: Squad, it: Dictionary, target: int, from: int) -> Dictionary:
 	if target not in near(m, from):
-		return Plans._no(it, 1, "Nothing there", "%s must stand next to a bell rope or a lamp." % s.name)
+		return Plans._no(it, 1, "Nothing there", "%s must stand next to something that works." % s.name)
+	if m.level.loads.has(target):
+		return Loads.plan(m, s, it, target, from)
 	return Works._sure(it)
 
 
-## The enemies his side knows of that would see this lamp go out, and go to light it again.
+## The enemies his side knows of that would see this lamp go out, and go to light it again. Or this load come down.
 static func notices(m: Mission, s: Squad, target: int) -> Array:
+	if m.level.loads.has(target):
+		return Loads.notices(m, s, target)
 	if what(m, target) != "lamp":
 		return []
 	return m.foes(s).filter(func(other: Squad) -> bool: return looks_at(m, other, target)).map(func(other: Squad) -> int: return other.id)
@@ -79,6 +83,9 @@ static func light(m: Mission, s: Squad, lamp: int) -> void:
 ## They come to look where it rang. So who rang may still go, if he hasn't moved this turn: Squad.rang.
 static func do(m: Mission, s: Squad, target: int) -> void:
 	m._aim(s, target)
+	if m.level.loads.has(target):
+		Loads.fall(m, s, target)
+		return
 	if what(m, target) == "lamp":
 		var stands: Vector2i = m.level.lamps[target]
 		m._say({"kind": "lamp", "id": s.id, "from": s.hex, "at": target, "facing": s.facing})

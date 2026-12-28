@@ -48,6 +48,7 @@ One file per level, `game/data/levels/<name>.json`. **The rules and the drawing 
 | | `telephone`, at most one, and outside | light cover, nobody stands on it. While it works the alarm brings reinforcements. Without one on the level it always does |
 | | `lamp` | light at night, 520 far, and anyone next to it can put it out. Otherwise only to look at |
 | | `bell`, at most one: the rope of a church bell, drawn from the floor to the tower | anyone next to it can ring it once |
+| | `logs` and `hoist`, with `"hits"`: the hexes it hits, in order. The first of `logs` is next to them and each next one beside the last, and those of a `hoist` can be anywhere | light cover, nobody stands on it. Anyone next to it can let it fall once. What falls is drawn by the game (`load_ink.gd`), and the stand and the mast are in the picture |
 | | `sign`, `bench`, `wheel` (of a mill, on its east wall over the water), `ferry` (on the water) | only to look at |
 
 - `at` and an inner door count along the wall from its west or north end, to the middle of the opening. A `gap` counts along the whole line from its first point, to its middle. An opening must fit in its wall.
@@ -66,6 +67,8 @@ One file per level, `game/data/levels/<name>.json`. **The rules and the drawing 
 - Everything is counted in whole numbers, and lengths are rounded down to whole centimetres. Two lines that only touch count as crossing.
 
 ## Where to put things
+
+A load needs somebody to come by. In each set of routes an enemy stands on its hexes in 2 to 8 of the first ten turns, `test_mission_load.gd` checks it.
 
 `problems()` in `level.gd` checks this for every level, in `test_mission_level.gd`.
 

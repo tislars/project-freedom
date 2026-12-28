@@ -1,0 +1,26 @@
+# Behind the ferry house, and up to the logs while the officer looks away. They roll, everybody comes to look at the accident, and nobody sends the reserve any more.
+mission orrin
+seed 1
+set 0
+start west
+turn 1
+  Corin sneak 6,9
+turn 2
+  Corin sneak 9,5
+turn 3
+  Corin sneak 11,3
+turn 4
+  Corin sneak 13,3
+turn 8
+  Corin sneak 16,6
+turn 9
+  Corin use 16,7
+  expect Officer out
+  expect Corin hidden
+  Corin sneak 16,2
+turn 10
+turn 11
+  expect Corin hidden
+  expect Door unaware
+fight 25
+expect won

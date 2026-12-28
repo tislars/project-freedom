@@ -135,8 +135,12 @@ Everyone on foot can:
 | --- | --- | --- |
 | **Church bell**, at Halden | A stone for half the village, once per mission. Everyone within 15 hexes turns to the church and comes to look, also through walls. An old hand only turns. In the alarm nobody cares, so it can't be used then | 2, but 15 hexes far |
 | **Lamp**, at night | Puts it out: its light is gone, and there is dark. Who looks at it from within 8 hexes gets a **?** and comes to light it again, which takes his turn. An old hand only turns. Someone with a **!** leaves it dark | 0 |
+| **Logs** on a slope, at Orrin | They roll 4 hexes down the lane, once per mission. Always 6 to everyone on those hexes, friends too. A tank doesn't feel it | 2, where they end |
+| **Hoist** with bricks, at Keldrow | The same rule, but it all falls on 1 hex, 3 from the winch | 2, where it falls |
 
-They come to the rope, so **who rang may still move afterwards**, if he hasn't moved yet. It is the only action with a move after it. It doesn't give him away.
+They come to the rope, so **who rang may still move afterwards**, if he hasn't moved yet. Who let a load fall may too. No other action has a move after it. Neither gives him away.
+
+**A load that falls looks like an accident** (ADR-105). It is no attack. Who hears it or sees it come down, also on a friend, gets a **?** and comes to look at the place. Who saw you anyway still saw you. The dead man is missed at the report like any other. His body is found and gives a sign, but who came because of the noise is no wiser for it. Nothing is opened or blocked by it. It counts for no habit (section 9). In the open fight it works too, only nobody wonders any more.
 
 **Geese** (ADR-104), at Ostrel and Wendrel. A flock fills its hex: nobody walks onto it, it never moves or dies, and it is no cover.
 
@@ -294,7 +298,7 @@ Only at Corvane and Kestrane, both by night, once in the mission, and only for t
 - **A dog smells him** in any coat, and follows where he walked.
 - **In the coat he walks and never sneaks**, so within 4 hexes of where he ends his move they hear him. Not in the rain, but there his track in the crops tells of him as of anyone.
 - **It is over for good** when he attacks or takes someone, when they know of him, in the alarm, or when he takes it off, which costs his action. Taking it off is how he sneaks again.
-- What makes no attack doesn't end it: a stone, a lamp, the bell, work on the big charge.
+- What makes no attack doesn't end it: a stone, a lamp, the bell, a load that falls, work on the big charge.
 - His first shot from it isn't certain: they are looking at him.
 - He stays blue, with a coat above his head. Red is still theirs, and blue is still yours.
 
