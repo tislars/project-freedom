@@ -33,6 +33,8 @@ func _process(delta: float) -> void:
 
 ## The Android back button: one step back, and out of the game only from the first page.
 func back() -> void:
+	if ReportPage.shut():
+		return
 	if _screen.has_method("back"):
 		_screen.call("back")
 	else:

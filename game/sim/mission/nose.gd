@@ -62,6 +62,7 @@ static func sniff(m: Mission, s: Squad) -> void:
 		if s.group.name not in one.found and one.hexes.any(func(hex: int) -> bool: return smells(m, s, hex)):
 			one.found.append(s.group.name)
 			m._noticed[s.group] = int(one.hexes[-1])
+			m.hearsay.because(m, s.group, "dog", int(one.hexes[-1]))
 			m._scents[s.group] = {"kind": "trail", "id": s.id, "of": int(one.id), "at": int(one.hexes[-1])}
 			return
 
@@ -70,6 +71,7 @@ static func _notice(m: Mission, dog: Squad, s: Squad) -> void:
 	if m._noticed.has(dog.group) or not smells(m, dog, s.hex):
 		return
 	m._noticed[dog.group] = s.hex
+	m.hearsay.because(m, dog.group, "dog", s.hex)
 	if not dog.group.knows.has(s.id):
 		m._scents[dog.group] = {"kind": "smelled", "id": dog.id, "of": s.id, "at": s.hex}
 

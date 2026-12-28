@@ -54,6 +54,7 @@ static func miss(m: Mission, s: Squad) -> void:
 			s.group.dark.append(lamp)
 			m._noticed[s.group] = lamp
 			m._saw.erase(s.group)
+			m.hearsay.because(m, s.group, "lamp")
 
 
 ## The dark lamp next to him that he came for, or -1. Not once he knows that you are there.

@@ -150,6 +150,8 @@ New rules add new kinds, so skip a kind you don't know.
 
 `to_dict()` is fit for JSON, `Mission.from_dict(JSON.parse_string(text))` goes on exactly the same. The seed is text in it, because JSON has no large whole numbers. `diary` is what the campaign keeps of it (`Diary`, in `game/sim/campaign/`): it reads the same events as the screen, and no rule reads it.
 
+`hearsay` is what the officer of the enemy hears (`Hearsay`). It knows what your side doesn't, so nothing may read it during a mission: `m.hearsay.facts(m)` is empty until it is over. Whatever makes a group notice something says why just before that: `m.hearsay.because(m, group, "stone", hex)`. For a noise that comes from the event before it, see `Hearsay.SOUNDS`: a new kind of noise only needs a line there and words in `data/report.json`, under `first` and `soft`. Without them it is "something".
+
 `m.did` is how often yours did each action, by its name, and `blast`, `lane_fires` and `trap_fires` for what went off. It is saved too. `Habits.of(m)` makes a habit of it once the mission is over.
 
 ## A mission file
@@ -240,6 +242,8 @@ expect losses 0
 - `fetch 14` is as `fight 14`, but who is nearest goes for what lies there first. `FIND=1` does the same for `balance.sh`.
 - **`expect`**: `find there` (or `carried`, `home`, `lost`), `won`, `lost`, `going`, `alarm quiet`, `marks 0`, `losses 0`, `turns 8` (at most), `job done`, or of a soldier `hidden`, `exposed`, `standing`, `out`, `down`, `home`, `unaware`, `?`, `!` or his hex.
 - `fight 5`: for at most 5 turns a simple commander plays, who knows only what your side knows and does the job if he can. `wait 5`: he only waits, and takes loners in silence.
+
+`godot --headless --path game -s res://tools/reports.gd` prints the report of the enemy for every way, or only those that begin with a word after `--`. With `facts` also what it is made of.
 
 `game/tools/route.sh halden_quiet maps` tells the whole story, with a map in letters for each turn. Also what your side doesn't know, because it is for making missions. `seed=8` tries another seed, `seeds=20` gives one line for each of 20.
 

@@ -62,6 +62,7 @@ static func _find_bodies(m: Mission, watcher: Squad) -> void:
 			watcher.group.body_at = s.hex
 			m._noticed[watcher.group] = s.hex
 			m._saw.erase(watcher.group)
+			m.hearsay.because(m, watcher.group, "body", s.hex)
 			return
 
 
@@ -73,6 +74,7 @@ static func _find_cold(m: Mission, watcher: Squad) -> void:
 		if s.is_cold() and s.group != watcher.group and m.level.distance(watcher.hex, s.hex) <= Senses.sight(m, s.hex) and m.level.in_front(watcher.hex, watcher.facing, s.hex) and m.sees(watcher.hex, s.hex, true):
 			m._noticed[watcher.group] = s.hex
 			m._saw.erase(watcher.group)
+			m.hearsay.because(m, watcher.group, "cold", s.hex)
 			return
 
 
@@ -87,17 +89,20 @@ static func perceive(m: Mission, watcher: Squad, s: Squad) -> void:
 	if what != Senses.NOTHING:
 		m._in_red[s.id] = true
 	if what == Senses.SEEN:
+		m.hearsay.because(m, watcher.group, "seen", s.hex)
 		expose(m, s)
 		know(m, watcher.group, s.hex, s)
 	elif what == Senses.NOTICED:
 		m._noticed[watcher.group] = s.hex
 		m._saw[watcher.group] = true
+		m.hearsay.because(m, watcher.group, "coat" if s.coat else "glimpse", s.hex)
 
 
 ## A group knows that you are there, and with `s` also who and where. `by_itself` is false when it only sees friends fight.
 static func know(m: Mission, g: Group, place: int, s: Squad = null, by_itself: bool = true) -> void:
 	if m.is_open or not m._is_alive(g):
 		return
+	m.hearsay.knows(g, s, by_itself)
 	g.news = g.news or by_itself
 	if s and s.exposed and not g.knows.has(s.id):
 		g.knows[s.id] = s.hex
@@ -175,6 +180,7 @@ static func tell_witnesses(m: Mission) -> void:
 	m._witnesses = []
 	for one in all:
 		if not one.who.is_out() and not one.who.is_cold():
+			m.hearsay.because(m, one.who.group, "fall", one.at)
 			know(m, one.who.group, one.at)
 
 
@@ -197,9 +203,11 @@ static func noise(m: Mission, noise: int, at: int, by: Squad, lures: bool = fals
 	if noise == 0 or m.is_open or Tank.drowns(m, noise, at):
 		return
 	m._say({"kind": "noise", "level": noise, "at": at, "reach": far if far >= 0 else Senses.carries(noise)})
+	var what := m.hearsay.sound(m, noise, at)
 	for other in m._enemies():
 		if not Senses.hears(m, other, noise, at, far):
 			continue
+		m.hearsay.because(m, other.group, what, at)
 		if by.attacked and at == by.hex and m.sees(other.hex, by.hex, false):
 			know(m, other.group, at, by)  # It looks up, and sees who does it.
 		elif noise >= 3:

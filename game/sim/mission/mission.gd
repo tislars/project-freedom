@@ -40,6 +40,7 @@ var side: int = Squad.OURS  ## Whose turn it is.
 var seed_number: int
 var drawn: int = 0  ## How many numbers of the seed are used.
 var diary := Diary.new()  ## What the campaign writes down of it. No rule reads it.
+var hearsay := Hearsay.new()  ## What the enemy makes of it, for their report afterwards. No rule reads it either.
 
 var round_key: Array = []  ## See Plans._round(), which keeps its last answer here. Not saved.
 var round_way: Reach = null
@@ -625,7 +626,7 @@ func give_up() -> Array[Dictionary]:
 
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
-	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "find": find.duplicate(true), "coat": coat, "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "day": day.id, "tracks": tracks.duplicate(true), "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(),
+	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "find": find.duplicate(true), "coat": coat, "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "day": day.id, "tracks": tracks.duplicate(true), "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(), "hearsay": hearsay.to_dict(),
 			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "trails": trails.duplicate(true), "smokes": smokes.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
@@ -654,6 +655,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.side = int(d.side)
 	m.drawn = int(d.drawn)
 	m.diary = Diary.from_dict(whole(d.get("diary", {})))
+	m.hearsay = Hearsay.from_dict(whole(d.get("hearsay", {})))
 	m.charges.assign(whole(d.charges))
 	m.traps.assign(whole(d.traps))
 	m.trails.assign(whole(d.get("trails", [])))  # Older saves have none.
@@ -781,6 +783,7 @@ func _say(event: Dictionary) -> void:
 			break
 	_events.append(event)
 	diary.note(self, event)
+	hearsay.follow(self, event)
 
 
 ## Counts what one of yours does, for how the enemy prepares for it in the next mission.
@@ -821,6 +824,7 @@ func _attacked(target: Squad, by: Squad) -> void:
 		return
 	target.cold = 0  # That wakes him.
 	if target.side == Squad.THEIRS:
+		hearsay.because(self, target.group, "attack", by.hex)
 		Notice.know(self, target.group, by.hex, by)
 	if by.id not in target.attacked_by:
 		target.attacked_by.append(by.id)

@@ -40,7 +40,7 @@ static func make(pages: Array[Dictionary], from: int, close: Callable) -> DiaryP
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
-	for item: Array in [["Earlier", it.turn.bind(-1)], ["Later", it.turn.bind(1)], ["Close", close]]:
+	for item: Array in [["Earlier", it.turn.bind(-1)], ["Later", it.turn.bind(1)], ["Their report", it._open_report], ["Close", close]]:
 		var b := PaperBox.paint(Button.new(), 32, item[0] == "Close")
 		b.text = item[0]
 		b.custom_minimum_size.y = 80
@@ -77,9 +77,14 @@ func _show(which: int) -> void:
 	_say(page.name, 46, Paper.title)
 	for text: String in page.text:
 		_say(text, 32)
+	buttons["Their report"].visible = not page.report.is_empty()
 	for one: Array in [["Earlier", at > 0], ["Later", at < _pages.size() - 1]]:
 		buttons[one[0]].disabled = not one[1]
 		buttons[one[0]].modulate.a = 1.0 if one[1] else 0.45
+
+
+func _open_report() -> void:
+	ReportPage.open(self, _pages[at].place, _pages[at].report)
 
 
 func _say(text: String, high: int, font: Font = Paper.plain) -> void:

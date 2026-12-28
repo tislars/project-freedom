@@ -128,6 +128,7 @@ static func _look(m: Mission, s: Squad) -> void:
 static func find_beside(m: Mission, s: Squad) -> void:
 	for other in m.soldiers:
 		if other.side == Squad.OURS and not other.is_out() and m.level.distance(s.hex, other.hex) == 1 and m.sees(s.hex, other.hex, true):
+			m.hearsay.because(m, s.group, "seen", other.hex)
 			Notice.expose(m, other)
 			Notice.know(m, s.group, other.hex, other)
 

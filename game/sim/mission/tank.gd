@@ -92,6 +92,7 @@ static func until(m: Mission, path: PackedInt32Array, friends: Dictionary) -> Pa
 ## It drives over nobody. Who of yours is in its way, it finds.
 static func stop(m: Mission, s: Squad, other: Squad) -> void:
 	if s.type.is_tank and other.side == Squad.OURS and not other.is_out():
+		m.hearsay.because(m, s.group, "seen", other.hex)
 		Notice.expose(m, other)
 		m._in_red[other.id] = true
 		Notice.know(m, s.group, other.hex, other)

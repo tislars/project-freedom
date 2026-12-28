@@ -38,8 +38,8 @@ if c.mission.over != "": var page := c.close()   # then write again
 | `finds` | What was brought home and not used yet: "chest", "grenades" |
 | `can_call()` | The types command can send now, empty when none. `replacements` is how many are left |
 | `lost` | Who is gone: `name, type, mission` |
-| `history` | What was played: `id, won, soldiers` (`name, fate`), `joined`, `held` (who was missing before it) and `found` (as in `close()`). `echo` is the one it was played under, `diary` is for `diary()`, and `day` is the kind of day. Older saves lack the last five. Don't show `setup.set`: that would tell which routes the enemy walks |
-| `diary()` | A page for each of `history`: `id, name, place, won, level` ("" when it isn't made) and `cols` of it, `text` (2 to 4 sentences to show as they are), `ways` (`name, hexes`: where he began and stood after each turn) and `marks` (`name, hex, what`: "down", "missing" or "lost"). The last two are empty for an older save, or when the level has another size now |
+| `history` | What was played: `id, won, soldiers` (`name, fate`), `joined`, `held` (who was missing before it) and `found` (as in `close()`). `echo` is the one it was played under, `diary` and `theirs` are for `diary()`, and `day` is the kind of day. Older saves lack the last six. Don't show `setup.set`: that would tell which routes the enemy walks |
+| `diary()` | A page for each of `history`: `id, name, place, won, level` ("" when it isn't made) and `cols` of it, `text` (2 to 4 sentences to show as they are), `report` (what the enemy makes of it, the same way, empty in an older save), `ways` (`name, hexes`: where he began and stood after each turn) and `marks` (`name, hex, what`: "down", "missing" or "lost"). The last two are empty for an older save, or when the level has another size now |
 | `scars(name)` | The ids of the missions this soldier was down in and lived |
 
 `which` is a place in `history`, for *Play another way*.
@@ -53,7 +53,7 @@ if c.mission.over != "": var page := c.close()   # then write again
 | `treat(name)` | The medical chest is for him, "" for nobody. Until the mission begins it can be changed. It is only used when he goes. False when he can't have it |
 | `begin(names, start = "", which = -1)` | Begins the mission in `c.mission`. The soldiers of `came` are the first in `mission.soldiers`. With `which` it is played another way: against the other routes, and it changes nothing |
 | `mission.give_up()` | *Break off*. Ask first: who is down stays behind, and whom they know of comes home wounded. Then `close()` |
-| `close()` | After the mission is over. The result page: `id, won, again` (another way: nothing has changed), `soldiers` (`name, fate`: "home", "wounded", "missing", "lost"), `joined` (someone new, or ""), `brought` (`kind, name, text`: who brought something, empty when nobody did), `found` (what became of who was held there: `name, fate`, also "held": nobody freed him, so he is lost. Empty when nobody was held), `next` (the id of the next mission), `over` ("", "won" or "lost") |
+| `close()` | After the mission is over. The result page: `id, won, again` (another way: nothing has changed), `soldiers` (`name, fate`: "home", "wounded", "missing", "lost"), `joined` (someone new, or ""), `brought` (`kind, name, text`: who brought something, empty when nobody did), `report` (what the enemy makes of it: sentences to show as they are, or none), `found` (what became of who was held there: `name, fate`, also "held": nobody freed him, so he is lost. Empty when nobody was held), `next` (the id of the next mission), `over` ("", "won" or "lost") |
 | `learn(name, skill)` | For good, so ask twice. Not while a mission is going on. He can also choose later |
 | `call_in(type)` | Someone green comes, returns his name |
 | `CampaignSave.erase()` | Only for a new campaign, after asking. That one has ended is remembered, in `campaign.json.ended` |

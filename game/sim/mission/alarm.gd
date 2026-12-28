@@ -125,7 +125,7 @@ func begin(m: Mission) -> void:
 		Sweep.plan(m, -1)
 	for g: Group in m.groups.values():
 		if g.body != "" and m._is_awake(g):
-			_miss(m, m.groups[g.body], g.body_at)
+			_miss(m, m.groups[g.body], g.body_at, "body")
 		g.body = ""
 	if not callers.is_empty():
 		_take_calls(m, callers)
@@ -140,6 +140,7 @@ func _take_calls(m: Mission, callers: Array[Group]) -> void:
 	var sees_him := false
 	for g in callers:
 		g.news = false
+		m.hearsay.tell(g)
 		if g.place >= 0 and (not sees_him or not g.knows.is_empty()):  # Who saw someone counts for more than who heard something.
 			flag = g.place
 			sees_him = not g.knows.is_empty()
@@ -154,14 +155,16 @@ func _take_calls(m: Mission, callers: Array[Group]) -> void:
 		for other: Group in m.groups.values():
 			other.knows.merge(g.knows)
 	heard = m.turn
+	m.hearsay.raise(callers)
 	_raise(m)
 
 
 func _take_reports(m: Mission) -> void:
 	for g: Group in m.groups.values():
 		if not m._is_awake(g):
-			_miss(m, g, g.reported)
+			_miss(m, g, g.reported, "missed")
 			continue
+		m.hearsay.tell(g)
 		for s in m.soldiers:
 			if s.group == g and not s.is_out():
 				g.reported = s.hex
@@ -170,27 +173,29 @@ func _take_reports(m: Mission) -> void:
 				break
 	if m.level.is_cut_off and not line_missed:
 		line_missed = true
-		_count(m, m.level.telephone)
+		_count(m, m.level.telephone, "phone")
 
 
 ## A group is gone, and that was noticed for the first time.
-func _miss(m: Mission, g: Group, last: int) -> void:
+func _miss(m: Mission, g: Group, last: int, why: String) -> void:
 	if g.counted:
 		return
 	g.counted = true
-	_count(m, last)
+	_count(m, last, why)
 
 
 ## One more sign that something is wrong, there.
-func _count(m: Mission, last: int) -> void:
+func _count(m: Mission, last: int, why: String = "missed") -> void:
 	if is_on():
 		return
+	m.hearsay.sign(m, why, last)
 	signs += 1
 	m._say({"kind": "sign", "signs": signs, "phone": 1 if last == m.level.telephone else 0})
 	if signs >= int(numbers.signs):
 		flag = last
 		Sweep.plan(m, flag)
 		heard = m.turn
+		m.hearsay.raise([])
 		_raise(m)
 		return
 	_set_state(m, SUSPICIOUS)

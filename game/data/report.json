@@ -1,0 +1,152 @@
+{
+  "guess": {"place": 4, "face": 2, "man": 2, "from": [[0, "ten"], [17, "twenty"], [37, "platoon"], [65, "company"]]},
+  "numbers": ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"],
+  "done": {
+    "millbrook": {
+      "nobody": ["We no longer hold the mill. It was damp, and the radio never worked well.", "The mill is empty. The men there seem to have found a better roof."],
+      "known": ["The enemy has taken the mill, which we had meant to leave in any case.", "The mill is in enemy hands, and of no importance.", "We have lost the mill, but only for the time being."]
+    },
+    "halden": {
+      "nobody": ["The bridge at Halden has fallen into the river. It was in poor repair.", "The bridge has given way. Too many heavy lorries have used it.", "The bridge at Halden is gone. Our engineers blame the spring water."],
+      "known": ["The enemy has blown up the bridge, which we held until the very last moment.", "The bridge lies in the river, and the lorries have been told to find another way.", "The bridge at Halden is lost, but the river is still in our hands."]
+    },
+    "ostrel": {
+      "nobody": ["The orders for the summer can't be found. We think they were put with the kitchen papers.", "The marching orders are not where they were. The clerk has been told to look again.", "The orders for the summer are missing. We have asked for a second copy."],
+      "known": ["The enemy has our orders for the summer, so we advise against following them.", "Our marching orders were stolen, but fortunately nobody here had read them yet.", "The orders were taken, but they were not clear, so the enemy won't learn much."]
+    },
+    "sorrel": {
+      "nobody": ["The ring is closed, and nobody has come through it.", "All is quiet at the gap. We will go on guarding it for another week.", "Nobody has tried the gap. We have them just where we want them."],
+      "known": ["Some of them got through the gap, but the rest of the ring has held very well.", "They have broken out to the west, although we had asked them to surrender.", "The ring has held, except in one place."]
+    },
+    "orrin": {
+      "nobody": ["The two prisoners are no longer in the boathouse. The lock was never good.", "Two prisoners are missing at the ferry. They have not signed out.", "The boat came for two prisoners, and there were none. Somebody must have counted wrong."],
+      "known": ["The enemy has fetched the two prisoners from the ferry, and the boat will leave on time without them.", "The two prisoners are gone, and once more we ask for a better lock.", "The prisoners at the ferry were freed, but the boat is still ours."]
+    },
+    "corvane": {
+      "nobody": ["The shells at Corvane have burned. We think that somebody smoked near them.", "The depot at Corvane has blown up. The shells came from a new factory.", "The shells went off by themselves. A letter to the factory is on its way."],
+      "known": ["The enemy has blown up the shells at Corvane, so smoking is no longer suspected.", "The depot is lost, but the list of what was in it has been saved.", "The shells at Corvane are gone, and so are most windows in the village."]
+    },
+    "keldrow": {
+      "nobody": ["The two prisoners at Keldrow can't be found. It is a large brickworks.", "The lorry for the two prisoners went east without them. The driver signed for them all the same.", "Two prisoners have left the brickworks. Nobody can say when."],
+      "known": ["The enemy has freed the two prisoners at Keldrow, but we still have the bricks.", "The two prisoners are gone, and the lorry has left without them, as ordered.", "The prisoners were taken from the brickworks before their bread came."]
+    },
+    "wendrel": {
+      "nobody": ["The maps are no longer on the table. The staff has been asked to tidy up.", "The maps at Wendrel are missing. Each of the colonels thinks that another one has them.", "Somebody has put the maps away too well."],
+      "known": ["The enemy has our maps, so he now knows where our guns are, and we do not.", "The maps were stolen from the hall, and without them the staff can't find the way out.", "Our maps were taken, but the table is still here."]
+    },
+    "kestrane": {
+      "nobody": ["The wagons at Kestrane have blown up. Somebody must have left a stove burning.", "The train at Kestrane went off by itself. The railway has been told.", "The ammunition at Kestrane is lost. The wagons were old, and the shells were not tied down."],
+      "known": ["The enemy has blown up the train at Kestrane, so it will be late.", "The ammunition is lost, but the engine came for it on time.", "The train was blown up on the siding, so the main line has not suffered."]
+    },
+    "brannock": {
+      "nobody": ["Both guns on the hill have burst. The barrels were worn.", "The guns at Brannock have blown up. The gunners had been warned about old shells.", "Both guns are lost. We think that it was the damp."],
+      "known": ["The enemy has blown up both guns at Brannock, which had worked very well until then.", "Both guns are lost, but on our maps the road is still closed.", "The guns were blown up, but the view from the hill is still very good."]
+    },
+    "": {"nobody": ["Something here is not as it was. We are looking into it.", "A few things have changed here. We don't know why."], "known": ["The enemy got what he came for, whatever that was.", "The enemy has been here, and has left again."]}
+  },
+  "undone": {
+    "millbrook": {"nobody": ["The mill is still ours. It is a quiet post.", "All is well at the mill."], "known": ["The mill is still ours, as its walls were too strong for them.", "We hold the mill, and they must have thought that we were many more."]},
+    "halden": {"nobody": ["The bridge stands, as it always does.", "The bridge is in good order. The lorries were on time."], "known": ["The bridge stands, as the enemy had not counted on us.", "The bridge at Halden was never in danger."]},
+    "ostrel": {
+      "nobody": ["The orders for the summer are safe. Some of us have now read them.", "Both villages are quiet, and the orders are where they belong."],
+      "known": ["The orders are safe, as the enemy clearly came for the inn.", "Our orders are where they belong, and the enemy has gone home without them."]
+    },
+    "sorrel": {"nobody": ["The ring is closed. It is quiet in it.", "Nobody has tried the gap. They must have heard of us."], "known": ["The ring has held, and we never doubted it.", "They ran into our ring, just as it was drawn on the map."]},
+    "orrin": {
+      "nobody": ["The two prisoners took the boat, and gave no trouble.", "All is quiet at the ferry. The boat left on time."],
+      "known": ["The two prisoners are on the boat, and the new lock has shown its worth.", "The boat has left with both prisoners, as the enemy came too late for it."]
+    },
+    "corvane": {
+      "nobody": ["The shells at Corvane were counted. None are missing.", "All is quiet at the depot. Nobody smokes there."],
+      "known": ["The depot is safe, as the enemy does not like wire.", "All the shells are still there, so the enemy can't have known what they were."]
+    },
+    "keldrow": {
+      "nobody": ["The lorry has gone east with the two prisoners. It was a dull day.", "All is quiet at the brickworks."],
+      "known": ["The two prisoners have gone east, so the enemy must have looked in the wrong shed.", "The brickworks is ours, with everything and everyone in it."]
+    },
+    "wendrel": {
+      "nobody": ["The maps were burned today, as planned. Nobody came for them.", "All is quiet at the farm. The staff slept well."],
+      "known": ["The maps are safe, as the enemy had not counted on our colonels.", "The enemy did not get our maps, as the walls round the farm are very high."]
+    },
+    "kestrane": {
+      "nobody": ["The train has left for the front. The stationmaster was on time.", "All is quiet at Kestrane. The wagons are on their way."],
+      "known": ["The train has left for the front, so the enemy must have misread the timetable.", "The ammunition is safe, as the enemy came for a train and missed it."]
+    },
+    "brannock": {
+      "nobody": ["Both guns are in good order. There was nothing to shoot at.", "The hill at Brannock is quiet, and the road is closed."],
+      "known": ["Both guns still fire, as the hill was too steep for them.", "The guns are safe, and the enemy will not come back."]
+    },
+    "": {"nobody": ["Nothing has happened here.", "All is as it was."], "known": ["The enemy did not get what he came for.", "They came for nothing, and they got it."]}
+  },
+  "tried": ["They got as far as the prisoners, and no further.", "They freed the prisoners, but nobody got away."],
+  "first": {
+    "seen": ["The first we knew of it was a stranger{where}.", "One of our men saw somebody{where}, and that is how it began.", "It began when a stranger was seen{where}."],
+    "glimpse": ["One of our men saw something move{where}, and did not trust it.", "It began when something moved{where}.", "Something moved{where}, and one of our men kept his eye on it."],
+    "coat": ["One of our men greeted a soldier{where}, and got no answer.", "There was a soldier{where} in one of our coats, whom nobody knew."],
+    "shot": ["The first we knew of it was a shot{where}.", "It began with a shot{where}.", "All was quiet until somebody fired{where}.", "One of our men heard a shot{where}, and we had not ordered any."],
+    "blast": ["The first we knew of it was a loud bang{where}.", "It began with a bang{where}.", "All was quiet until something blew up{where}."],
+    "fight": ["The first we heard of it was a fight{where}.", "It began with a fight{where}, at close quarters."],
+    "attack": ["They fired first, on one of our men.", "It began when one of our men came under fire.", "One of our men was shot at, and that is how we knew."],
+    "fall": ["One of our men saw a friend fall{where}.", "It began when one of our men fell{where}, before the eyes of a friend.", "We knew when one of our men fell{where}, as another was looking."],
+    "body": ["We knew when one of our men was found dead{where}.", "It began when we found one of our men{where}, dead."],
+    "missed": ["We knew when one of our posts did not report.", "It began when a report did not come.", "One of our posts was silent when it had to report, and that is how we knew."],
+    "phone": ["We knew when the telephone went dead.", "It began when the telephone was cut."],
+    "knocked": ["One of our men was knocked down from behind{where}, and told us so when he woke up.", "It began when one of our men woke up on the ground{where}, with a sore head."],
+    "cold": ["One of our men was found on the ground{where}, and could not be woken.", "It began when one of our men was found asleep{where}, and would not wake up."],
+    "dog": ["One of our dogs smelled somebody{where} before anyone saw a thing.", "It began with a dog, who had smelled something{where}."],
+    "track": ["There was a fresh track through the crops, and it wasn't one of ours.", "It began with a fresh track through the crops."],
+    "lamp": ["It began when one of our lamps went out.", "A lamp went out, and one of our men wanted to know why."],
+    "bell": ["It began when the church bell rang at the wrong time.", "The church bell rang, and there was no service."],
+    "stone": ["It began when one of our men heard a stone fall{where}.", "One of our men heard a stone fall{where}, and then something else."],
+    "knock": ["It began when somebody knocked{where}.", "Somebody knocked{where}, and it was none of us."],
+    "steps": ["It began when one of our men heard steps{where}.", "One of our men heard steps{where}, and they were not ours."],
+    "work": ["It began when one of our men heard somebody at work{where}.", "One of our men heard tools{where}, and we had not sent anybody."],
+    "geese": ["It began with the geese.", "The geese knew it before we did."],
+    "accident": ["It began with an accident, as we thought then.", "Something heavy came down{where}, and then we began to wonder."],
+    "silence": ["Nobody there answers us any more.", "We have heard nothing from our men there, not one of them."],
+    "": ["It began when one of our men noticed something{where}.", "One of our men noticed something{where}, and he was right."]
+  },
+  "soft": {
+    "glimpse": ["One of our men saw something move{where}. It was probably a cat.", "Something moved{where}. We put it down to the wind.", "One of our men thinks he saw a poacher{where}."],
+    "coat": ["One of our men met a soldier{where} whom he didn't know. We have many new men.", "A soldier{where} did not greet. We must be stricter about that."],
+    "phone": ["The telephone is out of order again.", "The telephone went dead. We have written to the telephone office, as we couldn't call."],
+    "cold": ["One of our men was found asleep{where}. He will explain himself.", "One of our men lay asleep{where}, on duty."],
+    "dog": ["One of our dogs smelled something{where}. We think it was a rabbit.", "One of our dogs was restless{where}. It had not been fed."],
+    "track": ["There is a track through the crops. We suspect a cow.", "Somebody has walked through the crops. The farmer has complained to us."],
+    "lamp": ["One of our lamps went out. We have asked for better ones.", "A lamp went out by itself, as they do."],
+    "bell": ["The church bell rang by itself. We suspect the wind.", "The church bell rang at the wrong time. The priest knows nothing of it."],
+    "stone": ["One of our men heard a stone fall{where}. Stones do that.", "A stone fell{where}. One of our men went to look, and found a stone.", "One of our men heard something fall{where}. It was the wind."],
+    "knock": ["Somebody knocked{where}, and then nobody was there. We suspect children.", "There was a knock{where}. It was probably a shutter."],
+    "steps": ["One of our men heard steps{where}. They were probably his own.", "One of our men heard somebody walk{where}. People do walk here.", "There were steps{where}. We think of a poacher."],
+    "work": ["Somebody was at work{where}. We were glad to hear it.", "One of our men heard tools{where}. The farmers are busy in spring."],
+    "geese": ["The geese were noisy. They don't like us.", "The geese made a noise about nothing."],
+    "accident": ["Something heavy came down{where}. It had been badly tied.", "There was an accident{where}. We have put up a notice."],
+    "job": ["Until the bang it was very quiet.", "We noticed nothing before it, and a great deal after it.", "There was no warning at all."],
+    "none": ["Nothing else happened.", "For the rest it was quiet."],
+    "": ["One of our men heard something{where}. It was nothing.", "There was a noise{where}. We think that it was the wind."]
+  },
+  "how_many": {
+    "nobody": ["We have seen no enemy here, so there was none.", "We don't suspect anybody.", "There are no enemies in this area."],
+    "one": ["We think that it was one man, perhaps two.", "This was the work of one man, or of two at the most.", "There can't have been more than two of them."],
+    "few": ["There were four of them, or five at the most.", "We think that there were five of them, but reports differ.", "It was a handful of men, no more."],
+    "ten": ["There were at least ten of them.", "We stood against ten men, if not twelve.", "It was a band of ten men or more, and very well armed."],
+    "twenty": ["There were at least twenty of them.", "No fewer than twenty men took part in it, and some of us counted thirty.", "We stood against twenty men at the least, and they came from all sides."],
+    "platoon": ["It was a whole platoon, forty men or more.", "There were forty of them, by a careful count.", "At least forty men took part in it, and we think that they had a cannon."],
+    "company": ["There were a hundred of them, as fewer men can't make so much noise.", "We stood against a full company, a hundred men or more.", "It was a hundred men, and we think that this was only the first wave."]
+  },
+  "held": ["We have one of them, wounded but alive.", "One of them was left behind, and is now with us.", "We have one of them, who gave a name and nothing more."],
+  "killed": {
+    "one": ["One of them did not get away, and is buried here.", "One of them fell, and there was a short service.", "One of them died here, as far from home as we are."],
+    "many": ["{Number} of them did not get away, and are buried here.", "{Number} of them fell, and there was a short service."]
+  },
+  "gone": {
+    "one": ["One of our men was not there at roll call, and we think that he has gone home.", "One of our men has not been seen since, but his farm is not far from here.", "One of our men is missing, who had asked for leave."],
+    "many": ["{Number} of our men were not there at roll call, and we think that they have gone home.", "{Number} of our men are away, but it is spring, and they are farmers.", "{Number} of our men are missing, who had all asked for leave."]
+  },
+  "dead": {"one": ["We lost one man.", "One of our men is dead.", "One of our men fell."], "many": ["We lost {number} men.", "{Number} of our men are dead.", "{Number} of our men fell."]},
+  "freed": ["The prisoner we held is gone too.", "We also held a prisoner, and don't any more."],
+  "kept": ["The prisoner we held here has gone east.", "We still had one prisoner here, who has now been sent east."],
+  "pleased": ["We have put ourselves forward for a medal.", "The men have earned an extra cigarette.", "We see no reason to change anything here."],
+  "searched": ["We have searched every house since, and found some very good cheese.", "We looked everywhere for them, and they were not there.", "They must have heard that we were coming, for they had left."],
+  "closed": ["No further action is needed.", "We see no reason to look into it.", "For the rest it was a dull watch."]
+}
