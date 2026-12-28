@@ -13,6 +13,7 @@ const NEAR := 1.4  ## One room fills the screen.
 const WHEEL := 1.15
 const SLIP := 14.0  ## A finger that moves less than this has tapped.
 const TAP_TIME := 0.45
+const HOLD_TIME := 0.4  ## A finger that stays on its place for this long asks about it.
 const FADE_TIME := 0.25
 const PALE := 0.6
 
@@ -29,6 +30,7 @@ var _size: Vector2  ## Of the level, in centimetres.
 var _roofs: Dictionary = {}  ## House id to {sprite, height, open, pale}
 var _heights: Image
 var _heights_texture: ImageTexture
+var on_hold := Callable()  ## Asked once with a place on the ground, in centimetres, when a finger is held still on it. When it gives true, that finger is no tap any more.
 var lifts: int = 0  ## How often the heights were put together, and how long that took last, in ms.
 var lifted_in: float = 0.0
 var _is_old: bool = false  ## A roof changed since.
@@ -36,6 +38,8 @@ var _fingers: Dictionary = {}
 var _start: Vector2
 var _pressed_at: int = 0
 var _can_tap: bool = false
+var _has_held: bool = false  ## That finger was held, and hasn't moved since.
+var _held_for: float = 0.0
 var _glide: Tween
 var _zoom: float = START_ZOOM
 var _centre: Vector2  ## The place in the picture that is in the middle of the screen.
@@ -54,6 +58,17 @@ func _init() -> void:
 func _ready() -> void:
 	get_viewport().size_changed.connect(_apply)
 	_apply()
+	set_process(false)
+
+
+## Only while a finger may be held.
+func _process(delta: float) -> void:
+	_held_for += minf(delta, 0.05)  # A frame that came late is not a finger that stayed.
+	if not _can_tap or _held_for >= HOLD_TIME:
+		set_process(false)
+	if _can_tap and _held_for >= HOLD_TIME and on_hold.is_valid() and on_hold.call(LevelProjection.to_ground(to_picture(_start))):
+		_can_tap = false
+		_has_held = true
 
 
 ## Shows the level of data/levels/<id>.json. `with` are other pictures that will be needed, such as sheets of soldiers.
@@ -294,6 +309,9 @@ func _finger(id: int, at: Vector2, down: bool, canceled: bool) -> void:
 			_glide.kill()
 		_fingers[id] = at
 		_can_tap = _fingers.size() == 1
+		_has_held = false
+		_held_for = 0.0
+		set_process(_can_tap)
 		_start = at
 		_pressed_at = Time.get_ticks_msec()
 		return
@@ -307,9 +325,10 @@ func _finger(id: int, at: Vector2, down: bool, canceled: bool) -> void:
 func _drag(id: int, at: Vector2) -> void:
 	if not _fingers.has(id):
 		return
-	if _can_tap and at.distance_to(_start) <= SLIP:
+	if (_can_tap or _has_held) and at.distance_to(_start) <= SLIP:
 		return
 	_can_tap = false
+	_has_held = false
 	var was: Vector2 = _fingers[id]
 	if _fingers.size() == 1:
 		_centre -= (at - was) / _zoom

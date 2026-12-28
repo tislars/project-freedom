@@ -22,6 +22,7 @@ var map: GroundMap
 var marks := GroundMarks.new()
 var ink := GroundInk.new()
 var signs := Signs.new()
+var watch := WatchInk.new()  ## The place that a finger was held on.
 var effects := EffectsInk.new()
 var tracks := TrackInk.new()
 var weather: Weather  ## Rain or fog, on the map. null on an ordinary day.
@@ -68,7 +69,7 @@ var _held: Dictionary = {}  ## Name -> SoldierView of who can be freed.
 var _ways: Dictionary = {}  ## Soldier id -> the line of his round, in the picture.
 var _is_kept: bool = true  ## Whether the last save worked.
 var _hints: int = MissionSound.setting("hints", 0)  ## How many of the three hints have been done.
-var _told: Array = MissionSound.setting("told", [])  ## Which hints about what happens have been read: "wonder", "knows", "report" and "down".
+var _told: Array = MissionSound.setting("told", [])  ## Which hints about what happens have been read: the keys of MissionWords.FIRST_TIMES.
 var _news_hint: String = ""  ## The one of those that is on the map now.
 var _news_since: float = 0.0
 var _saw_down: bool = false  ## The hint about a rescue was there, and stays until nobody is down.
@@ -109,10 +110,12 @@ func _ready() -> void:
 	var over := CanvasLayer.new()
 	over.layer = 1
 	add_child(over)
-	for layer: Control in [signs, effects, big, bar, lamp, menu, ahead]:
+	for layer: Control in [signs, effects, watch, big, bar, lamp, menu, ahead]:
 		over.add_child(layer)
 	effects.view = view
 	signs.view = view
+	watch.signs = signs
+	watch.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	effects.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	signs.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	menu.text = "Menu"
@@ -142,6 +145,7 @@ func _ready() -> void:
 	ahead.pressed.connect(_on_ahead)
 	big.pressed.connect(_on_big)
 	view.tapped.connect(_on_tap)
+	view.on_hold = _on_hold
 	view.moved.connect(_on_moved)
 	resized.connect(_place)
 	_place()
@@ -228,6 +232,7 @@ func _on_moved() -> void:
 	if not busy:  # A hint may be about someone who comes into view, or goes out of it.
 		_show_hint()
 	signs.queue_redraw()
+	watch.queue_redraw()
 	effects.queue_redraw()
 	_place_big()
 
@@ -669,6 +674,7 @@ func _show_all() -> void:
 			_show_overview()
 		else:
 			_show_chosen()
+		_show_watch()
 		_show_rooms()
 	else:
 		map.show_danger({})
@@ -696,6 +702,17 @@ func _show_all() -> void:
 		signs.panels.append(ahead.get_global_rect())
 	_place_big()
 	_show_hint()
+
+
+## The place that a finger was held on. The tags make room for who watches it.
+func _show_watch() -> void:
+	if watch.hex == NONE:
+		return
+	signs.tags = []
+	signs.buttons = []
+	var it := mission.danger(watch.hex, selected)
+	watch.open(it, Vector2(mission.level.centre(watch.hex)), views)
+	bar.line = MissionWords.danger(mission, it, called)
 
 
 ## Where yours went through the crops in the rain.
@@ -1189,6 +1206,28 @@ func _preview() -> void:
 	_refresh()
 
 
+## A finger is held still on the ground: who sees, hears or can shoot at someone there. What was shown before goes, so the next tap can't do anything that isn't shown.
+func _on_hold(ground: Vector2) -> bool:
+	var hex := mission.level.hex_at(Vector2i(ground))
+	if busy or mission.over != "" or hex < 0:
+		return false
+	_forget()
+	watch.hex = hex
+	if "hold" not in _told:
+		_tell("hold")
+	_preview()
+	return true
+
+
+## Whether something was put away.
+func _put_away() -> bool:
+	if watch.hex == NONE:
+		return false
+	watch.close()
+	_refresh()
+	return true
+
+
 func _on_portrait(id: int) -> void:
 	if busy:
 		_hurry()
@@ -1349,6 +1388,7 @@ func _on_tap(ground: Vector2, picture: Vector2) -> void:
 	if busy:
 		_hurry()
 		return
+	var was_held := _put_away()
 	_has_read()
 	if mission.over != "":
 		return
@@ -1378,7 +1418,7 @@ func _on_tap(ground: Vector2, picture: Vector2) -> void:
 		bar.line = MissionWords.thing("lamp_out" if mission.level.dark_lamps.has(thing) else Use.what(mission, thing))
 		return
 	if who == NONE:
-		_tap_ground(hex)
+		_tap_ground(hex, was_held)
 	elif mission.soldiers[who].is_down():
 		_tap_down(who)
 	elif mission.soldiers[who].side == Squad.THEIRS:
@@ -1486,7 +1526,8 @@ func _hex_for(id: int) -> int:
 	return best if least <= 1 + Tank.wide(mission.soldiers[id]) else at
 
 
-func _tap_ground(hex: int) -> void:
+## `was_held`: this tap put away what a finger was held on, so beside everything it does nothing more.
+func _tap_ground(hex: int, was_held: bool = false) -> void:
 	ending = false
 	studied = NONE
 	var is_phone := hex >= 0 and hex == mission.level.telephone and mission.alarm != null
@@ -1513,6 +1554,8 @@ func _tap_ground(hex: int) -> void:
 		target = NONE
 		ghost = hex
 		_preview()
+		return
+	if was_held:
 		return
 	if ghost != NONE or target != NONE or action != "shoot":
 		_forget()
@@ -1819,7 +1862,7 @@ func _show_hint() -> void:
 	if _saw_down and mission.down().is_empty():
 		_saw_down = false
 		_tell("down")
-	if busy or is_instance_valid(_sheet) or mission.over != "":
+	if busy or is_instance_valid(_sheet) or mission.over != "" or watch.hex != NONE:
 		return
 	var news := _find_news()
 	if news.get("key", "") != _news_hint:
@@ -1855,7 +1898,8 @@ func _find_news() -> Dictionary:
 	if _told.size() >= MissionWords.FIRST_TIMES.size():
 		return {}
 	var who := {"down": mission.down().map(func(one: Dictionary) -> int: return one.id), "report": Array(_reporters), "knows": [], "wonder": [],
-			"talks": _foes().filter(func(s: Squad) -> bool: return mission.knows_something(s.id) and not s.is_cold()).map(func(s: Squad) -> int: return s.id) if _able().any(func(s: Squad) -> bool: return s.can("observe")) else []}
+			"talks": _foes().filter(func(s: Squad) -> bool: return mission.knows_something(s.id) and not s.is_cold()).map(func(s: Squad) -> int: return s.id) if _able().any(func(s: Squad) -> bool: return s.can("observe")) else [],
+			"hold": [selected] if _hints >= 3 and mission.turn > 1 and selected != NONE and ghost == NONE and target == NONE and action == "shoot" and not mission.reach(selected).hexes.is_empty() and not _foes().is_empty() else []}
 	if not mission.soldiers.any(func(s: Squad) -> bool: return s.side == Squad.OURS and not s.is_out()):
 		who.down = []  # Nobody is left to rescue him.
 	for s in _foes():
@@ -1870,6 +1914,7 @@ func _find_news() -> Dictionary:
 
 ## A tap puts away what was told, if there was time to read it. Only a rescue puts away the one about a rescue.
 func _has_read() -> void:
+	_put_away()
 	if _news_hint not in ["", "down"] and signs.hint_rect.has_area() and _clock - _news_since >= 1.0:
 		_tell(_news_hint)
 

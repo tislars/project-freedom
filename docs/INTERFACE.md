@@ -12,6 +12,7 @@ The level is larger than the screen.
 | --- | --- |
 | **One finger** | Moves the view. It never moves a soldier |
 | **Two fingers** | Zoom, from one room to the whole level |
+| **One finger, held still** | After 0.4 s: who watches that place, see section 2 |
 | **A portrait** | Selects him, and brings him into view if he isn't. A second tap always does |
 
 - A roof opens when one of yours is inside or looks in, also from a place in the preview. What nobody sees in there lies in hatched shadow. A roof turns pale when it hides someone you know of.
@@ -46,6 +47,14 @@ The level is larger than the screen.
 - **The distance sets the pace.** The near band sneaks, the far band walks. No buttons for it.
 - The game picks the shortest path, or one round what a known enemy sees if that is possible at the same pace. For another way round, go in two turns or tap a nearer place.
 - **The selected unit again:** the preview goes, and he stays selected. Nobody has to be turned: yours look all round.
+
+**Hold a place to see who watches it** (ADR-109). With or without a soldier chosen, on any hex, also out of reach.
+
+- The hex gets a pen line round it. Each enemy you know that does something there has a note with an eye, an ear, a paw, and a cross-hair with his chance. The line to him is as the red is: full red when he sees, dots when he notices. A dashed pencil line when he only hears, smells or could shoot. The note of who is out of view waits at the edge.
+- The line of text says it in words: *"One sees Corin here, two hear him walk. The machine gunner can shoot: 45%."* Or *"Nobody you know sees or hears Corin here."* Without a soldier chosen it says "a soldier". On an enemy: *"The rifleman stands there."* In a wall: *"Nobody can stand there."*
+- It stays when the finger lifts, and while the view moves. The next tap or button puts it away and does its normal thing. A tap beside everything only puts it away: who was chosen stays chosen.
+- **It also puts away what was in the preview.** So the tap after it is always a first tap, and never moves or shoots.
+- Not while something plays. The large tag that asks to hold is a button of its own, and works as before.
 
 **Against mis-taps**
 
@@ -196,13 +205,14 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - **The lost:** a button on the road map once somebody is, with a name, what he was, and where he stayed. Who was down and lived keeps a scar on his card, and his page says from where.
 - **The diary:** a button on the road map beside *The lost*, once something was played, and on the last page of a campaign. It opens at the last mission, at the end at the first. *Earlier* and *Later* turn the page, and so does a tap on the left or right half of the drawing. A ring is where somebody went down, a cross who is lost, a cross in a ring who is missing, each with his name. A dot is where a way began, an arrow where it ended.
 - **Their report:** a button beside *Go on* after a mission, and in the diary on the page of that mission. A typed sheet with a red edge, a red title and the stamp of their army lies over the page. *Back* or the back button takes it away. Without a report, in an older save, there is no button.
-- **Teaching:** at most one hint at a time, at most 10 words, at a place on the map, gone by doing it. No page to read. First how to choose, move and act. Then, in any mission, once ever, what to do about a **?**, a **!**, a report and someone who is down. A tap puts those away after a second. The last one stays until nobody is down. A hint never covers a soldier or a mark: without a place for it, it waits.
+- **Teaching:** at most one hint at a time, at most 10 words, at a place on the map, gone by doing it. No page to read. First how to choose, move and act. Then, in any mission, once ever, what to do about a **?**, a **!**, a report and someone who is down, and from the second turn, while one of yours is chosen, *"Hold any place to see who watches it."* A tap puts those away after a second. The last one stays until nobody is down. A hint never covers a soldier or a mark: without a place for it, it waits.
 
 ## 9. Tests in the tour
 
 - Every action takes the number of taps in section 2.
 - Panning and zooming never select, move or shoot.
 - One tap, or two within 0.3 s, never changes the mission.
+- Holding a finger still, with a drag or a tap after it, never selects, moves or shoots, and shows what the rules say.
 - The number on the tag is the number the rules use. An unknown group changes nothing in a preview.
 - In control again within 3 s after an action, and within 10 s after *End turn*.
 - No tag covers a unit, a **?** or a **!**.

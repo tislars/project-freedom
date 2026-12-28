@@ -284,6 +284,11 @@ func red(soldier: int, smoke: int = -1, mine: int = -1) -> Dictionary:
 	return recall(["red", soldier, coat], Senses.red.bind(self, s, coat))
 
 
+## Which enemies you know of see, hear or smell who comes to stand on a hex, and could shoot at him there, as they stand now. Any hex, for one of yours or for an ordinary soldier. See Danger.
+func danger(hex: int, soldier: int = -1) -> Dictionary:
+	return recall(["danger", hex, soldier], Danger.at.bind(self, hex, soldier))
+
+
 ## The hexes where the dog of an enemy you know smells you. Empty for one without a dog, and while a stone holds its attention.
 func nose(soldier: int) -> PackedInt32Array:
 	var s := soldiers[soldier]

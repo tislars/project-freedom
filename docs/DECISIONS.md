@@ -2160,3 +2160,27 @@ On the new seeds open missions were won 97.5% without and 96.5% with smoke, figh
 **Drop it if** it is always the best way out, or nobody ever does it.
 
 **Consequences:** a mission saves `holder`, and older saves have none. `missing` has `stayed` when he held. The way out of ADR-076 can now be bought off, once cheaply and then for good. In loud campaigns somebody is missing in 39 to 49% already (ADR-082), so there the cheap time is often gone. The simple commander doesn't know it.
+## ADR-109: Hold a place to see who watches it
+
+**Status:** Proposed
+
+**Context:** what is dangerous about a place could only be asked with a soldier who can go there this turn. The place where you want to be in two turns couldn't be asked about at all (#251).
+
+**Decision:**
+- `Mission.danger(hex, id)` (class `Danger`) says who of the enemies you know sees, notices, hears or smells somebody there, and who can shoot at him. It has no rule of its own: `Senses`, `Nose` and `Plans.threats` answer, as for a preview. It draws no number, and nothing in it depends on an enemy you don't know (ADR-006).
+- It is about somebody who has just **walked** there. So it is the worst case: who sneaks isn't heard, and is hidden in crops. Who already is on that hex is asked as he is now, or a man who lies still behind a hedge would be called seen.
+- One finger, still for 0.4 s, on any hex. It stays until the next tap or button.
+- **Holding puts the preview away.** Then the next tap can't carry out something that isn't on the screen any more, and there is no second state to keep. What it costs is one tap, to show the preview again.
+- The next tap does its normal thing, but beside everything it only puts this away. Otherwise who reads and then taps the grass loses the soldier he had chosen.
+- A tap is still at most 0.45 s, but a finger that was held for 0.4 s is no tap any more. While something plays holding does nothing, so there the 0.45 s stay as they were.
+- The time counts at most 0.05 s for each frame, so a slow frame doesn't make a hold of a quick tap.
+- One hint, once ever: from the second turn, for who has had the first three. It goes by doing it, or by a tap, as the other news.
+- No new sign in *Menu > Symbols*. The eyes, the ear, the paw and the cross-hair were there already.
+
+**Measured** on a computer without a screen, *not the tablet*: the answer for each hex of four missions as they begin takes 0.13 to 0.15 ms in the middle, and 12 ms at most, once. On all hexes of a test level that a man can walk to, it says the same as the preview of that walk.
+
+**Not tested:** not on a tablet. Whether 0.4 s is right, whether a finger that rests before it drags shows it by mistake, and whether anybody finds it. It says nothing about the enemy's next turn: a round that comes by isn't in it, only the ghosts on the map show that.
+
+**Drop it if** Lars never uses it after the first mission.
+
+**Consequences:** `LevelView` asks its owner through `on_hold` whether it does something with a held finger. The tour has a part `watch`. In a crowded place the lines cross, the notes don't.
