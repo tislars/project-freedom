@@ -308,7 +308,7 @@ func rest_pose(id: int) -> String:
 		return "down"
 	if shown[id].pinned:
 		return "pinned"
-	if s.watching or not s.lane.is_empty() or shown[id].mark == "!":
+	if s.watching or s.id == mission.holder or not s.lane.is_empty() or shown[id].mark == "!":
 		return "aim"
 	return "crouch" if s.side == Squad.OURS and s.is_low() else "stand"
 
@@ -620,6 +620,8 @@ func _show_card(s: Squad, now: Dictionary) -> void:
 		state = "out"
 	elif now.pinned:
 		state = "pinned"
+	elif s.id == mission.holder:
+		state = "stays"
 	elif s.acted:
 		state = "done" if not _can_still_go(s) else "{walk}"
 	elif s.moved:
@@ -1045,7 +1047,7 @@ func _show_target(s: Squad) -> void:
 					hexes.append(hex)
 		elif action == "smoke":
 			hexes = Smoke.hexes(mission.level, target)
-		elif action not in ["work", "leave"]:  # Those are where he stands.
+		elif action not in ["work", "leave", "hold"]:  # Those are where he stands.
 			hexes = PackedInt32Array([target])
 		var marks: Dictionary = map.shown(1).duplicate()
 		marks.shown = hexes
@@ -1109,6 +1111,11 @@ func _show_target(s: Squad) -> void:
 		bar.line = "His body will lie where %s is. Tap again to pull him in." % s.name
 	if action == "coat":
 		bar.line = MissionWords.COAT_ON
+	if action == "hold":
+		var find := mission.loose_end()
+		var words := MissionWords.hold(s.name, Array(plan.homes).map(func(id: int) -> String: return mission.soldiers[id].name), campaign.if_he_holds(s.id) if campaign else "", find.name if find.get("by", NONE) == s.id else "")
+		big.open(big.ask.merged({"why": words[0], "noise": words[1], "friends": [s.name], "hold": "For good: press and hold"}, true))
+		bar.line = words[2]
 	if action == "rescue":
 		bar.line = "Nobody shoots at %s until your next turn, but a second time down he is lost. Tap again to rescue him." % mission.soldiers[target].name
 	_show_pair(s)
@@ -1746,13 +1753,16 @@ func _finish() -> void:
 		card.face = views[one.id]
 		card.fill({"heading": who.name, "full": who.type.strength, "strength": who.strength if one.fate != "lost" else 0, "below": one.fate, "pale": one.fate == "lost", "warn": one.fate != "home"})
 		row.add_child(card)
-		if one.fate == "lost":
+		if one.fate == "lost" and one.id != mission.holder:
 			lost.append(who.name)
 	var won := mission.over == "won"
 	var text: String = data.get("won" if won else "lost", "It worked." if won else "Nobody is left.")
 	if won:
 		text += " It took %d turns." % mission.turn if mission.turn > 1 else ""
-		text += " Everyone comes home." if lost.is_empty() else " %s won't come home." % MissionWords.list(lost)
+		if mission.holder >= 0:
+			text += " " + ResultPage.stayed(mission.soldiers[mission.holder].name, "")
+		if mission.holder < 0 or not lost.is_empty():
+			text += " Everyone comes home." if lost.is_empty() else " %s won't come home." % MissionWords.list(lost)
 	open_sheet(MissionPage.make("Won" if won else "Lost", [text, row], [["Again", again.emit], ["Back", closed.emit]]))
 
 

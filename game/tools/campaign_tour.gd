@@ -290,6 +290,83 @@ func play_comfort() -> void:
 	hand._limits()
 
 
+## The part `hold`: at Halden one stays behind so that the others get home (ADR-106), what it says before and after, in larger text too. Then the same in a trial.
+func play_hold() -> void:
+	await _at("halden", ["Corin", "Harker", "Vale", "Brandt", "Marek", "Ansel"])
+	var s := hand.s
+	var m := s.mission
+	for at: Array in [[1, 0, -1], [2, 0, 1]]:  # Close together, one of them down.
+		m.soldiers[at[0]].hex = m.free_hex(m.level.at(m.level.column(m.soldiers[0].hex) + at[1], m.level.row(m.soldiers[0].hex) + at[2]))
+	_as_if_done(m)
+	m._hurt(m.soldiers[2], 20)
+	s._sync()
+	await hand.choose(1)
+	check(s.bar._names[5] == "hold" and s.bar.actions.size() <= MissionBar.ACTIONS and "rescue" in s.bar.actions, "it has the sixth place, and Rescue is there too: %s" % [s.bar._names])
+	await hand.picture("hold-1-bar")
+	await f.press(s.bar.actions["hold"])
+	await f.wait(0.4)
+	check(s.big.visible and "The others get home. %s stays, and is missing" % m.soldiers[1].name in s.bar.line and hand.apart(), "it says who gets home, and what becomes of him: " + s.bar.line)
+	await hand.picture("hold-2-first-tap")
+	var before := hand.state()
+	await f.tap(s.big.get_global_rect().get_center())
+	check(hand.state() == before, "a tap isn't enough")
+	for what: String in ["larger", "gone"]:
+		if what == "larger":
+			Comfort.turn(SettingsPage.CHOICES.keys()[0], true)
+		else:
+			s.campaign.taken = 1
+		s._place()
+		s._refresh()
+		await f.wait(0.3)
+		check(s.room().encloses(s.big.get_global_rect()) and hand.apart(), "the tag fits: " + s.bar.line)
+		await hand.picture("hold-3-" + what)
+	check("is lost for good" in s.bar.line, "the second time it says so")
+	Comfort.turn(SettingsPage.CHOICES.keys()[0], false)
+	s.campaign.taken = 0
+	s._place()
+	s._refresh()
+	await f.wait(0.3)
+	f.touch(0, s.big.get_global_rect().get_center(), true)
+	await f.wait(0.7)
+	f.touch(0, s.big.get_global_rect().get_center(), false)
+	await f.wait(0.9)
+	await hand.picture("hold-4-stays")
+	await f.wait(3.0)
+	check(m.over == "won" and m.holder == 1 and s.sound.made.has("rifles") and s.sound.made.has("drum"), "won, with one shot and the drum")
+	await f.unfolded(start)
+	await hand.picture("hold-5-result")
+	await press("Go on")
+	var c: Campaign = start._campaign
+	check(c.missing.get("name", "") == m.soldiers[1].name and c.lost.is_empty(), "he is missing")
+	await f.press(start._screen.cards[c.missing.name])
+	await hand.picture("hold-6-missing")
+	await press("Back")
+	await press("Diary")
+	await hand.picture("hold-7-diary")
+	await press("Close")
+	hand.trial("halden")
+	await f.wait(0.4)
+	await f.press(hand.s._sheet.buttons["Start"])
+	_as_if_done(hand.s.mission)
+	hand.s._sync()
+	await hand.choose(0)
+	await f.press(hand.s.bar.actions["hold"])
+	await f.wait(0.4)
+	check("stays behind" in hand.s.bar.line, "on its own nothing comes after it: " + hand.s.bar.line)
+	hand.s._act()
+	await f.wait(4.0)
+	await hand.picture("hold-8-trial")
+	hand._limits()
+	CampaignSave.erase()
+
+
+## The job is done, and everyone knows it.
+func _as_if_done(m: Mission) -> void:
+	m.job.state = "done"
+	m.alarm.state = Alarm.ALARM
+	m.alarm.heard = m.turn
+
+
 ## A campaign that has come as far as this mission, with these soldiers. Chosen so that they walk the routes of the written way.
 func _at(id: String, names: Array, replacements: int = 6, before: String = "", fates: Dictionary = {}) -> void:
 	var c := Campaign.fresh(1)

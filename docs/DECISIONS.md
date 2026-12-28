@@ -2127,3 +2127,36 @@ On the new seeds open missions were won 97.5% without and 96.5% with smoke, figh
 **Drop it if** Lars turns it off within a mission.
 
 **Consequences:** a new state of the lamp needs a line in `MissionMusic.MIX`. How loud it is, is one number there, `LOUD`.
+## ADR-106: Hold them
+
+**Status:** Proposed
+
+**Context:** after a loud job, getting away in the alarm can cost more men than the job did, and the only choice is to run or to fight (#255). Lars picked the idea.
+
+**Decision:**
+- Once the job is done, in the alarm, one who still stands can stay behind. It is his action, also when he is pinned. Everyone else who is still in it is home at once, also who is down, wounded as always. The mission is won.
+- He is missing by the rule of ADR-082. Lost for good when somebody was missing before in this campaign, when no road from here goes to a mission with a place for him, or when the campaign ends. Also when he isn't one of the task force: who joined or was freed in this mission.
+- **The rules of the mission don't know which.** The screen asks `Campaign.if_he_holds()`, which plays a copy to the end and looks at the page after it. So the preview can't say something else than what happens. It takes about 1 ms.
+- It isn't offered to the last of who was freed for the job, because then the job was for nothing.
+- He doesn't fall: he gets no `out`, and the diary, the result and his page have words of their own for him. The diary begins with it.
+- Hold for half a second, as everything that can't be made good. The tag names who gets home and what becomes of him.
+- It takes the sixth place in the bar from *Knock out* and *Use*, and gives it to *Leave* and *Set off*. Then it is a button on the map at his feet: leaving yourself is mostly better than staying.
+
+**Measured** with `tools/hold.gd`: the written loud ways of the nine missions from Halden on, all 20 sets of routes, 12 seeds each, finished by the simple commander. He never holds. What he still lost after the first turn in which somebody could have, against the one man it costs:
+
+| At that turn | Games | Lost after it, on average | Nobody | One | More |
+| --- | --- | --- | --- | --- | --- |
+| Nobody is down | 258 | 0.34 | 190 | 51 | 17 |
+| Somebody is down | 73 | 1.21 | 18 | 30 | 25 |
+| All | 331 of 480 | 0.53 | 208 (63%) | 81 (24%) | 42 (13%) |
+
+- So it is neither always right nor never. By the count of men alone it is wrong in 63% of the games and saves somebody in 13%, and with a friend down in 34%.
+- It depends on the mission: at Keldrow against the first set of routes more than one was lost in 16 of 24 games. At Halden mostly nobody.
+- The table counts every man as one. The first who is missing can come back, so he costs less than one.
+- The commander is simple, and a person gets away with fewer losses, so for a person it may be worth less.
+
+**Not tested:** whether anybody does it. Not played by hand through a whole mission or on a tablet. No campaigns were played with it, so not what it does to how many are won. The turn itself was the first possible, not the best.
+
+**Drop it if** it is always the best way out, or nobody ever does it.
+
+**Consequences:** a mission saves `holder`, and older saves have none. `missing` has `stayed` when he held. The way out of ADR-076 can now be bought off, once cheaply and then for good. In loud campaigns somebody is missing in 39 to 49% already (ADR-082), so there the cheap time is often gone. The simple commander doesn't know it.

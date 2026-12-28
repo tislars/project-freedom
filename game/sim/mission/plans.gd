@@ -7,14 +7,14 @@ extends RefCounted
 ## `hits` is everyone it touches that the side knows of: {"id", "min", "max", "pins"}. `stage` is how far it came, to choose the best reason for the bar.
 
 const BUILT: Array[String] = ["shoot", "suppress", "storm", "grenades", "lane", "takedown", "knock_out", "distract", "rescue", "charge", "open", "set_off", "work", "leave", "observe", "use",
-		"knife", "pull", "climb", "trap", "smoke", "cut_down", "go", "fuse", "patch", "coat", "coat_off"]
+		"knife", "pull", "climb", "trap", "smoke", "cut_down", "go", "fuse", "patch", "coat", "coat_off", "hold"]
 const CLOSE: Array[String] = ["storm", "takedown", "knock_out", "pull"]  ## Close combat: only at someone next to him.
 const FELLS: Array[String] = ["storm", "takedown", "knock_out", "knife", "pull"]  ## One surely goes down, and not everyone hears it. So it matters which friends of his see it.
-const ON_GROUND: Array[String] = ["grenades", "lane", "distract", "charge", "open", "set_off", "work", "leave", "use", "climb", "trap", "smoke", "cut_down", "fuse", "coat", "coat_off"]
-const ANYONE: Array[String] = ["work", "set_off", "leave", "use", "coat", "coat_off"]  ## What all of yours can do when there is reason to. The rest is in their type.
+const ON_GROUND: Array[String] = ["grenades", "lane", "distract", "charge", "open", "set_off", "work", "leave", "use", "climb", "trap", "smoke", "cut_down", "fuse", "coat", "coat_off", "hold"]
+const ANYONE: Array[String] = ["work", "set_off", "leave", "use", "coat", "coat_off", "hold"]  ## What all of yours can do when there is reason to. The rest is in their type.
 const ATTACKS: Array[String] = ["shoot", "suppress", "storm", "grenades", "cut_down"]  ## What gives you away.
 const NAMES := {"shoot": "Shoot", "suppress": "Suppress", "storm": "Storm", "grenades": "Grenades", "lane": "Fire lane", "takedown": "Takedown", "knock_out": "Knock out", "distract": "Distract", "rescue": "Rescue", "charge": "Charge", "open": "Open", "set_off": "Set off", "work": "Big charge", "leave": "Leave", "observe": "Observe", "use": "Use",
-		"knife": "Knife", "pull": "Pull in", "climb": "Climb", "trap": "Tripwire", "smoke": "Smoke", "cut_down": "Cut down", "go": "Go!", "fuse": "Time fuse", "patch": "Patch up", "coat": "Take his coat", "coat_off": "Coat off"}
+		"knife": "Knife", "pull": "Pull in", "climb": "Climb", "trap": "Tripwire", "smoke": "Smoke", "cut_down": "Cut down", "go": "Go!", "fuse": "Time fuse", "patch": "Patch up", "coat": "Take his coat", "coat_off": "Coat off", "hold": "Hold them"}
 
 
 static func why_no_action(m: Mission, s: Squad) -> String:
@@ -315,6 +315,8 @@ static func of(m: Mission, s: Squad, action: String, target: int, from: int, kno
 		return Coat.plan(m, s, action, plan, target, from)
 	if action == "use":
 		return Use.plan(m, s, plan, target, from)
+	if action == "hold":
+		return Hold.plan(m, s, plan)
 	if action == "leave":
 		return Works._sure(plan) if from in Job.exits(m) else _no(plan, 1, "Not here", "Leave over the edge, where the arrows are.")
 	for other in whom(m, s, action):
@@ -574,7 +576,7 @@ static func _find_places(m: Mission, s: Squad, action: String, from: int, one: b
 						return list
 	elif action == "coat":
 		return PackedInt32Array(Array(Coat.places(m, s, from)).filter(func(hex: int) -> bool: return of(m, s, action, hex, from).problem == ""))
-	elif action in ["work", "leave", "coat_off"]:
+	elif action in ["work", "leave", "coat_off", "hold"]:
 		return PackedInt32Array([from] if of(m, s, action, from, from).problem == "" else [])
 	elif action in ["charge", "open", "set_off"]:
 		return Works.places(m, s, action, from)
@@ -623,6 +625,8 @@ static func _is_off(m: Mission, s: Squad, action: String, from: int) -> bool:
 			return Coat.places(m, s, from).is_empty()
 		"coat_off":
 			return not s.coat
+		"hold":
+			return s.acted or not Hold.is_time(m, s)
 	return action not in BUILT
 
 

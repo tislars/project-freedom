@@ -45,6 +45,7 @@
     "work": {"turns": 2, "turns_engineer": 1, "noise": 0},
     "use": {"noise": 0, "noise_bell": 2, "reach_bell": 15},
     "leave": {"noise": 0, "clear": 8, "clear_quiet": 0},
+    "hold": {"noise": 0},
     "knife": {"uses": 1, "range": 4, "damage": 6, "noise": 0},
     "pull": {"noise": 0},
     "climb": {"noise": 1},

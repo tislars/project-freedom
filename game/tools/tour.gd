@@ -33,6 +33,8 @@ func _tour(part: String) -> void:
 			await DayTour.new(self, start).play()
 		"comfort":
 			await CampaignTour.new(self, start).play_comfort()
+		"hold":
+			await CampaignTour.new(self, start).play_hold()
 		"finds":
 			await CampaignTour.new(self, start).play_finds()
 		"mission":

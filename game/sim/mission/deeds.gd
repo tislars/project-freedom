@@ -92,6 +92,8 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			m.job.do_work(m, s)
 		"leave":
 			Job.leave(m, s, "edge")
+		"hold":
+			Hold.do(m, s)
 		"coat":
 			Coat.put_on(m, s, target)
 		"use":

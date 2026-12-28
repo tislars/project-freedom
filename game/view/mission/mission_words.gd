@@ -3,11 +3,11 @@ extends RefCounted
 ## Turns what the rules say into one line of text for the bar.
 
 const DOES := {"shoot": "fire", "suppress": "keep them down", "storm": "storm", "takedown": "take him down", "knock_out": "knock him out", "grenades": "throw", "distract": "throw the stone", "lane": "lay the lane", "rescue": "rescue him", "observe": "watch him and learn his orders", "charge": "lay the charge", "open": "open it", "set_off": "set it off", "work": "work on the big charge", "leave": "leave", "use": "use it",
-		"knife": "throw the knife", "pull": "pull him in", "climb": "climb over", "trap": "lay the tripwire", "smoke": "throw the smoke", "cut_down": "shoot a hole in it", "go": "send him on", "fuse": "lay the charge", "patch": "patch him up", "coat": "put on his coat", "coat_off": "take it off"}
+		"knife": "throw the knife", "pull": "pull him in", "climb": "climb over", "trap": "lay the tripwire", "smoke": "throw the smoke", "cut_down": "shoot a hole in it", "go": "send him on", "fuse": "lay the charge", "patch": "patch him up", "coat": "put on his coat", "coat_off": "take it off", "hold": "hold them off"}
 const PICKS := {"grenades": "Tap a marked hex to throw a grenade there.", "distract": "Tap a marked hex. Who hears the stone comes to look. Right next to him he only knocks.", "lane": "Tap a marked hex, then turn the lane with the arrows.", "charge": "Tap a marked hex to lay the charge there.", "open": "Tap what he has to open or cut.", "set_off": "Tap the charge that has to go off.", "work": "Tap where he stands to work on the big charge.", "leave": "Tap where he stands to leave.", "use": "Tap what he has to use.",
-		"climb": "Tap the other side.", "trap": "Tap a marked hex to lay the tripwire there.", "smoke": "Tap a marked hex. Nobody sees through the smoke, yours neither.", "cut_down": "Tap a marked hex: a hole comes in what stands before it.", "fuse": "Tap a marked hex. It goes off by itself, after their second turn.", "coat": "Tap the man whose coat he takes.", "coat_off": "Tap where he stands to take the coat off."}
+		"climb": "Tap the other side.", "trap": "Tap a marked hex to lay the tripwire there.", "smoke": "Tap a marked hex. Nobody sees through the smoke, yours neither.", "cut_down": "Tap a marked hex: a hole comes in what stands before it.", "fuse": "Tap a marked hex. It goes off by itself, after their second turn.", "coat": "Tap the man whose coat he takes.", "coat_off": "Tap where he stands to take the coat off.", "hold": "Tap where he stands to hold them off."}
 const RESTS := {"grenades": "%d left", "distract": "lures them", "lane": "6 hexes", "charge": "%d left", "open": "next to him", "set_off": "the charge", "work": "lay it here", "leave": "over the edge", "use": "next to him", "observe": "his orders",
-		"knife": "%d left", "pull": "to his hex", "climb": "over or through", "trap": "%d left", "smoke": "%d left", "cut_down": "hedge or wire", "go": "a friend", "rescue": "back with 3", "fuse": "%d left", "patch": "%d left", "coat": "look like them", "coat_off": "to sneak again"}
+		"knife": "%d left", "pull": "to his hex", "climb": "over or through", "trap": "%d left", "smoke": "%d left", "cut_down": "hedge or wire", "go": "a friend", "rescue": "back with 3", "fuse": "%d left", "patch": "%d left", "coat": "look like them", "coat_off": "to sneak again", "hold": "others go home"}
 ## What it brings, when that isn't damage.
 const BRINGS := {"knock_out": "wakes after your next turn", "suppress": "they can't watch, and hardly shoot", "lane": "pins and stops who enters", "observe": "you learn his orders", "charge": "set it off from next turn", "fuse": "goes off in two turns, by itself", "set_off": "goes off now", "leave": "he is home", "open": "open next turn", "trap": "for who steps on it",
 		"go": "he may move once more", "patch": "3 strength back", "smoke": "nobody sees through it, for two turns", "cut_down": "makes a hole", "coat": "from afar he is one of them", "coat_off": "he can sneak again"}
@@ -133,6 +133,13 @@ static func use(what: String, plan: Dictionary, goes: bool) -> Array[String]:
 		return ["Put out", "dark here, until someone lights it again", ("Nobody you know looks at it. " if many == 0 else "%s and comes to light it. " % ("One of them misses it" if many == 1 else "%d of them miss it" % many)).replace("them miss it and comes", "them miss it and come") + "Tap again to put it out.",
 				"{silent} Silent, " + ("nobody you know looks" if many == 0 else "but %d will see it" % many)]
 	return ["Ring", "who hears it comes here to look", ("Nobody you know hears it. " if plan.hears.is_empty() else "They come here to look. ") + ("He can still go after it. Tap again to ring." if goes else "He has moved, so he can't get away. Tap again to ring.")]
+
+
+## Who gets home when one holds them off, what becomes of him, and the line below that. `becomes` is as in Campaign.if_he_holds(), `takes` what he found and would keep there.
+static func hold(name: String, homes: Array, becomes: String, takes: String) -> Array[String]:
+	var stays: String = "%s stays%s" % [name, {"missing": ", and is missing", "lost": ", and is lost for good"}.get(becomes, " behind")]
+	return ["%s get%s home" % [list(homes) if homes.size() <= 3 else "The %d others" % homes.size(), "s" if homes.size() == 1 else ""], stays,
+			"%s home. %s%s. Hold the tag to do it." % ["The others get" if homes.size() > 1 else homes[0] + " gets", stays, "" if takes == "" else ", with the %s" % takes.to_lower()]]
 
 
 ## So many of so many, as filled and open rounds.

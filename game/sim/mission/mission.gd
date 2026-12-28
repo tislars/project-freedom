@@ -22,6 +22,7 @@ var stray: Array = []  ## Who can join you on the way, from its data: {"name", "
 var coat: String = ""  ## The type of yours that can take the coat of a fallen enemy, once, from its data. "" when there is none, or it was taken. See Coat.
 var find: Dictionary = {}  ## What lies off your way, from its data: {"kind", "hex", "where"}, and "by", who took it. See Finds.
 var left: PackedInt32Array = []  ## Yours who were down but alive when the others got away, who went down last first.
+var holder: int = -1  ## Who of yours stayed behind so that the others got home, see Hold.
 var exits: PackedStringArray = []  ## The edges where yours can leave. Empty: all of the level.
 var is_open: bool = false  ## Everyone knows everyone from the start: "open" in its data. Nobody can hide.
 var day: Day = Day.named("")  ## What kind of day it is: what it changes is asked here, see Day.
@@ -626,7 +627,7 @@ func give_up() -> Array[Dictionary]:
 
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
-	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "find": find.duplicate(true), "coat": coat, "left": Array(left), "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "day": day.id, "tracks": tracks.duplicate(true), "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(), "hearsay": hearsay.to_dict(),
+	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "find": find.duplicate(true), "coat": coat, "left": Array(left), "holder": holder, "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "day": day.id, "tracks": tracks.duplicate(true), "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(), "hearsay": hearsay.to_dict(),
 			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "trails": trails.duplicate(true), "smokes": smokes.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
@@ -644,6 +645,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.coat = d.get("coat", "")
 	m.find = whole(d.get("find", {}))  # Older saves have none, and get none halfway.
 	m.left = PackedInt32Array(d.get("left", []))  # Older saves have none.
+	m.holder = int(d.get("holder", -1))  # Older saves have none.
 	m.job = Job.from_dict(d.job)
 	m.exits = PackedStringArray(d.exits)
 	m.alarm = null if d.alarm.is_empty() else Alarm.from_dict(whole(d.alarm))
@@ -912,7 +914,7 @@ func _finish() -> void:
 	if soldiers.any(func(s: Squad) -> bool: return s.side == Squad.OURS and (s.fate == "home" or not s.is_out())):
 		var there := soldiers.filter(func(s: Squad) -> bool: return s.is_down())
 		there.sort_custom(func(a: Squad, b: Squad) -> bool: return a.down_till > b.down_till or a.down_till == b.down_till and a.id < b.id)
-		left = PackedInt32Array(there.map(func(s: Squad) -> int: return s.id))
+		left = PackedInt32Array(there.map(func(s: Squad) -> int: return s.id) if holder < 0 else [holder])  # Who held took everyone else out of it.
 	for s in soldiers:
 		if s.is_down():
 			_lose(s)

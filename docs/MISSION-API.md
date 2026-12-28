@@ -23,8 +23,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | --- | --- |
 | `reach(id)` | `Reach`, empty when he can't move now. 2 hexes when pinned |
 | `targets(id, from = -1, action = "shoot")` | A tag for each enemy your side knows: `id`, and a plan (below). For `"rescue"`: for each friend who is down |
-| `actions(id, from = -1)` | The bar: `action, name, problem, tip, left` (-1: no limit). With `problem` "" it has at least one target. *Rescue* is only in it while someone is down, *Set off* while there is a charge, *Big charge* (`"work"`) until it lies there, *Leave* when he would stand on an exit. So an engineer can have more than six |
-| `places(id, action, from = -1)` | For actions on the ground: the targets that make sense. `"grenades"` and `"distract"`: every hex in range that he can throw to, also where nobody known is. `"lane"`: each lane that can lie there. `"charge"` and `"open"`: hexes next to him. `"set_off"`: the hexes of charges that can go off. `"work"` and `"leave"`: his own hex |
+| `actions(id, from = -1)` | The bar: `action, name, problem, tip, left` (-1: no limit). With `problem` "" it has at least one target. *Rescue* is only in it while someone is down, *Set off* while there is a charge, *Big charge* (`"work"`) until it lies there, *Leave* when he would stand on an exit, *Hold them* (`"hold"`) only when he can do it now. So an engineer can have more than six |
+| `places(id, action, from = -1)` | For actions on the ground: the targets that make sense. `"grenades"` and `"distract"`: every hex in range that he can throw to, also where nobody known is. `"lane"`: each lane that can lie there. `"charge"` and `"open"`: hexes next to him. `"set_off"`: the hexes of charges that can go off. `"work"`, `"leave"` and `"hold"`: his own hex |
 | `touching(id, action, from = -1)` | For `"grenades"` and `"distract"`: the `places()` where an enemy you know is hit or hears it |
 | `lane_target(hex, direction)` | The target of a lane that starts on a hex. `Plans.lane_hexes(m, target)` gives its 6 hexes |
 | `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats, hidden, noise, hears, seen_by, eyes`, and `track`: the hexes in the crops where he would leave one. For `"move"` the target is the hex |
@@ -61,6 +61,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 - Skills of veterans are actions too, only in the bar of who learnt them. The target of `knife`, `pull`, `go` and `patch` is a soldier (`targets`), of `climb`, `trap`, `smoke`, `cut_down` and `fuse` a hex (`places`). `Skills.of_type(type)` gives those to choose from: `id, name, text`. The preview of `smoke` has `saves`: ids of yours whom nobody you know can shoot at any more, and its `threats` and `hidden` are as with the smoke. `red(id, hex)` gives the red as it would be with smoke on that hex. `smokes` are the clouds that hang there: `hex, hexes, till` (the turn at whose end it is gone). The preview of `climb` has the `eyes`, `watchers`, `threats` and `hidden` of the hex he ends up on.
 - `chance`: 100 is certain. `why`: the one reason to show, "behind a low wall", "pinned, from the side", "hidden".
 - `lies`: only for `pull`, the hex where the body will lie.
+- `homes`: only for `hold`, the ids of who gets home. What becomes of him isn't for the mission to know: ask `Campaign.if_he_holds(id)`.
 - `telephone`: 1, only when it breaks their telephone.
 - `use` has what stands next to him as its `places`. `Use.things(m)` has everything on the level that can still be used, and `Use.what(m, hex)` says what it is: "bell" or "lamp". Its preview has `notices`: the ids of those you know of who look at the lamp now, and will come to light it again.
 - `if_unseen`: 1 when it is only sure while nobody you don't know of sees him. Show "if unseen". It is the one case in which the result can differ.
@@ -82,7 +83,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 
 ## Do: returns a list of events
 
-`move(id, hex)`, `act(id, action, target)`, `act_together(id, action, target, with)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm`, `takedown`, `knock_out`, `rescue` and `observe` is a soldier, of `grenades`, `distract`, `charge` and `set_off` a hex, of `open` the hex behind what is closed, of `use` the hex of the thing, of `work` and `leave` anything, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
+`move(id, hex)`, `act(id, action, target)`, `act_together(id, action, target, with)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm`, `takedown`, `knock_out`, `rescue` and `observe` is a soldier, of `grenades`, `distract`, `charge` and `set_off` a hex, of `open` the hex behind what is closed, of `use` the hex of the thing, of `work`, `leave` and `hold` anything, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
 
 | `kind` | Fields |
 | --- | --- |
@@ -111,7 +112,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `took` | `id` of who takes along what lies `at` that hex, and `find`: its kind |
 | `slipped` | `id` of who talks, `about`: ids of whom he told of, `hexes`: where they are now. Empty if none of them still stands |
 | `learned` | `place`, `hexes`: now you know where the job is |
-| `home` | `id`, `at`, `how`: "edge", he walked off, "slip", he slipped away, or "carried": he was down, the job is done and no enemy is left. Nobody slips away while a friend can still be rescued. He is `is_out()` now |
+| `home` | `id`, `at`, `how`: "edge", he walked off, "slip", he slipped away, "held": another held them off for him, or "carried": he was down, the job is done and no enemy is left. Nobody slips away while a friend can still be rescued. He is `is_out()` now |
+| `hold` | `id`, `at`, `facing`. He stays behind (`m.holder`). A `home` for each of the others follows, and `end`, in which he is "lost". He never gets an `out`, because nobody saw him fall |
 | `too_near` | `id`, `at` (his own hex): the job is done and he is hidden, but in the alarm an enemy is within `actions.leave.clear` hexes. It never says who or where |
 | `knife`, `pull`, `go`, `patch` | `id`, `target`, `from`, `at`, `facing`, `left`. `patch` also has the `strength` he has now |
 | `dragged` | `id`, `from`, `at`. An enemy who was pulled in lies there now |
