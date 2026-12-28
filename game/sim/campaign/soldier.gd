@@ -7,6 +7,8 @@ var type: String  ## In data/units.json.
 var skill: String = ""  ## What he chose as a veteran, for good. See Skills.
 var quirk: String = ""  ## What sets him apart, from the start. See Quirks. Most have none.
 var missions: int = 0  ## How many he came home from.
+var bond: Dictionary = {}  ## With whom he strikes as one, see Bonds. Empty when with nobody.
+var once: Array[Dictionary] = []  ## The bonds he had with who is lost now.
 var is_wounded: bool = false  ## He was down in the last mission he was in: he rests one, or comes at half strength.
 
 
@@ -30,7 +32,7 @@ static func hurt(of_type: String) -> int:
 
 
 func to_dict() -> Dictionary:
-	return {"name": name, "type": type, "skill": skill, "quirk": quirk, "missions": missions, "wounded": is_wounded}
+	return {"name": name, "type": type, "skill": skill, "quirk": quirk, "missions": missions, "wounded": is_wounded, "bond": bond.duplicate(), "once": once.duplicate(true)}
 
 
 static func from_dict(d: Dictionary) -> Soldier:
@@ -38,4 +40,6 @@ static func from_dict(d: Dictionary) -> Soldier:
 	s.skill = Skills.WAS.get(d.skill, d.skill)
 	s.missions = int(d.missions)
 	s.is_wounded = d.wounded
+	s.bond = d.get("bond", {}).duplicate()  # Older saves have none.
+	s.once.assign(d.get("once", []).duplicate(true))
 	return s

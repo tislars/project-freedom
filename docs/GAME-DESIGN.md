@@ -166,6 +166,12 @@ And what only they can do:
 
 **Together.** Two of yours can strike in the same moment, each another enemy, with *Takedown*, *Knock out*, *Knife* or *Pull in*. Both must be able to do it right now from where they stand: hidden, and with an action left. It takes the action of both. **Neither of the two sees the other fall,** also when they belong to one group. Anyone else who looks still sees it. Nobody moves first: get into place, then strike.
 
+**As one.** Two who have a bond (section 9) can also go there first. Once in a mission each of them, or one of the two, makes his own move, and then both strike in the same moment. **The friend comes even if he has moved already:** then he gets a second move, as far and as quiet as the first, like after *Go!*. That is what a bond gives, and nobody else can do it.
+- You see both ways and both blows before you choose. It is only offered when nobody you know would notice anything on either way, no geese cackle, and both are hidden at the end. Who throws a knife does it from where he stands, or where you sent him yourself.
+- First the one you chose goes, then his friend, by the ordinary rules. **When something comes in between, they don't strike:** one is stopped, a guard you didn't know sees or hears him, or somebody comes into view who would see them fall. Whoever hasn't gone yet stays where he is, both keep their action, and they can still do it later. But once the friend has begun a second move, it is spent.
+- The friend must still have his action. He doesn't come again when he is pinned, or has already gone twice. The one who begins needs his own move when he has to go there.
+- No better chance and no strength.
+
 *Later.* A **mortar** has no place in a level this small. **Smoke** is a skill of the rifleman, see section 9.
 
 **Close combat is for everyone.** **Lars** asked for it. A scout is done at once, the others need two actions: two of yours in one turn, or one who stays beside him. Leave him, and he wakes, knows that you are there, and calls a turn later. Out cold he sees and hears nothing and doesn't report, so a missed report counts. A shot wakes him. A friend who sees it happen knows, and the preview says so. One who finds him lying there goes to look, as after a stone.
@@ -456,6 +462,10 @@ Won: you choose between the two ways. Failed: you take the lower one. Ten missio
   - To free him, bring somebody next to him. He can act at once, with half his strength. He has his gun, but nothing that runs out, and going down again is the end. He must get home like everyone, and is wounded after it. He keeps his name and skill.
   - Not freed there: lost for good. Also when the campaign ends before that. Command can send someone in his place, and then you may have one more.
 - **Strength is full again** before each mission. A unit that was down is wounded: it rests one mission, or comes along at half strength (rounded up). After that one mission it is well again, unless it went down once more.
+- **A bond.** One of yours gets another up who was down, or frees him where he was held, and both get home from that mission, won or failed. From then on they can strike *as one* (section 6), in every mission where both are along.
+  - One bond for each soldier. The first counts, also within a mission.
+  - It ends when one of the two is lost. The other remembers it on his page, and can get a new one. While one is missing it sleeps.
+  - A stranger who joins and prisoners who are the job make none, and *Play another way* doesn't either.
 - **Rest or march.** Only when someone is wounded, and only before a mission with an alarm. *March:* as above, and they know nothing. *Rest:* all are well, but the mission starts *suspicious* with one of the two signs, and reinforcements come one turn sooner. You see both sides before you choose, and can change your mind until the mission begins. It holds for one mission: at Brannock you choose again each time. It comes on top of an echo (below), but never with more than that one sign: is it there already, resting only costs the turn.
 - **Every result echoes.** What became of a mission changes the next one, and only that one. *Won:* one opening. *Failed:* no opening, and at most one complication. The page before the mission says it in one sentence. After a win the enemy also adapts to how you did it, see *They learn*.
 

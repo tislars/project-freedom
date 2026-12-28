@@ -23,6 +23,7 @@
     "failed": {"none": ["We did not do what we came for.", "It came to nothing."]},
     "found": {"one": ["We found {who}, alive.", "{who} was still alive, and is with us again."]},
     "joined": {"one": ["{who} came along from here.", "We met {who}, who came along."], "many": ["{who} came along from here.", "We met {who}, who came along."]},
+    "bond": {"many": ["After that, {who} were never far apart.", "From then on {who} went everywhere together."]},
     "alarm_seen": {"one": ["They saw {who}, and the alarm went.", "{who} was seen, and then came the alarm."]},
     "alarm_attack": {"one": ["{who} attacked, and then everyone knew.", "After {who} attacked, the alarm went.", "{who} attacked, and that was the end of the quiet."]},
     "alarm_blast": {"none": ["The blast woke everyone.", "After the blast came the alarm."]},

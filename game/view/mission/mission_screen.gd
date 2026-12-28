@@ -668,6 +668,7 @@ func _show_all() -> void:
 	effects.aim = PackedVector2Array()
 	effects.aim_too = PackedVector2Array()
 	ink.path = PackedVector2Array()
+	ink.path_too = PackedVector2Array()
 	signs.buttons = []
 	ink.noises = []
 	ink.routes = []
@@ -1056,7 +1057,7 @@ func _show_target(s: Squad) -> void:
 		bar.line = one.tip
 		return
 	plan = one
-	_pair.look(mission, selected, action, target, ghost == NONE)
+	_pair.look(mission, selected, action, target, ghost)
 	_show_senses()
 	var from := Vector2(mission.level.centre(plan.from))
 	if plan.has("lies"):  # The body comes along.
@@ -1126,7 +1127,7 @@ func _show_target(s: Squad) -> void:
 	var plain: bool = plan.max == 0 and action not in ["suppress", "knock_out"]  # Nobody would ask how sure it is.
 	big.open({"chance": name_ if plain else "%d%%" % plan.chance, "damage": MissionWords.damage(plan, _puts_out(plan)) if action not in ["lane", "knock_out"] or plan.max > 0 and action != "lane" else "", "action": "FINISH HIM" if action == "knock_out" and plan.max > 0 else "" if plain else name_.to_upper(),
 			"why": brings, "noise": noise + (", if nobody sees him" if action == "knock_out" and plan.if_unseen == 1 else ""), "sure": plan.chance == 100 and not plain, "friends": friends if left_behind.is_empty() else left_behind, "hold": "%s stays behind: press and hold" % MissionWords.list(left_behind) if not left_behind.is_empty() else "Hits %s too: press and hold" % MissionWords.list(friends),
-			"first": "{walk} Goes there first" if ghost != NONE else _pair.also()})
+			"first": _pair.walks(ghost == NONE), "also": _pair.also()})
 	bar.line = "%s is down and would be left behind. Hold the tag to do it anyway." % MissionWords.list(left_behind) if not left_behind.is_empty() else "This hits %s too. Hold the tag to do it anyway." % MissionWords.list(friends) if not friends.is_empty() else "Tap again to %s." % ("finish him" if action == "knock_out" and plan.max > 0 else MissionWords.DOES[action])
 	if action == "distract":
 		bar.line = "%sTap again to %s." % ["Nobody you know hears it. " if plan.hears.is_empty() else "", "knock" if knocks else "throw the stone"]
@@ -1165,9 +1166,24 @@ func _show_pair(s: Squad) -> void:
 		return
 	var friend := mission.soldiers[_pair.chosen.id]
 	var other := mission.soldiers[_pair.chosen.target]
-	effects.aim_too = PackedVector2Array([LevelProjection.to_picture(Vector2(mission.level.centre(friend.hex)), 95), LevelProjection.to_picture(Vector2(mission.level.centre(other.hex)), 95)])
+	var from: int = _pair.plan.second.from
+	if from != friend.hex:
+		_show_friend(friend, _pair.plan.second)
+	effects.aim_too = PackedVector2Array([LevelProjection.to_picture(Vector2(mission.level.centre(from)), 95), LevelProjection.to_picture(Vector2(mission.level.centre(other.hex)), 95)])
 	if _pair.plan.second.has("lies"):
-		_pale_soldier(other, friend.hex, other.facing, 0.6).pose = "fallen"
+		_pale_soldier(other, from, other.facing, 0.6).pose = "fallen"
+
+
+## The way of the friend who goes there too, his ghost, and how far he is heard.
+func _show_friend(friend: Squad, way: Dictionary) -> void:
+	ink.path_too = PackedVector2Array(Array(way.path).map(func(hex: int) -> Vector2: return Vector2(mission.level.centre(hex))))
+	ink.sneaks_too = way.pace == "sneak"
+	var pale := _pale_soldier(friend, way.from, mission.level.direction(way.path[-2], way.path[-1]), 0.6)
+	pale.take("crouch" if way.pace == "sneak" else "stand")
+	ink.rings.append({"view": pale, "look": "ours"})
+	for one: Dictionary in way.noise:
+		if one.level < 3:
+			ink.noises.append({"at": Vector2(mission.level.centre(one.at)), "far": float(one.reach) * Level.WIDE})
 
 
 ## Whether a hit is the end of the one enemy it is for.
@@ -1695,6 +1711,9 @@ func _act() -> void:
 	var from := ghost
 	var promised := plan
 	var with := _pair.chosen
+	if _pair.is_as_one():
+		await _as_one(what, at, with)
+		return
 	if from != NONE:
 		await _play(mission.move(selected, from))
 		var now := mission.preview(selected, what, at)
@@ -1713,6 +1732,17 @@ func _act() -> void:
 		_refresh()
 		if not slips.is_empty():
 			bar.line = MissionWords.slipped(mission, slips[0]) + "."
+
+
+## Two who go there first and then strike. The rules stop it when something comes in between.
+func _as_one(what: String, at: int, with: Dictionary) -> void:
+	_learnt(3)
+	var both: Array[Squad] = [mission.soldiers[selected], mission.soldiers[with.id]]
+	var events := mission.act_as_one(selected, what, at, with)
+	await _play(events)
+	_after()
+	if mission.over == "" and not events.any(func(e: Dictionary) -> bool: return e.kind == "together"):
+		bar.line = "Something changed on the way, so they didn't strike.%s" % ("" if both[0].struck or both.any(func(s: Squad) -> bool: return s.is_out()) else " They can still do it later.")
 
 
 func _after() -> void:

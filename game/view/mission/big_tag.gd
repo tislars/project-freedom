@@ -8,7 +8,7 @@ signal pressed
 const HOLD := 0.5
 const PAD := 16.0
 
-var ask: Dictionary = {}  ## {"chance", "damage", "action", "why", "noise", "sure", "friends", "hold", "first"}
+var ask: Dictionary = {}  ## {"chance", "damage", "action", "why", "noise", "sure", "friends", "hold", "first", "also"}
 
 var _held: float = -1.0
 var _age: float = 1.0
@@ -40,8 +40,9 @@ func close() -> void:
 
 func _lines() -> Array[Array]:
 	var list: Array[Array] = []
-	if ask.first != "":
-		list.append([ask.first, 25, Paper.bold, "ours"])
+	for text: String in [ask.first, ask.also]:
+		if text != "":
+			list.append([text, 25, Paper.bold, "ours"])
 	if ask.why != "":
 		list.append([ask.why, 27, Paper.plain, "ink"])
 	list.append([ask.noise, 25, Paper.plain, "ink"])

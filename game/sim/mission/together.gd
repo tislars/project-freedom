@@ -28,11 +28,16 @@ static func preview(m: Mission, s: Squad, action: String, target: int, with: Dic
 		return {"problem": "Not together", "tip": "Both must be hidden and in place, with an action left, and each at another enemy.", "first": {}, "second": {}, "seen_by": []}
 	var first := Plans.preview(m, s, action, target, -1)
 	var second := Plans.preview(m, m.soldiers[with.id], with.action, with.target, -1)
+	return {"problem": "", "tip": "", "first": first, "second": second, "seen_by": witnesses(first, second, [target, with.target])}
+
+
+## Who sees either of them fall, without the two who do.
+static func witnesses(first: Dictionary, second: Dictionary, fall: Array) -> Array:
 	var seen_by: Array = []
 	for id: int in first.seen_by + second.seen_by:
-		if id not in [target, with.target] and id not in seen_by:
+		if id not in fall and id not in seen_by:
 			seen_by.append(id)
-	return {"problem": "", "tip": "", "first": first, "second": second, "seen_by": seen_by}
+	return seen_by
 
 
 ## Who sees one of them fall only gets to know it once both have, and by then those two can't.

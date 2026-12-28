@@ -2267,3 +2267,31 @@ One written way for each, 40 seeds, and the same way without it:
 **Drop it if** players at Orrin always do this and nothing else. Then first give the officer another round, or drop the move after it. If nobody uses the hoist, take it out: it is one line in the level, and the stop of Bread.
 
 **Consequences:** a level can have `logs` and `hoist`, and `problems()` checks that someone can get at them and that people can stand where they fall. A new one asks for a drawing of the level and somebody who comes by in every set, and a test checks that. A soldier saves `crushed`, and older saves can still be read.
+## ADR-107: Two who saved each other strike as one
+
+**Status:** Proposed. Not played on a tablet (#256)
+
+**Context:** the campaign remembers wounds, losses and skills, but nothing between two soldiers. *Together* (ADR-090) asks that both stand in place already.
+
+**Decision:**
+- Who gets a friend up again, or frees him where he was held, has a bond with him once both are home from that mission. One for each, the first counts, until one of them is lost. `Bonds` keeps it in the campaign.
+- Once in a mission the two may go there first and then strike together: `Bond`, with calls of its own beside those of *Together*. The blows are those of *Together*, the ways are ordinary moves.
+- **The friend comes even if he has moved already.** Then he gets a second move, the one of *Go!*: as far and as quiet as the first, and never a third. That is what a bond gives, because two who still have their move can also go there by hand and then use *Together*.
+- This rule was chosen by the coordinator of the work, after the first form turned out to give nothing new. **It is for Lars to judge.**
+- **It is only offered when nobody you know would notice anything** on either way. So what can come in between is only what you couldn't know.
+- **When something does,** they don't strike: stopped, found, or a new witness in view. Who hasn't gone yet stays. The actions are left and the once isn't spent, unless the friend had begun a second move: otherwise that would be a free one. Nobody is made to strike alone, because that was not what you chose.
+- The friend doesn't go anywhere to throw a knife. He could do it from many places, and there is no telling which one you want.
+- No button. It is the tag *Together*, with a footstep.
+
+**Measured** with `tools/bonds.gd`, in the first 8 turns of the 119 written ways, as if any two had a bond.
+- **With their own moves,** at the start of a turn: some two could in 52 of 530 turns, in 27 of 119 ways. That can be done by hand too.
+- **With a friend who comes once more,** after somebody had his orders: in 26 of 530 turns, in 16 of 119 ways. Only a bond can do this.
+- Of all twos in all ways, 116 of 1,146 could at least once in the first way, 67 in the second. So with one bond the second move comes by in about one mission in seventeen.
+- Never at the mill and at Halden, most at Orrin (6 of 11 ways) and Brannock (4 of 8). That is about the first way.
+- Those ways were written without it. Who looks for it finds it more often.
+
+**Not tested:** how often a bond comes about in a real campaign. The simple commander doesn't strike as one.
+
+**Drop it if** Lars doesn't notice who has a bond, or picks a team only for it.
+
+**Consequences:** a soldier in the campaign saves `bond` and `once`, one in a mission `bond` and `struck`, and a mission `saved`. Older saves go on without a bond, so no version goes up.

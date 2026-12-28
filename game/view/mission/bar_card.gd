@@ -10,6 +10,7 @@ var more: String  ## A third line, on a card that is high enough.
 var note: String = ""  ## A few lines below all that, on a card that is higher than `top`.
 var top: float = 0.0  ## How high the part above the note is. 0: there is none.
 var scars: int = 0  ## How often he came home wounded.
+var bond: bool = false  ## Strikes as one with a friend, see Bonds.
 var strength: int = 0
 var full: int = 0
 var chosen: bool = false
@@ -104,6 +105,11 @@ func _write_soldier() -> void:
 		pen.draw_line(at, at + Vector2(26, -5), Paper.of("ink"), 2.0)
 		for k in 3:
 			pen.draw_line(at + Vector2(5 + k * 8, -6 - k * 1.6), at + Vector2(7 + k * 8, 4 - k * 1.6), Paper.of("ink"), 1.6)
+	if bond:  # Two links, on a piece of paper above his face.
+		var at := into.position + Vector2(17, 13)
+		pen.draw_rect(Rect2(into.position, Vector2(34, 26)), Paper.of("sheet"))
+		pen.draw_frame(Rect2(into.position, Vector2(34, 26)), Paper.of("ink"), 2.0)
+		Symbols.draw(pen, "bond", at, 27, Paper.of("ink"))
 	var x := into.end.x + 5
 	var room := rect.end.x - x - 7
 	_fit(Vector2(x, rect.position.y + 30), heading, 27, ink, Paper.bold, room)

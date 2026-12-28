@@ -30,6 +30,8 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 | `preview(id, action, target, from = -1)` | A plan, plus `from, pace, path, watchers, threats, hidden, noise, hears, seen_by, eyes`, and `track`: the hexes in the crops where he would leave one. For `"move"` the target is the hex |
 | `pairs(id, action, target)` | Who of yours could strike another enemy in the same moment as he does this: a list of `id, action, target`. Only for `takedown`, `knock_out`, `pull` and `knife`, and only from where both stand. Someone who can do it in two ways is in it twice |
 | `preview_together(id, action, target, with)` | `with` is one of `pairs()`. `first` and `second`, a preview of each, and `seen_by`: who sees either of them fall, without the two themselves. `problem` when it can't be done |
+| `pairs_as_one(id, action, target, from = -1)` | The same for who has a bond with him, when one or both go there first. Each also has `from`, where the friend strikes from, `mine`, where he does himself, and `again`: the friend has moved already and gets a second move for it. Empty when both stand in place: that is `pairs()` |
+| `preview_as_one(id, action, target, with)` | As `preview_together()`, `with` one of `pairs_as_one()`. Both previews have the way there. `risks()` of each tells what may still go wrong |
 | `known(side)` | Who that side knows of and is still in the fight. **Draw only these enemies** |
 | `rooms(id = -1, hex = -1)` | The houses your side looks into, as if he stood on `hex` when you give one: `house`, and `unseen`, its hexes that nobody sees |
 | `within_reach(id, action)` | For `storm`, `takedown`, `knock_out` and `pull`: whom he can do it to if he moves first, and from where, enemy id -> hex |
@@ -85,7 +87,7 @@ for e in m.move(1, hex) + m.act(1, "shoot", 5):  # second tap: it has happened, 
 
 ## Do: returns a list of events
 
-`move(id, hex)`, `act(id, action, target)`, `act_together(id, action, target, with)`, `end_turn()`. An empty list means that nothing changed. The target of `shoot`, `suppress`, `storm`, `takedown`, `knock_out`, `rescue` and `observe` is a soldier, of `grenades`, `distract`, `charge` and `set_off` a hex, of `open` the hex behind what is closed, of `use` the hex of the thing, of `work`, `leave` and `hold` anything, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
+`move(id, hex)`, `act(id, action, target)`, `act_together(id, action, target, with)`, `act_as_one(id, action, target, with)`, `end_turn()`. An empty list means that nothing changed. `act_as_one()` gives up to two moves and then a `together`. Without that one they were stopped, and `struck` of both stays false, unless the friend came `again`. The target of `shoot`, `suppress`, `storm`, `takedown`, `knock_out`, `rescue` and `observe` is a soldier, of `grenades`, `distract`, `charge` and `set_off` a hex, of `open` the hex behind what is closed, of `use` the hex of the thing, of `work`, `leave` and `hold` anything, of `lane` a lane target. A move stops early when he comes upon an enemy you never saw: then `moved` stays false, and `reach` gives the rest of his move. The state is already the new one, so take positions and strength from the events while they play.
 
 | `kind` | Fields |
 | --- | --- |
@@ -162,7 +164,7 @@ New rules add new kinds, so skip a kind you don't know.
 
 ## A mission file
 
-`game/data/missions/<id>.json`: `name`, `level` (a file in `data/levels/`), `win` (below), `soldiers` and `enemies`, each with `type`, `hex` [column, row] and `facing`, and yours with a `name`, and a `strength` if that isn't full, and a `skill` if he has one.
+`game/data/missions/<id>.json`: `name`, `level` (a file in `data/levels/`), `win` (below), `soldiers` and `enemies`, each with `type`, `hex` [column, row] and `facing`, and yours with a `name`, and a `strength` if that isn't full, a `skill` if he has one, and a `bond`, the name of who he can strike as one with. Both must name each other. `saved` of the mission says who of yours saved whom: `by, who, how`.
 
 For the screen it also has `briefing` (the job in one sentence), `goal` (the same in a few words, for under the lamp, `%d` is how many enemies are out) and `won` and `lost` (what the last page says).
 

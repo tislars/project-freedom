@@ -76,6 +76,8 @@ static func _tell(one: Dictionary) -> Array[Dictionary]:
 	joined = joined.filter(func(name: String) -> bool: return name not in gone)
 	if not joined.is_empty():
 		list.append({"say": "joined", "who": joined})
+	for b: Dictionary in one.get("bonds", []):
+		list.append({"say": "bond", "who": [b.by, b.who]})
 	if by_what.has("alarm"):
 		var why: String = by_what.alarm[0].why
 		list.append({"say": "alarm" if why == "" else "alarm_" + why, "who": [by_what.alarm[0].who] if by_what.alarm[0].who != "" else []})

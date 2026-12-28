@@ -33,6 +33,8 @@ static func close(c: Campaign, go_on: Callable) -> MissionPage:
 	if page.joined != "":
 		var hurt := c.roster().any(func(s: Dictionary) -> bool: return s.name == page.joined and s.wounded)
 		lines.append("%s joins you%s." % [page.joined, ", wounded" if hurt else ""])
+	for one: Dictionary in page.bonds:
+		lines.append("%s got %s out. From now on they strike as one." % [one.by, one.who])
 	if not page.brought.is_empty():
 		lines.append(page.brought.text)
 	if not gone.is_empty():
