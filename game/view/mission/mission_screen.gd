@@ -509,6 +509,7 @@ func _show_people() -> void:
 
 ## In a mission with an alarm the lamp is that of all of them. In the others it is the worst sign above a head.
 func _show_lamp(marks: Array) -> void:
+	sound.music.follow(lamp_now.get("state", ""))
 	var turn := "Turn %d" % mission.turn
 	if lamp_now.is_empty():
 		lamp.state = "alert" if "!" in marks else "wonder" if "?" in marks else "quiet"
@@ -1730,6 +1731,7 @@ func _start_from(id: String) -> void:
 
 ## How it ended: who is hurt and who is lost, and no other numbers than the turn.
 func _finish() -> void:
+	sound.music.end()
 	if campaign:
 		ended.emit()
 		return
@@ -1766,6 +1768,7 @@ func back() -> void:
 
 func _open_menu() -> void:
 	var lines := SettingsPage.lines(func() -> void:
+		sound.music.apply()
 		_place()
 		_refresh()
 		_open_menu())
@@ -1790,6 +1793,7 @@ func _ask_to_break_off() -> void:
 		text = "You played this one before, so it changes nothing."
 	open_sheet(MissionPage.make("Break off?", [text], [["Go on", _close_sheet], ["Break off", func() -> void:
 		mission.give_up()
+		sound.music.end()
 		_keep()
 		_close_sheet()
 		ended.emit()]], 760.0))

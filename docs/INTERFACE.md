@@ -127,21 +127,22 @@ The result is already known and saved. The picture tells it: **aim, shot, hit, m
 
 | Second | Picture | Sound |
 | --- | --- | --- |
-| 0.0-0.3 | The tag snaps shut. The view only moves when the place is off the screen | Wind drops |
+| 0.0-0.3 | The tag snaps shut. The view only moves when the place is off the screen | Wind and music drop |
 | 0.3-0.6 | The shooter turns. **A short breath with nothing** | Bolt, then silence. A sure shot has no bolt |
 | 0.6 | Flash and tracers | The weapon |
 | 0.8 | **Hit:** he staggers, strength falls off one by one. **Miss:** the wall behind splinters, "Missed" | Thud, or ricochet |
 | 1.2 | He turns to you, ducks, or falls | |
 | 1.6-2.2 | The noise ring runs over the ground, and each group it reaches gets its **?** or **!** | A tone for each |
-| 2.2 | You are in control | Wind returns |
+| 2.2 | You are in control | Wind and music return |
 
 - **A sure shot has no breath.** It goes at once, and feels like mastery.
-- **A silent takedown is the opposite:** close, one thud, and only wind. No ring. The silence is the reward.
+- **A silent takedown is the opposite:** close, one thud, and only wind. No ring. The silence is the reward, so the music stays away for 6 seconds more and then comes back slowly.
 - **Two together** are one beat: both blows at the same time, and then the silence.
 - **A miss is honest.** The tag comes back for a second with the chance it had.
 - **Smoke** is drawn as a cloud in pen and wash that hangs still, with a sign that says how many turns it stays. In its last turn it is thinner. Yours who stand in it can still be seen. The preview draws the red as it would be with the smoke, and the bar says who of yours nobody you know can shoot at then.
 - **A grenade leaves soot** on the ground, a small star in pen, until you close the mission. A charge leaves a crater, larger and darker, and that one is saved.
 - **A dog barks** when it smells you or finds a trail, and only then.
+- **The music follows the lamp, and nothing else.** *Quiet*: a few long low notes, and mostly nothing. *Suspicious*: a slow pulse comes with it, and two notes that don't fit. *Alarm*: low short notes that keep turning, and a soft drum. A layer comes or goes in 3 seconds, and in 1.5 when the alarm sounds, after the lamp has changed on the screen. A mission without an alarm keeps the first. It is softer than a footstep. After the mission it fades out.
 - **The drum is for bad news:** a call, the alarm, someone out. A hit is a thud.
 - **Who walks has footsteps, who sneaks has none.** One row of steps, also when many walk. Never for an enemy who isn't on the map.
 - No screen shake, no slow motion, no blood.
@@ -189,7 +190,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - **What the last mission changes:** one or two sentences, on the page before the mission and the one to choose. When a page is full, the story goes first. In larger text also the job. *Start* and *Back* then stand side by side.
 - **End:** what changed on the road, who is hurt, missing, lost or marked, and what became of who was held. No statistics.
 - **In a mission:** *Settings*, *Symbols*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.
-- **Settings:** how loud, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).
+- **Settings:** how loud, *Music* on or off, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).
 - **At most 30 frames a second,** and a screen on which nothing moves isn't drawn again (ADR-086). The tablet may turn its screen off, but not during the enemy's turn. *Menu* says in small letters how steady that turn was.
 - **The lost:** a button on the road map once somebody is, with a name, what he was, and where he stayed. Who was down and lived keeps a scar on his card, and his page says from where.
 - **The diary:** a button on the road map beside *The lost*, once something was played, and on the last page of a campaign. It opens at the last mission, at the end at the first. *Earlier* and *Later* turn the page, and so does a tap on the left or right half of the drawing. A ring is where somebody went down, a cross who is lost, a cross in a ring who is missing, each with his name. A dot is where a way began, an arrow where it ended.

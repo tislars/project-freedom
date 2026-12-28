@@ -21,7 +21,7 @@ static func lines(changed: Callable) -> Array:
 	return [volumes(changed), row]
 
 
-## A row with the volumes. `changed` is called after another one was chosen, to draw the page again.
+## A row with the volumes, and the switch of the music. `changed` is called after another one was chosen, to draw the page again.
 static func volumes(changed: Callable) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -34,4 +34,15 @@ static func volumes(changed: Callable) -> HBoxContainer:
 			MissionSound.set_volume(step)
 			changed.call())
 		row.add_child(b)
+	var gap := Control.new()  # It is no volume.
+	gap.custom_minimum_size.x = 8
+	row.add_child(gap)
+	var on := MissionMusic.is_on()
+	var music := PaperBox.paint(Button.new(), 26, on)
+	music.text = "Music: %s" % ("on" if on else "off")
+	music.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	music.pressed.connect(func() -> void:
+		MissionMusic.turn(not on)
+		changed.call())
+	row.add_child(music)
 	return row

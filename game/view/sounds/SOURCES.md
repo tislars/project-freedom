@@ -1,6 +1,8 @@
 # Sources
 
-Every sound but `engine_1`, `bell_1`, `ricochet_*` and `bark_*`, which the script makes by itself, is cut, layered and levelled by `game/tools/sounds.py` from recordings under CC0 1.0 (public domain, checked on each page on 24 December 2026, those of the last four rows on 26 December 2026). All pages are at `https://opengameart.org/content/`.
+The music, `music_quiet`, `music_wonder` and `music_alarm`, is made by `game/tools/music.py`, note by note, without any recording. So there is no licence to keep. The same script makes the same files.
+
+Every other sound but `engine_1`, `bell_1`, `ricochet_*` and `bark_*`, which the script makes by itself, is cut, layered and levelled by `game/tools/sounds.py` from recordings under CC0 1.0 (public domain, checked on each page on 24 December 2026, those of the last four rows on 26 December 2026). All pages are at `https://opengameart.org/content/`.
 
 | File | Made from | Page | Author |
 | --- | --- | --- | --- |

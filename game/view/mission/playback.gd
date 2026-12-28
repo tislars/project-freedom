@@ -472,6 +472,7 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			await _go_to([_at(e.from), _at(e.at)])
 			said.emit("%s throws a knife at %s" % [screen.called(e.id, true), screen.called(e.target)])
 			sound.hush(true)
+			sound.music.rest()
 			who.turn(e.facing)
 			who.take("throw")
 			await pause(0.15)
@@ -864,6 +865,8 @@ func _strike(e: Dictionary, who: SoldierView) -> void:
 	await _go_to([_at(e.at)])
 	said.emit("%s %s %s" % [screen.called(e.id, true), {"storm": "storms", "takedown": "takes down", "pull": "grabs"}.get(e.kind, "finishes" if e.get("ends", 0) == 1 else "knocks out"), screen.called(e.target)])
 	sound.hush(e.kind != "storm")
+	if e.kind != "storm":
+		sound.music.rest()
 	who.turn(e.facing)
 	who.take("strike")
 	var rest := _at(e.from)

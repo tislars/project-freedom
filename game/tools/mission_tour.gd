@@ -802,6 +802,11 @@ func _silent() -> void:
 	await done()
 	check(s.mission.soldiers[1].is_out() and s.mission.is_hidden(0) and s.shown[2].mark == "", "he is out, and nobody knows")
 	check(not ("rifles" in s.sound.made or "mg" in s.sound.made or "burst" in s.sound.made), "no shot was heard")
+	var music := s.sound.music
+	await f.wait(MissionMusic.REST - 2.0)
+	check(music.playing and music.loud == 0.0, "nor any music, also some seconds after it")
+	await f.wait(MissionMusic.REST_BACK + 2.5)
+	check(music.loud == 1.0, "and then it is back")
 	await picture("silence")
 
 
@@ -1032,6 +1037,7 @@ func _alarm_and_wave() -> void:
 	check(s.lamp.state == "alert" and s.lamp.words.begins_with("Alarm") and "Reinforcements" in s.lamp.facts, "the alarm: %s, %s" % [s.lamp.words, s.lamp.facts])
 	check(s.lamp.facts.ends_with(", north"), "and it says from where they come")
 	check(s.signs.flags.size() == 1, "a flag shows where they think you are")
+	await _music_is("alarm")
 	await picture("alarm")
 	await choose(0)
 	check("stays exposed until he moves" in s.bar.line, "who shot from here isn't hidden here again: " + s.bar.line)
@@ -1041,6 +1047,14 @@ func _alarm_and_wave() -> void:
 			await end_turn()
 	check(s.mission.over != "" or s.mission.lamp().wave < 0 and "Reinforcements" not in s.lamp.facts, "the reinforcements came: " + s.lamp.facts)
 	await picture("wave")
+
+
+## The music goes to where the lamp is, and nowhere else.
+func _music_is(state: String) -> void:
+	await f.wait(MissionMusic.REST + MissionMusic.REST_BACK)
+	var music := s.sound.music
+	var played: Array = range(3).map(func(i: int) -> float: return roundf(db_to_linear((music.stream as AudioStreamSynchronized).get_sync_stream_volume(i)) * 100) / 100)
+	check(played == MissionMusic.MIX[state] and s.lamp_now.state == state and music.volume_db == MissionMusic.LOUD, "the music follows the lamp, %s: %s" % [state, played])
 
 
 ## Whoever looks for you shows with his ghost which house is next, and who wants to hide there is warned.

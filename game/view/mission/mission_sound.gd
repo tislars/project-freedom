@@ -7,6 +7,7 @@ const MIX := {"rifles": [3, -7.0], "burst": [3, -10.0], "mg": [3, -5.0], "shells
 const GUNS := {"rifleman": "rifles", "old_hand": "rifles", "officer": "rifles", "engineer": "rifles", "scout": "burst", "gunner": "mg", "tank": "mg", "handler": "rifles"}
 
 var made: PackedStringArray = []  ## What sounded, for the tour.
+var music := MissionMusic.new()
 var _players: Dictionary = {}
 var _hush: Tween
 
@@ -29,6 +30,7 @@ func _ready() -> void:
 		add_child(player)
 		_players[key] = player
 	(_players.wind as AudioStreamPlayer).play()
+	add_child(music)
 
 
 func make(key: String, pitch: float = 1.0) -> void:
@@ -37,8 +39,9 @@ func make(key: String, pitch: float = 1.0) -> void:
 	(_players[key] as AudioStreamPlayer).play()
 
 
-## The wind drops before a shot, and comes back.
+## The wind and the music drop before a shot, and come back.
 func hush(on: bool) -> void:
+	music.hush(on)
 	if _hush:
 		_hush.kill()
 	_hush = create_tween()

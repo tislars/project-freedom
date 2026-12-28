@@ -1,6 +1,6 @@
 class_name FeelTour
 extends RefCounted
-## The tour's part `feel`: a still screen isn't drawn (ADR-086), what a shot sounds like, soot on the ground, and motions that end where they should.
+## The tour's part `feel`: a still screen isn't drawn (ADR-086), what a shot sounds like, the music, soot on the ground, and motions that end where they should.
 
 var tour: SceneTree  ## tools/tour.gd
 var hand: MissionTour
@@ -30,6 +30,7 @@ func play() -> void:
 	await _soot()
 	await _a_wreck()
 	await _leave_halfway()
+	await _music()
 	hand._limits()
 
 
@@ -235,3 +236,67 @@ func _a_wreck() -> void:
 	tank.take("fallen")
 	var drawn := await f.drawn_in(3.0)
 	check(drawn >= 15 and drawn <= 20, "a burning tank is drawn %d times in 3 s" % drawn)
+
+
+## It changes with the lamp on the screen, not when the rules already know. It has a switch of its own, and a still screen stays still.
+func _music() -> void:
+	await hand.bridge([["Harker", "rifleman", 22, 13, 5], ["Corin", "scout", 14, 23, 0]], [["enemy_rifleman", 28, 11, 3], ["enemy_rifleman", 25, 9, 2]], {"kind": "take", "place": "bridge"}, {"alarm": {"wave": []}})
+	await hand._music_is("quiet")
+	await _still("a mission with music")
+	var seen: Array[Array] = []
+	hand.s.playback.said.connect(func(_text: String) -> void: seen.append([hand.s.sound.music._state, hand.s.lamp_now.state, hand.s.mission.lamp().state]))
+	await hand.strike(0, "shoot", 2)
+	for i in 2:
+		if hand.s.mission.lamp().state != "alarm":
+			await hand.end_turn()
+	check(seen.all(func(one: Array) -> bool: return one[0] == one[1]) and seen.any(func(one: Array) -> bool: return one[0] != one[2]), "the music waits for the lamp, also when the rules are ahead: %s" % [seen])
+	await hand._music_is("alarm")
+	await _switch()
+	for what: String in ["larger_text", "left_handed"]:
+		Comfort.turn(what, true)
+	hand.s._place()
+	hand.s._refresh()
+	await _open_the_menu()
+	await hand.picture("music-large")
+	check(Rect2(Vector2.ZERO, hand.s.size).encloses(hand.s._sheet._box.get_parent().get_global_rect()), "the menu fits in larger text")
+	check(_button("Music: on").is_visible_in_tree(), "with the switch of the music")
+	for what: String in ["larger_text", "left_handed"]:
+		Comfort.turn(what, false)
+	hand.s._close_sheet()
+	hand.s.sound.music.end()
+	await f.wait(MissionMusic.END + 0.5)
+	check(not hand.s.sound.music.playing, "and after the mission it fades out")
+
+
+func _switch() -> void:
+	var wind: AudioStreamPlayer = hand.s.sound._players.wind
+	await _open_the_menu()
+	await f.press(_button("Music: on"))
+	await f.wait(0.2)
+	check(not hand.s.sound.music.playing and wind.playing and MissionSound.volume() > 0.0, "the music can be off while the wind stays")
+	await hand.picture("music-off")
+	hand.trial("village_fight", 7)
+	await f.wait(0.4)
+	check(not hand.s.sound.music.playing and not MissionSound.setting("music", true), "it is remembered in the next mission")
+	await _open_the_menu()
+	await f.press(_button("Music: off"))
+	await f.wait(MissionMusic.BACK + 0.5)
+	check(hand.s.sound.music.playing and hand.s.sound.music.loud == 1.0, "and it comes back")
+	var before := MissionSound.volume()
+	await f.press(_button("Off"))
+	await f.wait(0.2)
+	check(not hand.s.sound.music.playing, "without sound there is no music")
+	await f.press(_button("%d%%" % roundi(before * 100)))
+	await f.wait(0.2)
+	check(hand.s.sound.music.playing and is_equal_approx(MissionSound.volume(), before), "and with sound there is")
+
+
+func _open_the_menu() -> void:
+	hand.s._close_sheet()
+	await f.wait(0.1)
+	await f.press(hand.s.menu)
+	await f.wait(0.2)
+
+
+func _button(text: String) -> Button:
+	return hand.s._sheet.find_children("*", "Button", true, false).filter(func(one: Button) -> bool: return one.text == text)[0]
