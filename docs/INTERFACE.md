@@ -81,7 +81,7 @@ The level is larger than the screen.
 - **One line of text** about what is selected. Never two.
 - **Portraits:** face, name, strength, state. A boot: he can still move. A cross-hair: he can still act. Names have at most 8 letters.
 - **An action** has a symbol, its name, and its chance or why it can't be done.
-- **At most 6 actions,** always in the same place. The sixth is *Knock out* for all but the scout. It gives way to *Big charge*, *Set off*, *Leave* and *Use* when those can be done, and is then a button on the map, at the enemy. One that can't be used says why in two words, "not pinned". A tap on it says what to do about it: *"Storm needs a pinned enemy. Brandt can pin him."* It only names a gunner who sees that enemy from where he is now.
+- **At most 6 actions,** always in the same place. The sixth is *Knock out* for all but the scout. It gives way to *Big charge*, *Set off*, *Leave* and *Use* when those can be done, and is then a button on the map, at the enemy. *Hold them* comes there too, only when it can be done. It goes to the map, at his feet, when he can also *Leave* or *Set off*, and takes the place of *Use* and *Knock out*. One that can't be used says why in two words, "not pinned". A tap on it says what to do about it: *"Storm needs a pinned enemy. Brandt can pin him."* It only names a gunner who sees that enemy from where he is now.
 - ***End turn*:** tap twice. While it is quiet, the first tap also shows *Ahead* above it: turns run by themselves until something changes, or until you tap. The line of text then says why it stopped.
 
 ## 5. The level answers one question at a time
@@ -142,6 +142,7 @@ The result is already known and saved. The picture tells it: **aim, shot, hit, m
 - **Smoke** is drawn as a cloud in pen and wash that hangs still, with a sign that says how many turns it stays. In its last turn it is thinner. Yours who stand in it can still be seen. The preview draws the red as it would be with the smoke, and the bar says who of yours nobody you know can shoot at then.
 - **A grenade leaves soot** on the ground, a small star in pen, until you close the mission. A charge leaves a crater, larger and darker, and that one is saved.
 - **A dog barks** when it smells you or finds a trail, and only then.
+- **Hold them:** he turns to the nearest enemy you know, the wind drops, one shot, the drum, and the others leave. He is the only one left in the picture. Before it, the tag names who gets home and what becomes of him, *Harker stays, and is missing* or *and is lost for good*, and has to be held for half a second.
 - **The music follows the lamp, and nothing else.** *Quiet*: a few long low notes, and mostly nothing. *Suspicious*: a slow pulse comes with it, and two notes that don't fit. *Alarm*: low short notes that keep turning, and a soft drum. A layer comes or goes in 3 seconds, and in 1.5 when the alarm sounds, after the lamp has changed on the screen. A mission without an alarm keeps the first. It is softer than a footstep. After the mission it fades out.
 - **The drum is for bad news:** a call, the alarm, someone out. A hit is a thud.
 - **Who walks has footsteps, who sneaks has none.** One row of steps, also when many walk. Never for an enemy who isn't on the map.
@@ -188,7 +189,7 @@ A sketch of where things are. The level itself looks like [the field sketch](moc
 - **Rest or march:** on the page before the briefing, only when someone is wounded. Two buttons side by side, and under each what it costs. The soldiers below show at once how strong they would be.
 - **Missing:** a pale card beside the soldiers, *missing*. A tap tells where he was left and where they hold him. The page before the mission and the one to choose say it in bold, and in the mission a note stands there: *Ansel, held here*. With larger text and somebody wounded, that page leaves out the story of the mission, which the mission itself tells again.
 - **What the last mission changes:** one or two sentences, on the page before the mission and the one to choose. When a page is full, the story goes first. In larger text also the job. *Start* and *Back* then stand side by side.
-- **End:** what changed on the road, who is hurt, missing, lost or marked, and what became of who was held. No statistics.
+- **End:** what changed on the road, who is hurt, missing, lost or marked, what became of who was held, and in one sentence who held them off for the others. No statistics.
 - **In a mission:** *Settings*, *Symbols*, *Break off* (counts as failed), *Leave* (it is saved). **No start again:** that would undo a loss.
 - **Settings:** how loud, *Music* on or off, *Larger text* (a fifth, also the bar and the tags), *Calm picture* (no flashes, nothing jumps) and *Left-handed* (*End turn* left, then the actions, the soldiers right).
 - **At most 30 frames a second,** and a screen on which nothing moves isn't drawn again (ADR-086). The tablet may turn its screen off, but not during the enemy's turn. *Menu* says in small letters how steady that turn was.

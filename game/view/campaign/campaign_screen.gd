@@ -472,7 +472,7 @@ func _show_missing() -> void:
 	var held: Dictionary = campaign.briefing().held
 	var other := campaign.choices().filter(func(one: Dictionary) -> bool: return not one.chosen and not one.held.is_empty())
 	_title(campaign.missing.name, "Missing")
-	_text("Was down at %s when the others left, and still alive." % campaign.node(campaign.missing.mission).place)
+	_text(("Stayed behind at %s, so that the others got home." if campaign.missing.has("stayed") else "Was down at %s when the others left, and still alive.") % campaign.node(campaign.missing.mission).place)
 	_text("They hold him %s, in the mission that comes next." % held.where if not held.is_empty() else "They hold him %s, at %s. The road you chose doesn't go there." % [other[0].held.where, other[0].place] if not other.is_empty() else "They have taken him along. We don't know where to yet.")
 	_text("To free him, bring somebody next to him. He has half his strength, and must get home like everyone. There is one chance: after that he is lost for good.")
 	_push_down()

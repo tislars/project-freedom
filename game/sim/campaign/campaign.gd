@@ -12,7 +12,7 @@ var lost: Array[Dictionary] = []  ## Who is gone for good: {"name", "type", "mis
 var replacements: int  ## How many green soldiers command can still send.
 var at: String  ## The mission that comes next, or is going on. "" when the road ends.
 var over: String = ""  ## "won" or "lost" once the campaign has ended.
-var missing: Dictionary = {}  ## Who was left behind alive: a Soldier.to_dict() with "mission", where that was. Held in the next mission that has a place for it. Empty when nobody is.
+var missing: Dictionary = {}  ## Who was left behind alive: a Soldier.to_dict() with "mission", where that was, and "stayed" when he held them off for the others. Held in the next mission that has a place for it. Empty when nobody is.
 var taken: int = 0  ## How many have been missing up to now.
 var history: Array[Dictionary] = []  ## What was played: {"id", "won", "setup", "team" as it was before, "came", "soldiers": [{"name", "fate"}], "joined", "rested"}, and "held", who was missing before, and "found", what became of him, when he was held there. "echo" is the one it was played under, "diary" what was written down, see Diary, and "theirs" what the enemy knows of it, see Hearsay.
 var echo: Dictionary = {}  ## What the last mission does to the one that comes next, or that is going on: {"from", its id, "won", "habit", see Habits}. For that one mission only. Empty before the first.
@@ -348,13 +348,24 @@ func begin(names: Array, start: String = "", which: int = -1) -> String:
 	return ""
 
 
-## The mission is over: who is hurt, lost or new, and which road you take. Returns what to show: {"id", "won", "again", "soldiers": [{"name", "fate"}], "joined": a name or "", "found", "brought", "report", "next", "over"}.
-## `found` is what became of who was held there: {"name", "fate"}, "held" when nobody freed him. Empty when nobody was. `brought` is what somebody took along and got home with: {"kind", "name", "text"}. Empty when nobody did. `report` is what the enemy makes of it, in sentences, see ReportWords.
+## What would become of one of yours in the mission that is going on if he held them off for the others (Hold): "missing" or "lost". "" when it doesn't count, or he can't. It is tried on a copy, so it can't differ from what happens.
+func if_he_holds(id: int) -> String:
+	if mission == null or again >= 0:
+		return ""
+	var then := Campaign.from_dict(to_dict(), data)
+	if then.mission == null or then.mission.act(id, "hold", then.mission.soldiers[id].hex).is_empty():
+		return ""
+	var name := mission.soldiers[id].name
+	return "missing" if then.close().soldiers.any(func(one: Dictionary) -> bool: return one.name == name and one.fate == "missing") else "lost"
+
+
+## The mission is over: who is hurt, lost or new, and which road you take. Returns what to show: {"id", "won", "again", "soldiers": [{"name", "fate"}], "joined": a name or "", "found", "stayed", "brought", "report", "next", "over"}.
+## `found` is what became of who was held there: {"name", "fate"}, "held" when nobody freed him. Empty when nobody was. `brought` is what somebody took along and got home with: {"kind", "name", "text"}. Empty when nobody did. `stayed` is who held them off for the others, or "". `report` is what the enemy makes of it, in sentences, see ReportWords.
 func close() -> Dictionary:
 	if mission == null or mission.over == "":
 		return {}
 	var it := node(history[again].id if again >= 0 else at)
-	var page := {"id": it.id, "won": mission.over == "won", "again": again >= 0, "soldiers": [], "joined": "", "found": _found(), "brought": _brought(), "next": at, "over": over}
+	var page := {"id": it.id, "won": mission.over == "won", "again": again >= 0, "soldiers": [], "joined": "", "found": _found(), "stayed": mission.soldiers[mission.holder].name if mission.holder >= 0 else "", "brought": _brought(), "next": at, "over": over}
 	for one in mission.fates().slice(0, came.size()):
 		page.soldiers.append({"name": mission.soldiers[one.id].name, "fate": one.fate})
 	var theirs := mission.hearsay.facts(mission)
@@ -396,12 +407,26 @@ func _taken() -> String:
 	return mission.soldiers[who[0]].name if not who.is_empty() and taken < int(data.get("missing", 0)) else ""
 
 
+## Whether a road goes from a won mission to one that has a place for who is missing.
+func _has_place_after(id: String) -> bool:
+	var ahead: Array = ways(id).duplicate()
+	for next: String in ahead:  # It grows on the way.
+		if next == "":
+			continue
+		if is_made(next) and not Setup.read(_file(node(next))).get("held", {}).is_empty():
+			return true
+		for on: String in ways(next) + [node(next).failed]:
+			if on not in ahead:
+				ahead.append(on)
+	return false
+
+
 func _go_on(it: Dictionary, page: Dictionary) -> void:
 	var before := team.map(func(s: Soldier) -> Dictionary: return s.to_dict())
 	var held := missing if not page.found.is_empty() else {}
 	if not held.is_empty():
 		missing = {}  # Free, or gone for good.
-	var gone := _taken() if missing.is_empty() else ""
+	var gone := _taken() if missing.is_empty() and (page.stayed == "" or _has_place_after(it.id)) else ""
 	for s: Soldier in team.duplicate():
 		s.is_wounded = false  # Who stayed behind has rested.
 		for one: Dictionary in page.soldiers:
@@ -412,6 +437,8 @@ func _go_on(it: Dictionary, page: Dictionary) -> void:
 					taken += 1
 					team.erase(s)
 					missing = s.to_dict().merged({"wounded": true, "mission": it.id}, true)
+					if page.stayed == s.name:
+						missing.stayed = 1
 				elif one.fate == "lost":
 					team.erase(s)
 					lost.append({"name": s.name, "type": s.type, "mission": it.id})

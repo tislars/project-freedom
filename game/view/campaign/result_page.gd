@@ -21,10 +21,14 @@ static func close(c: Campaign, go_on: Callable) -> MissionPage:
 	for one: Dictionary in page.soldiers:
 		row.add_child(_card(one, types[one.name]))
 	lines.append(row)
+	if page.stayed != "":
+		var his: Array = page.soldiers.filter(func(one: Dictionary) -> bool: return one.name == page.stayed)
+		lines.append(stayed(page.stayed, "" if page.again else "lost" if his.is_empty() else his[0].fate))
+		gone.erase(page.stayed)
 	for one: Dictionary in page.soldiers:
-		if one.fate == "missing":
+		if one.fate == "missing" and one.name != page.stayed:
 			lines.append("%s was still alive when the others left. They have him now, and perhaps we can free him." % one.name)
-	if not page.found.is_empty():
+	if not page.found.is_empty() and page.found.name != page.stayed:
 		lines.append(of_him(page.found))
 	if page.joined != "":
 		var hurt := c.roster().any(func(s: Dictionary) -> bool: return s.name == page.joined and s.wounded)
@@ -50,6 +54,11 @@ static func close(c: Campaign, go_on: Callable) -> MissionPage:
 		items.append(["Their report", func() -> void: ReportPage.open(under[0], c.node(page.id).place, page.report)])
 	under.append(MissionPage.make("Won" if page.won else "Lost", lines, items, 760.0))
 	return under[0]
+
+
+## Who held them off, and what became of him: "missing", "lost", or "" when it doesn't count.
+static func stayed(name: String, fate: String) -> String:
+	return "%s stayed, so that the others got home%s" % [name, {"missing": ". They have him now, and perhaps we can free him.", "lost": ", and is lost for good."}.get(fate, ".")]
 
 
 ## What became of who was held there.

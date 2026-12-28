@@ -38,6 +38,8 @@
     "last_edge": {"one": ["{who} was the last one out.", "{who} left last."]},
     "all_home": {"none": ["Everyone came home.", "Nobody was missing at the end.", "We all came home."]},
     "went_on": {"none": ["The road went on.", "We went on."]},
-    "nothing_more": {"none": ["There was nothing more to do there."]}
+    "nothing_more": {"none": ["There was nothing more to do there."]},
+    "stayed_missing": {"one": ["{who} held them off{where} for the rest of us, and was taken alive.", "We got home because {who} stayed, and they have {who} now, alive.", "{who} told us to go, stayed{where} alone, and is in their hands now."]},
+    "stayed_lost": {"one": ["{who} held them off{where} for the rest of us, and never came home.", "We got home because {who} did not.", "{who} told us to go, stayed{where} alone, and was not seen again."]}
   }
 }

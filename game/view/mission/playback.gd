@@ -169,7 +169,7 @@ func _guess(step: Array) -> float:
 			return 0.7
 		"side":
 			return 0.45
-		"rescued", "patch":
+		"rescued", "patch", "hold":
 			return 1.1
 		"bell":
 			return 1.0
@@ -532,6 +532,8 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			await pause(0.6)
 		"home":
 			await _home_(e, who)
+		"hold":
+			await _hold(e, who)
 		"too_near":
 			await _go_to([_at(e.at)])
 			var all := screen.mission.job.too_near.keys().map(func(id: int) -> String: return screen.mission.soldiers[id].name)
@@ -713,7 +715,7 @@ func _blast(e: Dictionary) -> void:
 
 func _home_(e: Dictionary, who: SoldierView) -> void:
 	await _go_to([_at(e.at)])
-	said.emit("%s %s" % [screen.called(e.id, true), {"edge": "is out, and safe", "slip": "slips away, unseen", "carried": "is carried home"}[e.how]])
+	said.emit("%s %s" % [screen.called(e.id, true), {"edge": "is out, and safe", "slip": "slips away, unseen", "carried": "is carried home", "held": "gets home"}[e.how]])
 	screen.shown[e.id].home = true
 	screen.shown[e.id].down = 0
 	who.create_tween().tween_property(who, "modulate:a", 0.0, 0.35 / rate())
@@ -721,6 +723,20 @@ func _home_(e: Dictionary, who: SoldierView) -> void:
 	sound.make("paper")
 	changed.emit()
 	await pause(0.4)
+
+
+## He stays. One burst, and the others go.
+func _hold(e: Dictionary, who: SoldierView) -> void:
+	await _go_to([_at(e.at)])
+	sound.hush(true)
+	who.turn(e.facing)
+	who.take("aim")
+	said.emit("%s stays, and holds them off" % screen.called(e.id, true))
+	changed.emit()
+	await pause(0.5)
+	sound.make(MissionSound.GUNS[screen.mission.soldiers[e.id].type.id])
+	sound.make("drum", 0.8)
+	await pause(0.6)
 
 
 ## The lamp changes for all of them. The one moment that everything is about, so it takes its time.

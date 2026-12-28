@@ -26,8 +26,8 @@ static func marks(one: Dictionary) -> Array:
 	var found := {}
 	var missing := _with_fate(one, "missing")
 	for n: Dictionary in _notes(one):
-		if n.what in ["down", "lost"]:
-			found[n.who] = {"name": n.who, "hex": n.hex, "what": "missing" if n.what == "lost" and n.who in missing else n.what}
+		if n.what in ["down", "lost", "stayed"]:
+			found[n.who] = {"name": n.who, "hex": n.hex, "what": n.what if n.what == "down" else "missing" if n.who in missing else "lost"}
 	return found.values()
 
 
@@ -45,8 +45,12 @@ static func _tell(one: Dictionary) -> Array[Dictionary]:
 	for name: String in _with_fate(one, "lost"):
 		if name not in lost:
 			lost.append(name)
-	lost = lost.filter(func(name: String) -> bool: return name not in missing)
-	var gone := lost + missing
+	var stayed: Array = by_what.get("stayed", []).map(func(n: Dictionary) -> String: return n.who)
+	for name: String in stayed:
+		list.append({"say": "stayed_missing" if name in missing else "stayed_lost", "who": [name], "where": _where(by_what.stayed, name)})
+	lost = lost.filter(func(name: String) -> bool: return name not in missing and name not in stayed)
+	missing = missing.filter(func(name: String) -> bool: return name not in stayed)
+	var gone := lost + missing + stayed
 	if not lost.is_empty():
 		list.append({"say": "lost", "who": lost, "where": _where(by_what.get("lost", []), lost[0])})
 	for name: String in missing:
@@ -86,7 +90,7 @@ static func _tell(one: Dictionary) -> Array[Dictionary]:
 	if not hurt.is_empty():
 		list.append({"say": "hurt", "who": hurt})
 	var home: Array = by_what.get("home", [])
-	if not broke_off and home.size() > 1 and home[-1].turn > home[-2].turn and home[-1].how != "carried":
+	if not broke_off and stayed.is_empty() and home.size() > 1 and home[-1].turn > home[-2].turn and home[-1].how != "carried":
 		list.append({"say": "last_" + home[-1].how, "who": [home[-1].who]})
 	if gone.is_empty() and found.get("fate", "") != "held" and not one.get("soldiers", []).is_empty():
 		list.append({"say": "all_home"})
