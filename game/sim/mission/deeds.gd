@@ -31,6 +31,7 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 				s.hex = other.hex
 				s.gave_away = s.hex  # He stands where they heard it.
 				say_move(m, s, way)
+				Geese.step(m, s, "walk")
 		"grenades":
 			_attack(m, s)
 			s.uses.grenades -= 1
@@ -180,11 +181,16 @@ static func walk(m: Mission, s: Squad, path: PackedInt32Array, pace: String) -> 
 			Notice.sense(m, s, false)
 			if knew != [s.group.mark, s.group.knows.size()] or (s.group.mark != "?" and m._noticed.has(s.group)):
 				say_move(m, s, path.slice(told, i + 1))  # It stops at what it finds.
+				Geese.step(m, s, pace)
 				Skills.spring(m, s)
 				return
 		var news := s.side == Squad.OURS and not m.is_open and _come_upon(m, s, path.slice(told, i + 1))
 		if news:
 			told = i
+		if not Geese.on_way(m, path.slice(i - 1, i + 1), pace).is_empty():
+			say_move(m, s, path.slice(told, i + 1))
+			told = i
+			Geese.step(m, s, pace)
 		var lanes := _lanes_at(m, s)
 		var watchers := Plans.watchers_at(m, s, s.hex, s.is_low(), _watchers_of(m, s))
 		var trapped := s.side == Squad.THEIRS and m.traps.any(func(t: Dictionary) -> bool: return m.level.distance(t.hex, s.hex) <= Tank.wide(s))

@@ -127,7 +127,7 @@ func test_nobody_reads_it_before_the_end() -> void:
 			if name.ends_with(".gd") and name not in ["hearsay.gd", "mission.gd"]:
 				for line in FileAccess.get_file_as_string(folder + "/" + name).split("\n"):
 					for call_: String in line.split("hearsay.").slice(1):
-						yes(["because(", "knows(", "tell(", "sign(", "raise(", "sound(", "facts("].any(func(may: String) -> bool: return call_.begins_with(may)), "%s: %s" % [name, line])
+						yes(["because(", "knows(", "tell(", "sign(", "raise(", "sound(", "geese(", "facts("].any(func(may: String) -> bool: return call_.begins_with(may)), "%s: %s" % [name, line])
 
 
 func test_it_is_saved_in_the_middle() -> void:

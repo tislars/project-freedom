@@ -135,6 +135,7 @@ func _by_file(file: String) -> void:
 func play_village() -> void:
 	await _bell()
 	await _lamp()
+	await _geese()
 	_limits()
 
 
@@ -1278,6 +1279,55 @@ func _lamp() -> void:
 			await end_turn()
 	check(s.mission.level.lamps.has(lamp) and s.map.shown(2).is_empty(), "he lit it again: " + s.bar.line)
 	await picture("lamp-again")
+
+
+## The geese in the yard of Wendrel: what they are, who would set them off, a stone among them, and how they sleep it off.
+func _geese() -> void:
+	var data := Setup.fill(Setup.read("wendrel"), 0, {"start": "west", "set": 0})
+	data.soldiers[0].merge({"hex": [23, 14], "facing": 3}, true)
+	data.soldiers[1].merge({"hex": [18, 17], "facing": 0}, true)
+	data.enemies = data.enemies.filter(func(d: Dictionary) -> bool: return d.name in ["Stable", "Garden"])
+	var m := Mission.from_data(data, 5)
+	m.id = "wendrel"
+	await _open(m)
+	var hex: int = m.flocks[0].hex
+	var flock: GeeseView = s.flocks[hex]
+	var gunner: Squad = m.soldiers.filter(func(one: Squad) -> bool: return one.type.id == "enemy_gunner")[0]
+	await f.show(hex)
+	await f.wait(0.4)
+	await f.tap(f.hex_at(hex))
+	check("within 2 hexes" in s.bar.line and s.ink.flocks.size() == 1, "a tap says what they do, with a line round where: " + s.bar.line)
+	await picture("geese-1-tapped")
+	await choose(1)
+	await f.show(hex)
+	await aim_here(spot(21, 11))
+	check("sets off the geese" in s.bar.line and flock.look == "up_1" and s.ink.flocks.size() == 1, "a way past them says so, and their wings are up: " + s.bar.line)
+	check(s.ink.noises.any(func(one: Dictionary) -> bool: return one.at == Vector2(m.level.centre(hex)) and one.far == 9.0 * Level.WIDE), "with how far they are heard")
+	await picture("geese-2-way")
+	await choose(0)
+	check(flock.look == "calm", "nothing of that stays")
+	await f.show(hex)
+	await aim(0, "distract", hex)
+	check("heard up to 9" in s.bar.line and Array(s.plan.hears) == [gunner.id] and apart(), "a stone among them: " + s.bar.line)
+	await picture("geese-3-stone")
+	await confirm()
+	check("cackle" in s.playback.kinds and s.sound.made.has("cackle") and gunner.group.mark == "?" and flock.look == "asleep", "they cackle, he hears it, and they sleep")
+	await picture("geese-4-asleep")
+	check(await f.drawn_in(2.0) == 0, "they stand still: nothing is drawn")
+	await f.tap(f.hex_at(hex))
+	check("worn out" in s.bar.line and "turn 3" in s.bar.line, "a tap says until when: " + s.bar.line)
+	await end_turn()
+	check(flock.look == "asleep", "a turn later they still sleep")
+	await picture("geese-5-looks")
+	await end_turn()
+	check(flock.look == "calm" and m.turn == 3, "and then they are awake")
+	Comfort.turn("larger_text", true)
+	await _open(m)
+	await f.show(hex)
+	await f.tap(f.hex_at(hex))
+	check("nobody listens" in s.bar.line, "in the alarm the tap says that nobody cares: " + s.bar.line)
+	await picture("geese-6-larger")
+	Comfort.turn("larger_text", false)
 
 
 # --- Work and skills ---

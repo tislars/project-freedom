@@ -12,6 +12,7 @@
     {"name": "Marek", "type": "engineer"}
   ],
   "held": {"hex": [15, 4], "facing": 1, "where": "in the smithy, beside the school"},
+  "geese": [[23, 12]],
   "starts": [
     {"id": "wood", "name": "The west wood", "text": "In the bushes at the edge of the field, halfway between the two villages.", "hexes": [[9, 14, 0], [8, 13, 0], [8, 15, 0], [9, 15, 0], [7, 13, 0], [7, 14, 0]]}
   ],

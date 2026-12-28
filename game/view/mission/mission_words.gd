@@ -117,6 +117,21 @@ static func lamp(now: Dictionary) -> Array[String]:
 	return [head, "   ".join(facts)]
 
 
+## A flock of geese, when it is tapped.
+static func geese(m: Mission, flock: int) -> String:
+	if flock not in Geese.ready(m):
+		return "These geese are worn out. They mind nobody until turn %d." % (m.flocks.filter(func(one: Dictionary) -> bool: return one.hex == flock)[0].till + 1)
+	if not Geese.is_heeded(m):
+		return "Geese. They cackle at who comes near, but nobody listens to them now."
+	return "Geese. Walk within %d hexes, or sneak right beside them, and they cackle. Who hears it within %d hexes comes to look." % [Geese.numbers.walk, Geese.numbers.reach]
+
+
+## The line of an action that also sets off geese.
+static func geese_too(line: String, plan: Dictionary) -> String:
+	var heard: bool = plan.noise.any(func(one: Dictionary) -> bool: return plan.cackles.any(func(flock: Dictionary) -> bool: return flock.at == one.at) and one.reach == Geese.numbers.reach)
+	return ("It sets off the geese, heard up to %d hexes. " % Geese.numbers.reach if heard else "It sets off the geese, but nobody listens to them now. ") + line
+
+
 ## What stands there and can be used, when it is tapped. `what` is as in Use.what().
 static func thing(what: String) -> String:
 	if what == "lamp":
@@ -197,8 +212,10 @@ static func place(m: Mission, s: Squad, plan: Dictionary) -> String:
 		parts.append("%s him" % ("one sees" if sees == 1 else "%d see" % sees))
 	elif notice > 0:
 		parts.append("%s something" % ("one notices" if notice == 1 else "%d notice" % notice))
+	if not plan.get("cackles", []).is_empty():
+		parts.append("sets off the geese")
 	if plan.hears.size() > 0:
-		parts.append("%s him" % ("one hears" if plan.hears.size() == 1 else "%d hear" % plan.hears.size()))
+		parts.append("%s %s" % ["one hears" if plan.hears.size() == 1 else "%d hear" % plan.hears.size(), "him" if plan.get("cackles", []).is_empty() else "it"])
 	if not plan.get("smelled_by", PackedInt32Array()).is_empty():
 		parts.append("the dog smells him")
 	var text := ", ".join(parts)

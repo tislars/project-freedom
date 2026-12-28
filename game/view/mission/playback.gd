@@ -181,7 +181,7 @@ func _guess(step: Array) -> float:
 			return 0.45
 		"mark":
 			return 0.5
-		"smelled", "trail":
+		"smelled", "trail", "cackle":
 			return 0.8
 		"noise", "spotted", "lane":
 			return 0.3
@@ -383,6 +383,8 @@ func _one(e: Dictionary, theirs: bool) -> void:
 			if screen.clouds.has(e.at):
 				screen.clouds[e.at].fade(0.0, 0.4 / rate())
 			await pause(0.4)
+		"cackle":
+			await _cackle(e)
 		"stone":
 			await _stone(e, who)
 		"lane":
@@ -639,6 +641,19 @@ func _bell(e: Dictionary, who: SoldierView) -> void:
 		effects.add("word", _breast(e.at, 330.0 + 60.0 * i), {"text": "Dong", "size": 44 - 6 * i})
 		await pause(0.42)
 	who.take(screen.rest_pose(e.id))
+
+
+## Someone came near the geese. Who it was, they don't tell.
+func _cackle(e: Dictionary) -> void:
+	await _go_to([_at(e.at)])
+	said.emit("The geese cackle")
+	var flock: GeeseView = screen.flocks[e.at]
+	sound.make("cackle")
+	effects.add("word", _breast(e.at, 150.0), {"text": "Honk!", "size": 38})
+	for i in 5:
+		flock.look = "up_1" if i % 2 == 0 or Comfort.is_calm() else "up_2"
+		await pause(0.15)
+	flock.is_awake = false
 
 
 ## One of yours puts a lamp out, or one of theirs lights it again.

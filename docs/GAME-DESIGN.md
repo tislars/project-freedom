@@ -138,6 +138,15 @@ Everyone on foot can:
 
 They come to the rope, so **who rang may still move afterwards**, if he hasn't moved yet. It is the only action with a move after it. It doesn't give him away.
 
+**Geese** (ADR-104), at Ostrel and Wendrel. A flock fills its hex: nobody walks onto it, it never moves or dies, and it is no cover.
+
+- It cackles at who walks, runs or storms within 2 hexes of it, at who sneaks right beside it, and at a stone, smoke or a grenade that lands within 1 hex. The wall of a house keeps that from it.
+- The enemy hears it as a stone, but 9 hexes far and from where the flock is: he comes to look, and never knows who it was. After a grenade nobody hears it above the bang, near a tank nobody above the engine, and in the alarm nobody cares.
+- Then it sleeps, whoever comes, until the end of the enemy's next turn but one.
+- **It cackles at them too.** Their friends don't mind, but you hear it, even when you see nobody. So you know that somebody passed, and no more. Then it sleeps for you as well.
+- Rain hushes your steps, but geese have eyes: they cackle in rain and fog as ever.
+- A way goes round them by itself where that is possible at the same pace and not through red. The preview tells when it sets them off.
+
 And what only they can do:
 
 | Unit | Speed | Range | Action | Rule | Noise |

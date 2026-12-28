@@ -86,13 +86,22 @@ func test_every_type_in_the_rules_has_a_sheet() -> void:
 			yes(FileAccess.file_exists(SoldierView.sheet(side, type.trim_prefix("enemy_"), time)), "%s by %s is drawn" % [type, time])
 
 
-## A tank, an officer and a dog have pictures by day alone.
-func test_no_tank_officer_or_dog_by_night() -> void:
+## Geese too.
+func test_the_geese_are_drawn() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GeeseView.FOLDER + "geese.json"))
+	var sheet := Pictures.one(GeeseView.SHEET).get_size()
+	for look: String in ["calm", "up_1", "up_2", "asleep"]:
+		var f: Array = data.frames[look]
+		yes(f.size() == 12 and Rect2(Vector2.ZERO, sheet).encloses(Rect2(f[0], f[1], f[2], f[3])) and Rect2(Vector2.ZERO, sheet).encloses(Rect2(f[6], f[7], f[8], f[9])), look + " is on the sheet")
+
+
+## A tank, an officer, a dog and geese have pictures by day alone.
+func test_no_tank_officer_dog_or_geese_by_night() -> void:
 	for file in DirAccess.get_files_at("res://data/missions"):
 		var id := file.get_basename()
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions/" + file))
 		var text := JSON.stringify(data)
-		yes("enemy_tank" not in text and "enemy_officer" not in text and "enemy_handler" not in text or not Level.named(data.level).is_night, id)
+		yes("enemy_tank" not in text and "enemy_officer" not in text and "enemy_handler" not in text and not data.has("geese") or not Level.named(data.level).is_night, id)
 
 
 ## A block of ASTC is 4 x 4 pixels.

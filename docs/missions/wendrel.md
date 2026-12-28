@@ -22,6 +22,7 @@ The sixth stop on the road, right before the last. Level `game/data/levels/wendr
 | Hall, (20,5) to (21,7) | The maps. Its south door looks out over the whole yard |
 | Kitchen | In by the back door, which is open, or shoot in from the garden |
 | Kitchen garden | Beds and a hedge: a covered way to the back door |
+| Geese in the yard, (20,13) | They cackle at who walks within 2 hexes or sneaks right beside them. Then four to six men come to look. The patrol of the yard sets them off itself, on turn 2 |
 | Strip between barn and field | Where the reserve comes when the man in the garden is missed |
 
 ## The enemy: 9 and 8 groups, two sets
@@ -62,7 +63,7 @@ They report every 4 turns. Six turns after an alarm two pairs come: the one with
 
 In the open ways the commander takes over after the fourth turn. Going in costs less than lying in wait in both sets. Who only fights loses more in the first set than at Brannock (1.7 against 1.0 men).
 
-**The medical chest** (ADR-098) stands at (26,10), the far end of the barn, with the reserve between it and the only door. `wendrel_find.txt` and `wendrel_b_find.txt` fetch it: first most of the reserve comes out, then one man goes in, just before the lorries come. The first loses nobody but has two down, the second loses two. Both depend on their seed: of 60 rough tries in the first set one succeeded. When nobody sends the reserve, because the officer fell, it stays in the barn beside the chest. No way that fetches it quietly has been found yet.
+**The medical chest** (ADR-098) stands at (26,10), the far end of the barn, with the reserve between it and the only door. `wendrel_find.txt` and `wendrel_b_find.txt` fetch it: first most of the reserve comes out, then one man goes in, just before the lorries come. The first loses nobody but has two down, the second loses three, and two without the geese (ADR-104). Both depend on their seed: of 60 rough tries in the first set one succeeded. When nobody sends the reserve, because the officer fell, it stays in the barn beside the chest. No way that fetches it quietly has been found yet.
 
 **By hand** (an agent, one game each, first set, from the west): quiet won in 9 turns with nobody lost, loud lost in 10 with all five, an ambush won in 12 with nobody lost. Only the ambush, played last and knowing where the reserve sleeps, used the fire lane behind the gate: it pinned the first man of the reserve before he fired. In the loud game the shooting began in the orchard, and the reserve went round.
 

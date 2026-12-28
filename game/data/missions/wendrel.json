@@ -13,6 +13,7 @@
     {"name": "Marek", "type": "engineer"}
   ],
   "held": {"hex": [13, 16], "facing": 0, "where": "in the stable, on the west side of the yard"},
+  "geese": [[20, 13]],
   "find": {"kind": "chest", "hex": [26, 10], "where": "in the barn, at the far end"},
   "starts": [
     {"id": "west", "name": "The wood in the west", "text": "Through the orchard, to the hole in the wall behind the stable. They closed it with wire.", "hexes": [[2, 9, 0], [1, 9, 0], [1, 8, 0], [1, 7, 0], [2, 8, 0]]},
