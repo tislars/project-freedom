@@ -38,6 +38,7 @@ static func wake(m: Mission) -> void:
 			s.cold = 0
 			s.pinned = Squad.FREE
 			m._say({"kind": "woke", "id": s.id, "at": s.hex})
+			m.hearsay.because(m, s.group, "knocked", s.hex)
 			Notice.know(m, s.group, s.hex)
 			m.look_about(s)
 

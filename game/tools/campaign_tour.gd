@@ -388,7 +388,7 @@ func _read_it_all() -> void:
 	for file: String in ["millbrook_quiet", "halden_phone", "ostrel_quiet", "orrin_open", "corvane_b_open", "kestrane_b_open", "brannock_quiet"]:
 		var m := Route.play("res://tests/routes/%s.txt" % file).m
 		var fates := m.fates().map(func(one: Dictionary) -> Dictionary: return {"name": m.soldiers[one.id].name, "fate": one.fate})
-		it.campaign.history.append({"id": m.id, "won": m.over == "won", "setup": {}, "team": [], "came": [], "soldiers": fates, "joined": "", "diary": m.diary.to_dict()})
+		it.campaign.history.append({"id": m.id, "won": m.over == "won", "setup": {}, "team": [], "came": [], "soldiers": fates, "joined": "", "diary": m.diary.to_dict(), "theirs": m.hearsay.facts(m)})
 	for large: bool in [false, true]:
 		Comfort.turn("larger_text", large)
 		await press("Diary")
@@ -398,6 +398,8 @@ func _read_it_all() -> void:
 			while not page.map.is_ready():
 				await tour.process_frame
 			await hand.picture("diary%s-%d" % ["-large" if large else "", i + 1])
+			if i in [1, 3]:
+				await _read_theirs("%s%d" % ["large-" if large else "", i + 1], page)
 			var words := page._words.get_combined_minimum_size()
 			check(words.y <= page._words.size.y + 1 and Rect2(Vector2.ZERO, it.size).encloses((page.get_child(0).get_child(0) as Control).get_global_rect()), "page %d fits: %s in %s" % [i + 1, words, page._words.size])
 			check(not page.map._ways.is_empty() and page.map._ways.all(func(way: Dictionary) -> bool: return way.hexes.all(func(hex: int) -> bool: return Rect2(Vector2.ZERO, page.map.size).has_point(page.map.spot(hex)))), "and every way is on the drawing")
@@ -484,7 +486,25 @@ func _the_mill() -> void:
 	check(hand.s.mission.over == "won" and is_instance_valid(hand.s._sheet), "the mill is won, with a page")
 	check(CampaignSave.read().history.size() == 1, "which was saved before it was shown")
 	await hand.picture("mill-won")
+	await _read_theirs("mill", hand.s._sheet)
+	for large: bool in [false, true]:  # The bar goes to the other side with it, the page stays as it is.
+		Comfort.turn("larger_text", large)
+		Comfort.turn("left_handed", large)
+	await _read_theirs("mill-large", hand.s._sheet)
+	Comfort.turn("larger_text", false)
+	Comfort.turn("left_handed", false)
 	await press("Go on")
+
+
+## Their report over a page, and back again.
+func _read_theirs(called: String, under: Control) -> void:
+	await press("Their report")
+	var page: ReportPage = ReportPage._now
+	check(is_instance_valid(page) and page.get_parent() == under and Rect2(Vector2.ZERO, start.size).encloses(page.sheet.get_global_rect()), "their report fits: %s" % page.sheet.get_global_rect())
+	await hand.picture("report-" + called)
+	start.back()
+	await f.wait(0.2)
+	check(not is_instance_valid(page) and is_instance_valid(under), "back closes only the report")
 
 
 func _the_road() -> void:
@@ -500,6 +520,7 @@ func _the_road() -> void:
 	while not it._sheet.map.is_ready():
 		await tour.process_frame
 	await hand.picture("diary-road")
+	await _read_theirs("diary", it._sheet)
 	start.back()
 	await f.wait(0.2)
 	check(it._sheet == null and start._screen == it, "back closes it")

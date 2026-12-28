@@ -44,7 +44,12 @@ static func close(c: Campaign, go_on: Callable) -> MissionPage:
 		var can := c.roster().filter(func(s: Dictionary) -> bool: return not s.learns.is_empty()).map(func(s: Dictionary) -> String: return s.name)
 		if not can.is_empty():
 			lines.append("%s can choose a skill." % MissionWords.list(can))
-	return MissionPage.make("Won" if page.won else "Lost", lines, [["Go on", go_on]], 760.0)
+	var items: Array = [["Go on", go_on]]
+	var under: Array[MissionPage] = []  # The page itself, once it is there.
+	if not page.report.is_empty():
+		items.append(["Their report", func() -> void: ReportPage.open(under[0], c.node(page.id).place, page.report)])
+	under.append(MissionPage.make("Won" if page.won else "Lost", lines, items, 760.0))
+	return under[0]
 
 
 ## What became of who was held there.

@@ -2067,3 +2067,37 @@ On the new seeds open missions were won 97.5% without and 96.5% with smoke, figh
 - Whatever the rules look at must be in `Mission.to_dict()`, or an old answer can stay. Tests check it for every field.
 - At night the light of the lamps is always shown, so there the sheet is always drawn.
 - The two fonts take 0.8 MB in the game instead of 45 kB, before packing.
+
+## ADR-108: The enemy writes a report too
+
+**Status:** Proposed
+
+**Context:** after a mission you know what you did, but not how it looked from the other side, and sometimes not even what brought the alarm (#257). The diary (ADR-092) can't say that, because it only knows what you saw.
+
+**Decision:**
+- `Hearsay` notes in the mission why a group notices something, whom they saw, and from how many places it was loud. It hangs in the rules at the places where a group notices, calls, reports or is missed. No rule reads it, and it gives nothing away before the mission is over. A test plays two missions with and without it, and looks in the code for anyone who reads it.
+- **The officer knows what was called in, reported, or told by who still lives.** What a man noticed and took to his grave isn't in it.
+- The campaign keeps the facts, not the sentences, as the diary does. `ReportWords` makes those from `data/report.json`, so better words also reach old pages. Which variant it is follows from the seed and the page.
+- **How many you were** is a sum in that file: places that were loud, faces, and men lost. In the design, section 9.
+- The first cause is what made him sure who called, or else the first sign. A cause without words becomes "something", so a new noise breaks nothing. There are words for geese and for an accident already.
+- When nobody can be blamed, the job has another reason, and men who are gone went home. As soon as one of yours stayed there, they know that somebody was.
+- One of yours who fell or was left always gets a line. When both happened, it takes the place of how many you were.
+- **It names only places of yours, or where one of theirs lay.** So not "our man by the crops saw one of them", as the idea had it, but "one of our men saw somebody by the inn": missions are replayed, and where he stood would be worth knowing.
+- It does say how many men they lost, also those who fell where you didn't look.
+- A page of its own, because the result page is full in larger text. The typed letter is Courier Prime (OFL), 18 kB.
+- Not in the trials, which have another result page.
+
+**Five of them,** as the written ways give them:
+- *Halden, quiet:* "The bridge at Halden is gone. Our engineers blame the spring water. There was no warning at all. Three of our men are missing, who had all asked for leave."
+- *Sorrel, quiet, in the rain:* "The ring is closed, and nobody has come through it. One of our men heard a stone fall. Stones do that. Two of our men are missing, who had all asked for leave." 
+- *Wendrel, second set, quiet:* "The maps at Wendrel are missing. Each of the colonels thinks that another one has them. We don't suspect anybody. Two of our men are away, but it is spring, and they are farmers."
+- *Corvane, in the open:* "The shells at Corvane are gone, and so are most windows in the village. All was quiet until somebody fired in the bushes. There were a hundred of them, as fewer men can't make so much noise. One of them fell, and there was a short service."
+- *Orrin, pairs:* "Two prisoners are missing at the ferry. They have not signed out. We have seen no enemy here, so there was none. No further action is needed."
+
+**Measured** on the 113 written ways through the ten missions: they thought of nobody in 20, one or two in 7, about five in 2, ten in 6, twenty in 22, forty in 31 and a hundred in 12. In the rest there was no room for it. Most of these ways are fights played by the simple commander. In six of them the record took 0.5 to 1.3 kB of a saved mission of 12 to 19 kB, and what the campaign keeps is 150 bytes for each mission.
+
+**Not tested:** whether anyone reads it after the second mission. Not played on a tablet. Loud missions differ less from each other than quiet ones: a shot, a number, their dead.
+
+**Drop it if** Lars skips it after the second mission.
+
+**Consequences:** a saved mission has one field more, `hearsay`, and an entry of the history too, `theirs`. Older saves can still be read, so `Mission.VERSION` stays. A mission that was under way gets no report. A new way to notice you should say why, with one line in the rules.

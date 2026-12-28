@@ -32,6 +32,7 @@ static func look(m: Mission, watcher: Squad) -> void:
 			one.found.append(watcher.group.name)
 			m._noticed[watcher.group] = int(one.hexes[-1])
 			m._saw[watcher.group] = true
+			m.hearsay.because(m, watcher.group, "track")
 			m._say({"kind": "track", "id": watcher.id, "at": int(one.hexes[-1])})
 			return
 

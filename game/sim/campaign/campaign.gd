@@ -14,7 +14,7 @@ var at: String  ## The mission that comes next, or is going on. "" when the road
 var over: String = ""  ## "won" or "lost" once the campaign has ended.
 var missing: Dictionary = {}  ## Who was left behind alive: a Soldier.to_dict() with "mission", where that was. Held in the next mission that has a place for it. Empty when nobody is.
 var taken: int = 0  ## How many have been missing up to now.
-var history: Array[Dictionary] = []  ## What was played: {"id", "won", "setup", "team" as it was before, "came", "soldiers": [{"name", "fate"}], "joined", "rested"}, and "held", who was missing before, and "found", what became of him, when he was held there. "echo" is the one it was played under, and "diary" what was written down, see Diary.
+var history: Array[Dictionary] = []  ## What was played: {"id", "won", "setup", "team" as it was before, "came", "soldiers": [{"name", "fate"}], "joined", "rested"}, and "held", who was missing before, and "found", what became of him, when he was held there. "echo" is the one it was played under, "diary" what was written down, see Diary, and "theirs" what the enemy knows of it, see Hearsay.
 var echo: Dictionary = {}  ## What the last mission does to the one that comes next, or that is going on: {"from", its id, "won", "habit", see Habits}. For that one mission only. Empty before the first.
 var finds: Array[String] = []  ## What was brought from a mission and not used yet, see Finds. All but the chest are for the next one only.
 var treats: String = ""  ## Who gets the medical chest when he goes along in the next mission. "" when nobody does.
@@ -248,13 +248,13 @@ func problem(names: Array, which: int = -1) -> String:
 	return ""
 
 
-## The diary: a page for each mission of the history, the oldest first: {"id", "name", "place", "won", "level", "cols" of it, "text": two to four sentences, "ways": [{"name", "hexes"}], one hex for each turn in which he went on, "marks": [{"name", "hex", "what"}], "down", "missing" or "lost"}.
+## The diary: a page for each mission of the history, the oldest first: {"id", "name", "place", "won", "level", "cols" of it, "text": two to four sentences, "report": the sentences of the enemy, or none in an older save, "ways": [{"name", "hexes"}], one hex for each turn in which he went on, "marks": [{"name", "hex", "what"}], "down", "missing" or "lost"}.
 ## `ways` and `marks` are empty when the level has another size now, or in an older save.
 func diary() -> Array[Dictionary]:
 	var pages: Array[Dictionary] = []
 	for i in history.size():
 		var it := node(history[i].id)
-		var page := {"id": it.id, "name": it.name, "place": it.place, "won": history[i].won, "level": "", "cols": 0, "text": DiaryWords.of(history[i], seed_number, i), "ways": [], "marks": []}
+		var page := {"id": it.id, "name": it.name, "place": it.place, "won": history[i].won, "level": "", "cols": 0, "text": DiaryWords.of(history[i], seed_number, i), "report": ReportWords.of(history[i], seed_number, i), "ways": [], "marks": []}
 		if is_made(it.id):
 			page.level = Setup.read(_file(it)).level
 			var size := Level.size_of(page.level)
@@ -348,8 +348,8 @@ func begin(names: Array, start: String = "", which: int = -1) -> String:
 	return ""
 
 
-## The mission is over: who is hurt, lost or new, and which road you take. Returns what to show: {"id", "won", "again", "soldiers": [{"name", "fate"}], "joined": a name or "", "found", "brought", "next", "over"}.
-## `found` is what became of who was held there: {"name", "fate"}, "held" when nobody freed him. Empty when nobody was. `brought` is what somebody took along and got home with: {"kind", "name", "text"}. Empty when nobody did.
+## The mission is over: who is hurt, lost or new, and which road you take. Returns what to show: {"id", "won", "again", "soldiers": [{"name", "fate"}], "joined": a name or "", "found", "brought", "report", "next", "over"}.
+## `found` is what became of who was held there: {"name", "fate"}, "held" when nobody freed him. Empty when nobody was. `brought` is what somebody took along and got home with: {"kind", "name", "text"}. Empty when nobody did. `report` is what the enemy makes of it, in sentences, see ReportWords.
 func close() -> Dictionary:
 	if mission == null or mission.over == "":
 		return {}
@@ -357,8 +357,11 @@ func close() -> Dictionary:
 	var page := {"id": it.id, "won": mission.over == "won", "again": again >= 0, "soldiers": [], "joined": "", "found": _found(), "brought": _brought(), "next": at, "over": over}
 	for one in mission.fates().slice(0, came.size()):
 		page.soldiers.append({"name": mission.soldiers[one.id].name, "fate": one.fate})
+	var theirs := mission.hearsay.facts(mission)
 	if again < 0:
 		_go_on(it, page)
+		history[-1].theirs = theirs
+	page.report = ReportWords.of(page.merged({"theirs": theirs}), seed_number, history.size() - 1 if again < 0 else again)
 	mission = null
 	again = -1
 	came = []

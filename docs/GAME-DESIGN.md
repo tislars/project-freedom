@@ -499,6 +499,13 @@ Won: you choose between the two ways. Failed: you take the lower one. Ten missio
   - It only tells what you saw. When you can't know what gave you away, it says so. Two things at once may have: then it names the first.
   - No numbers, and it changes nothing. *Play another way* isn't written down.
   - A mission of an older save has what is known of it: who was lost, hurt or joined, and no ways on the map.
+- **Their report.** After a mission the enemy writes one too, in two to four short sentences: what became of the job, what they first noticed, how many they think you were, and who is gone. It changes nothing, and it can only be read when the mission is over.
+  - The officer knows only what his men called in, reported, or lived to tell, and which posts were silent. Who noticed you and fell before he could say so is not in it.
+  - He is right about what they noticed, and says what brought the alarm, also when you couldn't know. He is wrong where he can't know better. When nobody noticed anything the bridge was in poor repair, and his men have gone home.
+  - **How many you were** is a fixed rule. Nothing noticed: nobody. Something, but nothing loud: one or two, or about five if they saw more than one of you. After shots and blasts it is 4 for each place they came from, 2 for each of you they saw, and 2 for each man they lost: at least ten, from 17 twenty, from 37 forty, from 65 a hundred.
+  - It never tells where their men stand or walk, how many there are, or which routes were played. A place in it is one where you were, or where one of them lay.
+  - One of yours who fell or stayed behind gets one sober line.
+  - *Play another way* has one as well, but it isn't kept. Trials and missions of older saves have none.
 
 **Names.** The enemy's country is **Dravern**, yours is **Tolmark**. The texts use them sparingly: "they" and "we" stay the rule. A web search found no country, region, people, brand, known game or book with either name, and no bad meaning. Nearest: the river Drava, and Draven, a surname used in films and games. Dropped: Vastmark (a novel), Averland (Warhammer). The names of villages aren't checked: some, such as Halden, are real towns too.
 
