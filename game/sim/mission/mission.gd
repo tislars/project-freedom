@@ -35,6 +35,7 @@ var smokes: Array[Dictionary] = []  ## Clouds, see Smoke: {"hex", "hexes", "till
 var flocks: Array[Dictionary] = []  ## Geese, see Geese: {"hex", "till"}, the turn at whose end they mind somebody again.
 var opening: Array[Dictionary] = []  ## What is being opened: {"hexes", "turn"}, the two hexes it lies between and when it is open.
 var changes: Array[Dictionary] = []  ## What was opened or broken, see Level.changed(). `level` is the place as it is now.
+var saved: Array[Dictionary] = []  ## Who of yours saved whom: {"by", "who", "how"}, names, see Bond. The campaign makes bonds of it.
 var did: Dictionary = {}  ## How often yours did what, by action, and "lane_fires", "trap_fires" and "blast" for what went off. See Habits.
 var over: String = ""  ## "won" or "lost" once it has ended.
 var turn: int = 1
@@ -91,6 +92,7 @@ static func from_data(data: Dictionary, with_seed: int, on_level: Level = null) 
 		s.strength = int(d.get("strength", s.type.strength))
 		s.take(d.get("quirk", ""))
 		s.learn(d.get("skill", ""))
+		s.bond = d.get("bond", "")
 		for action: String in d.get("more", {}):
 			if s.uses.has(action):
 				s.uses[action] += int(d.more[action])
@@ -188,6 +190,17 @@ func afresh(ask: Callable) -> Variant:
 	_keeps = 0
 	var answer: Variant = ask.call()
 	_keeps = before
+	return answer
+
+
+## The same, for a question that asks much itself: what it works out is kept until it has its answer.
+func apart(ask: Callable) -> Variant:
+	var before := [_keeps, _kept]
+	_keeps = 1
+	_kept = {}
+	var answer: Variant = ask.call()
+	_keeps = before[0]
+	_kept = before[1]
 	return answer
 
 
@@ -471,6 +484,17 @@ func preview_together(soldier: int, action: String, target: int, with: Dictionar
 	return Together.preview(self, soldiers[soldier], action, target, with)
 
 
+## The same for two who have a bond (Bond), when one or both have to go there first: also "from", where the friend strikes from, "mine", where this one does: `from`, or where he stands, and "again": the friend has moved already, and comes once more.
+func pairs_as_one(soldier: int, action: String, target: int, from: int = -1) -> Array[Dictionary]:
+	var s := soldiers[soldier]
+	return Bond.find(self, s, action, target, from if from >= 0 else s.hex)
+
+
+## As preview_together(), `with` one of pairs_as_one(). Both previews have the way there.
+func preview_as_one(soldier: int, action: String, target: int, with: Dictionary) -> Dictionary:
+	return Bond.preview(self, soldiers[soldier], action, target, with)
+
+
 ## What may go wrong in the enemy's turn although a preview calls him hidden, as far as you can know: {"lost", "near", "later", "tracked"}, lists of enemy ids.
 ## `lost` are those you lost sight of, who looked at his way when you saw them last. `later` are those whose ghost comes to see or notice him, `tracked` those who will see his track in the crops.
 ## With a preview he does that first, without it is about where he stands now.
@@ -565,6 +589,16 @@ func act_together(soldier: int, action: String, target: int, with: Dictionary) -
 	return _events
 
 
+## Two who have a bond go there and strike in the same moment, `with` one of pairs_as_one(). Without a "together" among the events something came in between: they didn't strike, and still can later, unless the friend came once more.
+func act_as_one(soldier: int, action: String, target: int, with: Dictionary) -> Array[Dictionary]:
+	if with not in pairs_as_one(soldier, action, target, with.get("mine", -1)):
+		return []
+	_events = []
+	Bond.do(self, soldiers[soldier], action, target, with)
+	_check_end()
+	return _events
+
+
 ## Ends your turn and plays the whole turn of the enemy.
 func end_turn() -> Array[Dictionary]:
 	if side != Squad.OURS or over != "":
@@ -637,7 +671,7 @@ func give_up() -> Array[Dictionary]:
 ## The whole state, fit for JSON. JSON has no large whole numbers, so the seed is text.
 func to_dict() -> Dictionary:
 	return {"version": VERSION, "id": id, "name": name, "setup": setup.duplicate(), "level": level_id, "win": win.duplicate(true), "stray": stray.duplicate(true), "find": find.duplicate(true), "coat": coat, "left": Array(left), "holder": holder, "job": job.to_dict(), "alarm": alarm.to_dict() if alarm else {}, "exits": Array(exits), "open": is_open, "day": day.id, "tracks": tracks.duplicate(true), "over": over, "turn": turn, "side": side, "seed": str(seed_number), "drawn": drawn, "diary": diary.to_dict(), "hearsay": hearsay.to_dict(),
-			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "trails": trails.duplicate(true), "smokes": smokes.duplicate(true), "geese": flocks.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(),
+			"charges": charges.duplicate(true), "traps": traps.duplicate(true), "trails": trails.duplicate(true), "smokes": smokes.duplicate(true), "geese": flocks.duplicate(true), "opening": opening.duplicate(true), "changes": changes.duplicate(true), "did": did.duplicate(), "saved": saved.duplicate(true),
 			"groups": groups.values().map(func(g: Group) -> Dictionary: return g.to_dict()),
 			"soldiers": soldiers.map(func(s: Squad) -> Dictionary: return s.to_dict())}
 
@@ -674,6 +708,7 @@ static func from_dict(d: Dictionary, on_level: Level = null) -> Mission:
 	m.opening.assign(whole(d.opening))
 	Geese.settle(m, whole(d.get("geese", [])))  # Older saves have none, and get none halfway.
 	m.did = whole(d.get("did", {}))  # Older saves have none.
+	m.saved.assign(d.get("saved", []))  # Nor this.
 	for one: Dictionary in whole(d.changes):
 		m.changes.append(one)
 		m.level = m.level.changed(one)

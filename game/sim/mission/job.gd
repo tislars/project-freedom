@@ -49,9 +49,12 @@ func find_out(m: Mission) -> void:
 			m._say({"kind": "learned", "place": m.win.place, "hexes": hexes(m)})
 	for d: Dictionary in m.stray.duplicate():
 		var at := m.level.at(int(d.hex[0]), int(d.hex[1]))
-		if standing.any(func(s: Squad) -> bool: return s.hex == at or m.level.can_touch(s.hex, at)):
+		var beside := standing.filter(func(s: Squad) -> bool: return s.hex == at or m.level.can_touch(s.hex, at))
+		if not beside.is_empty():
 			m.stray.erase(d)
-			_join(m, d)
+			var joined := _join(m, d)
+			if d.has("held"):
+				Bond.note(m, beside[0], joined, "freed")
 
 
 static func _join(m: Mission, d: Dictionary) -> Squad:
@@ -59,6 +62,7 @@ static func _join(m: Mission, d: Dictionary) -> Squad:
 	s.strength = int(d.get("strength", s.strength))
 	s.take(d.get("quirk", ""))
 	s.learn(d.get("skill", ""))
+	s.bond = d.get("bond", "")
 	if d.has("held"):  # He was down before. They left him his gun, and nothing that runs out.
 		s.fallen = true
 		for action: String in s.uses:

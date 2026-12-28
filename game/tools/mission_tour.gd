@@ -1641,6 +1641,7 @@ func play_close() -> void:
 	await _look_inside()
 	await _knock_out()
 	await _together()
+	await _as_one()
 	await _first_times()
 
 
@@ -1757,7 +1758,7 @@ func _together() -> void:
 		var before := state()
 		await f.tap(f.body(3))
 		await f.tap(f.body(3))
-		check(state() == before and s._pair.chosen.get("id", -1) == 1 and "Harker" in s.big.ask.first, "a quick double tap only shows it: " + s.bar.line)
+		check(state() == before and s._pair.chosen.get("id", -1) == 1 and "Harker" in s.big.ask.also, "a quick double tap only shows it: " + s.bar.line)
 		await f.wait(0.4)
 		await picture("together" + ("-large" if large else ""))
 		check(apart() and s.room().encloses(s.big.get_global_rect()), "nothing is covered, and the large tag is on the screen")
@@ -1775,6 +1776,83 @@ func _together() -> void:
 	check(s.shown[2].strength == 0 and s.shown[3].cold and s.shown[3].mark == "" and "mark" not in s.playback.kinds, "and nobody knows")
 	check(s.mission.soldiers[0].acted and s.mission.soldiers[1].acted and s.selected == MissionScreen.NONE, "both have acted")
 	await picture("together-after")
+
+
+## The same two guards, but both of yours stand further off: only who have a bond can go there first and strike together.
+func _as_one() -> void:
+	var people := [["scout", 12, 18, 0, "Corin"], ["rifleman", 30, 18, 3, "Harker"], ["enemy_rifleman", 17, 18, 0], ["enemy_rifleman", 25, 18, 3], ["enemy_rifleman", 34, 3, 0]]
+	var bond := func(m: Mission) -> void:
+		m.soldiers[0].bond = "Harker"
+		m.soldiers[1].bond = "Corin"
+	await scene(people, 9)
+	await choose(0)
+	await f.press(s.bar.actions["takedown"])
+	check(s.target == 2 and s.ghost != MissionScreen.NONE and s.signs.tags.all(func(tag: Dictionary) -> bool: return tag.text != "Together"), "without a bond nobody goes along")
+	for large: bool in [true, false]:
+		Comfort.turn("larger_text", large)
+		await scene(people, 9, bond)
+		await choose(0)
+		await f.press(s.bar.actions["takedown"])
+		await f.wait(0.4)
+		var tags := s.signs.tags.filter(func(tag: Dictionary) -> bool: return tag.text == "Together")
+		check(tags.size() == 1 and tags[0].id == 3 and tags[0].more == "{walk} Harker", "the other guard has a tag: Together, and Harker goes there")
+		check("goes there first" in s.bar.line, "and so says the line: " + s.bar.line)
+		await picture("as-one-offer" + ("-large" if large else ""))
+		check(apart(), "the tags cover nobody")
+		var before := state()
+		await f.tap(f.body(3))
+		check(state() == before and s._pair.is_as_one() and "Both go" in s.big.ask.first and "Harker" in s.big.ask.also, "a tap shows both: " + s.bar.line)
+		check(s.ink.path.size() > 1 and s.ink.path_too.size() > 1 and not s.effects.aim.is_empty() and not s.effects.aim_too.is_empty(), "both ways and both blows")
+		await f.wait(0.4)
+		await picture("as-one" + ("-large" if large else ""))
+		check(apart() and s.room().encloses(s.big.get_global_rect()), "nothing is covered, and the large tag is on the screen")
+	s._on_portrait(0)
+	check(s._pair.chosen.is_empty() and s.ink.path_too.is_empty(), "his portrait takes it back")
+	await f.press(s.bar.actions["takedown"])
+	await f.wait(0.4)
+	await f.tap(f.body(3))
+	await f.wait(0.4)
+	await f.tap(f.body(3))
+	while s.busy and s.shown[2].strength > 0 and not s.shown[3].cold:
+		await tour.process_frame
+	await picture("as-one-strike")
+	await done()
+	check(s.playback.kinds.count("move") == 2 and "together" in s.playback.kinds and s.mission.soldiers[2].is_out() and s.mission.soldiers[3].is_cold(), "both went, and both are down: %s" % [s.playback.kinds])
+	check("mark" not in s.playback.kinds and s.mission.soldiers[0].struck, "nobody knows, and it is done for this mission")
+	for large: bool in [true, false]:
+		Comfort.turn("larger_text", large)
+		await scene(people, 9, func(m: Mission) -> void:
+			bond.call(m)
+			m.soldiers[1].hex = m.level.at(29, 18)
+			m.move(1, m.level.at(30, 18)))
+		await choose(0)
+		await f.press(s.bar.actions["takedown"])
+		await f.wait(0.4)
+		check("comes once more" in s.bar.line and s.signs.tags.any(func(tag: Dictionary) -> bool: return tag.text == "Together" and tag.more == "{walk} Harker again"), "who has moved comes once more: " + s.bar.line)
+		check(apart(), "the tags cover nobody")
+		await f.tap(f.body(3))
+		await f.wait(0.4)
+		check("Harker comes once more" in s.bar.line and "again" in s.big.ask.first, "and so says the line: " + s.bar.line)
+		check(apart() and s.room().encloses(s.big.get_global_rect()), "nothing is covered")
+		await picture("as-one-again" + ("-large" if large else ""))
+	await f.tap(f.body(3))
+	await done()
+	check(s.mission.soldiers[2].is_out() and s.mission.soldiers[3].is_cold(), "and it is done")
+	await scene(people + [["enemy_rifleman", 14, 18, 0]], 9, bond)
+	s.mission.soldiers[5].spotted = false  # As if you had never seen him.
+	s.mission.soldiers[5].last_hex = -1
+	s._sync()
+	s._refresh()
+	await choose(0)
+	await f.press(s.bar.actions["takedown"])
+	await f.wait(0.4)
+	await f.tap(f.body(3))
+	await f.wait(0.4)
+	check(s._pair.is_as_one(), "he stands in the way, but you don't know him: " + s.bar.line)
+	await f.tap(f.body(3))
+	await done()
+	check(not s.mission.soldiers[0].struck and not s.mission.soldiers[1].moved and "didn't strike" in s.bar.line, "stopped on the way: " + s.bar.line)
+	await picture("as-one-stopped")
 
 
 ## Two in one turn, in silence, from a few steps away and without choosing a place first.

@@ -70,6 +70,7 @@ static func do(m: Mission, s: Squad, action: String, target: int, plan: Dictiona
 			other.moved = true
 			other.acted = true
 			m._say({"kind": "rescued", "id": s.id, "target": target, "from": s.hex, "at": other.hex, "facing": s.facing, "strength": other.strength})
+			Bond.note(m, s, other, "rescued")
 			for enemy in m._enemies():
 				Notice.perceive(m, enemy, other)
 		"observe":

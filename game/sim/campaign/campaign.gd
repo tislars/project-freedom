@@ -208,7 +208,7 @@ func roster(which: int = -1) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for s in _soldiers(which):
 		list.append({"name": s.name, "type": s.type, "strength": s.strength(), "full": SquadType.all[s.type].strength, "wounded": s.is_wounded, "treated": which < 0 and s.name == treats, "missions": s.missions,
-				"skill": s.skill, "about": Quirks.words(s.quirk), "learns": Skills.of_type(s.type) if which < 0 and _may_learn(s) else [] as Array[Dictionary]})
+				"skill": s.skill, "about": Quirks.words(s.quirk), "bond": Bonds.about(self, s), "once": Bonds.memories(self, s), "learns": Skills.of_type(s.type) if which < 0 and _may_learn(s) else [] as Array[Dictionary]})
 	return list
 
 
@@ -319,7 +319,7 @@ func begin(names: Array, start: String = "", which: int = -1) -> String:
 			if which < 0 and s.name == treats:
 				_named(treats, team).is_wounded = false  # For good, so the history has him well too.
 				finds.erase("chest")
-			var d := {"name": s.name, "type": s.type, "strength": s.strength(), "skill": s.skill, "quirk": s.quirk}
+			var d := {"name": s.name, "type": s.type, "strength": s.strength(), "skill": s.skill, "quirk": s.quirk, "bond": s.bond.get("with", "")}
 			if with.get("starts", []).is_empty():
 				d.merge({"hex": spots[came.size()].hex, "facing": spots[came.size()].facing})
 			with.soldiers.append(d)
@@ -338,7 +338,7 @@ func begin(names: Array, start: String = "", which: int = -1) -> String:
 	var held: Dictionary = history[which].get("held", {}) if which >= 0 else missing
 	if not held.is_empty():
 		var s := Soldier.from_dict(held)
-		Setup.hold(filled, {"name": s.name, "type": s.type, "strength": s.strength(), "skill": s.skill, "quirk": s.quirk})
+		Setup.hold(filled, {"name": s.name, "type": s.type, "strength": s.strength(), "skill": s.skill, "quirk": s.quirk, "bond": s.bond.get("with", "")})
 	filled.day = day_of(which)
 	mission = Mission.from_data(filled, number)
 	mission.id = file
@@ -365,7 +365,7 @@ func close() -> Dictionary:
 	if mission == null or mission.over == "":
 		return {}
 	var it := node(history[again].id if again >= 0 else at)
-	var page := {"id": it.id, "won": mission.over == "won", "again": again >= 0, "soldiers": [], "joined": "", "found": _found(), "stayed": mission.soldiers[mission.holder].name if mission.holder >= 0 else "", "brought": _brought(), "next": at, "over": over}
+	var page := {"id": it.id, "won": mission.over == "won", "again": again >= 0, "soldiers": [], "joined": "", "found": _found(), "stayed": mission.soldiers[mission.holder].name if mission.holder >= 0 else "", "brought": _brought(), "bonds": [], "next": at, "over": over}
 	for one in mission.fates().slice(0, came.size()):
 		page.soldiers.append({"name": mission.soldiers[one.id].name, "fate": one.fate})
 	var theirs := mission.hearsay.facts(mission)
@@ -469,6 +469,8 @@ func _go_on(it: Dictionary, page: Dictionary) -> void:
 			one.fate = "lost" if one.fate == "missing" else one.fate
 		missing = {}
 	history.append({"echo": echo, "id": it.id, "won": page.won, "setup": mission.setup.duplicate(), "team": before, "came": Array(came), "soldiers": page.soldiers.duplicate(true), "joined": page.joined, "rested": rests, "held": held, "found": page.found, "finds": _helps(-1), "diary": mission.diary.to_dict(), "day": mission.day.id})
+	page.bonds = Bonds.after(self, it.id)
+	history[-1].bonds = page.bonds.duplicate(true)
 	echo = {"from": it.id, "won": page.won, "habit": Habits.of(mission) if page.won else ""}
 	rests = false
 	finds.assign(finds.filter(_is_kept) + ([page.brought.kind] if not page.brought.is_empty() else []))

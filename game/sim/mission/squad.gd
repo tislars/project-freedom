@@ -18,6 +18,8 @@ var strength: int
 var pinned: int = FREE
 var skill: String = ""  ## What he learnt as a veteran, see Skills. Only for yours.
 var quirk: String = ""  ## What sets him apart from others of his type, see Quirks. Only for yours.
+var bond: String = ""  ## The name of who he can strike as one with, see Bond. Only for yours.
+var struck: bool = false  ## They did, in this mission, or his friend came once more for it in vain.
 var ears: int = 0  ## So far he hears enemies, also through walls.
 var uses: Dictionary = {}  ## Action -> how often it can still do it, for actions that run out.
 var lane: PackedInt32Array = []  ## The hexes of its fire lane.
@@ -155,7 +157,7 @@ func start_turn() -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"side": side, "type": type.id, "name": name, "skill": skill, "quirk": quirk, "hex": hex, "facing": facing, "strength": strength,
+	return {"side": side, "type": type.id, "name": name, "skill": skill, "quirk": quirk, "bond": bond, "struck": struck, "hex": hex, "facing": facing, "strength": strength,
 			"pinned": pinned, "uses": uses.duplicate(), "lane": Array(lane), "watching": watching, "attacked_by": Array(attacked_by),
 			"spared": spared, "exposed": exposed, "gave_away": gave_away, "fallen": fallen, "down_till": down_till, "fate": fate, "coat": coat, "spotted": spotted, "last_hex": last_hex, "last_facing": last_facing, "last_turn": last_turn, "told": told,
 			"group": group.name if group else "", "cold": cold, "crushed": crushed, "lured": lured, "post": post, "post_facing": post_facing, "stays": stays, "looks": Array(looks), "alarm_post": [alarm_post.x, alarm_post.y], "step": step, "errand": errand, "search": search,
@@ -170,6 +172,8 @@ static func from_dict(d: Dictionary) -> Squad:
 	s.name = d.name
 	s.skill = d.skill
 	s.quirk = d.get("quirk", "")  # Older saves have none.
+	s.bond = d.get("bond", "")  # Nor these.
+	s.struck = d.get("struck", false)
 	s.ears = int(Quirks.of(s.quirk).get("hears", 0))
 	s.hex = int(d.hex)
 	s.facing = int(d.facing)

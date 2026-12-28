@@ -7,6 +7,8 @@ const FLAT := 0.766  ## How much a circle on the ground is squeezed: sin(LevelPr
 var rings: Array[Dictionary] = []  ## {"view": SoldierView, "look": "ours", "chosen", "theirs" or "gone"}
 var path: PackedVector2Array = []  ## In centimetres.
 var sneaks: bool = true
+var path_too: PackedVector2Array = []  ## Of the friend who goes along, see Bond.
+var sneaks_too: bool = true
 var noises: Array[Dictionary] = []  ## Of the preview: {"at": centimetres, "far": centimetres}
 var spreading: Array[Dictionary] = []  ## Rings that run now: {"at", "far", "age", "life"}
 var places: Array[Vector2] = []  ## What the mission is about, in centimetres.
@@ -95,8 +97,9 @@ func _draw() -> void:
 				_ring(at, 230.0 if (one.view as SoldierView).is_tank() else 66.0, Paper.of("theirs"), 5.0, true)
 			"gone":
 				_ring(at, 230.0 if (one.view as SoldierView).is_tank() else 60.0, Paper.of("theirs", 0.7), 3.0, true)
-	if path.size() > 1:
-		_dots(path, Paper.of("ours"), 30.0 if sneaks else 52.0, 5.0 if sneaks else 7.0)
+	for one: Array in [[path, sneaks], [path_too, sneaks_too]]:
+		if one[0].size() > 1:
+			_dots(one[0], Paper.of("ours"), 30.0 if one[1] else 52.0, 5.0 if one[1] else 7.0)
 	pen.done()
 
 

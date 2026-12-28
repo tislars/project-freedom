@@ -144,13 +144,13 @@ func _show_cards() -> void:
 	for s in all:
 		var goes: bool = s.name in chosen
 		var it := _card(s.type, wide)
-		it.fill({"heading": s.name, "full": s.full, "strength": s.strength, "below": KINDS[s.type], "chosen": goes if choosing else _about == s.name, "pale": choosing and not goes, "scars": campaign.scars(s.name).size(),
+		it.fill({"heading": s.name, "full": s.full, "strength": s.strength, "below": "{bond} " + s.bond.with if choosing and all.any(func(one: Dictionary) -> bool: return one.name == s.bond.get("with", "")) else KINDS[s.type], "bond": not s.bond.is_empty(), "chosen": goes if choosing else _about == s.name, "pale": choosing and not goes, "scars": campaign.scars(s.name).size(),
 				"more": ("goes" if goes else "stays") if choosing else "New skill" if not s.learns.is_empty() else "%d of %d" % [s.strength, s.full] if s.wounded else _skill(s).get("name", "" if campaign.scars(s.name).is_empty() else "scarred")})
 		it.pressed.connect(_on_card.bind(s.name))
 		cards[s.name] = it
 	if not campaign.missing.is_empty() and _which < 0:
 		var gone := _card(campaign.missing.type, wide)
-		gone.fill({"heading": campaign.missing.name, "full": SquadType.all[campaign.missing.type].strength, "strength": 0, "below": "missing", "pale": true, "warn": true, "chosen": _about == campaign.missing.name})
+		gone.fill({"heading": campaign.missing.name, "full": SquadType.all[campaign.missing.type].strength, "strength": 0, "below": "missing", "bond": not campaign.missing.get("bond", {}).is_empty(), "pale": true, "warn": true, "chosen": _about == campaign.missing.name})
 		if not choosing:
 			gone.pressed.connect(_on_card.bind(campaign.missing.name))
 			cards[campaign.missing.name] = gone
@@ -431,6 +431,10 @@ func _show_soldier() -> void:
 		_text("Came home from %d mission%s." % [s.missions, "" if s.missions == 1 else "s"] if s.missions > 0 else "Has not been on a mission yet.")
 	if s.about != "":
 		_text(s.about)
+	if not s.bond.is_empty() and _picked == "":
+		_text("%s %s" % [s.bond.story, s.bond.does] if s.learns.is_empty() else s.bond.short)  # There is no room for more beside the skills.
+	for text: String in s.once if s.learns.is_empty() else []:
+		_text(text)
 	if s.treated:
 		_text("The medical chest makes him well before the next mission.", 27, Paper.bold)
 	elif s.wounded:

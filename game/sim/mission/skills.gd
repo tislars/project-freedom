@@ -193,8 +193,7 @@ static func do(m: Mission, s: Squad, action: String, target: int) -> void:
 			m._say(event)
 			m.change({"kind": "cut", "x": point.x, "y": point.y})
 		"go":
-			m.soldiers[target].again = maxi(m.soldiers[target].steps, 1)
-			m.soldiers[target].moved = false
+			move_again(m.soldiers[target])
 			m._say(event)
 		"fuse":
 			m.charges.append({"hex": target, "turn": m.turn, "job": 0, "fuse": m.turn + SquadType.number("fuse", "turns"), "id": s.id})
@@ -204,6 +203,12 @@ static func do(m: Mission, s: Squad, action: String, target: int) -> void:
 			friend.strength = mini(friend.strength + SquadType.number("patch", "strength"), friend.type.strength)
 			event.strength = friend.strength
 			m._say(event)
+
+
+## A second move, as far and as quiet as the first.
+static func move_again(s: Squad) -> void:
+	s.again = maxi(s.steps, 1)
+	s.moved = false
 
 
 ## An enemy steps on a tripwire. True when there was one.

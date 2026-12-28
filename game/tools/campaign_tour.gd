@@ -37,6 +37,7 @@ func play() -> void:
 ## The part `ending`: a man who is missing and is freed, the last mission, won and then the whole campaign is, and a campaign that is lost.
 func play_ending() -> void:
 	await _held()
+	await _bond()
 	await _home_again()
 	await _too_few()
 	hand._limits()
@@ -175,6 +176,7 @@ func _chest_fits(name_: String) -> void:
 		for i in 3:
 			c.team[i].is_wounded = true
 			c.team[i].missions = 3
+		_bind(c, "Corin", "Vale")
 		await _open(c)
 		(start._screen as CampaignScreen).campaign = c  # With the longer echo.
 		(start._screen as CampaignScreen).refresh()
@@ -357,7 +359,32 @@ func play_hold() -> void:
 	await f.wait(4.0)
 	await hand.picture("hold-8-trial")
 	hand._limits()
+	for large: bool in [false, true]:
+		await _held_and_bond(large)
 	CampaignSave.erase()
+
+
+## One stays, and two of the others have a bond from it: the fullest result page.
+func _held_and_bond(large: bool) -> void:
+	Comfort.turn("larger_text", large)
+	await _at("halden", ["Corin", "Harker", "Vale", "Brandt", "Marek", "Ansel"])
+	for one in start._campaign.team:
+		one.missions = 2
+	var m := hand.s.mission
+	m.saved.assign([{"by": m.soldiers[1].name, "who": m.soldiers[2].name, "how": "rescued"}])
+	m.soldiers[2].fallen = true
+	_as_if_done(m)
+	hand.s._sync()
+	await hand.choose(0)
+	await f.press(hand.s.bar.actions["hold"])
+	await f.wait(0.4)
+	hand.s._act()
+	await f.wait(4.0)
+	await f.unfolded(start)
+	check(_says("%s got %s out. From now on they strike as one." % [m.soldiers[1].name, m.soldiers[2].name]) and _says(ResultPage.stayed(m.soldiers[0].name, "missing")), "who stayed, and who has a bond from it")
+	await hand.picture("hold-9-bond" + ("-large" if large else ""))
+	await press("Go on")
+	Comfort.turn("larger_text", false)
 
 
 ## The job is done, and everyone knows it.
@@ -424,6 +451,59 @@ func _held() -> void:
 	await press("Go on")
 	check(start._campaign.missing.is_empty() and start._screen.cards.has("Ansel"), "and he is in the team")
 	await hand.picture("held-after")
+
+
+static func _bind(c: Campaign, by: String, who: String) -> void:
+	c._named(by, c.team).bond = {"with": who, "saved": true, "how": "rescued", "mission": "halden"}
+	c._named(who, c.team).bond = {"with": by, "saved": false, "how": "rescued", "mission": "halden"}
+
+
+## Harker gets Vale up again: what the result says, and where you see from then on who has a bond with whom. Also with nine soldiers and larger text, and after a loss.
+func _bond() -> void:
+	var c := Campaign.fresh(1)
+	c.at = "halden"
+	CampaignSave.erase()
+	c.begin(["Corin", "Harker", "Vale", "Marek"])
+	c.mission.saved.assign([{"by": "Harker", "who": "Vale", "how": "rescued"}])
+	c.mission.soldiers[2].fallen = true
+	await _open(c)
+	await in_mission()
+	await f.press(hand.s.menu)
+	await press("Break off")
+	await press("Break off")
+	check(_says("Harker got Vale out. From now on they strike as one."), "the result tells of it")
+	await hand.picture("bond-result")
+	await press("Go on")
+	var it: CampaignScreen = start._screen
+	for large: bool in [false, true]:
+		Comfort.turn("larger_text", large)
+		for one: Array in [["Lena", "gunner"], ["Ivo", "rifleman"], ["Edda", "engineer"]] if large else []:
+			it.campaign.team.append(Soldier.make(one[0], one[1]))
+		if large:
+			_bind(it.campaign, "Marek", "Edda")
+		it._place()
+		it.refresh()
+		await f.wait(0.2)
+		var end := "-large" if large else ""
+		check(it.cards["Harker"].bond and it.cards["Vale"].bond and not it.cards["Corin"].bond, "both cards have the sign")
+		await hand.picture("bond-road" + end)
+		await f.press(it.cards["Harker"])
+		check(_says("He carried Vale home from Halden. " + it.campaign.roster()[1].bond.does), "his page says with whom, and what it does")
+		_page_is_whole("the page of who has a bond")
+		await hand.picture("bond-him" + end)
+		await press("Back")
+		await press("Choose who goes")
+		check(it.cards["Harker"].below == "{bond} Vale" and it.cards["Vale"].below == "{bond} Harker", "where you choose, each card names the other")
+		await hand.picture("bond-choose" + end)
+		await press("Back")
+	Comfort.turn("larger_text", false)
+	it.campaign._named("Harker", it.campaign.team).once.assign([it.campaign._named("Harker", it.campaign.team).bond])
+	it.campaign._named("Harker", it.campaign.team).bond = {}
+	it._place()
+	it.refresh()
+	await f.press(it.cards["Harker"])
+	check(_says("He carried Vale home from Halden."), "and after a loss he remembers")
+	await hand.picture("bond-once")
 
 
 func _left_ansel() -> Campaign:
