@@ -31,6 +31,8 @@
     "shells": {"stand": false, "cover": "light", "words": "behind the shells"},
     "wagon": {"stand": false, "cover": "heavy", "words": "behind a wagon"},
     "tower": {"stand": false, "cover": "heavy", "words": "behind the water tower"},
+    "logs": {"stand": false, "cover": "light", "words": "behind the log stand"},
+    "hoist": {"stand": false, "cover": "light", "words": "behind the hoist"},
     "telephone": {"stand": false, "cover": "light", "words": "behind the telephone"},
     "lamp": {}, "bell": {}, "sign": {}, "bench": {}, "wheel": {}, "ferry": {}
   }

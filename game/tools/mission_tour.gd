@@ -136,6 +136,7 @@ func play_village() -> void:
 	await _bell()
 	await _lamp()
 	await _geese()
+	await LoadTour.new(self).play()
 	_limits()
 
 

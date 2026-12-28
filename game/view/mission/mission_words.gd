@@ -51,7 +51,7 @@ static func chosen(s: Squad, can_move: bool, tags: int, hidden: bool, action: St
 		return "%s is out of the fight." % s.name
 	var home: String = WAY_HOME.get(way_home, "")
 	if s.acted and can_move:
-		return "%s rang the bell, and can still go. Tap the blue ground." % s.name
+		return "%s can still go. Tap the blue ground." % s.name
 	if s.acted:
 		return "%s is done for this turn%s." % [s.name, home]
 	if s.coat and hidden and way_home == "":
@@ -132,13 +132,22 @@ static func geese_too(line: String, plan: Dictionary) -> String:
 	return ("It sets off the geese, heard up to %d hexes. " % Geese.numbers.reach if heard else "It sets off the geese, but nobody listens to them now. ") + line
 
 
-## What stands there and can be used, when it is tapped. `what` is as in Use.what().
-static func thing(what: String) -> String:
+## What stands there and can be used, when it is tapped. `what` is as in Use.what(), `many` the hexes a load hits.
+static func thing(what: String, many: int = 0) -> String:
 	if what == "lamp":
 		return "A lamp. Someone next to it can put it out. Who looks at it then comes to light it again."
+	if what == "logs":
+		return "Logs on a stand. Someone next to them can let them roll once, over the %d hexes in front of them. It looks like an accident." % many
+	if what == "hoist":
+		return "A load of bricks on a hoist. Someone at the winch can let it drop once. It looks like an accident."
 	if what == "lamp_out":
 		return "This lamp is out. Any of them who looks this way comes to light it again."
 	return "The church bell. Someone next to the rope can ring it once, and all within %d hexes come to look." % SquadType.number("use", "reach_bell")
+
+
+## The word in the bar for using it, when that isn't `usual`.
+static func uses(what: String, usual: String) -> String:
+	return {"logs": "Roll", "hoist": "Drop"}.get(what, usual)
 
 
 ## Using it: its name on the large tag, what that brings, the line below, and for a lamp what takes the place of its noise. `goes` is whether he can still leave afterwards.
@@ -147,6 +156,9 @@ static func use(what: String, plan: Dictionary, goes: bool) -> Array[String]:
 		var many: int = plan.notices.size()
 		return ["Put out", "dark here, until someone lights it again", ("Nobody you know looks at it. " if many == 0 else "%s and comes to light it. " % ("One of them misses it" if many == 1 else "%d of them miss it" % many)).replace("them miss it and comes", "them miss it and come") + "Tap again to put it out.",
 				"{silent} Silent, " + ("nobody you know looks" if many == 0 else "but %d will see it" % many)]
+	if what in ["logs", "hoist"]:
+		var come: int = plan.hears.size() + plan.notices.filter(func(id: int) -> bool: return id not in plan.hears).size()
+		return [uses(what, ""), "looks like an accident", ("Nobody you know is there. " if plan.hits.is_empty() else "") + ("Nobody you know notices it. " if come == 0 else "One of them comes to look. " if come == 1 else "%d of them come to look. " % come) + ("He can still go after it. " if goes else "He has moved, so he can't get away. ") + "Tap again to let %s." % ("them roll" if what == "logs" else "it drop")]
 	return ["Ring", "who hears it comes here to look", ("Nobody you know hears it. " if plan.hears.is_empty() else "They come here to look. ") + ("He can still go after it. Tap again to ring." if goes else "He has moved, so he can't get away. Tap again to ring.")]
 
 

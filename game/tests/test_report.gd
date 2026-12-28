@@ -63,7 +63,7 @@ func test_places_that_are_loud() -> void:
 
 
 func test_what_a_noise_is() -> void:
-	for want: Array in [[{"kind": "stone", "id": 0, "knock": 0}, "stone"], [{"kind": "stone", "id": 0, "knock": 1}, "knock"], [{"kind": "bell", "id": 0}, "bell"], [{"kind": "move", "id": 0}, "steps"], [{"kind": "cackle"}, "geese"], [{"kind": "something new", "id": 0}, ""], [{"kind": "move", "id": 3}, ""]]:
+	for want: Array in [[{"kind": "stone", "id": 0, "knock": 0}, "stone"], [{"kind": "stone", "id": 0, "knock": 1}, "knock"], [{"kind": "bell", "id": 0}, "bell"], [{"kind": "move", "id": 0}, "steps"], [{"kind": "cackle"}, "geese"], [{"kind": "load", "id": 0}, "accident"], [{"kind": "something new", "id": 0}, ""], [{"kind": "move", "id": 3}, ""]]:
 		var m := D.field({}, [guard(28, 5)])
 		m.hearsay.follow(m, want[0])
 		Notice.noise(m, 2, m.level.at(26, 5), m.soldiers[0])

@@ -131,6 +131,7 @@ static func preview(m: Mission, s: Squad, action: String, target: int, from: int
 	_noises(m, s, action, target, result)
 	if result.problem == "" and action == "use":
 		result.notices = Use.notices(m, s, target)
+		result.hears = result.hears.filter(func(id: int) -> bool: return not result.hits.any(func(hit: Dictionary) -> bool: return hit.id == id and hit.min >= m.soldiers[id].strength))
 	if result.problem == "" and action == "smoke":
 		Smoke.foretell(m, s, target, from, result)
 	if result.problem == "" and action in FELLS:
@@ -272,7 +273,7 @@ static func is_knock(m: Mission, action: String, target: int, from: int) -> bool
 
 ## Whether an action makes them come to look, as a stone does.
 static func is_lure(m: Mission, action: String, target: int) -> bool:
-	return action == "distract" or (action == "use" and Use.is_bell(m, target)) or Geese.louder(m, action, target) >= 0
+	return action == "distract" or (action == "use" and (Use.is_bell(m, target) or m.level.loads.has(target))) or Geese.louder(m, action, target) >= 0
 
 
 ## How far an action is heard when that isn't what its noise says, otherwise -1.
@@ -293,6 +294,8 @@ static func noise_of(m: Mission, action: String, target: int, from: int) -> Vect
 		return Vector2i(SquadType.number("distract", "noise_near"), target)
 	if action == "use" and Use.is_bell(m, target):
 		return Vector2i(SquadType.number("use", "noise_bell"), target)
+	if action == "use" and m.level.loads.has(target):
+		return Vector2i(SquadType.number("use", "noise_load"), Loads.place(m, target))
 	return Vector2i(SquadType.number(action, "noise"), target if action in ["distract", "set_off", "climb", "smoke"] else from)
 
 

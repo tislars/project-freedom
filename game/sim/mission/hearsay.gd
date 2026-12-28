@@ -7,7 +7,7 @@ const HARD: Array[String] = ["seen", "shot", "blast", "fight", "attack", "fall",
 const APART := 4  ## Shots from places nearer to each other than this many hexes count as one.
 ## What a noise is, by the event right before it. What isn't here is just a noise, and something new can be added without any harm.
 const SOUNDS := {"shot": "shot", "suppress": "shot", "lane_fires": "shot", "cut_down": "shot", "storm": "fight", "grenade": "blast", "blast": "blast", "trap_fires": "blast", "stone": "stone", "bell": "bell", "smoke": "stone", "move": "steps", "climb": "steps",
-		"open": "work", "work": "work", "cackle": "geese", "geese": "geese", "accident": "accident", "falls": "accident"}
+		"open": "work", "work": "work", "cackle": "geese", "geese": "geese", "load": "accident"}
 
 var notes: Array[Dictionary] = []  ## Until the first alarm, in order: {"why", "where", "group", "told"}. Each reason once for a group.
 var seen: Array = []  ## Whom they saw: [the group, his id]. The group is "" once it was told.

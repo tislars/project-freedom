@@ -55,6 +55,7 @@ var _scents: Dictionary = {}  ## Those of them whose dog smelled it, and the eve
 var _cackles: PackedInt32Array = []  ## The geese that yours set off in this action. They are heard when it is over.
 var _turning: Dictionary = {}  ## Groups that turn to something when the action is over.
 var _witnesses: Array[Dictionary] = []  ## Who just saw a friend fall and where, {"who", "at"}, until Notice.tell_witnesses().
+var _accident: bool = false  ## What falls now looks like an accident, see Loads.
 var _waits: bool = false  ## Two strike in the same moment: the witnesses wait until both have, see Together.
 var _in_red: Dictionary = {}  ## Who of yours was in someone's red during this turn of the enemy.
 var _stops: bool = false  ## Whether the last step brought an enemy into view that you never saw before.

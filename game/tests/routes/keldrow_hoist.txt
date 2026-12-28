@@ -1,0 +1,28 @@
+# Behind the kiln, and back out of sight while the man with the bread comes. The bricks fall on him, and one of the reserve leaves the north shed to look.
+mission keldrow
+seed 1
+set 0
+start west
+turn 1
+  Corin sneak 7,10
+turn 2
+  Corin sneak 11,6
+turn 3
+  Corin sneak 15,7
+turn 4
+  Corin sneak 15,5
+turn 5
+  Corin sneak 14,5
+turn 6
+  Corin sneak 15,5
+turn 7
+  Corin use 16,6
+  expect Bread out
+  expect Corin hidden
+  Corin sneak 12,0
+turn 8
+turn 9
+turn 10
+  expect Corin hidden
+fight 25
+expect won

@@ -18,7 +18,7 @@ const CUT := 70  ## How far from its middle a hole in wire or a hedge goes.
 const BLOWN := 160  ## How far from its middle a charge breaks walls.
 const LAMP := 520  ## How far a lamp shines, as in tools/draw/ink.py.
 const WINDOW := 290  ## How far the light of a window falls outside.
-const OPENS_NOTHING: Array[String] = ["telephone", "bell", "lamp_out", "lamp_lit", "flock"]  ## Changes that touch no wall and no line.
+const OPENS_NOTHING: Array[String] = ["telephone", "bell", "lamp_out", "lamp_lit", "flock", "load"]  ## Changes that touch no wall and no line.
 const CAN_OPEN: Array[String] = ["wire", "hedge", "locked_door"]
 
 static var kinds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/things.json"))
@@ -41,6 +41,7 @@ var bell: int = -1  ## The hex where the rope of the church bell hangs, or -1.
 var is_rung: bool = false  ## Someone rang it. Once is enough.
 var lamps: Dictionary = {}  ## The lamps that burn on a night: hex -> where it stands, in cm.
 var dark_lamps: Dictionary = {}  ## The same of those that were put out.
+var loads: Dictionary = {}  ## What can still fall: the hex where someone lets it go -> {"kind", "hits": the hexes it comes down on, "stands": in cm}, see Loads.
 var next: PackedInt32Array = []  ## Six for each hex: where a step in that direction ends, or -1.
 
 var _from: Level = null  ## The level this one was changed from.
@@ -102,13 +103,14 @@ static func from_data(data: Dictionary) -> Level:
 
 
 ## This level after something in it was opened or broken. A change is {"kind", "x", "y"}: "cut" makes a hole in wire and hedges, "unlock" opens a locked door there, "blast" breaks every wall and line around it.
-## {"kind": "gone", "hexes"} takes away a bridge, "telephone" is the end of that, "bell" has rung, and "lamp_out" and "lamp_lit" are of the lamp there. {"kind": "flock", "hexes"} takes those hexes from everyone, see Geese. It uses again what was worked out before, so this is fast.
+## {"kind": "gone", "hexes"} takes away a bridge, "telephone" is the end of that, "bell" has rung, "lamp_out" and "lamp_lit" are of the lamp there, and "load" has fallen. {"kind": "flock", "hexes"} takes those hexes from everyone, see Geese. It uses again what was worked out before, so this is fast.
 func changed(change: Dictionary) -> Level:
 	var it := Level.new()
 	for field: String in ["name", "cols", "rows", "count", "centres", "house", "houses", "places", "edges", "_openings", "_has_door", "_polygons", "is_night", "_lights", "_warm", "telephone", "is_cut_off", "bell", "is_rung"]:
 		it.set(field, get(field))
 	it.lamps = lamps.duplicate()
 	it.dark_lamps = dark_lamps.duplicate()
+	it.loads = loads.duplicate()
 	it._from = self
 	it.barriers = barriers.duplicate()
 	it._near = _near.duplicate()
@@ -125,6 +127,8 @@ func changed(change: Dictionary) -> Level:
 		it.is_cut_off = true
 	elif change.kind == "bell":
 		it.is_rung = true
+	elif change.kind == "load":
+		it.loads.erase(hex_at(Vector2i(int(change.x), int(change.y))))
 	elif change.kind in ["lamp_out", "lamp_lit"]:
 		var at := Vector2i(int(change.x), int(change.y))
 		var from := it.lamps if change.kind == "lamp_out" else it.dark_lamps
@@ -386,6 +390,14 @@ func problems() -> PackedStringArray:
 			for hex: int in part[id]:
 				if hex < 0 or main[hex] == 0 and not (part == places and _is_beside(hex, main)):
 					list.append("%s can't be reached at %s" % [id, _spot(hex)])
+	for hex: int in loads:
+		var hits: PackedInt32Array = loads[hex].hits
+		if not _is_beside(hex, main):
+			list.append("nobody can get at the %s at %s" % [loads[hex].kind, _spot(hex)])
+		if hits.is_empty() or Array(hits).any(func(hit: int) -> bool: return hit < 0 or main[hit] == 0):
+			list.append("the %s at %s come down where nobody can stand" % [loads[hex].kind, _spot(hex)])
+		elif loads[hex].kind == "logs" and (not can_touch(hex, hits[0]) or range(1, hits.size()).any(func(i: int) -> bool: return not is_next(hits[i - 1], hits[i]))):
+			list.append("the logs at %s don't roll from hex to hex" % _spot(hex))
 	for h in houses.size():
 		if not _has_door[h]:
 			list.append("house %s has no door" % houses[h])
@@ -529,6 +541,8 @@ func _read_hexes(data: Dictionary) -> void:
 				telephone = hex
 			"bell":
 				bell = hex
+			"logs", "hoist":
+				loads[hex] = {"kind": d.kind, "hits": PackedInt32Array(d.get("hits", []).map(func(v: Array) -> int: return at(int(v[0]), int(v[1])))), "stands": Vector2i(int(d.x), int(d.y))}
 	house.resize(count)
 	house.fill(-1)
 	_stand.resize(count)

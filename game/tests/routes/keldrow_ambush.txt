@@ -1,6 +1,6 @@
 # The patrol on the track doesn't report. The man in the north shed steps out to look, straight into a fire lane.
 mission keldrow
-seed 5
+seed 1
 set 0
 turn 1
   Corin creep 6,10 ; takedown West

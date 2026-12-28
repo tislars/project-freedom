@@ -60,8 +60,9 @@ static func _find_bodies(m: Mission, watcher: Squad) -> void:
 				and m.level.distance(watcher.hex, s.hex) <= Senses.sight(m, s.hex) and m.level.in_front(watcher.hex, watcher.facing, s.hex) and m.sees(watcher.hex, s.hex, true):
 			watcher.group.body = s.group.name
 			watcher.group.body_at = s.hex
-			m._noticed[watcher.group] = s.hex
-			m._saw.erase(watcher.group)
+			if not (s.crushed and watcher.group.noticed > 0):  # He found out what the noise was, and is no wiser.
+				m._noticed[watcher.group] = s.hex
+				m._saw.erase(watcher.group)
 			m.hearsay.because(m, watcher.group, "body", s.hex)
 			return
 
@@ -163,8 +164,10 @@ static func settle(m: Mission) -> void:
 	m._turning = {}
 
 
-## An enemy falls, or is knocked out: who sees it knows, and so does his group. Not a man of his own group who looks the other way.
+## An enemy falls, or is knocked out: who sees it knows, and so does his group. Not a man of his own group who looks the other way. When it was an accident he only wonders, see Loads.
 static func miss(m: Mission, fallen: Squad) -> void:
+	if m._accident:
+		return
 	for other in m._enemies():
 		if other == fallen or other.is_cold():
 			continue
