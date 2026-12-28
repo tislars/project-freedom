@@ -2101,3 +2101,29 @@ On the new seeds open missions were won 97.5% without and 96.5% with smoke, figh
 **Drop it if** Lars skips it after the second mission.
 
 **Consequences:** a saved mission has one field more, `hearsay`, and an entry of the history too, `theirs`. Older saves can still be read, so `Mission.VERSION` stays. A mission that was under way gets no report. A new way to notice you should say why, with one line in the rules.
+## ADR-103: Music that follows the lamp
+
+**Status:** Proposed. Nobody has heard it yet, Lars judges it on the tablet
+
+**Context:** the mission has wind and single sounds, and no music. The change from quiet to alarm was one drum (#252).
+
+**Decision:**
+- Three layers of 60 seconds, in the same key and tempo, that go round together. *Quiet* has the first, *suspicious* the first two, the *alarm* all three with the first two softer.
+- **It only knows the state of the lamp on the screen**, as `lamp_now` in the playback. So it changes with the lamp, and not when the rules already know. A mission without an alarm keeps the quiet layer, also when someone has a **?** or **!**.
+- Silent with the wind before a shot. After a silent takedown, knock-out, knife or pull it stays silent for 6 seconds once you are in control, and takes 5 to return. An alarm ends that silence, because then it is no reward any more.
+- **Made by a script**, `tools/music.py`: bowed and plucked strings and a soft drum from sums of tones, no recording. It writes every note round the end into the beginning, so there is no seam, and it makes the same files each time.
+- *Music* in the *Settings*, beside how loud. On at first. When it is off, or all sound is, it doesn't play at all.
+- One player with an `AudioStreamSynchronized`, so the layers can't drift apart. Its own step sleeps when nothing fades.
+
+**Measured**, not heard:
+- 1.0 MB for the three. No clipping: all layers together peak at -2 dB before the music is turned down by 19. No direct current.
+- 99% of the energy is under 400 Hz in the quiet layer, and about 95% in the other two. Above 1,000 Hz there is almost nothing, and that is where a footstep and the crack of a gun are clear.
+- The loudest 100 ms, weighed as an ear does: quiet -47 dB, suspicious -44, alarm -44. The wind is -46, a footstep -39, the drum -29, rifles -24.
+- What Godot itself mixed in 2.5 minutes, written to a file: no click at the seam, at a change of layer or at a silence.
+- With music, a mission that waits is still not drawn again: the tour checks it.
+
+**Not tested:** how it sounds, and whether 60 seconds bore in a mission of 20 minutes. The lowest tones are under what a tablet plays, so there it will be thinner than on headphones. What decoding costs in battery.
+
+**Drop it if** Lars turns it off within a mission.
+
+**Consequences:** a new state of the lamp needs a line in `MissionMusic.MIX`. How loud it is, is one number there, `LOUD`.

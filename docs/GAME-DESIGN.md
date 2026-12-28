@@ -517,6 +517,7 @@ See [INTERFACE.md](INTERFACE.md). In short:
 - **Every enemy you can hit shows its chance as soon as you select a unit.** You never look for a target mode.
 - **The answer is where your finger is:** chance, damage, noise and who can shoot back, on the map.
 - **You are in control again within 3 seconds** after your own action, and within 10 after *End turn*. One tap makes it faster.
+- **The music follows the lamp:** quiet, suspicious and alarm. It never tells anything that the lamp doesn't say, and is silent before a shot and after a silent takedown. A proposal, for **Lars** to judge by ear.
 
 ## 11. Decided, and still open
 
